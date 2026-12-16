@@ -1504,6 +1504,13 @@ svg.i28 {
 .handle.with-undo .h-l2 {
   width: 252px;
 }
+/* Line 1 stops 12 short of the pill as well, with an ellipsis: "Started" and
+   a long title would otherwise run under Undo and out past it. */
+.handle.with-undo .h-l1 {
+  right: 114px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .drawer .undo,
 .foot .undo {
   position: absolute;
@@ -1581,6 +1588,14 @@ svg.i28 {
   .handle.folded.with-undo,
   .handle.hide.with-undo {
     padding-right: 110px;
+  }
+  /* On the one line it is the words themselves that give way. */
+  .handle.with-undo .h-sec {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .drawer .undo,
   .foot .undo {

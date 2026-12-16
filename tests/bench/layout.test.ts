@@ -133,6 +133,20 @@ describe('a capsule riding a sheet', () => {
   });
 });
 
+describe('the handle’s line beside Undo', () => {
+  it('stops short of the pill with an ellipsis, however long the title it names', () => {
+    // Undo is 78 wide, 24 from the right: its edge is 102 in, and the line ends 12 before it.
+    expect(px(declared('.handle.with-undo .h-l1', 'right')!)).toBe(102 + 12);
+    expect(declared('.handle.with-undo .h-l1', 'overflow')).toBe('hidden');
+    expect(declared('.handle.with-undo .h-l1', 'text-overflow')).toBe('ellipsis');
+    // Compact, where the handle is one line: the words give way inside its padding.
+    const compact = '(max-height: 739px)';
+    expect(declared('.handle.with-undo .h-sec', 'min-width', compact)).toBe('0');
+    expect(declared('.handle.with-undo .h-sec', 'overflow', compact)).toBe('hidden');
+    expect(declared('.handle.with-undo .h-sec', 'text-overflow', compact)).toBe('ellipsis');
+  });
+});
+
 describe('a row’s title too long for its row', () => {
   it('is cut with an ellipsis, and beside a Now or Paused tag the tag keeps its place', () => {
     expect(declared('.rrow .rt > span', 'text-overflow')).toBe('ellipsis');
