@@ -143,6 +143,16 @@ describe('a row’s title too long for its row', () => {
   });
 });
 
+describe('under 300 pt wide, a page zoomed to 150% on a phone', () => {
+  const ZOOMED = '(max-width: 299px)';
+
+  it('Step done sets its two words on two lines in its 64 pt, with no tick', () => {
+    expect(declared('.dock .stepdone', 'white-space', ZOOMED)).toBe('normal');
+    expect(declared('.dock .stepdone', 'text-align', ZOOMED)).toBe('center');
+    expect(declared('.dock .stepdone > svg', 'display', ZOOMED)).toBe('none');
+  });
+});
+
 describe('under 360 pt wide', () => {
   const NARROW = '(max-width: 359px)';
 
@@ -163,6 +173,12 @@ describe('under 360 pt wide', () => {
     // "18 min left" and "ends 10:23" take 164, and 12 between them and the bar.
     const least = px(declared('.page .timerow .bar-page', 'min-width', NARROW)!);
     expect(least + 12 + 164).toBeLessThanOrEqual(320 - 48);
+  });
+
+  it('Today’s end time goes under the minutes where the row has no room for both', () => {
+    expect(declared('.mins', 'flex-wrap', NARROW)).toBe('wrap');
+    // And the block, where it scrolls on a very short screen, never scrolls sideways.
+    expect(declared('.lantern', 'overflow-x', '(max-height: 599px)')).toBe('hidden');
   });
 
   it('a half drawer’s titles still end 16 short of the capture disc', () => {
