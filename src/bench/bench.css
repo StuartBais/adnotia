@@ -346,7 +346,8 @@ svg.i28 {
   --ly: calc(100% - var(--lit-b) - 160px); /* (170, 390): nothing planned */
 }
 
-/* The fade behind the dock line on a place, while a capsule shows. */
+/* The fade behind the dock line: on a place while a capsule shows, and on
+   the running task's own page behind "⌃ Focus". */
 .fade {
   position: absolute;
   left: 0;
@@ -364,6 +365,11 @@ svg.i28 {
 }
 .fade[hidden] {
   display: none;
+}
+/* Under "⌃ Focus" on the running task's own page it arrives with the page's
+   own charcoal, not ahead of it. */
+.fade.lighting {
+  animation: bench-fade-in 150ms ease-out both;
 }
 .app[data-places='white'][data-ground='place'] .fade {
   background: linear-gradient(

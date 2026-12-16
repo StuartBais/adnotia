@@ -3301,6 +3301,19 @@ describe('8 · The running task’s own page (SPEC 5.8)', () => {
     expect(hintOf(id(m, 'b-focus')!)).toBe('Opens focus.');
   });
 
+  it('keeps the band behind "Focus", so a long page greys out above the pill and is not sliced by it', async () => {
+    const m = await own();
+    const band = m.container.querySelector('.fade')!;
+    expect(band.hasAttribute('hidden')).toBe(false);
+    // Not under the open drawer, which covers the page, nor in Focus, which has no pill.
+    press(m.container, /^Next/);
+    expect(band.hasAttribute('hidden')).toBe(true);
+    press(m.container, 'Hide the rest of today');
+    expect(band.hasAttribute('hidden')).toBe(false);
+    press(m.container, 'Focus');
+    expect(band.hasAttribute('hidden')).toBe(true);
+  });
+
   it('offers four choices, and reads them in SPEC 11’s order', async () => {
     const m = await own();
     expect(choices(m.container)).toBe(4);

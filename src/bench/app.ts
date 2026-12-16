@@ -480,6 +480,8 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
   let lastWhere = '';
   /** The tab and the pages on it at the last render, for the fade between pages. */
   let lastPlace = '';
+  /** Whether "⌃ Focus" was on the dock line at the last render, for the band behind it. */
+  let hadFocusPill = false;
   /** What Today showed at the last render, for the colour change on lighting. */
   let lastToday: 'lit' | 'idle' | 'planned' | undefined;
   /** The next render follows a tap that grows the capsule back: a tab, back, or a fold. */
@@ -1029,7 +1031,13 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
         node.classList.add('enter');
       }
     }
-    layer.fade.hidden = !(ground === 'place' && capsule !== undefined && !open);
+    // The band behind the dock line: on a place under the capsule, and on the
+    // running task's own page under "⌃ Focus", so what scrolls under either
+    // greys out above it and is never sliced by its edge (SPEC 9.7's covered
+    // row, for a page). It comes up with the page's colour as Start lights it.
+    layer.fade.hidden = !(((ground === 'place' && capsule !== undefined) || hasFocusPill) && !open);
+    if (hasFocusPill && !hadFocusPill) fadeOnce(layer.fade, 'lighting', LIGHTING_MS);
+    hadFocusPill = hasFocusPill;
 
     // The drawer, and Hide at its foot when it is open. While the drawer
     // travels, what it carries is left as it is until it comes to rest.
