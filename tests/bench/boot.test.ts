@@ -266,6 +266,41 @@ describe('another tab', () => {
     expect(JSON.parse(written)).toMatchObject({ domains: { tasks: [] } });
   });
 
+  it('saves nothing as it opens on a copy it has nothing to put in order in', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    tap('Tasks');
+    await away();
+    const stored = await adapter.read(KEY);
+    // A second tab, opened in the background and left there.
+    const second = document.createElement('div');
+    document.body.append(second);
+    const other = await startBench({
+      container: second,
+      adapter,
+      now: () => new Date('2026-11-24T10:06:00'),
+    });
+    try {
+      // Past the store's debounce.
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      expect(await adapter.read(KEY)).toBe(stored);
+      // It opened where the stored copy said the person was.
+      expect(second.querySelector('[aria-current="page"]')?.textContent).toBe('Tasks');
+    } finally {
+      other.destroy();
+      second.remove();
+    }
+    // So the first tab is not stale, and its next change is kept.
+    await back();
+    tap('Me');
+    tap('About this prototype');
+    tap('Start empty');
+    await away();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    expect(await tasks(adapter)).toBe(0);
+  });
+
   it('still lets About rewrite the day in a tab of its own', async () => {
     const adapter = memoryStorageAdapter();
     await start(adapter);

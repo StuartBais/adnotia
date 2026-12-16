@@ -53,8 +53,17 @@ export interface KernelStore extends Store {
    * one slice, scoped to the profile in use, and cannot tell there are others.
    */
   updateFamily(update: (family: Readonly<FamilyState>) => FamilyState): void;
-  /** Writes to the shared domains (ADR-046). Subscribers to `'domains'` are told. */
-  updateDomains(update: (domains: Readonly<DomainsState>) => DomainsState): void;
+  /**
+   * Writes to the shared domains (ADR-046). Subscribers to `'domains'` are told.
+   * With `persist: false` the change is held in memory and schedules no save
+   * of its own: it goes with the next save anything else asks for. For a
+   * change that is not worth a write, where a write has a cost: a second tab
+   * saving as it opens makes the first one stale (ADR-016).
+   */
+  updateDomains(
+    update: (domains: Readonly<DomainsState>) => DomainsState,
+    options?: { persist?: boolean },
+  ): void;
   /** Remove a slice entirely. Explicit and separate from disabling a module. */
   deleteSlice(sliceId: string): void;
   /** Stop the debounce timer. No timer outlives the page. */
@@ -336,12 +345,12 @@ export function createStore(options: CreateStoreOptions = {}): KernelStore {
       schedulePersist();
     },
 
-    updateDomains(update) {
+    updateDomains(update, options = {}) {
       const doc = clone(document);
       doc.domains = update(doc.domains);
       replace(doc);
       notify('domains');
-      schedulePersist();
+      if (options.persist ?? true) schedulePersist();
     },
 
     updateKernel(update) {

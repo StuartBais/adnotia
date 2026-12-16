@@ -88,6 +88,7 @@ import {
   nextLine,
   passSlots,
   present,
+  sameButPlace,
   timeFacts,
   wake,
   type BenchDomains,
@@ -331,6 +332,8 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
   /** Focus is open over the current tab and its pages (plan section 8). */
   let focusOpen = false;
   let pendingScroll: Record<string, number> | undefined;
+  /** The boot changed nothing but the place, so it and the first render save nothing. */
+  let quietBoot = false;
   {
     const t = now();
     const stored = store.document().domains;
@@ -339,7 +342,12 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
     let state = migrateBench(stored, t);
     if (firstOpen) state = loadScenario(state, 'example', t);
     const woken = wake(state, t, { boot: true });
-    store.updateDomains(() => woken.state);
+    // A tab that found nothing to put in order saves nothing as it opens: a
+    // save from a tab opened in the background would make the one being
+    // looked at stale (ADR-016). Where the person was is held in memory, and
+    // goes with the next save.
+    quietBoot = !firstOpen && sameButPlace(stored, woken.state);
+    store.updateDomains(() => woken.state, { persist: !quietBoot });
     const ui = woken.state.bench.ui;
     if (!firstOpen && woken.restore === 'exact' && ui) {
       nav = { tab: ui.tab, stack: [...ui.stack], list: ui.list };
@@ -1235,6 +1243,12 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
     const where = JSON.stringify([nav.tab, nav.stack, nav.list, inFocus]);
     if (where === lastWhere) return;
     lastWhere = where;
+    // Opening is not a page change: what is stored already says where to
+    // open, and the next page change or the page being hidden writes anew.
+    if (quietBoot) {
+      quietBoot = false;
+      return;
+    }
     const state = read();
     commit({ ...state, bench: { ...state.bench, ui: uiRecord(now()) } });
   }
