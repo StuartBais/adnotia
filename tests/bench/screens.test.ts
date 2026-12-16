@@ -226,6 +226,8 @@ describe('1 · Today, running (SPEC 5.1)', () => {
     press(m.container, 'Resume');
     expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
     expect(id(m, 'b-pause')?.textContent).toBe('Pause');
+    // The word is its own part, so a narrow screen can show the glyph alone.
+    expect(id(m, 'b-pause')?.querySelector('.pw')?.textContent).toBe('Pause');
   });
 
   it('says Paused again on a second pause, emptying the live region first', async () => {
@@ -305,6 +307,7 @@ describe('7c · Paused (SPEC 5.7c)', () => {
     // Resume stands in Pause's spot: one control that changes its word.
     expect(id(m, 'b-pause')?.textContent).toBe('Resume');
     expect(nameOf(id(m, 'b-pause')!)).toBe('Resume');
+    expect(id(m, 'b-pause')?.querySelector('.pw')?.textContent).toBe('Resume');
     expect(id(m, 'b-stepdone')?.className).toContain('ash');
     expect(() => button(m.container, 'Pause')).toThrow();
   });

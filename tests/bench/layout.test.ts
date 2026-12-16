@@ -122,3 +122,16 @@ describe('a capsule riding a sheet', () => {
     expect(declared('.app[data-noride] :is(.c-ride, .ts-ride)', 'display')).toBe('none');
   });
 });
+
+describe('under 360 pt wide', () => {
+  const NARROW = '(max-width: 359px)';
+
+  it('Pause is a 64 pt circle with its word put away, and Step done has room for its words', () => {
+    expect(declared('.dock .pause', 'width', NARROW)).toBe('64px');
+    expect(declared('.dock .pause .pw', 'clip', NARROW)).toBe('rect(0 0 0 0)');
+    // Capture's 64 and its 10, then the circle and 10 more.
+    expect(px(declared('.dock .stepdone', 'right', NARROW)!)).toBe(74 + 64 + 10);
+    // On a 320 pt screen the dock line is 272 wide: "Step done" with its tick is 109.
+    expect(320 - 48 - px(declared('.dock .stepdone', 'right', NARROW)!)).toBeGreaterThanOrEqual(112);
+  });
+});

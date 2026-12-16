@@ -153,7 +153,9 @@ export function dock(props: DockProps): Built {
               onclick: props.present.onResume,
             },
             icon('play', 20),
-            T.resume,
+            // In a span, so a narrow screen can keep the glyph and put the
+            // word away without losing the button's name (SPEC 11).
+            h('span', { class: 'pw', text: T.resume }),
           )
         : h(
             'button',
@@ -164,7 +166,7 @@ export function dock(props: DockProps): Built {
               onclick: props.present.onPause,
             },
             icon('pause', 20),
-            T.pause,
+            h('span', { class: 'pw', text: T.pause }),
           ),
     );
   } else if (props.focusPill) {

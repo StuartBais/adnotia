@@ -870,6 +870,28 @@ svg.i28 {
 .dock .pause.resume {
   padding-right: 6px;
 }
+/* Narrow screens, under 360 pt wide (320 with Display Zoom on a small
+   phone): Pause is a 64 pt circle with its glyph, as SPEC 11 draws it for
+   large text, which leaves Step done its words. The word stays in the
+   button, so its name is unchanged. Resume takes the same circle. */
+@media (max-width: 359px) {
+  .dock .stepdone {
+    right: 148px;
+  }
+  .dock .pause,
+  .dock .pause.resume {
+    width: 64px;
+    padding: 0;
+  }
+  .dock .pause .pw {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
 
 /* ═════════════ The capture disc (SPEC 9.4): x 302–366, y 606–670 ═════════════ */
 
