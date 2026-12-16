@@ -576,6 +576,39 @@ svg.i28 {
   right: 0;
   bottom: var(--aside-b, 34px);
 }
+/* Very short screens, under 600 pt high (568 with Display Zoom on a small
+   phone): the block would grow up into the header row. SPEC 11's order for
+   a lantern that does not fit: the note line is on Focus and the task's page
+   only, the gaps close up, and past that the block scrolls, so the step is
+   never cut and never stands on the date. The 4 pt around it is room for
+   "Focus ›" and the focus ring inside the scrolling box, and the 12 at its
+   foot for Set aside, which hangs 8 below the minutes. */
+@media (max-height: 599px) {
+  .lantern {
+    left: 20px;
+    right: 20px;
+    bottom: calc(var(--lit-b) - 12px);
+    max-height: calc(100% - var(--lit-b) - var(--content-t) + 16px);
+    padding: 4px 4px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .lantern .lit-block .note {
+    display: none;
+  }
+  .lantern .lit-block .step {
+    margin-top: 10px;
+  }
+  .lantern .lit-block .bar {
+    margin-top: 20px;
+  }
+  /* Set aside beside the minutes, as where there is no note: 8 below the
+     block's foot, inside the box's 12. */
+  .lantern .aside {
+    right: 4px;
+    bottom: 4px;
+  }
+}
 
 /* ═════════════ The unlit lantern (5.7) and nothing planned (5.7b) ═════════════ */
 
@@ -1243,6 +1276,40 @@ svg.i28 {
   }
   .fbody > .note {
     margin-top: 16px;
+  }
+}
+/* Very short screens, under 600 pt high: the step at Today's 40/46 and the
+   gaps closed further, so the minutes and "+5 min" still stand whole above
+   the dock line on a 568 pt screen. The note scrolls up from under it, and
+   the content's foot fades out there, so a line is never cut along the edge. */
+@media (max-height: 599px) {
+  .fbody {
+    padding-top: 4px;
+    padding-bottom: 24px;
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      var(--charcoal) calc(100% - 8px),
+      rgba(34, 38, 36, 0)
+    );
+    mask-image: linear-gradient(180deg, var(--charcoal) calc(100% - 8px), rgba(34, 38, 36, 0));
+  }
+  .fdone {
+    margin-top: 10px;
+  }
+  .fstep {
+    margin-top: 12px;
+    font-size: 40px;
+    line-height: 46px;
+    letter-spacing: -0.024em;
+  }
+  .fafter {
+    margin-top: 6px;
+  }
+  .fbody > .bar {
+    margin-top: 14px;
+  }
+  .frow {
+    margin-top: 10px;
   }
 }
 /* 754: a hairline of hair-dark, where the tabs' hairline is on a tabbed screen. */

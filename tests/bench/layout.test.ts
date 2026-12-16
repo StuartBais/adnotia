@@ -21,16 +21,26 @@ const tokens = new Map(
   ),
 );
 
+/** A screen to work lengths out on: its safe areas, its height, and any token it sets itself. */
+interface Screen {
+  top: number;
+  bottom: number;
+  height: number;
+  tokens?: Record<string, string>;
+}
+const BOARD: Screen = { top: 54, bottom: 34, height: 844 };
+
 /** A length in px, its custom properties and the safe areas worked out. */
-function px(value: string): number {
+function px(value: string, on: Screen = BOARD): number {
   const expression = value
-    .replace(/env\(safe-area-inset-top[^)]*\)/g, '54px')
-    .replace(/env\(safe-area-inset-bottom[^)]*\)/g, '34px')
-    .replace(/var\((--[a-z0-9-]+)\)/g, (_, name: string) => {
-      const raw = tokens.get(name);
+    .replace(/env\(safe-area-inset-top[^)]*\)/g, `${on.top}px`)
+    .replace(/env\(safe-area-inset-bottom[^)]*\)/g, `${on.bottom}px`)
+    .replace(/var\((--[a-z0-9-]+)(?:,[^)]*)?\)/g, (_, name: string) => {
+      const raw = on.tokens?.[name] ?? tokens.get(name);
       if (raw === undefined) throw new Error(`No ${name} in :root`);
-      return `(${px(raw)})`;
+      return `(${px(raw, on)})`;
     })
+    .replace(/100%/g, `${on.height}px`)
     .replace(/(-?[\d.]+)px/g, '$1')
     .replace(/\bcalc\b/g, '')
     .replace(/\bmax\b/g, 'Math.max');
@@ -135,5 +145,55 @@ describe('under 360 pt wide', () => {
     expect(320 - 48 - px(declared('.dock .stepdone', 'right', NARROW)!)).toBeGreaterThanOrEqual(
       112,
     );
+  });
+});
+
+describe('under 600 pt high', () => {
+  const SHORT = '(max-height: 599px)';
+  // Display Zoom on a small phone: 320 × 568, a 20 pt status bar and no home
+  // indicator, with the compact handle every screen under 740 has.
+  const ZOOMED: Screen = {
+    top: 20,
+    bottom: 0,
+    height: 568,
+    tokens: { '--handle': declared(':root', '--handle', '(max-height: 739px)')! },
+  };
+  const at = (selector: string, property: string) =>
+    px(declared(selector, property, SHORT)!, ZOOMED);
+
+  it('Today’s lantern holds a two-line step under the header row, without the note', () => {
+    expect(declared('.lantern .lit-block .note', 'display', SHORT)).toBe('none');
+    // The Now line, the task, the step on two lines, the bar and the minutes.
+    const block =
+      20 +
+      (4 + 26) +
+      (at('.lantern .lit-block .step', 'margin-top') + 92) +
+      (at('.lantern .lit-block .bar', 'margin-top') + 10) +
+      (14 + 28);
+    // Paused, the minutes row stands 10 lower, for Set aside.
+    const paused = block + 10;
+    const room = at('.lantern', 'max-height') - (4 + 12);
+    expect(paused).toBeLessThanOrEqual(room);
+    // The box's top is no higher than 4 above the content line, under the header row.
+    const top = 568 - at('.lantern', 'bottom') - at('.lantern', 'max-height');
+    expect(top).toBeGreaterThanOrEqual(px('var(--hdr-t)', ZOOMED) + 44);
+    // Past that it scrolls, so a longer step is never cut and never on the date.
+    expect(declared('.lantern', 'overflow-y', SHORT)).toBe('auto');
+  });
+
+  it('Focus holds its minutes and "+5 min" whole above the dock line', () => {
+    const top = px('var(--content-t)', ZOOMED);
+    const foot = 568 - px(declared('.fbody', 'bottom')!, ZOOMED);
+    const content =
+      at('.fbody', 'padding-top') +
+      20 +
+      (at('.fdone', 'margin-top') + 24) +
+      (at('.fstep', 'margin-top') + 2 * at('.fstep', 'line-height')) +
+      (at('.fafter', 'margin-top') + 22) +
+      (at('.fbody > .bar', 'margin-top') + 12) +
+      (at('.frow', 'margin-top') + 50);
+    // And the 8 pt at the foot where what scrolls under fades out.
+    expect(top + content).toBeLessThanOrEqual(foot - 8);
+    expect(declared('.fbody', 'mask-image', SHORT)).toContain('calc(100% - 8px)');
   });
 });
