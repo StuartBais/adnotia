@@ -500,6 +500,13 @@ function tagged(title: string, tag: string): HTMLElement {
   return h('span', { class: 'tagged' }, h('span', { class: 'tt', text: title }), nowTag(tag));
 }
 
+/** What an Anytime today row is called where its own words are not enough. None where they are. */
+function anytimeLabel(title: string, tag: string | undefined, ticked: boolean): string | undefined {
+  const label = tag === undefined ? title : say.presentRow(tag, title);
+  if (ticked) return say.doneRow(label);
+  return tag === undefined ? undefined : label;
+}
+
 /** The day's list: Later today, Anytime today, and Done today when it is on. */
 export function dayListNodes(
   props: Pick<HalfProps, 'list' | 'onRow' | 'onTick' | 'onUntick'>,
@@ -564,8 +571,9 @@ export function dayListNodes(
                 class: 'rowbtn',
                 type: 'button',
                 id: `r-${row.id}`,
-                'aria-label':
-                  row.tag === undefined ? undefined : say.presentRow(row.tag, row.title),
+                // A ticked row says so, as it does in Tasks (SPEC 11, "Bins
+                // out, done"): its title turning muted is not the only sign.
+                'aria-label': anytimeLabel(row.title, row.tag, row.ticked),
                 onclick: () => props.onRow(row.id),
               },
               row.tag === undefined

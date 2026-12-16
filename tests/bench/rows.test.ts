@@ -42,11 +42,13 @@ describe('a row is read before its ring', () => {
     press(m.container, /^Next/);
     expect(m.container.dataset['drawer']).toBe('open');
     expectRowFirst(rows(m, '.drawer'));
-    // Ticked, the disc keeps the ring's place: after the row.
+    // Ticked, the disc keeps the ring's place: after the row, which says it
+    // is done as a ticked row in Tasks does (SPEC 11, "Bins out, done").
     press(m.container, 'Mark done: Renew the parking permit');
     const names = controls(m.container).map(nameOf);
+    expect(names).toContain('Renew the parking permit, done');
     expect(names.indexOf('Undo done: Renew the parking permit')).toBe(
-      names.indexOf('Renew the parking permit') + 1,
+      names.indexOf('Renew the parking permit, done') + 1,
     );
     expectRowFirst(rows(m, '.drawer'), 'either');
   });
