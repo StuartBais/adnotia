@@ -12,9 +12,11 @@
 //
 // Two tabs of the prototype share that key. Its writes go through the app's
 // guard (ADR-016), so a tab that read an older copy cannot write it over a
-// newer one: it stops, and one plain screen says so. A tab shown again with
-// nothing of its own waiting to be saved opens the newer copy quietly instead,
-// which keeps that screen for the case it is for.
+// newer one: it stops, and one plain screen says so. That screen is kept for
+// a tab that would lose something a person did. Where the person was is each
+// tab's own, so a tab that only moved neither stops another nor is stopped:
+// it opens the newer copy quietly, at its own place, with any words it had
+// in a field (ADR-016, the notes of 27 November and 16 December 2026).
 
 import {
   createStore,
@@ -32,8 +34,10 @@ import { guardedStorageAdapter, StorageChangedError } from '../kernel/store/adap
 import { mountBench, type Bench, type BenchPlace } from './app';
 import {
   draftsSince,
+  migrateBench,
   sameButPlace,
   sameButPlaceAndDrafts,
+  wake,
   withDrafts,
   type BenchDrafts,
 } from './state';
@@ -189,6 +193,16 @@ export async function startBench(options: StartOptions): Promise<Started> {
     store = candidate;
   }
 
+  /** A copy as the prototype leaves it by itself at this moment, with nothing done by a person. */
+  function inOrder(domains: DomainsState): DomainsState | undefined {
+    try {
+      const t = now();
+      return wake(migrateBench(domains, t), t).state;
+    } catch {
+      return undefined;
+    }
+  }
+
   /**
    * Takes the prototype down and opens what is stored now, without a word,
    * where this tab was: the stored copy says where the other tab was.
@@ -224,10 +238,14 @@ export async function startBench(options: StartOptions): Promise<Started> {
     // What is in an open field counts as this tab's, typed a moment ago or not.
     if (!held) bench?.keepTyped();
     const mine = held ?? at.document().domains;
-    // The second covers two tabs that made the same change, as two opened
-    // together for the first time both do.
+    // The second covers what the prototype does by itself as time passes (a
+    // slot passing, the day turning at 04:00): the newer copy is put in order
+    // the same way as it opens. The third covers two tabs that made the same
+    // change, as two opened together for the first time both do.
+    const ordered = base && inOrder(base);
     const nothingToLose =
       (base !== undefined && sameButPlace(base, mine)) ||
+      (ordered !== undefined && sameButPlace(ordered, mine)) ||
       (theirs !== undefined && sameButPlace(theirs, mine));
     if (nothingToLose) await reopen();
     else if (base && theirs && sameButPlaceAndDrafts(base, mine)) {

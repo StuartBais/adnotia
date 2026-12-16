@@ -432,6 +432,31 @@ describe('another tab', () => {
     expect(await tasks(adapter)).toBe(0);
   });
 
+  it('opens the newer copy quietly when all a refused save held was a slot that passed', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const adapter = memoryStorageAdapter();
+      const clock = { now: new Date('2026-11-24T10:05:00') };
+      container = document.createElement('div');
+      document.body.append(container);
+      started = await startBench({ container, adapter, now: () => clock.now });
+      // The first open's save lands.
+      await vi.advanceTimersByTimeAsync(600);
+      // Two windows: the other saves a change. Then 10:30 passes in this one,
+      // and the minute's tick puts Call the dentist among what has passed.
+      await otherTabSavesFromLibrary(adapter, 'Fix the bike light');
+      clock.now = new Date('2026-11-24T10:45:00');
+      await vi.advanceTimersByTimeAsync(61_000);
+      await vi.advanceTimersByTimeAsync(600);
+      expect(container.textContent).not.toContain(CHANGED.title);
+      expect(container.querySelector('.screen')).not.toBeNull();
+      const stored = JSON.parse((await adapter.read(KEY))!) as Stored;
+      expect(stored.domains.tasks.map((task) => task.title)).not.toContain('Fix the bike light');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('still lets About rewrite the day in a tab of its own', async () => {
     const adapter = memoryStorageAdapter();
     await start(adapter);
