@@ -839,7 +839,8 @@ describe('2 · The rest of today, the drawer open (SPEC 5.2)', () => {
       'Later today',
       ...LATER,
       'Anytime today',
-      ...ANYTIME.flatMap((title) => [`Mark done: ${title}`, title]),
+      // Each row, then its ring: the name is read before the tick.
+      ...ANYTIME.flatMap((title) => [title, `Mark done: ${title}`]),
       CAPSULE,
       'Capture',
       'Hide the rest of today',
@@ -2901,10 +2902,11 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
       'Anything with no date waits here.',
     ]);
     expect(order.slice(7, 11)).toEqual([
-      'Mark done: Birthday present for Mum',
+      // "Each a row button and a ring": the name first, then its tick.
       'Birthday present for Mum',
-      'Mark done: Cancel the gym trial',
+      'Mark done: Birthday present for Mum',
       'Cancel the gym trial, 2 steps',
+      'Mark done: Cancel the gym trial',
     ]);
     expect(order.slice(-7)).toEqual([
       'Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23.',

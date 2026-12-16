@@ -239,6 +239,19 @@ function taskRow(row: TaskRow, actions: TasksActions): HTMLElement {
   return h(
     'li',
     { class: `row rrow${second ? ' two' : ''}${row.done ? ' done' : ''}`, 'data-row': true },
+    // The row first, then its ring: the order they are read and reached in
+    // (SPEC 11). The ring is drawn at the left whatever its place here.
+    h(
+      'button',
+      {
+        class: 'rowbtn',
+        type: 'button',
+        id: `r-${row.id}`,
+        'aria-label': rowLabel(row),
+        onclick: () => actions.onRow(row.id),
+      },
+      h('span', { class: 'rt' }, h('span', { text: row.title }), second),
+    ),
     row.done
       ? h(
           'button',
@@ -262,16 +275,5 @@ function taskRow(row: TaskRow, actions: TasksActions): HTMLElement {
           },
           icon('ring', 24),
         ),
-    h(
-      'button',
-      {
-        class: 'rowbtn',
-        type: 'button',
-        id: `r-${row.id}`,
-        'aria-label': rowLabel(row),
-        onclick: () => actions.onRow(row.id),
-      },
-      h('span', { class: 'rt' }, h('span', { text: row.title }), second),
-    ),
   );
 }

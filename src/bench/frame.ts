@@ -545,6 +545,22 @@ export function dayListNodes(
               class: `row rrow${lane ? ' lane' : ''}${row.ticked ? ' done' : ''}`,
               'data-row': true,
             },
+            // The row first, then its ring: the order they are read and reached in
+            // (SPEC 11). The ring is drawn at the left whatever its place here.
+            h(
+              'button',
+              {
+                class: 'rowbtn',
+                type: 'button',
+                id: `r-${row.id}`,
+                'aria-label':
+                  row.tag === undefined ? undefined : say.presentRow(row.tag, row.title),
+                onclick: () => props.onRow(row.id),
+              },
+              row.tag === undefined
+                ? h('span', { class: 'rt', text: row.title })
+                : h('span', { class: 'rt' }, h('span', {}, row.title, nowTag(row.tag))),
+            ),
             row.ticked
               ? h(
                   'button',
@@ -569,20 +585,6 @@ export function dayListNodes(
                   },
                   icon('ring', 24),
                 ),
-            h(
-              'button',
-              {
-                class: 'rowbtn',
-                type: 'button',
-                id: `r-${row.id}`,
-                'aria-label':
-                  row.tag === undefined ? undefined : say.presentRow(row.tag, row.title),
-                onclick: () => props.onRow(row.id),
-              },
-              row.tag === undefined
-                ? h('span', { class: 'rt', text: row.title })
-                : h('span', { class: 'rt' }, h('span', {}, row.title, nowTag(row.tag))),
-            ),
           ),
         ),
       ),
