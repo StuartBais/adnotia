@@ -146,6 +146,24 @@ describe('under 360 pt wide', () => {
       112,
     );
   });
+
+  it('the running task’s bar gives way, so its minutes and end time stay inside the screen', () => {
+    expect(declared('.page .timerow .bar-page', 'flex', NARROW)).toBe('0 1 132px');
+    expect(declared('.page .timerow .bar-page', 'width', NARROW)).toBe('auto');
+    // "18 min left" and "ends 10:23" take 164, and 12 between them and the bar.
+    const least = px(declared('.page .timerow .bar-page', 'min-width', NARROW)!);
+    expect(least + 12 + 164).toBeLessThanOrEqual(320 - 48);
+  });
+
+  it('a half drawer’s titles still end 16 short of the capture disc', () => {
+    // The row's words start 40 in; capture's 64 and the 16 are kept clear at the right.
+    expect(declared('.rrow.lane .rt', 'max-width', NARROW)).toBe('calc(100% - 80px)');
+  });
+
+  it('one-line row texts are set at width 95, which keeps the example day’s whole at 320', () => {
+    expect(declared('.trow .ti', 'font-stretch', NARROW)).toBe('95%');
+    expect(declared('.lrow .rt small', 'font-stretch', NARROW)).toBe('95%');
+  });
 });
 
 describe('under 600 pt high', () => {

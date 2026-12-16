@@ -2013,6 +2013,19 @@ svg.i28 {
   max-width: 222px;
   white-space: normal;
 }
+/* Under 360 pt wide: the same 16 short of the disc, which stands further
+   left; and the one-line texts that would lose a word or two to an ellipsis
+   are set at width 95, as the capsule sets a task's name (SPEC 8, the width
+   axis), which keeps them whole on a 320 pt screen. */
+@media (max-width: 359px) {
+  .rrow.lane .rt {
+    max-width: calc(100% - 80px);
+  }
+  .trow .ti,
+  .lrow .rt small {
+    font-stretch: 95%;
+  }
+}
 .ring,
 .disc {
   position: absolute;
@@ -2892,6 +2905,16 @@ svg.i28 {
 .pill.quiet {
   background: var(--ash-20);
   color: var(--white);
+}
+
+/* Under 360 pt wide the bar gives way, down to 40, so "18 min left" and the
+   end time stay on the row and inside the screen. */
+@media (max-width: 359px) {
+  .page .timerow .bar-page {
+    flex: 0 1 132px;
+    width: auto;
+    min-width: 40px;
+  }
 }
 
 /* "⌃ Focus" on the dock line, x 24–292, where the capsule sits elsewhere. */
