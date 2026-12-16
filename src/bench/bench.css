@@ -2059,6 +2059,7 @@ svg.i28 {
 }
 /* Under 360 pt wide: the same 16 short of the disc, which stands further
    left; and the one-line texts that would lose a word or two to an ellipsis
+   (a timed row's title, a title beside its Now tag, a Library row's line)
    are set at width 95, as the capsule sets a task's name (SPEC 8, the width
    axis), which keeps them whole on a 320 pt screen. */
 @media (max-width: 359px) {
@@ -2066,6 +2067,7 @@ svg.i28 {
     max-width: calc(100% - 80px);
   }
   .trow .ti,
+  .tagged .tt,
   .lrow .rt small {
     font-stretch: 95%;
   }

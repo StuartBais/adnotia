@@ -188,6 +188,7 @@ describe('under 360 pt wide', () => {
 
   it('one-line row texts are set at width 95, which keeps the example day’s whole at 320', () => {
     expect(declared('.trow .ti', 'font-stretch', NARROW)).toBe('95%');
+    expect(declared('.tagged .tt', 'font-stretch', NARROW)).toBe('95%');
     expect(declared('.lrow .rt small', 'font-stretch', NARROW)).toBe('95%');
   });
 });
