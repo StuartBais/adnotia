@@ -7,7 +7,7 @@ Status: draft 0.1 · September 2026 · Milestones are sequential. Each has a def
 **Superseded in direction, 14 November 2026.** ADR-043 and ADR-044 record the
 owner's decision to rebuild as a phone app around shared domains, and what the
 research settled. Everything below describes the first build and stays as its
-record. Where things stand now, refreshed 27 November 2026:
+record. Where things stand now, refreshed 16 December 2026:
 
 - Done: the decisions (ADR-043, ADR-044), the research report and its notes,
   the full licence text, and two corrections to the evidence documents.
@@ -24,9 +24,8 @@ record. Where things stand now, refreshed 27 November 2026:
   proposed: the owner chose the direction and has not yet confirmed the board.
 - The benchmark prototype is rebuilt in that design (brief, order of work item
   3), from `design/lantern/PROTOTYPE-PLAN.md`. The code is in `src/bench/`, its
-  tests in `tests/bench/`, and it will be served at `/bench/` on the site once
-  the branch named under Next is merged into `main`, which does not hold it
-  yet. It holds Today, the rest of today, Focus, capture, Tasks, a task's own
+  tests in `tests/bench/`, and it is served at `/bench/` on the site, merged
+  into `main` on 27 November 2026. It holds Today, the rest of today, Focus, capture, Tasks, a task's own
   page and its sheets, Routines, the Library and Me, on the real task model,
   with a Reduce Motion path and an animated one. Running a routine is left out
   of this round. It bundles Instrument Sans as a trial, recorded in a dated
@@ -39,9 +38,7 @@ record. Where things stand now, refreshed 27 November 2026:
   would not wait. Confirming ADR-047, charcoal or white places and the typeface
   are among them.
 - Next: the owner tries `/bench/` on the iPhone, in Safari and from the home
-  screen. The site deploys only what has passed the gates on `main` (ADR-040),
-  so this needs the branch `claude/intelligent-darwin-488bx6` merged into
-  `main` first. Then the owner decides how the phone apps are built (item 2).
+  screen. Then the owner decides how the phone apps are built (item 2).
   Feeling good in Safari argues for wrapping the web code; feeling not quite
   like an app argues for React Native or native. What a web page cannot show
   at all is listed in About this prototype and in section 20 of the plan, and
