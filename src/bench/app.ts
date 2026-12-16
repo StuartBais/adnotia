@@ -2796,8 +2796,8 @@ export function mountBench(options: BenchOptions): Bench {
    * heads a place: the Tasks switcher and a place's one helper line. Where
    * it would, it does not ride: the capsule is back on the dock line when
    * the sheet closes. Rows of a list it may stand over, as it does at the
-   * board's size. Measured as fitSheet is, and not in a test that lays
-   * nothing out.
+   * board's size, and a row's own helper line (Settings) is part of its row.
+   * Measured as fitSheet is, and not in a test that lays nothing out.
    */
   function fitRide(): void {
     if (!sheet && !tsheet) return;
@@ -2809,7 +2809,10 @@ export function mountBench(options: BenchOptions): Bench {
         ? layer.drawer.querySelectorAll('.hdr')
         : layer.screen.querySelectorAll('.hdr, .ptitle, .tswitch, .helper');
     let line = 0;
-    for (const node of under) line = Math.max(line, node.getBoundingClientRect().bottom);
+    for (const node of under) {
+      if (node.closest('.setting')) continue;
+      line = Math.max(line, node.getBoundingClientRect().bottom);
+    }
     const room = panel.getBoundingClientRect().top - RIDE_REACH >= line + RIDE_GAP;
     if (room) delete container.dataset['noride'];
     else container.dataset['noride'] = '';

@@ -3709,6 +3709,20 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     expect(tall.container.dataset['noride']).toBeUndefined();
   });
 
+  it('capture’s capsule rides over Settings, whose helper lines belong to its rows', async () => {
+    // The board's height: the sheet from 278, the capsule at 200–264. Each
+    // setting's helper line is laid out under that, ending at 500: a row's
+    // own line, not what heads the place, so the capsule rides as elsewhere.
+    laidWith(844, () => 278, 126, { tswitch: 124, helper: 500 });
+    const m = await mount(TUE_1005);
+    press(m.container, 'Me');
+    press(m.container, 'Settings');
+    expect(m.container.querySelector('.screen .setting .helper')).not.toBeNull();
+    press(m.container, 'Capture');
+    expect(m.container.dataset['ride']).toBe('');
+    expect(m.container.dataset['noride']).toBeUndefined();
+  });
+
   it('a choice takes effect at once, and Done closes it, back on the pill', async () => {
     const m = await opened();
     press(m.container, /^When: /);
