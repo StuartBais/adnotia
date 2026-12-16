@@ -20,6 +20,10 @@ import {
 
 const TUE_1005 = '2026-11-24T10:05:00';
 const PLACES = ['charcoal', 'white'] as const;
+// One walk is some 500 screens and takes about three seconds alone. Beside
+// the rest of the suite on a few cores it has taken over seven, past the five
+// a test gets unless it says otherwise.
+const WALK_MS = 60_000;
 
 afterEach(unmount);
 
@@ -38,7 +42,7 @@ function rest(m: Mounted): void {
 describe('five choices at most, on every screen (SPEC 3)', () => {
   for (const scenario of SCENARIOS) {
     for (const places of PLACES) {
-      it(`${scenario.label}, ${places} places`, async () => {
+      it(`${scenario.label}, ${places} places`, { timeout: WALK_MS }, async () => {
         const m = await mount(TUE_1005, scenario.id, (state) => ({
           ...state,
           bench: { ...state.bench, settings: { ...state.bench.settings, places } },
