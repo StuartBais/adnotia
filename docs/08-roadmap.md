@@ -32,10 +32,16 @@ record. Where things stand now, refreshed 16 December 2026:
   note on ADR-047. It is still plain web code with no framework, so trying it
   commits to nothing, and it keeps its data under its own storage key and is
   linked from nowhere.
+- A round of fixes on 16 December 2026 dealt with the rough edges that did
+  not need the owner: keys and reading order, small screens, two tabs and
+  damaged stored data, and the count of choices on Settings. A dated note on
+  ADR-047 lists them. They are on the branch
+  `claude/intelligent-darwin-488bx6` and reach the site when it is merged
+  into `main`.
 - Waiting on the owner: trying it, and the questions it leaves, gathered in
   `design/lantern/QUESTIONS.md`. They are grouped as behaviour, words, the
   look, checks only the phone can make, and the defaults the build took so it
-  would not wait. Confirming ADR-047, charcoal or white places and the typeface
+  would not wait. Questions 56 to 64 came from the round of fixes. Confirming ADR-047, charcoal or white places and the typeface
   are among them.
 - Next: the owner tries `/bench/` on the iPhone, in Safari and from the home
   screen. Then the owner decides how the phone apps are built (item 2).
