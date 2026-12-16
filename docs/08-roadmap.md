@@ -38,6 +38,16 @@ record. Where things stand now, refreshed 16 December 2026:
   ADR-047 lists them. They are on the branch
   `claude/intelligent-darwin-488bx6` and reach the site when it is merged
   into `main`.
+- The rest of the app is drawn in Lantern, 16 December 2026: the medication
+  log and sleep, the report for a clinician, the Library and its evidence,
+  Family and the child's surface, and first run, the lock and backups.
+  `design/lantern/app/` holds a specification, a board and a picture of every
+  phone for each, and `index.html` there shows them all with the
+  recommendation for each choice. `BUILD-PLAN.md` beside them compares the
+  three ways to build the phone apps and decides none. ADR-048 records it as
+  proposed. It is drawings only: nothing in `src/` changed, and it adds
+  questions 65 to 170 to `QUESTIONS.md`, with what a clinician is handed and
+  what a child sees under "Wording to approve".
 - Waiting on the owner: trying it, and the questions it leaves, gathered in
   `design/lantern/QUESTIONS.md`. They are grouped as behaviour, words, the
   look, checks only the phone can make, and the defaults the build took so it
