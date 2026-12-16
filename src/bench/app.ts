@@ -2807,7 +2807,7 @@ export function mountBench(options: BenchOptions): Bench {
     const under =
       container.dataset['drawer'] === 'open'
         ? layer.drawer.querySelectorAll('.hdr')
-        : layer.screen.querySelectorAll('.hdr, .ptitle, .tswitch, .helper');
+        : layer.screen.querySelectorAll('.hdr, .ptitle, .page-title, .tswitch, .helper');
     let line = 0;
     for (const node of under) {
       if (node.closest('.setting')) continue;

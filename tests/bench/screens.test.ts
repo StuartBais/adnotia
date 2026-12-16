@@ -3641,7 +3641,8 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
       if (this.classList.contains('app')) return box(0, height);
       if (this.classList.contains('c-panel')) return box(panelTop(), height);
       if (this.classList.contains('hdr')) return box(24, 68);
-      if (this.classList.contains('ptitle')) return box(titleFoot - 38, titleFoot);
+      if (this.classList.contains('ptitle') || this.classList.contains('page-title'))
+        return box(titleFoot - 38, titleFoot);
       if (head && this.classList.contains('tswitch')) return box(head.tswitch - 44, head.tswitch);
       if (head && this.classList.contains('helper')) return box(head.helper - 20, head.helper);
       return real.call(this);
@@ -3721,6 +3722,24 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     press(m.container, 'Capture');
     expect(m.container.dataset['ride']).toBe('');
     expect(m.container.dataset['noride']).toBeUndefined();
+  });
+
+  it('capture’s capsule does not ride over the title of a page under Me', async () => {
+    // An SE: the capture sheet from 172, so the capsule would stand at 94–158,
+    // on the title "Settings" or "About this prototype" (88–126).
+    laidWith(667, () => 172, 126);
+    const m = await mount(TUE_1005);
+    press(m.container, 'Me');
+    press(m.container, 'Settings');
+    expect(m.container.querySelector('.screen .page-title')).not.toBeNull();
+    press(m.container, 'Capture');
+    expect(m.container.dataset['ride']).toBe('');
+    expect(m.container.dataset['noride']).toBe('');
+    press(m.container, 'Close');
+    press(m.container, 'Me');
+    press(m.container, 'About this prototype');
+    press(m.container, 'Capture');
+    expect(m.container.dataset['noride']).toBe('');
   });
 
   it('a choice takes effect at once, and Done closes it, back on the pill', async () => {
