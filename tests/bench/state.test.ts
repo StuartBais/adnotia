@@ -26,6 +26,7 @@ import {
   present,
   restOfToday,
   restoreRule,
+  sameButPlace,
   stepFacts,
   timeFacts,
   wake,
@@ -1429,5 +1430,47 @@ describe('loading a scenario opens on its screen', () => {
     expect(loaded.bench.settings).toEqual(owned.bench.settings);
     expect(loaded.bench.drafts).toEqual(owned.bench.drafts);
     expect(loaded.rewards).toEqual(owned.rewards);
+  });
+});
+
+// Two tabs of the prototype share one stored copy (ADR-016, the 27 November
+// 2026 note). Where the person was is each tab's own, and losing another
+// tab's copy of it loses nothing.
+describe('two copies that differ only in where the person was', () => {
+  const base = () => loadScenario(migrateBench(emptyDomains(), TUE_1005), 'example', TUE_1005);
+
+  it('are the same but for the place, when they went away and the drawer', () => {
+    const one = base();
+    // Keys in another order, as a copy built another way has them.
+    const reversed = Object.fromEntries(Object.entries(one.bench).reverse());
+    const other = {
+      ...one,
+      bench: {
+        ...reversed,
+        drawer: { running: 'open', idle: 'folded' },
+        away: { since: '2026-11-24T10:01:00.000Z' },
+        ui: { at: '2026-11-24T10:01:00.000Z', tab: 'tasks', stack: [], list: 'done', scroll: {} },
+      },
+    } as unknown as BenchDomains;
+    expect(Object.keys(other.bench)).not.toEqual(Object.keys(one.bench));
+    expect(sameButPlace(one, other)).toBe(true);
+  });
+
+  it('are not the same when a task, a draft or a setting differs', () => {
+    const one = base();
+    expect(sameButPlace(one, { ...one, tasks: one.tasks.slice(1) })).toBe(false);
+    expect(
+      sameButPlace(one, {
+        ...one,
+        bench: { ...one.bench, drafts: { capture: { text: 'Ask Ana', to: 'inbox' }, fields: {} } },
+      }),
+    ).toBe(false);
+    expect(
+      sameButPlace(one, {
+        ...one,
+        bench: { ...one.bench, settings: { ...one.bench.settings, places: 'white' } },
+      }),
+    ).toBe(false);
+    expect(sameButPlace(one, { ...one, bench: { ...one.bench, passed: ['a'] } })).toBe(false);
   });
 });

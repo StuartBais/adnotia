@@ -248,6 +248,24 @@ describe('another tab', () => {
     expect(container.textContent).not.toContain(CHANGED.title);
   });
 
+  it('opens the newer copy quietly when a refused save held only where the person was', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    await away();
+    await back();
+    // Both on screen at once: the other saves, then this one only moves about.
+    const written = await otherTabSaves(adapter);
+    tap('Tasks');
+    await away();
+    await settle();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    expect(container.querySelector('.screen')).not.toBeNull();
+    expect(container.textContent).not.toContain('Call the dentist');
+    expect(await tasks(adapter)).toBe(0);
+    expect(JSON.parse(written)).toMatchObject({ domains: { tasks: [] } });
+  });
+
   it('still lets About rewrite the day in a tab of its own', async () => {
     const adapter = memoryStorageAdapter();
     await start(adapter);

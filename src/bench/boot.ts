@@ -24,11 +24,13 @@ import {
   migrateDocument,
   plainJsonCodec,
   type DocumentCodec,
+  type DomainsState,
   type KernelStore,
   type StorageAdapter,
 } from '../kernel/store';
 import { guardedStorageAdapter, StorageChangedError } from '../kernel/store/adapters';
 import { mountBench } from './app';
+import { sameButPlace } from './state';
 import { h } from './ui';
 
 export const KEY = 'adnotia-bench';
@@ -38,6 +40,18 @@ export const migratingCodec: DocumentCodec = {
   encode: (document) => plainJsonCodec.encode(document),
   decode: async (raw) => migrateDocument(await plainJsonCodec.decode(raw)),
 };
+
+/** The domains in a stored string, as this build reads them. None where it cannot. */
+async function domainsOf(raw: string | null): Promise<DomainsState | undefined> {
+  if (raw === null) return undefined;
+  try {
+    const decoded = (await migratingCodec.decode(raw)) as { domains?: unknown } | null;
+    const domains = decoded?.domains;
+    return typeof domains === 'object' && domains !== null ? (domains as DomainsState) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export const FAILED = {
   title: 'This prototype could not read what it saved',
@@ -113,7 +127,9 @@ export async function startBench(options: StartOptions): Promise<Started> {
         codec: migratingCodec,
         now,
         onPersistError: (error) => {
-          if (error instanceof StorageChangedError && store === candidate) changed();
+          if (error instanceof StorageChangedError && candidate && store === candidate) {
+            void refused(candidate);
+          }
         },
       });
       await candidate.load();
@@ -138,6 +154,35 @@ export async function startBench(options: StartOptions): Promise<Started> {
       return;
     }
     store = candidate;
+  }
+
+  /** Takes the prototype down and opens what is stored now, without a word. */
+  function reopen(): Promise<void> {
+    bench?.destroy();
+    bench = undefined;
+    store?.dispose();
+    store = undefined;
+    return open();
+  }
+
+  /**
+   * A save of this tab's was refused: another tab saved first. If this tab
+   * holds nothing but where the person was that its last save did not, it has
+   * nothing to lose, and the newer copy is opened without a word. The screen
+   * is for a tab that would lose something.
+   */
+  async function refused(at: KernelStore): Promise<void> {
+    const base = await domainsOf(seen);
+    const theirs = await domainsOf(await adapter.read(KEY).catch(() => null));
+    if (destroyed || store !== at) return;
+    const mine = at.document().domains;
+    // The second covers two tabs that made the same change, as two opened
+    // together for the first time both do.
+    const nothingToLose =
+      (base !== undefined && sameButPlace(base, mine)) ||
+      (theirs !== undefined && sameButPlace(theirs, mine));
+    if (nothingToLose) await reopen();
+    else changed();
   }
 
   /** One plain screen in place of the prototype; its button opens what is stored now. */
@@ -209,11 +254,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
       .catch(() => seen)
       .then((stored) => {
         if (destroyed || store !== at || stored === seen) return;
-        bench?.destroy();
-        bench = undefined;
-        at.dispose();
-        store = undefined;
-        return open();
+        return reopen();
       });
   }
   document.addEventListener('visibilitychange', onShow);

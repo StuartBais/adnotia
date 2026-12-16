@@ -1188,6 +1188,44 @@ export function migrateBench(domains: DomainsState, now: Date): BenchDomains {
   return dayBoundary(closeForgotten(read, now).state, now);
 }
 
+// ---------------------------------------------------------------- two tabs
+
+/** A value as JSON would keep it, with its keys in one order, so two copies compare. */
+function canonical(value: unknown): string {
+  return (
+    JSON.stringify(value, (_key, inner: unknown) =>
+      isRecord(inner)
+        ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+        : inner,
+    ) ?? ''
+  );
+}
+
+/**
+ * What only says where the person was: the place (`ui`), when they went away,
+ * and where the drawer rested. Nothing is lost when one tab's copy of these
+ * gives way to another's.
+ */
+const PLACE_KEYS: readonly string[] = ['ui', 'away', 'drawer'];
+
+function withoutKeys(domains: Readonly<DomainsState>, benchKeys: readonly string[]): unknown {
+  const bench = domains['bench'];
+  if (!isRecord(bench)) return domains;
+  const kept = Object.fromEntries(
+    Object.entries(bench).filter(([key]) => !benchKeys.includes(key)),
+  );
+  return { ...domains, bench: kept };
+}
+
+/**
+ * Whether two copies of the domains hold the same things, whatever each says
+ * about where the person was (ADR-016, the 27 November 2026 note). Two tabs
+ * of the prototype that differ only so have lost nothing to each other.
+ */
+export function sameButPlace(a: Readonly<DomainsState>, b: Readonly<DomainsState>): boolean {
+  return canonical(withoutKeys(a, PLACE_KEYS)) === canonical(withoutKeys(b, PLACE_KEYS));
+}
+
 /**
  * A scenario button (plan section 11). The records and the day are replaced;
  * the owner's settings, drafts and rewards are kept; then the app wakes, so a
