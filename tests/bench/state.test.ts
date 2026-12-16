@@ -1258,7 +1258,7 @@ describe('migrateBench', () => {
       bench: {
         day: '2026-11-24',
         passed: [1, 'a'],
-        drawer: { idle: 'sideways' },
+        drawer: { idle: 'sideways', later: 'kept' },
         settings: { places: 'white', extra: true },
         drafts: { fields: { note: 'kept', bad: 3 }, capture: { text: 'Ask Ana', to: 'nowhere' } },
         ui: { at: 'x', tab: 'nowhere' },
@@ -1270,7 +1270,7 @@ describe('migrateBench', () => {
       version: 1,
       day: '2026-11-24',
       passed: ['a'],
-      drawer: { running: 'folded', idle: 'half' },
+      drawer: { running: 'folded', idle: 'half', later: 'kept' },
       settings: { places: 'white', closedLabel: 'paused', motion: 'system', extra: true },
       drafts: { fields: { note: 'kept' }, capture: { text: 'Ask Ana', to: 'inbox' } },
       other: 'kept',

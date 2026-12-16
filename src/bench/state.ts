@@ -1144,6 +1144,7 @@ function readBench(value: unknown): BenchState {
       ? value['passed'].filter((id): id is string => typeof id === 'string')
       : [],
     drawer: {
+      ...drawer,
       running: oneOf(drawer['running'], ['folded', 'open'] as const, DEFAULT_DRAWER.running),
       idle: oneOf(drawer['idle'], ['half', 'folded', 'open'] as const, DEFAULT_DRAWER.idle),
     },
