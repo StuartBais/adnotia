@@ -133,6 +133,12 @@ the second out, and:
   time passes, it opens the newer copy without a word. If it also holds
   words typed into a field, they go into the newer copy with it. Otherwise
   the screen shows, as before.
+  Typed words are also set against that last save as time alone has left
+  it, so a slot passing while a person types in one window, after another
+  window has saved, does not stop the tab.
+- **The screen puts focus on its title**, not on its button. It can come
+  while a person is typing, and their next space or Return would otherwise
+  press "Open the newer copy" before the screen was read.
 - **A quiet reopen keeps the tab's own place**, and where its drawer rested.
   If a page it was on has gone from the newer copy, it opens on Today.
 - **Coming back to a tab** takes what is in an open field into memory first,
@@ -160,6 +166,8 @@ phone.
   and the drawer are kept.
 - If both tabs hold a capture draft, the reopening tab's goes over the
   other's.
+- When the newer copy opens while capture is being typed into, the words
+  typed so far are kept as the draft and the sheet closes under the person.
 - The check and the write are still not atomic between tabs, as the note
   above says. The check now reads and compares two copies when they differ,
   still with only promises between it and the write.
