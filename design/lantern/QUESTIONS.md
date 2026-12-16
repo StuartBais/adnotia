@@ -1,6 +1,6 @@
 # Questions for the owner
 
-This is every question the prototype at `/bench/` leaves for you, in one place and in plain words. Each one says what the prototype does now and where to see it, so you can try it before you answer. The days the questions need are set up from Me › About this prototype, under "Prototype". "Load the example day" puts the board's day around the current time, with "Write the school email" running at step 2 of 3 and "Call the dentist" next, and the other buttons load the other days the board draws. Nothing here holds the build up: it went ahead on the defaults listed near the end, and each can be changed. Answer by number, in a word where a word will do. The one the rest hang on is 43: whether to confirm ADR-047, the direction itself.
+This is every question the prototype at `/bench/` leaves for you, in one place and in plain words. Each one says what the prototype does now and where to see it, so you can try it before you answer. The days the questions need are set up from Me › About this prototype, under "Prototype". "Load the example day" puts the board's day around the current time, with "Write the school email" running at step 2 of 3 and "Call the dentist" next, and the other buttons load the other days the board draws. Nothing here holds the build up: it went ahead on the defaults listed near the end, and each can be changed. Answer by number, in a word where a word will do. The one the rest hang on is 43: whether to confirm ADR-047, the direction itself. Questions 56 to 64 were added on 16 December 2026, after a round of fixes. Each sits in its own group below and keeps the number it was given, so the numbers no longer run in order through the groups.
 
 ## Behaviour
 
@@ -88,6 +88,18 @@ This is every question the prototype at `/bench/` leaves for you, in one place a
 - **See it:** "Load: not started yet", open the rest of today, and pull from each place.
 - **Question:** are the header row and the Hide band natural places to pull from?
 
+**56. Two tabs that both changed something.**
+
+- **Now:** with the prototype open in two tabs or windows, a tab that only went from page to page neither stops another nor is stopped, and coming back to a tab opens the other's change quietly, at this tab's own place. Words being typed in capture or in "Add a step" go with it. Nothing is merged, though: when both have changed something a person did, the second to save stops, shows the "changed in another tab" screen, and loses what was done in it since its last save. A note or a new name being typed counts as such a change.
+- **See it:** it is hard to reach on a phone, where switching tabs opens the newer copy first. On a computer, with two windows side by side: tick a task in one, and tick another in the second within half a second.
+- **Question:** is stopping the second tab acceptable for the prototype? For the phone app, should two copies be merged record by record, as restoring a backup does?
+
+**57. A stored copy that is damaged.**
+
+- **Now:** when the prototype opens what it kept, it reads every task, session, routine, step and run. A field it cannot read is repaired or left out, and a record with no id or no title is dropped. It says nothing, and the dropped records are gone from storage at the next save. Where a whole part is the wrong shape (tasks, routines or a routine's runs that are not a list), it changes nothing and shows "This prototype could not read what it saved", with "Start again".
+- **See it:** only by editing what the browser keeps under `adnotia-bench`, in a computer's developer tools.
+- **Question:** should the prototype say anything when it has dropped a record? SPEC gives no words for it, so none were added. And for runs that are not a list, is the plain screen right, or should it open with no runs?
+
 ## Words
 
 **15. The crisis page.**
@@ -138,13 +150,19 @@ This is every question the prototype at `/bench/` leaves for you, in one place a
 - **See it:** Tasks › Inbox › Ask about the boiler quote, which has a note.
 - **Question:** do you want to word these, or leave them to the build? Should an unopened task's page show its note?
 
+**58. Nothing says what is running above a sheet the capsule cannot ride.**
+
+- **Now:** on a short screen a tall sheet leaves the capsule no room above it (see 59), so it does not ride, and nothing above the sheet says what is running. At 320 by 568 points the same is true of capture opened from Today or Focus, where the lantern does not fit above the sheet either.
+- **See it:** on an iPhone SE: "Load the example day", then Tasks › any task › When.
+- **Question:** should something else say what is running there, such as a line in the sheet's header, and in what words? Or is nothing right on a short screen?
+
 ## The look, and how things move
 
 **23. Safari's own text size.**
 
-- **Now:** Safari's page zoom (the "aA" menu) breaks Today from 150%. At 150%, Step done is 8 points wide. At 200%, Pause is half off the left edge, the step is drawn over the date and cannot be scrolled to, the Tasks switcher's Done is off the screen, and capture's Save is pushed below its sheet. The plan leaves larger-text layouts out of this round, but this is Safari's own control, not the phone's text size, and the prototype does not block it.
+- **Now:** at 150% of Safari's page zoom (the "aA" menu) Today holds: Step done sets its two words on two lines, Pause is a circle, and the end time goes under the minutes. Other screens crowd there, as "Known, and left for later" lists. At 200% it breaks. Step done has no width and cannot be tapped, the date wraps under "Now", "Focus ›" is drawn over "step 2 of 3", and the step shows only its top edge until the block is scrolled. The Tasks switcher's Done and capture's Save run off the right edge. The plan leaves larger-text layouts out of this round, but this is Safari's own control, not the phone's text size, and the prototype does not block it.
 - **See it:** in a Safari tab, "aA", then 150% and 200%.
-- **Question:** should the prototype stay usable at Safari's page zoom, at least Step done, Pause and the step on Today? Or should About say that larger text is not in this round?
+- **Question:** should the prototype stay usable at 200% too, at least Step done, Pause and the step on Today? Or should About say that Safari's page zoom past 150% is not in this round?
 
 **24. Today on smaller phones.**
 
@@ -190,6 +208,36 @@ This is every question the prototype at `/bench/` leaves for you, in one place a
 - **Step done on Today.** The finished step rises and fades in ash. Is that the right place for it to go, given that Today has no done line as Focus does?
 - **See it:** "Load the example day", with motion on, and try each.
 
+**59. Where the riding capsule may stand.**
+
+- **Now:** with a sheet open over a place or a page, the capsule rides the sheet's top edge. It does not ride where it would stand over the header row, a page's title, the Tasks switcher or a place's helper line. It does ride over the rows of a list: at 390 × 844, capture from Tasks, Routines, the Library or Settings puts it over a row. Under a task's when sheet it stands over the page's sentence and the foot of "Start this instead". The page under a sheet cannot be used while the sheet is open, and the board does not draw these states.
+- **See it:** "Load the example day", then Tasks › Capture. Then Tasks › Inbox › Fix the bike light › When.
+- **Question:** is standing over rows and a page's words acceptable, or should the capsule ride only where it covers nothing? The second would stop it riding on most places.
+
+**60. Pause as a circle on a narrow screen.**
+
+- **Now:** under 360 points wide, Pause and Resume are a glyph in a 64 point circle, so that Step done keeps its words. SPEC 11 draws this for Pause at large text only; Resume's circle is the build's own. A screen reader still hears "Pause" and "Resume".
+- **See it:** with Display Zoom on a small phone (320 points wide): "Load the example day".
+- **Question:** is that right for a narrow screen?
+
+**61. Today and Focus on a very short screen.**
+
+- **Now:** under 600 points high, Today drops its note line and closes its gaps, and Focus sets the step at Today's size (40 on 46) rather than its own 44 on 50. Neither is drawn in SPEC; both are proposals, as the one-line handle is.
+- **See it:** at 320 by 568 points: "Load the example day", then open Focus.
+- **Question:** keep both?
+
+**62. Narrower letters on a narrow screen.**
+
+- **Now:** under 360 points wide, a timed row's title, a title beside its Now tag and the Library's second lines are set at width 95, as the capsule's task name is, so they stay whole. SPEC 8 says only two words use the width axis at regular sizes.
+- **See it:** at 320 points wide: the rest of today, and the Library.
+- **Question:** is this use of the width axis acceptable, or should those lines be cut with an ellipsis?
+
+**63. The one-line handle beside Undo.**
+
+- **Now:** after a quick tap that can be undone, the handle's line says what happened and what is kept, and ends with an ellipsis before the Undo pill. On a short screen, where the handle is one line, both parts are cut short, as in "Started Ask the school… Write th…".
+- **See it:** on an iPhone SE: "Load the example day", then Tasks › a task with a long name › Start this instead.
+- **Question:** should the one-line handle drop its second part while Undo shows?
+
 ## Phone checks
 
 These need the iPhone. Each says what to look for, and what it means if it goes wrong. About this prototype lists the same tries in shorter words.
@@ -217,6 +265,8 @@ These need the iPhone. Each says what to look for, and what it means if it goes 
 **41. Smoothness.** On the motion path, on the oldest iPhone to hand: watch for stutter as the drawer is pulled (the lantern folding into the capsule frame by frame) and as the folded handle comes back. Two faint things the tests could not judge: capture opened over Focus dissolves its step for a moment, and "After this" fades briefly as the bar passes it.
 
 **42. The font.** Today should be set in Instrument Sans, in a Safari tab and from the home screen, not in the phone's own face.
+
+**64. The focus ring with a keyboard.** With a Bluetooth keyboard paired: Tab to capture, press Return, type a few words and press Return to save. A white ring should show where focus lands, on the lit block. Then do the same by finger, with the on-screen keyboard: no ring should show. The same holds for a task's sheets closed with Escape. This was seen in Chromium only.
 
 ## Answered by default for this round
 
@@ -252,7 +302,10 @@ The build took these answers so it would not wait. Each stands until you change 
 
 Not questions, but rough edges you may meet. Each needs more work than this round allowed.
 
-- On a short screen, a capsule riding a sheet does not ride where it would stand over the header row, the page's title, the Tasks switcher or a place's helper line. On an iPhone SE that is the when sheet, and capture opened from Tasks or Routines; it may be the note, rename and other capture sheets once the keyboard is up, which only the phone can show. What is running is then not shown above the sheet. From the Library on an SE it still rides, over the first two rows, as it stands over rows at every size. On taller phones it rides as before, and can stand over the page's sentence under the sheet.
-- At 320 by 568 points (Display Zoom on a small phone) every screen holds, by rules SPEC does not draw: Pause is a circle with its glyph, Today drops its note line, Focus sets the step at Today's size, and a few one-line texts are set a little narrower. Long titles are still cut with an ellipsis in the capsule, the handle, Focus's foot and a task page's current step. A step of three lines or more makes Today's block scroll.
+- On a short screen, a capsule riding a sheet does not ride where it would stand over the header row, a page's title, the Tasks switcher or a place's helper line. On an iPhone SE that is the when sheet, and capture opened from Tasks, Routines, Settings or About; it may be the note, rename and other capture sheets once the keyboard is up, which only the phone can show. What is running is then not shown above the sheet (question 58). From the Library and Me on an SE it still rides, over the first rows, as it stands over rows at every size (question 59).
+- At 320 by 568 points (Display Zoom on a small phone) every screen holds, by rules SPEC does not draw (questions 60 to 62). Long titles are still cut with an ellipsis in the capsule, the handle, Focus's top line, note and foot, and a task page's current step. A step of three lines or more makes Today's block scroll, with nothing to show there is more.
+- On the running task's own page, the note fades out above "Focus" on the dock line, as rows do above the capsule on a place. On a short screen a line of the note can rest in that fade, dimmed, until the page is scrolled.
 - A page zoomed to 150% in Safari (about 260 points wide) is usable and still crowds: the Tasks switcher's parts are narrower than 44 points, "Rest of today" wraps onto the grabber, and timed rows are cut short. SPEC's answer is the larger-text layout, which is left out of this round.
-- With two Safari tabs of the prototype open, a tab that would save over the other's change stops saving instead, and shows one screen: "This prototype was changed in another tab", "This tab has stopped saving, so that it does not write over that change. What was done in this tab since it last saved is not kept.", and a button, "Open the newer copy". It shows only when both tabs changed something: a tab that only went from page to page neither stops another nor is stopped, and opening a second tab in the background saves nothing. Change the words if they are not right. The copy on the home screen keeps its own data, so it never sees this.
+- With two tabs of the prototype open, a tab that would save over the other's change stops saving instead, and shows one screen: "This prototype was changed in another tab", "This tab has stopped saving, so that it does not write over that change. What was done in this tab since it last saved is not kept.", and a button, "Open the newer copy". It shows only when both tabs changed something a person did (question 56): a tab that only went from page to page neither stops another nor is stopped, opening a second tab in the background saves nothing, and a slot passing or the day turning in both stops neither. Change the words if they are not right. The copy on the home screen keeps its own data, so it never sees this.
+- When a tab opens another tab's newer copy, it keeps its own place, scroll and drawer, but the screen is built again: an open sheet closes and an Undo that was showing goes. If that happens while capture is being typed into, the words typed so far are kept as the draft and the sheet closes under the person.
+- After a sheet closes, the white focus ring shows only for a person using keys. Someone who taps and then presses Return on a hardware keyboard sees no ring until their next Tab, because typing counts as neither keys nor touch: a phone's on-screen keyboard sends the same key.
