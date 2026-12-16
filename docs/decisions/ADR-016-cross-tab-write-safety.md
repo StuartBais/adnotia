@@ -107,3 +107,60 @@ with `{ lock: false }`, and the app is unchanged.
   - On a desktop with two windows, focusing a window may reopen it before
     text typed into capture has been kept, and that text would be dropped.
     This is read from the code and has not been seen happen.
+
+## Note, 16 December 2026: where the person was is each tab's own
+
+The four limits above were worked through. This note says what changed and
+what is still true. The note above is left as it was written.
+
+**What changed.** The prototype's stored copy holds two kinds of thing: what
+the person did (tasks, routines, drafts, settings) and where they were (the
+place `ui`, when they went away, where the drawer rested). Only the first is
+something a tab can lose to another. So two copies are now compared leaving
+the second out, and:
+
+- **A tab saves nothing as it opens** unless opening changed something: a
+  first open, a forgotten clock, a new day, a passed slot, or a stored copy
+  made whole. The store's `updateDomains` takes `persist: false` for this. A
+  second tab opened in the background no longer makes the first one stale.
+- **A tab that only moved stops nobody.** Before a save, the guard is told
+  nothing changed when what is stored differs from this tab's last save only
+  in where the other tab was. The save goes over it and the tab is not
+  rebuilt. This is the one place the prototype writes over another tab's
+  save, and what it writes over is a place.
+- **A refused save is set against the tab's own last save.** If the tab
+  holds nothing more than its place, or what the prototype does by itself as
+  time passes, it opens the newer copy without a word. If it also holds
+  words typed into a field, they go into the newer copy with it. Otherwise
+  the screen shows, as before.
+- **A quiet reopen keeps the tab's own place**, and where its drawer rested.
+  If a page it was on has gone from the newer copy, it opens on Today.
+- **Coming back to a tab** takes what is in an open field into memory first,
+  so words typed a moment ago are part of what the tab holds.
+
+Checked in jsdom (`tests/bench/boot.test.ts`) and with two real tabs in one
+Chromium context against the built site. Not checked in WebKit, and not on a
+phone.
+
+**Still true.**
+
+- Nothing is merged. When two tabs have each changed something a person
+  did, the second to save is stopped, the screen shows, and what was done in
+  that tab since its last save is not kept.
+- A tab that changes something as it opens (a forgotten clock closed, a new
+  day, a passed slot, a damaged copy repaired) still saves, and still makes
+  another open tab stale. That tab opens the newer copy quietly if it has
+  only moved, and is stopped if it has a change of its own.
+- A note or a new name being typed is a change to a task, not a draft. If
+  the other tab saved a change meanwhile, that tab is stopped and the note
+  or name is not kept. Capture's words and a step being added are drafts,
+  and are kept.
+- A quiet reopen rebuilds the screen. An open sheet closes, an Undo that was
+  showing goes, and focus lands as on a fresh open. The place, the scroll
+  and the drawer are kept.
+- If both tabs hold a capture draft, the reopening tab's goes over the
+  other's.
+- The check and the write are still not atomic between tabs, as the note
+  above says. The check now reads and compares two copies when they differ,
+  still with only promises between it and the write.
+
