@@ -3199,6 +3199,12 @@ svg.i28 {
 .app[data-ride] .c-ride {
   display: block;
 }
+/* Where a tall sheet on a short screen leaves it no room under the header,
+   the capsule does not ride (app.ts, fitRide): it never stands over the
+   title or Me. */
+.app[data-noride] :is(.c-ride, .ts-ride) {
+  display: none;
+}
 
 /* From Today: the lantern moved up into the top third, without the note or
    "Focus ›", the task's title joining the Now line, the lamp following it to

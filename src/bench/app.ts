@@ -254,6 +254,10 @@ export const DRAFT_AFTER = 300;
 
 /** Room between what is raised above the capture sheet and the sheet's top. */
 const RAISED_GAP = 12;
+/** A capsule riding a sheet reaches this far above its top edge: 14, and its own 64. */
+const RIDE_REACH = 78;
+/** A riding capsule clears the header under the sheet by this much, or does not ride. */
+const RIDE_GAP = 8;
 
 /**
  * The capsule takes no tap this soon after the list under it scrolled (ms):
@@ -396,6 +400,7 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
     layoutHeight: () => container.getBoundingClientRect().height || window.innerHeight,
     onChange: () => {
       fitSheet();
+      fitRide();
       keepFieldInView();
     },
   });
@@ -1178,6 +1183,7 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
     patchAll(live);
     if (!travel) layout();
     fitSheet();
+    fitRide();
     // Focus has closed and what had focus went with it: back where it was
     // opened, on the capsule if it is there, otherwise the screen's own block
     // (or, on a place after Done or Set aside, the handle). Judged here, once
@@ -2711,6 +2717,30 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
       barRunning = true;
       ticker?.refresh();
     }
+  }
+
+  /**
+   * Whether a capsule riding a sheet's top edge has room there. A tall sheet
+   * on a short screen (an SE's height, or the keyboard under a note) would
+   * put it over the header row or the page's title, slicing the words or
+   * covering Me, which still works above the capture sheet. Where it would,
+   * it does not ride: the capsule is back on the dock line when the sheet
+   * closes. Measured as fitSheet is, and not in a test that lays nothing out.
+   */
+  function fitRide(): void {
+    if (!sheet && !tsheet) return;
+    if (container.getBoundingClientRect().height === 0) return;
+    const panel = (tsheet ? layer.tsheet : layer.sheet).querySelector('.c-panel');
+    if (!panel) return;
+    const under =
+      container.dataset['drawer'] === 'open'
+        ? layer.drawer.querySelectorAll('.hdr')
+        : layer.screen.querySelectorAll('.hdr, .ptitle');
+    let line = 0;
+    for (const node of under) line = Math.max(line, node.getBoundingClientRect().bottom);
+    const room = panel.getBoundingClientRect().top - RIDE_REACH >= line + RIDE_GAP;
+    if (room) delete container.dataset['noride'];
+    else container.dataset['noride'] = '';
   }
 
   /** The sheet fades out as a picture: its ids go, so nothing finds it, and it takes no taps. */

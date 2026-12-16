@@ -3540,6 +3540,65 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     expect(choices(m.container)).toBe(5);
   });
 
+  /** The frame laid out `height` tall, a sheet's panel from `panelTop` and the page's title ending at `titleFoot`. */
+  function laidWith(height: number, panelTop: () => number, titleFoot: number): void {
+    const real = Element.prototype.getBoundingClientRect;
+    const box = (top: number, bottom: number) =>
+      ({
+        x: 0,
+        y: top,
+        left: 0,
+        top,
+        width: 390,
+        height: bottom - top,
+        right: 390,
+        bottom,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (this.classList.contains('app')) return box(0, height);
+      if (this.classList.contains('c-panel')) return box(panelTop(), height);
+      if (this.classList.contains('hdr')) return box(24, 68);
+      if (this.classList.contains('ptitle')) return box(titleFoot - 38, titleFoot);
+      return real.call(this);
+    });
+  }
+
+  it('the capsule rides a sheet only where it clears the header and the title under it', async () => {
+    // An SE: the when sheet from 189, so the capsule would stand at 111–175, on a title ending at 126.
+    laidWith(667, () => 189, 126);
+    const short = await opened();
+    press(short.container, /^When: /);
+    expect(short.container.querySelector('.ts-ride .capsule')).not.toBeNull();
+    expect(short.container.dataset['noride']).toBe('');
+    unmount();
+    vi.restoreAllMocks();
+    // The board's height: the sheet from 366, the capsule at 288–352, the title ending at 160.
+    laidWith(844, () => 366, 160);
+    const tall = await opened();
+    press(tall.container, /^When: /);
+    expect(tall.container.dataset['noride']).toBeUndefined();
+  });
+
+  it('capture’s capsule stops riding when the keyboard lifts the sheet up to the header, and rides again after', async () => {
+    let top = 500;
+    laidWith(667, () => top, 126);
+    const m = await mount(TUE_1005);
+    press(m.container, 'Tasks');
+    press(m.container, 'Capture');
+    expect(m.container.dataset['ride']).toBe('');
+    expect(m.container.dataset['noride']).toBeUndefined();
+    // Me above the sheet ends at 68: from 140 the capsule would stand at 62–126, over it.
+    top = 140;
+    window.dispatchEvent(new Event('resize'));
+    expect(m.container.dataset['noride']).toBe('');
+    top = 500;
+    window.dispatchEvent(new Event('resize'));
+    expect(m.container.dataset['noride']).toBeUndefined();
+  });
+
   it('a choice takes effect at once, and Done closes it, back on the pill', async () => {
     const m = await opened();
     press(m.container, /^When: /);

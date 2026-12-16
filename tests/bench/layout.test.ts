@@ -72,3 +72,53 @@ describe('a focused control stops clear of what covers a scroller’s foot', () 
     expect(paddingBottom('.list')).toBeGreaterThanOrEqual(44 + RING);
   });
 });
+
+interface Rule {
+  /** The media query the rule sits in, or '' at the top level. */
+  media: string;
+  selector: string;
+  body: string;
+}
+
+/** Every rule in the stylesheet, with the media query around it. */
+function rules(text: string, media = ''): Rule[] {
+  const found: Rule[] = [];
+  let at = 0;
+  while (at < text.length) {
+    const open = text.indexOf('{', at);
+    if (open === -1) break;
+    let depth = 1;
+    let close = open + 1;
+    while (close < text.length && depth > 0) {
+      if (text[close] === '{') depth++;
+      if (text[close] === '}') depth--;
+      close++;
+    }
+    const head = text.slice(at, open).trim().replace(/\s+/g, ' ');
+    const body = text.slice(open + 1, close - 1);
+    if (head.startsWith('@media')) found.push(...rules(body, head.slice(6).trim()));
+    else if (!head.startsWith('@')) found.push({ media, selector: head, body });
+    at = close;
+  }
+  return found;
+}
+
+const sheet = rules(css);
+
+/** What a property is set to by the rule with this selector, in this media query. */
+function declared(selector: string, property: string, media = ''): string | undefined {
+  for (const rule of sheet) {
+    if (rule.media !== media) continue;
+    // One of the rule's selectors: split on the commas outside any brackets.
+    if (!rule.selector.split(/,(?![^(]*\))/).some((part) => part.trim() === selector)) continue;
+    const value = new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+);`).exec(rule.body)?.[1];
+    if (value !== undefined) return value.trim();
+  }
+  return undefined;
+}
+
+describe('a capsule riding a sheet', () => {
+  it('is put away where the app finds it no room under the header', () => {
+    expect(declared('.app[data-noride] :is(.c-ride, .ts-ride)', 'display')).toBe('none');
+  });
+});
