@@ -427,8 +427,46 @@ export function button(container: HTMLElement, name: string | RegExp): HTMLEleme
   return found;
 }
 
+/**
+ * The control acted on with nothing said about how: a click alone, as a
+ * screen reader or a script sends it. Where it matters whether a finger or a
+ * key did it (the focus ring, modality.ts), use tap or keyPress.
+ */
 export const press = (container: HTMLElement, name: string | RegExp): void =>
   button(container, name).click();
+
+/** A finger on `node`: the pointer down and up, then the click a tap sends. */
+export function tapOn(node: HTMLElement): void {
+  const pointer = (type: string) =>
+    new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 3, pointerType: 'touch' });
+  node.dispatchEvent(pointer('pointerdown'));
+  node.dispatchEvent(pointer('pointerup'));
+  if (node.isConnected) node.click();
+}
+
+/** A tap with a finger on the control with this name. */
+export const tap = (container: HTMLElement, name: string | RegExp): void =>
+  tapOn(button(container, name));
+
+/**
+ * A key pressed where focus is: the keydown, and for Return on a button the
+ * click a browser sends with it. Returns the keydown, for what it prevented.
+ */
+export function keyDown(key: string): KeyboardEvent {
+  const on = document.activeElement instanceof HTMLElement ? document.activeElement : document.body;
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  const went = on.dispatchEvent(event);
+  if (went && key === 'Enter' && on.matches('button, a[href]') && on.isConnected) on.click();
+  return event;
+}
+
+/** The control with this name reached by Tab and pressed with Return. */
+export function keyPress(container: HTMLElement, name: string | RegExp): void {
+  const node = button(container, name);
+  keyDown('Tab');
+  node.focus();
+  keyDown('Enter');
+}
 
 /** A part of a tab list by its name: the Tasks switcher's "Today", say. */
 export function pressTab(container: HTMLElement, name: string): void {

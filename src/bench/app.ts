@@ -104,6 +104,7 @@ import { dragDrawer, type DrawerDrag, type Stop } from './drawer';
 import { END_PAD, animateNative, canAnimate, springDuration } from './motion';
 import { DROP_MS, createMoves, type Scene } from './moves';
 import { KEYBOARD_GUESS, trackKeyboard } from './keyboard';
+import { watchModality } from './modality';
 import {
   dock,
   foldedDrawer,
@@ -387,6 +388,8 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
 
   // The keyboard, for the capture sheet to ride (plan section 13). The frame
   // is the layout viewport, so its height is what the sheet is placed in.
+  /** Keys or touch: whether focus the app lands is drawn with its ring. */
+  const modality = watchModality(document);
   const keyboard = trackKeyboard({
     root: document.documentElement,
     viewport: window.visualViewport ?? undefined,
@@ -681,8 +684,16 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
    * Save, which never takes focus itself, would ring the whole lantern. The
    * mark goes with the next key or when focus leaves, and the ring is the
    * person's again.
+   *
+   * Quiet is for touch only. A person moving by keys (modality.ts) has the
+   * ring wherever focus lands, however the sheet was closed or saved: it is
+   * the only thing that says where they are.
    */
   function focusOn(node: HTMLElement, quiet: boolean): void {
+    if (modality.keys()) {
+      node.focus({ preventScroll: true, focusVisible: true });
+      return;
+    }
     if (!quiet) {
       node.focus({ preventScroll: true });
       return;
@@ -3457,6 +3468,7 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
     if (tsheetLeaving !== undefined) clearTimeout(tsheetLeaving);
     if (moving !== undefined) clearTimeout(moving);
     keyboard.destroy();
+    modality.destroy();
     drag?.destroy();
     moves.destroy();
     holdAwake(false);
