@@ -132,6 +132,8 @@ describe('under 360 pt wide', () => {
     // Capture's 64 and its 10, then the circle and 10 more.
     expect(px(declared('.dock .stepdone', 'right', NARROW)!)).toBe(74 + 64 + 10);
     // On a 320 pt screen the dock line is 272 wide: "Step done" with its tick is 109.
-    expect(320 - 48 - px(declared('.dock .stepdone', 'right', NARROW)!)).toBeGreaterThanOrEqual(112);
+    expect(320 - 48 - px(declared('.dock .stepdone', 'right', NARROW)!)).toBeGreaterThanOrEqual(
+      112,
+    );
   });
 });
