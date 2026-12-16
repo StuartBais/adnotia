@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SCHEMA_VERSION, memoryStorageAdapter, type StorageAdapter } from '../../src/kernel/store';
+import {
+  SCHEMA_VERSION,
+  emptyDomains,
+  memoryStorageAdapter,
+  type StorageAdapter,
+} from '../../src/kernel/store';
 import {
   CHANGED,
   FAILED,
@@ -98,6 +103,16 @@ describe('starting', () => {
       modules: {},
       family: { children: {} },
       domains: { tasks: {}, routines: { routines: [], runs: [] }, completions: [], reminders: [] },
+    },
+    'routine runs that are not a list': {
+      schemaVersion: 2,
+      kernel: { settings: {} },
+      modules: {},
+      family: { children: {} },
+      domains: {
+        ...emptyDomains(),
+        routines: { routines: [], runs: { a: 1 } },
+      },
     },
     'no reward settings': {
       schemaVersion: 2,

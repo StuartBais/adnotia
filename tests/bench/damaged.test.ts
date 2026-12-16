@@ -198,6 +198,17 @@ describe('reading a damaged copy', () => {
     const wrong = { ...example(now), tasks: loose({}) };
     expect(() => migrateBench(wrong, now)).toThrow();
   });
+
+  it('fails as plainly on routines or runs that are something other than a list', () => {
+    // Left as they were, such runs opened on Today and threw when Routines was tapped.
+    const state = example(now);
+    for (const wrong of [{ a: 1 }, 'x', 5]) {
+      const runs = { ...state, routines: loose({ ...state.routines, runs: wrong }) };
+      expect(() => migrateBench(runs, now), `runs ${JSON.stringify(wrong)}`).toThrow();
+      const routines = { ...state, routines: loose({ ...state.routines, routines: wrong }) };
+      expect(() => migrateBench(routines, now), `routines ${JSON.stringify(wrong)}`).toThrow();
+    }
+  });
 });
 
 describe('a damaged copy on screen', () => {

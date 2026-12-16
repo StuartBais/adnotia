@@ -1314,14 +1314,15 @@ function readRun(value: unknown): RoutineRun | undefined {
   return repaired<RoutineRun>(value, set, unfinished ? ['finishedAt'] : []);
 }
 
-/** A list that was never stored is an empty one. Anything else that is not a list is left. */
+/** A list that was never stored is an empty one. Anything else is handed back as it is. */
 const listOr = (value: unknown): unknown => (value === undefined || value === null ? [] : value);
 
 /**
  * The tasks and the adult's routines with each record read. A domain that is
  * not the shape of thing it should be at all (tasks that are not a list) is
  * left exactly as it is: making it whole would write over what was stored,
- * and boot.ts says plainly that it cannot open it.
+ * and boot.ts says plainly that it cannot open it. Routines or runs that are
+ * something other than a list throw here, so that boot.ts says so too.
  */
 function readRecords(domains: DomainsState, now: Date): DomainsState {
   let next = domains;
@@ -1334,11 +1335,14 @@ function readRecords(domains: DomainsState, now: Date): DomainsState {
   if (isRecord(shelf)) {
     const routines = listOr(shelf['routines']);
     const runs = listOr(shelf['runs']);
+    // Said here, as the copy opens: left as it was, runs that are not a list
+    // opened on Today and threw only when Routines was tapped.
+    if (!Array.isArray(routines) || !Array.isArray(runs)) {
+      throw new TypeError('The stored routines or their runs are not a list.');
+    }
     const read = {
-      routines: Array.isArray(routines)
-        ? readList(routines, (routine) => readRoutine(routine, now))
-        : routines,
-      runs: Array.isArray(runs) ? readList(runs, readRun) : runs,
+      routines: readList(routines, (routine) => readRoutine(routine, now)),
+      runs: readList(runs, readRun),
     };
     if (read.routines !== shelf['routines'] || read.runs !== shelf['runs']) {
       next = { ...next, routines: { ...shelf, ...read } as Shelf };
