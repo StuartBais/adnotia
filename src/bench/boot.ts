@@ -29,7 +29,7 @@ import {
   type StorageAdapter,
 } from '../kernel/store';
 import { guardedStorageAdapter, StorageChangedError } from '../kernel/store/adapters';
-import { mountBench } from './app';
+import { mountBench, type Bench, type BenchPlace } from './app';
 import { sameButPlace } from './state';
 import { h } from './ui';
 
@@ -96,7 +96,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
   const confirm = options.confirm ?? ((question: string) => window.confirm(question));
 
   let store: KernelStore | undefined;
-  let bench: { destroy(): void } | undefined;
+  let bench: Bench | undefined;
   let destroyed = false;
   /** What this tab last read or saved under its key: what the guard expects to find. */
   let seen: string | null = null;
@@ -112,7 +112,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
     },
   };
 
-  async function open(): Promise<void> {
+  async function open(place?: BenchPlace): Promise<void> {
     let candidate: KernelStore | undefined;
     try {
       const source = await adapter.read(KEY);
@@ -147,7 +147,14 @@ export async function startBench(options: StartOptions): Promise<Started> {
     // inside throws here instead: mountBench takes down what it built, and
     // disposing the store drops the write it had waiting, so nothing changes.
     try {
-      bench = mountBench({ store: candidate, container, now, confirm, keepsNothing: !keeps });
+      bench = mountBench({
+        store: candidate,
+        container,
+        now,
+        confirm,
+        keepsNothing: !keeps,
+        ...(place ? { place } : {}),
+      });
     } catch {
       candidate.dispose();
       if (!destroyed) failed();
@@ -156,13 +163,17 @@ export async function startBench(options: StartOptions): Promise<Started> {
     store = candidate;
   }
 
-  /** Takes the prototype down and opens what is stored now, without a word. */
+  /**
+   * Takes the prototype down and opens what is stored now, without a word,
+   * where this tab was: the stored copy says where the other tab was.
+   */
   function reopen(): Promise<void> {
+    const place = bench?.place();
     bench?.destroy();
     bench = undefined;
     store?.dispose();
     store = undefined;
-    return open();
+    return open(place);
   }
 
   /**
@@ -221,7 +232,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
         void adapter
           .remove(KEY)
           .catch(() => undefined)
-          .then(open);
+          .then(() => open());
       },
     });
     container.replaceChildren(

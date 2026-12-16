@@ -301,6 +301,80 @@ describe('another tab', () => {
     expect(await tasks(adapter)).toBe(0);
   });
 
+  type Stored = {
+    domains: {
+      tasks: { id: string; title: string }[];
+      bench: { ui?: unknown; away?: unknown };
+    };
+  };
+  const current = () => container.querySelector('.tabs [aria-current="page"]')?.textContent;
+
+  /** Another tab saves a change, from a place of its own. */
+  const otherTabSavesFromLibrary = async (adapter: StorageAdapter, without: string) => {
+    const newer = JSON.parse((await adapter.read(KEY))!) as Stored;
+    newer.domains.tasks = newer.domains.tasks.filter((task) => task.title !== without);
+    newer.domains.bench.ui = {
+      at: '2026-11-24T10:05:00.000Z',
+      tab: 'library',
+      stack: [],
+      list: 'done',
+      scroll: {},
+    };
+    newer.domains.bench.away = { since: '2026-11-24T10:05:00.000Z' };
+    await adapter.write(KEY, JSON.stringify(newer));
+  };
+
+  it('opens the newer copy where this tab was, not where the other tab was', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    tap('Me');
+    tap('About this prototype');
+    await away();
+    await otherTabSavesFromLibrary(adapter, 'Fix the bike light');
+    await back();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    // Still on About, over Today, and holding what the other tab did.
+    expect(container.textContent).toContain(ABOUT.data);
+    expect(current()).toBe('Today');
+    tap('Tasks');
+    expect(container.textContent).toContain('Birthday present for Mum');
+    expect(container.textContent).not.toContain('Fix the bike light');
+    // Reopening saved nothing of its own.
+    const stored = JSON.parse((await adapter.read(KEY))!) as Stored;
+    expect(stored.domains.bench.ui).toMatchObject({ tab: 'library' });
+  });
+
+  it('opens the newer copy on Today when the page this tab was on has gone', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    await away();
+    // This tab is on a task's own page.
+    const stored = JSON.parse((await adapter.read(KEY))!) as Stored;
+    const permit = stored.domains.tasks.find((task) => task.title === 'Renew the parking permit')!;
+    stored.domains.bench.ui = {
+      at: '2026-11-24T10:05:00.000Z',
+      tab: 'tasks',
+      stack: [{ kind: 'task', id: permit.id }],
+      list: 'today',
+      scroll: {},
+    };
+    await adapter.write(KEY, JSON.stringify(stored));
+    started?.destroy();
+    container.remove();
+    await start(adapter);
+    expect(current()).toBe('Tasks');
+    expect(container.querySelector('h1')?.textContent).toBe('Renew the parking permit');
+
+    await away();
+    await otherTabSavesFromLibrary(adapter, 'Renew the parking permit');
+    await back();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    expect(current()).toBe('Today');
+    expect(container.textContent).not.toContain('Renew the parking permit');
+  });
+
   it('still lets About rewrite the day in a tab of its own', async () => {
     const adapter = memoryStorageAdapter();
     await start(adapter);

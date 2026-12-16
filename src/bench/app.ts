@@ -73,7 +73,7 @@
 //   history              one entry per level, and back closing the top one
 //   the page, go         hidden and shown, and moving between places
 
-import { emptyDomains, type KernelStore } from '../kernel/store';
+import { emptyDomains, type DomainsState, type KernelStore } from '../kernel/store';
 import * as act from './actions';
 import type { ScenarioId } from './example';
 import {
@@ -92,6 +92,7 @@ import {
   timeFacts,
   wake,
   type BenchDomains,
+  type BenchState,
   type BenchUi,
   type DrawerPosition,
   type NextLine,
@@ -169,6 +170,25 @@ export interface BenchOptions {
   monotonic?: () => number;
   /** The browser lets nothing be kept: what is done here lasts until the page goes. */
   keepsNothing?: boolean;
+  /**
+   * Where this tab was, when it is opening another tab's newer copy in place
+   * of its own (boot.ts, ADR-016). It opens there, not where the other tab
+   * was, unless a page it was on has gone, or the day needs putting in order:
+   * then Today, as after any long absence.
+   */
+  place?: BenchPlace;
+}
+
+/** Where a tab is: its place and where its drawer rests. */
+export interface BenchPlace {
+  ui: BenchUi;
+  drawer: BenchState['drawer'];
+}
+
+export interface Bench {
+  destroy(): void;
+  /** Where this tab is now. */
+  place(): BenchPlace;
 }
 
 /** Where the person is: the current tab, the pages pushed on it, and the Tasks list. */
@@ -315,7 +335,32 @@ interface WakeLockApi {
   request(type: 'screen'): Promise<WakeLockLike>;
 }
 
-export function mountBench(options: BenchOptions): { destroy(): void } {
+/**
+ * A stored copy with this tab's own place in place of the one it holds, which
+ * is another tab's. The place is as of now, with no record of going away, so
+ * the restore rule opens exactly there. If a page it was on has gone, the
+ * place is Today.
+ */
+function placed(stored: Readonly<DomainsState>, place: BenchPlace | undefined, t: Date) {
+  const bench = stored['bench'];
+  if (!place || typeof bench !== 'object' || bench === null) return stored;
+  const tasks = new Set(stored.tasks.map((task) => task.id));
+  const routines = new Set(stored.routines.routines.map((routine) => routine.id));
+  const here = place.ui.stack.every((page) => {
+    if (page.kind === 'task') return tasks.has(page.id);
+    if (page.kind === 'routine') return routines.has(page.id);
+    if (page.kind === 'library') return libraryTopic(page.topic) !== undefined;
+    return true;
+  });
+  const at = t.toISOString();
+  const ui: BenchUi = here
+    ? { ...place.ui, at }
+    : { at, tab: 'today', stack: [], list: place.ui.list, scroll: {} };
+  const { away: _away, ...rest } = bench as Record<string, unknown>;
+  return { ...stored, bench: { ...rest, ui, drawer: place.drawer } };
+}
+
+export function mountBench(options: BenchOptions): Bench {
   const { store, container } = options;
   const now = options.now ?? (() => new Date());
   const confirm = options.confirm ?? ((question: string) => window.confirm(question));
@@ -339,7 +384,7 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
     const stored = store.document().domains;
     // Nothing stored at all: the board's day, relative to now (owner question 2).
     const firstOpen = stored['bench'] === undefined && stored.tasks.length === 0;
-    let state = migrateBench(stored, t);
+    let state = migrateBench(placed(stored, options.place, t), t);
     if (firstOpen) state = loadScenario(state, 'example', t);
     const woken = wake(state, t, { boot: true });
     // A tab that found nothing to put in order saves nothing as it opens: a
@@ -3506,7 +3551,10 @@ export function mountBench(options: BenchOptions): { destroy(): void } {
     if (!destroyed) onResize();
   });
 
-  return { destroy: teardown };
+  return {
+    destroy: teardown,
+    place: () => ({ ui: uiRecord(now()), drawer: read().bench.drawer }),
+  };
 
   function teardown(): void {
     destroyed = true;
