@@ -2792,9 +2792,12 @@ export function mountBench(options: BenchOptions): Bench {
    * Whether a capsule riding a sheet's top edge has room there. A tall sheet
    * on a short screen (an SE's height, or the keyboard under a note) would
    * put it over the header row or the page's title, slicing the words or
-   * covering Me, which still works above the capture sheet. Where it would,
-   * it does not ride: the capsule is back on the dock line when the sheet
-   * closes. Measured as fitSheet is, and not in a test that lays nothing out.
+   * covering Me, which still works above the capture sheet, or over what
+   * heads a place: the Tasks switcher and a place's one helper line. Where
+   * it would, it does not ride: the capsule is back on the dock line when
+   * the sheet closes. Rows of a list it may stand over, as it does at the
+   * board's size. Measured as fitSheet is, and not in a test that lays
+   * nothing out.
    */
   function fitRide(): void {
     if (!sheet && !tsheet) return;
@@ -2804,7 +2807,7 @@ export function mountBench(options: BenchOptions): Bench {
     const under =
       container.dataset['drawer'] === 'open'
         ? layer.drawer.querySelectorAll('.hdr')
-        : layer.screen.querySelectorAll('.hdr, .ptitle');
+        : layer.screen.querySelectorAll('.hdr, .ptitle, .tswitch, .helper');
     let line = 0;
     for (const node of under) line = Math.max(line, node.getBoundingClientRect().bottom);
     const room = panel.getBoundingClientRect().top - RIDE_REACH >= line + RIDE_GAP;

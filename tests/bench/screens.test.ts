@@ -3592,8 +3592,17 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     expect(choices(m.container)).toBe(5);
   });
 
-  /** The frame laid out `height` tall, a sheet's panel from `panelTop` and the page's title ending at `titleFoot`. */
-  function laidWith(height: number, panelTop: () => number, titleFoot: number): void {
+  /**
+   * The frame laid out `height` tall, a sheet's panel from `panelTop` and the
+   * page's title ending at `titleFoot`. `head` is where a place's switcher
+   * and helper line end, where the test lays them out.
+   */
+  function laidWith(
+    height: number,
+    panelTop: () => number,
+    titleFoot: number,
+    head?: { tswitch: number; helper: number },
+  ): void {
     const real = Element.prototype.getBoundingClientRect;
     const box = (top: number, bottom: number) =>
       ({
@@ -3614,6 +3623,8 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
       if (this.classList.contains('c-panel')) return box(panelTop(), height);
       if (this.classList.contains('hdr')) return box(24, 68);
       if (this.classList.contains('ptitle')) return box(titleFoot - 38, titleFoot);
+      if (head && this.classList.contains('tswitch')) return box(head.tswitch - 44, head.tswitch);
+      if (head && this.classList.contains('helper')) return box(head.helper - 20, head.helper);
       return real.call(this);
     });
   }
@@ -3649,6 +3660,34 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     top = 500;
     window.dispatchEvent(new Event('resize'));
     expect(m.container.dataset['noride']).toBeUndefined();
+  });
+
+  it('capture’s capsule does not ride over the Tasks switcher or a place’s helper line', async () => {
+    // An SE: the capture sheet from 172, so the capsule would stand at 94–158,
+    // on the switcher (80–124) and the helper line under it (132–152).
+    laidWith(667, () => 172, 126, { tswitch: 124, helper: 152 });
+    const short = await mount(TUE_1005);
+    press(short.container, 'Tasks');
+    press(short.container, 'Capture');
+    expect(short.container.dataset['ride']).toBe('');
+    expect(short.container.dataset['noride']).toBe('');
+    press(short.container, 'Close');
+    // Routines has no switcher: its helper line ends at 100, and 94 is over it.
+    press(short.container, 'Routines');
+    expect(short.container.querySelector('.screen .tswitch')).toBeNull();
+    expect(short.container.querySelector('.screen .helper')).not.toBeNull();
+    press(short.container, 'Capture');
+    expect(short.container.dataset['noride']).toBe('');
+    unmount();
+    vi.restoreAllMocks();
+    // The board's height: the sheet from 278, the capsule at 200–264, clear of
+    // the helper line ending at 158. It rides, over the rows.
+    laidWith(844, () => 278, 126, { tswitch: 124, helper: 158 });
+    const tall = await mount(TUE_1005);
+    press(tall.container, 'Tasks');
+    press(tall.container, 'Capture');
+    expect(tall.container.dataset['ride']).toBe('');
+    expect(tall.container.dataset['noride']).toBeUndefined();
   });
 
   it('a choice takes effect at once, and Done closes it, back on the pill', async () => {
