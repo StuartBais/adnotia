@@ -274,17 +274,14 @@ export async function startBench(options: StartOptions): Promise<Started> {
       text: CHANGED.again,
       onclick: () => void open(),
     });
+    const title = h('h1', { class: 't-idle', tabindex: '-1', text: CHANGED.title });
     container.replaceChildren(
-      h(
-        'main',
-        { class: 'fail' },
-        h('h1', { class: 't-idle', text: CHANGED.title }),
-        h('p', { class: 't-row', text: CHANGED.body }),
-        again,
-      ),
+      h('main', { class: 'fail' }, title, h('p', { class: 't-row', text: CHANGED.body }), again),
     );
-    // What had focus has gone with the prototype.
-    again.focus();
+    // What had focus has gone with the prototype. Focus goes to the title,
+    // not the button: the screen can come while a person is typing, and
+    // their next space or Return would press the button before it was read.
+    title.focus();
   }
 
   function failed(): void {

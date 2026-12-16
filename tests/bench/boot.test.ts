@@ -258,6 +258,8 @@ describe('another tab', () => {
     expect(await adapter.read(KEY)).toBe(written);
     expect(container.querySelector('h1')?.textContent).toBe(CHANGED.title);
     expect(container.textContent).toContain(CHANGED.body);
+    // Focus is on the title, so a key pressed as the screen comes presses nothing.
+    expect(document.activeElement).toBe(container.querySelector('h1'));
     // Its button opens what is stored now, and saving works again from there.
     tap(CHANGED.again);
     await settle();
