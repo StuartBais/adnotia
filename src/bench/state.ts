@@ -1170,20 +1170,198 @@ function readBench(value: unknown): BenchState {
   return bench as BenchState;
 }
 
+// What follows reads the records inside the shared domains. A stored copy
+// can be damaged in the small: one session whose start is not a moment, one
+// routine with no list of steps. Such a record once opened the prototype and
+// then threw on a tap, or put "NaN min" on screen. Each record is checked
+// here, once, on the way in: a field that cannot be read is repaired or left
+// out, a record with no id or no words is dropped, and every key these rules
+// do not know is kept as it was. A record that is whole comes back as the
+// same object.
+
+const isMoment = (value: unknown): value is string =>
+  typeof value === 'string' && Number.isFinite(Date.parse(value));
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
+const isText = (value: unknown): value is string => typeof value === 'string';
+const isName = (value: unknown): value is string => isText(value) && value !== '';
+
+/** The list with each item read, or the same list when every item came back as it was. */
+function readList<T>(
+  list: readonly unknown[],
+  read: (item: unknown, index: number) => T | undefined,
+) {
+  const out: T[] = [];
+  let same = true;
+  list.forEach((item, index) => {
+    const next = read(item, index);
+    if (next !== item) same = false;
+    if (next !== undefined) out.push(next);
+  });
+  return same ? (list as readonly T[]) : out;
+}
+
+/**
+ * A record with some fields repaired: `set` to put a value, `drop` to leave a
+ * key out. The same object when there is nothing to do.
+ */
+function repaired<T>(
+  record: Record<string, unknown>,
+  set: Record<string, unknown>,
+  drop: string[],
+) {
+  const gone = drop.filter((key) => key in record);
+  if (Object.keys(set).length === 0 && gone.length === 0) return record as T;
+  const next: Record<string, unknown> = { ...record, ...set };
+  for (const key of gone) delete next[key];
+  return next as T;
+}
+
+function readWhen(value: unknown): When | undefined {
+  if (!isRecord(value)) return undefined;
+  if (value['kind'] === 'none') return value as When;
+  if (!isIsoDate(value['date'])) return undefined;
+  if (value['kind'] === 'anytime') return value as When;
+  const length = value['durationMinutes'];
+  return value['kind'] === 'timed' &&
+    toMinutes(value['time'] as string) !== null &&
+    isCount(length) &&
+    length > 0
+    ? (value as When)
+    : undefined;
+}
+
+/** A session with a start that is a moment and, when it has a stop, one that is too. */
+function readSession(value: unknown): model.WorkSession | undefined {
+  if (!isRecord(value) || !isMoment(value['start'])) return undefined;
+  if (value['stop'] !== undefined && !isMoment(value['stop'])) return undefined;
+  return value as unknown as model.WorkSession;
+}
+
+function readTask(value: unknown, index: number, now: Date, ids: Set<string>): Task | undefined {
+  if (!isRecord(value) || !isName(value['id']) || !isText(value['title'])) return undefined;
+  // A step whose task cannot be told, and a second record with an id already read.
+  if (value['parentId'] !== undefined && !isName(value['parentId'])) return undefined;
+  if (ids.has(value['id'])) return undefined;
+  ids.add(value['id']);
+  const set: Record<string, unknown> = {};
+  const drop: string[] = [];
+  if (!isMoment(value['createdAt'])) set['createdAt'] = now.toISOString();
+  if (typeof value['order'] !== 'number' || !Number.isFinite(value['order'])) set['order'] = index;
+  const sessions = Array.isArray(value['sessions']) ? readList(value['sessions'], readSession) : [];
+  if (sessions !== value['sessions']) set['sessions'] = sessions;
+  if (readWhen(value['when']) === undefined) set['when'] = { kind: 'none' };
+  if (value['estimateMinutes'] !== undefined && !isCount(value['estimateMinutes'])) {
+    drop.push('estimateMinutes');
+  }
+  if (value['notes'] !== undefined && !isText(value['notes'])) drop.push('notes');
+  if (value['doneAt'] !== undefined && !isMoment(value['doneAt'])) drop.push('doneAt');
+  return repaired<Task>(value, set, drop);
+}
+
+type Shelf = DomainsState['routines'];
+type Routine = Shelf['routines'][number];
+type RoutineRun = Shelf['runs'][number];
+
+function readRoutineStep(value: unknown): Routine['steps'][number] | undefined {
+  if (!isRecord(value) || !isName(value['id']) || !isText(value['title'])) return undefined;
+  const minutes = value['minutes'];
+  return repaired(
+    value,
+    {},
+    minutes !== undefined && !(isCount(minutes) && minutes > 0) ? ['minutes'] : [],
+  );
+}
+
+function readRoutine(value: unknown, now: Date): Routine | undefined {
+  if (!isRecord(value) || !isName(value['id']) || !isText(value['title'])) return undefined;
+  const set: Record<string, unknown> = {};
+  const drop: string[] = [];
+  if (!isMoment(value['createdAt'])) set['createdAt'] = now.toISOString();
+  const steps = Array.isArray(value['steps']) ? readList(value['steps'], readRoutineStep) : [];
+  if (steps !== value['steps']) set['steps'] = steps;
+  const anchor = value['anchor'];
+  if (anchor !== undefined) {
+    const whole =
+      isRecord(anchor) &&
+      ((anchor['kind'] === 'time' && toMinutes(anchor['time'] as string) !== null) ||
+        (anchor['kind'] === 'event' && isText(anchor['text'])));
+    if (!whole) drop.push('anchor');
+  }
+  return repaired<Routine>(value, set, drop);
+}
+
+function readTick(value: unknown): RoutineRun['ticked'][number] | undefined {
+  return isRecord(value) && isName(value['stepId']) && isMoment(value['at'])
+    ? (value as unknown as RoutineRun['ticked'][number])
+    : undefined;
+}
+
+function readRun(value: unknown): RoutineRun | undefined {
+  if (
+    !isRecord(value) ||
+    !isName(value['id']) ||
+    !isName(value['routineId']) ||
+    !isIsoDate(value['date']) ||
+    !isMoment(value['startedAt'])
+  ) {
+    return undefined;
+  }
+  const set: Record<string, unknown> = {};
+  const ticked = Array.isArray(value['ticked']) ? readList(value['ticked'], readTick) : [];
+  if (ticked !== value['ticked']) set['ticked'] = ticked;
+  const unfinished = value['finishedAt'] !== undefined && !isMoment(value['finishedAt']);
+  return repaired<RoutineRun>(value, set, unfinished ? ['finishedAt'] : []);
+}
+
+/** A list that was never stored is an empty one. Anything else that is not a list is left. */
+const listOr = (value: unknown): unknown => (value === undefined || value === null ? [] : value);
+
+/**
+ * The tasks and the adult's routines with each record read. A domain that is
+ * not the shape of thing it should be at all (tasks that are not a list) is
+ * left exactly as it is: making it whole would write over what was stored,
+ * and boot.ts says plainly that it cannot open it.
+ */
+function readRecords(domains: DomainsState, now: Date): DomainsState {
+  let next = domains;
+  if (Array.isArray(domains.tasks)) {
+    const ids = new Set<string>();
+    const tasks = readList(domains.tasks, (task, index) => readTask(task, index, now, ids));
+    if (tasks !== domains.tasks) next = { ...next, tasks };
+  }
+  const shelf: unknown = domains.routines;
+  if (isRecord(shelf)) {
+    const routines = listOr(shelf['routines']);
+    const runs = listOr(shelf['runs']);
+    const read = {
+      routines: Array.isArray(routines)
+        ? readList(routines, (routine) => readRoutine(routine, now))
+        : routines,
+      runs: Array.isArray(runs) ? readList(runs, readRun) : runs,
+    };
+    if (read.routines !== shelf['routines'] || read.runs !== shelf['runs']) {
+      next = { ...next, routines: { ...shelf, ...read } as Shelf };
+    }
+  }
+  return next;
+}
+
 /**
  * Brings a stored document's domains up to what these rules expect (plan
  * section 6). The Bookmark round's separate focus box goes; a running session
  * keeps running, because it lives on the task. A missing or damaged `bench`
- * is made whole, keeping any key it does not know. The other domains are
- * taken as they are: one of the wrong shape is not replaced, which would
- * write over what was stored, and boot.ts says plainly that it cannot open it.
+ * is made whole, keeping any key it does not know. In the tasks and the
+ * routines each record is read (see `readRecords`). A domain of the wrong
+ * shape altogether is not replaced, which would write over what was stored,
+ * and boot.ts says plainly that it cannot open it.
  * If the stored day is not today's, the day boundary runs, after a forgotten
  * clock is closed, in the order a wake takes them (plan section 12), so boot
  * and wake agree. The record of going away is left for the boot's wake, whose
  * restore rule reads it. Safe to run twice.
  */
 export function migrateBench(domains: DomainsState, now: Date): BenchDomains {
-  const { focus: _focus, ...rest } = domains;
+  const { focus: _focus, ...rest } = readRecords(domains, now);
   const read = { ...rest, bench: readBench(domains['bench']) } as BenchDomains;
   return dayBoundary(closeForgotten(read, now).state, now);
 }
