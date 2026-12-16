@@ -185,8 +185,14 @@ describe('starting', () => {
 // not write it over a newer one (ADR-016), and coming back to a tab whose copy
 // is older, with nothing of its own waiting, opens the newer one quietly.
 describe('another tab', () => {
-  const tap = (name: string) =>
-    [...container.querySelectorAll('button')].find((b) => b.textContent === name)!.click();
+  const tap = (name: string | RegExp) =>
+    [...container.querySelectorAll('button')]
+      .find((b) =>
+        typeof name === 'string'
+          ? b.textContent === name || b.getAttribute('aria-label') === name
+          : name.test(b.getAttribute('aria-label') ?? b.textContent ?? ''),
+      )!
+      .click();
   /** The page goes to the background and comes back, as a Safari tab switch does. */
   const away = async () => {
     window.dispatchEvent(new Event('pagehide'));
@@ -373,6 +379,36 @@ describe('another tab', () => {
     expect(container.textContent).not.toContain(CHANGED.title);
     expect(current()).toBe('Today');
     expect(container.textContent).not.toContain('Renew the parking permit');
+  });
+
+  it('keeps words typed into capture when a window is come back to and reopens', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    await away();
+    await back();
+    tap('Capture');
+    const field = container.querySelector<HTMLInputElement>('#c-field')!;
+    field.value = 'Ask Ana about Friday';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    // Before the moment after which a draft is kept: the other window saves,
+    // and this one is focused again, as a click on it does on a desktop.
+    await otherTabSavesFromLibrary(adapter, 'Fix the bike light');
+    window.dispatchEvent(new Event('focus'));
+    await settle();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    // The newer copy, with the words still in capture.
+    tap(/^Capture/);
+    expect(container.querySelector<HTMLInputElement>('#c-field')?.value).toBe(
+      'Ask Ana about Friday',
+    );
+    await away();
+    const stored = JSON.parse((await adapter.read(KEY))!) as Stored & {
+      domains: { bench: { drafts: { capture?: { text: string } } } };
+    };
+    expect(stored.domains.bench.drafts.capture?.text).toBe('Ask Ana about Friday');
+    expect(stored.domains.tasks.map((task) => task.title)).not.toContain('Fix the bike light');
+    expect(container.textContent).not.toContain(CHANGED.title);
   });
 
   it('still lets About rewrite the day in a tab of its own', async () => {

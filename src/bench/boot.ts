@@ -30,7 +30,13 @@ import {
 } from '../kernel/store';
 import { guardedStorageAdapter, StorageChangedError } from '../kernel/store/adapters';
 import { mountBench, type Bench, type BenchPlace } from './app';
-import { sameButPlace } from './state';
+import {
+  draftsSince,
+  sameButPlace,
+  sameButPlaceAndDrafts,
+  withDrafts,
+  type BenchDrafts,
+} from './state';
 import { h } from './ui';
 
 export const KEY = 'adnotia-bench';
@@ -112,7 +118,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
     },
   };
 
-  async function open(place?: BenchPlace): Promise<void> {
+  async function open(place?: BenchPlace, drafts?: BenchDrafts): Promise<void> {
     let candidate: KernelStore | undefined;
     try {
       const source = await adapter.read(KEY);
@@ -128,7 +134,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
         now,
         onPersistError: (error) => {
           if (error instanceof StorageChangedError && candidate && store === candidate) {
-            void refused(candidate);
+            void settle(candidate, true);
           }
         },
       });
@@ -142,6 +148,8 @@ export async function startBench(options: StartOptions): Promise<Started> {
       candidate.dispose();
       return;
     }
+    // Words this tab had typed and not yet saved go into the copy it opens.
+    if (drafts) candidate.updateDomains((domains) => withDrafts(domains, drafts));
     // The prototype writes where the person was and flushes when the page is
     // hidden or left (app.ts). A document that reads but has the wrong shape
     // inside throws here instead: mountBench takes down what it built, and
@@ -167,33 +175,42 @@ export async function startBench(options: StartOptions): Promise<Started> {
    * Takes the prototype down and opens what is stored now, without a word,
    * where this tab was: the stored copy says where the other tab was.
    */
-  function reopen(): Promise<void> {
+  function reopen(drafts?: BenchDrafts): Promise<void> {
     const place = bench?.place();
     bench?.destroy();
     bench = undefined;
     store?.dispose();
     store = undefined;
-    return open(place);
+    return open(place, drafts);
   }
 
   /**
-   * A save of this tab's was refused: another tab saved first. If this tab
-   * holds nothing but where the person was that its last save did not, it has
-   * nothing to lose, and the newer copy is opened without a word. The screen
-   * is for a tab that would lose something.
+   * What is stored is not what this tab last read or saved: another tab saved.
+   * Found when a save of this tab's is refused, and when the tab is come back
+   * to. What this tab holds is set against its own last save:
+   *
+   * - nothing but where the person was: it has nothing to lose, and the newer
+   *   copy is opened without a word, at this tab's own place;
+   * - that and words typed into a field: the same, and the words go with it;
+   * - anything else: a refused save says so on one plain screen. A tab come
+   *   back to is left as it is, and its save will be refused in its turn.
    */
-  async function refused(at: KernelStore): Promise<void> {
+  async function settle(at: KernelStore, refused: boolean, held?: DomainsState): Promise<void> {
     const base = await domainsOf(seen);
     const theirs = await domainsOf(await adapter.read(KEY).catch(() => null));
     if (destroyed || store !== at) return;
-    const mine = at.document().domains;
+    // What is in an open field counts as this tab's, typed a moment ago or not.
+    if (!held) bench?.keepTyped();
+    const mine = held ?? at.document().domains;
     // The second covers two tabs that made the same change, as two opened
     // together for the first time both do.
     const nothingToLose =
       (base !== undefined && sameButPlace(base, mine)) ||
       (theirs !== undefined && sameButPlace(theirs, mine));
     if (nothingToLose) await reopen();
-    else changed();
+    else if (base && theirs && sameButPlaceAndDrafts(base, mine)) {
+      await reopen(draftsSince(base, mine));
+    } else if (refused) changed();
   }
 
   /** One plain screen in place of the prototype; its button opens what is stored now. */
@@ -247,25 +264,34 @@ export async function startBench(options: StartOptions): Promise<Started> {
   }
 
   /**
-   * Coming back to this tab. When nothing of this tab's is waiting to be saved
-   * and what is stored has moved on, another tab saved over this tab's last
-   * save, which the guard only lets a tab do from that save or later: the
-   * newer copy holds everything this tab had, so it is opened without a word.
-   * The prototype's own wake may have queued a write by the time the read
-   * comes back; that write comes from the older copy and goes with it.
-   * Registered before the prototype mounts, so it runs before the prototype's
-   * own wake on the same three events (clock.ts).
+   * Coming back to this tab. When what is stored has moved on, another tab
+   * saved over this tab's last save, which the guard only lets a tab do from
+   * that save or later: the newer copy holds everything this tab had saved.
+   * If the tab holds nothing more than its place and words in a field, the
+   * newer copy is opened without a word. The prototype's own wake may have
+   * queued a write by the time the read comes back; that write comes from
+   * the older copy and goes with it.
+   *
+   * Registered before the prototype mounts, so this runs before the
+   * prototype's own wake on the same three events (clock.ts). What the tab
+   * holds is taken here, before that wake: what the wake puts in order in an
+   * older copy (a forgotten clock, a new day) is not something the person
+   * did, and the newer copy is put in order as it opens. Words in an open
+   * field are taken into memory first, so they are part of what it holds. By
+   * the time the read comes back the wake has run, and has put this tab
+   * where the restore rule says.
    */
   function onShow(): void {
     const at = store;
     if (destroyed || !at || document.visibilityState === 'hidden') return;
-    if (at.persistence() !== 'saved') return;
+    bench?.keepTyped();
+    const held = at.document().domains;
     void adapter
       .read(KEY)
       .catch(() => seen)
       .then((stored) => {
         if (destroyed || store !== at || stored === seen) return;
-        return reopen();
+        return settle(at, false, held);
       });
   }
   document.addEventListener('visibilitychange', onShow);

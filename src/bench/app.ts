@@ -189,6 +189,8 @@ export interface Bench {
   destroy(): void;
   /** Where this tab is now. */
   place(): BenchPlace;
+  /** Takes what is typed in an open field into the store now, not a moment after typing stops. */
+  keepTyped(): void;
 }
 
 /** Where the person is: the current tab, the pages pushed on it, and the Tasks list. */
@@ -3424,17 +3426,25 @@ export function mountBench(options: BenchOptions): Bench {
     };
   }
 
+  /**
+   * What is in a field is kept, though its sheet stays open: a capture draft,
+   * a note or a new name, and a step being added. Each is otherwise kept a
+   * moment after the typing stops.
+   */
+  function keepTyped(): void {
+    if (sheet && sheetField) keepDraft(sheetField.value, sheet.to);
+    flushSheetText();
+    const field = layer.screen.querySelector<HTMLInputElement>('#p-stepfield');
+    if (field && stepField) keepFieldDraft(stepField, field.value);
+  }
+
   /** Going to the background: when, and where the person was (plan section 12). */
   function hide(): void {
     // A drawer on its spring lands where it was going, and one still under a
     // finger where it is: its lift may never come. Whatever moves ends.
     drag?.finish();
     moves.endAll();
-    // What is in the field is kept, though the sheet stays open.
-    if (sheet && sheetField) keepDraft(sheetField.value, sheet.to);
-    flushSheetText();
-    const field = layer.screen.querySelector<HTMLInputElement>('#p-stepfield');
-    if (field && stepField) keepFieldDraft(stepField, field.value);
+    keepTyped();
     dropUndo();
     away = true;
     holdAwake(false);
@@ -3554,6 +3564,7 @@ export function mountBench(options: BenchOptions): Bench {
   return {
     destroy: teardown,
     place: () => ({ ui: uiRecord(now()), drawer: read().bench.drawer }),
+    keepTyped,
   };
 
   function teardown(): void {

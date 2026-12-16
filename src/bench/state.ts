@@ -1226,6 +1226,57 @@ export function sameButPlace(a: Readonly<DomainsState>, b: Readonly<DomainsState
   return canonical(withoutKeys(a, PLACE_KEYS)) === canonical(withoutKeys(b, PLACE_KEYS));
 }
 
+/** The same, leaving out drafts as well: words typed and not yet sent. */
+export function sameButPlaceAndDrafts(
+  a: Readonly<DomainsState>,
+  b: Readonly<DomainsState>,
+): boolean {
+  const keys = [...PLACE_KEYS, 'drafts'];
+  return canonical(withoutKeys(a, keys)) === canonical(withoutKeys(b, keys));
+}
+
+function draftsIn(domains: Readonly<DomainsState>): Record<string, unknown> {
+  const bench = domains['bench'];
+  const drafts = isRecord(bench) ? bench['drafts'] : undefined;
+  return isRecord(drafts) ? drafts : {};
+}
+
+/**
+ * The drafts `mine` holds that `base`, an older copy of it, does not: what
+ * was typed since. A draft that was only let go is not one.
+ */
+export function draftsSince(
+  base: Readonly<DomainsState>,
+  mine: Readonly<DomainsState>,
+): BenchDrafts | undefined {
+  const before = draftsIn(base);
+  const now = draftsIn(mine);
+  const fields: Record<string, string> = {};
+  const was = isRecord(before['fields']) ? before['fields'] : {};
+  for (const [key, text] of Object.entries(isRecord(now['fields']) ? now['fields'] : {})) {
+    if (typeof text === 'string' && text !== was[key]) fields[key] = text;
+  }
+  const capture = now['capture'];
+  const typed =
+    isRecord(capture) &&
+    typeof capture['text'] === 'string' &&
+    canonical(capture) !== canonical(before['capture'])
+      ? { text: capture['text'], to: oneOf(capture['to'], ['inbox', 'today'] as const, 'inbox') }
+      : undefined;
+  if (!typed && Object.keys(fields).length === 0) return undefined;
+  return { ...(typed ? { capture: typed } : {}), fields };
+}
+
+/** A copy with those drafts put into it, over the ones it holds for the same fields. */
+export function withDrafts(domains: Readonly<DomainsState>, drafts: BenchDrafts): DomainsState {
+  const bench = domains['bench'];
+  if (!isRecord(bench)) return domains;
+  const held = draftsIn(domains);
+  const fields = { ...(isRecord(held['fields']) ? held['fields'] : {}), ...drafts.fields };
+  const next = { ...held, ...(drafts.capture ? { capture: drafts.capture } : {}), fields };
+  return { ...domains, bench: { ...bench, drafts: next } };
+}
+
 /**
  * A scenario button (plan section 11). The records and the day are replaced;
  * the owner's settings, drafts and rewards are kept; then the app wakes, so a

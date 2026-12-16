@@ -12,6 +12,7 @@ import {
   capsuleMode,
   closeForgotten,
   dayBoundary,
+  draftsSince,
   drawerPositions,
   focusFoot,
   handleLabel,
@@ -27,9 +28,11 @@ import {
   restOfToday,
   restoreRule,
   sameButPlace,
+  sameButPlaceAndDrafts,
   stepFacts,
   timeFacts,
   wake,
+  withDrafts,
   type BenchDomains,
   type NextLine,
   type NextResult,
@@ -1472,5 +1475,47 @@ describe('two copies that differ only in where the person was', () => {
       }),
     ).toBe(false);
     expect(sameButPlace(one, { ...one, bench: { ...one.bench, passed: ['a'] } })).toBe(false);
+  });
+
+  const typing = (state: BenchDomains, drafts: BenchDomains['bench']['drafts']): BenchDomains => ({
+    ...state,
+    bench: { ...state.bench, drafts },
+  });
+
+  it('are the same but for the place and drafts, when only words in a field differ', () => {
+    const one = base();
+    const typed = typing(one, { capture: { text: 'Ask Ana', to: 'inbox' }, fields: {} });
+    expect(sameButPlaceAndDrafts(one, typed)).toBe(true);
+    expect(sameButPlaceAndDrafts(one, { ...typed, tasks: one.tasks.slice(1) })).toBe(false);
+  });
+
+  it('finds the drafts typed since an older copy, and not one that was only let go', () => {
+    const before = typing(base(), {
+      capture: { text: 'Old', to: 'inbox' },
+      fields: { a: 'same', b: 'was', c: 'let go' },
+    });
+    expect(draftsSince(before, before)).toBeUndefined();
+    expect(draftsSince(before, typing(before, { fields: { a: 'same' } }))).toBeUndefined();
+    const after = typing(before, {
+      capture: { text: 'Ask Ana', to: 'today' },
+      fields: { a: 'same', b: 'now', d: 'new' },
+    });
+    expect(draftsSince(before, after)).toEqual({
+      capture: { text: 'Ask Ana', to: 'today' },
+      fields: { b: 'now', d: 'new' },
+    });
+  });
+
+  it('puts drafts into another copy, over its own for the same fields only', () => {
+    const theirs = typing(base(), {
+      capture: { text: 'Theirs', to: 'inbox' },
+      fields: { a: 'theirs', b: 'theirs' },
+    });
+    const put = withDrafts(theirs, { fields: { b: 'mine' } }) as BenchDomains;
+    expect(put.bench.drafts).toEqual({
+      capture: { text: 'Theirs', to: 'inbox' },
+      fields: { a: 'theirs', b: 'mine' },
+    });
+    expect(put.tasks).toBe(theirs.tasks);
   });
 });
