@@ -226,7 +226,8 @@ export async function startBench(options: StartOptions): Promise<Started> {
    *
    * - nothing but where the person was: it has nothing to lose, and the newer
    *   copy is opened without a word, at this tab's own place;
-   * - that and words typed into a field: the same, and the words go with it;
+   * - that and words typed into a field: the same, and the words go with it,
+   *   whether or not a slot passed or the day turned while they were typed;
    * - anything else: a refused save says so on one plain screen. A tab come
    *   back to is left as it is, and its save will be refused in its turn.
    */
@@ -247,10 +248,17 @@ export async function startBench(options: StartOptions): Promise<Started> {
       (base !== undefined && sameButPlace(base, mine)) ||
       (ordered !== undefined && sameButPlace(ordered, mine)) ||
       (theirs !== undefined && sameButPlace(theirs, mine));
+    // Words typed into a field go with the tab, on top of its own last save
+    // or of that save as time alone has left it: a slot can pass while a
+    // person is typing.
+    const onlyTyped =
+      base !== undefined &&
+      theirs !== undefined &&
+      (sameButPlaceAndDrafts(base, mine) ||
+        (ordered !== undefined && sameButPlaceAndDrafts(ordered, mine)));
     if (nothingToLose) await reopen();
-    else if (base && theirs && sameButPlaceAndDrafts(base, mine)) {
-      await reopen(draftsSince(base, mine));
-    } else if (refused) changed();
+    else if (base && onlyTyped) await reopen(draftsSince(base, mine));
+    else if (refused) changed();
   }
 
   /** One plain screen in place of the prototype; its button opens what is stored now. */

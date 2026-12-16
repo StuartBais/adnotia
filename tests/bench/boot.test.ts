@@ -472,6 +472,47 @@ describe('another tab', () => {
     }
   });
 
+  it('keeps words typed into capture when a slot passes while another window has saved', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const adapter = memoryStorageAdapter();
+      const clock = { now: new Date('2026-11-24T10:05:00') };
+      container = document.createElement('div');
+      document.body.append(container);
+      started = await startBench({ container, adapter, now: () => clock.now });
+      await vi.advanceTimersByTimeAsync(600);
+      // Two windows, both showing: the other saves a change. Just before the
+      // minute turns, words go into capture here, and 10:30 passes with them
+      // still being typed. This window's save is refused, holding what time
+      // did and what was typed, and nothing else.
+      await otherTabSavesFromLibrary(adapter, 'Fix the bike light');
+      await vi.advanceTimersByTimeAsync(59_300);
+      tap('Capture');
+      const field = container.querySelector<HTMLInputElement>('#c-field')!;
+      clock.now = new Date('2026-11-24T10:45:00');
+      // A letter at a time, across the second in which the slot is found to
+      // have passed: the draft is not kept until the typing stops.
+      for (const letter of 'Ring Ana') {
+        field.value += letter;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        await vi.advanceTimersByTimeAsync(150);
+      }
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(container.textContent).not.toContain(CHANGED.title);
+      expect(container.querySelector('.screen')).not.toBeNull();
+      // The newer copy, with the words kept as capture's draft.
+      await vi.advanceTimersByTimeAsync(1000);
+      const stored = JSON.parse((await adapter.read(KEY))!) as Stored & {
+        domains: { bench: { passed: string[]; drafts: { capture?: { text: string } } } };
+      };
+      expect(stored.domains.bench.drafts.capture?.text).toBe('Ring Ana');
+      expect(stored.domains.tasks.map((task) => task.title)).not.toContain('Fix the bike light');
+      expect(stored.domains.bench.passed).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('still lets About rewrite the day in a tab of its own', async () => {
     const adapter = memoryStorageAdapter();
     await start(adapter);
