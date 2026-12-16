@@ -1,0 +1,139 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SCENARIOS } from '../../src/bench/example';
+import {
+  choices,
+  goBack,
+  mount,
+  outlastFade,
+  outlastSheet,
+  press,
+  pressTab,
+  settle,
+  unmount,
+  type Mounted,
+} from './mount';
+
+// SPEC 3, "Counting the five choices": no screen offers more than five main
+// choices. screens.test.ts holds each drawn screen to its own count; this
+// walks every screen the prototype has, in every scenario About can load and
+// on both place colours, so a screen nobody thought to count is counted too.
+
+const TUE_1005 = '2026-11-24T10:05:00';
+const PLACES = ['charcoal', 'white'] as const;
+
+afterEach(unmount);
+
+const byId = (m: Mounted, key: string) => m.container.querySelector<HTMLElement>(`[id="${key}"]`);
+const ids = (m: Mounted, selector: string) =>
+  [...m.container.querySelectorAll<HTMLElement>(selector)].map((node) => node.id);
+
+/** Lets a sheet or Focus finish coming or going, and the tap guard pass. */
+function rest(m: Mounted): void {
+  outlastSheet();
+  outlastFade();
+  vi.advanceTimersByTime(1);
+  settle(m);
+}
+
+describe('five choices at most, on every screen (SPEC 3)', () => {
+  for (const scenario of SCENARIOS) {
+    for (const places of PLACES) {
+      it(`${scenario.label}, ${places} places`, async () => {
+        const m = await mount(TUE_1005, scenario.id, (state) => ({
+          ...state,
+          bench: { ...state.bench, settings: { ...state.bench.settings, places } },
+        }));
+        const seen: string[] = [];
+        const count = (screen: string) => {
+          rest(m);
+          seen.push(screen);
+          expect(choices(m.container), `${scenario.id}, ${places}: ${screen}`).toBeLessThanOrEqual(
+            5,
+          );
+        };
+        /** Opens what `key` names, counts it, runs `inside`, and comes back. */
+        const visit = (key: string, screen: string, inside?: () => void) => {
+          const control = byId(m, key);
+          if (!control) return;
+          control.click();
+          count(screen);
+          inside?.();
+          goBack();
+          rest(m);
+        };
+        /** A task's own page, and every sheet it raises. */
+        const taskPage = (row: string) =>
+          visit(row, `task ${row}`, () => {
+            visit('p-when', `${row}: when`, () => {
+              for (const choice of ids(m, '.ts-panel [role="radio"]')) {
+                byId(m, choice)?.click();
+                count(`${row}: when, ${choice}`);
+              }
+            });
+            visit('b-more', `${row}: more`);
+            for (const option of ['m-note', 'm-rename', 'm-delete']) {
+              byId(m, 'b-more')?.click();
+              rest(m);
+              const control = byId(m, option);
+              if (!control) {
+                goBack();
+                rest(m);
+                continue;
+              }
+              control.click();
+              count(`${row}: ${option}`);
+              goBack();
+              rest(m);
+            }
+            visit('p-addstep', `${row}: add a step`);
+            visit('b-focus', `${row}: focus`);
+          });
+        /** Me and the three pages under it, from wherever this is. */
+        const me = (from: string) =>
+          visit('b-me', `${from}: me`, () => {
+            visit('m-crisis', `${from}: crisis`);
+            visit('m-settings', `${from}: settings`);
+            visit('m-about', `${from}: about`);
+          });
+
+        count('today');
+        visit('b-lit', 'today: focus', () => visit('b-capture', 'focus: capture'));
+        visit('b-capture', 'today: capture');
+        visit('b-handle', 'today: drawer');
+        me('today');
+
+        press(m.container, 'Tasks');
+        count('tasks');
+        visit('b-capture', 'tasks: capture');
+        visit('b-handle', 'tasks: drawer');
+        for (const list of ['Inbox', 'Today', 'Coming up', 'Done']) {
+          pressTab(m.container, list);
+          count(`tasks: ${list}`);
+          for (const row of ids(m, '.screen .rowbtn[id^="r-"]')) {
+            pressTab(m.container, list);
+            taskPage(row);
+          }
+        }
+        me('tasks');
+
+        press(m.container, 'Routines');
+        count('routines');
+        for (const row of ids(m, '.screen .rowbtn[id^="rt-"]')) visit(row, `routine ${row}`);
+        visit('r-new', 'new routine');
+        me('routines');
+
+        press(m.container, 'Library');
+        count('library');
+        for (const row of ids(m, '.screen .rowbtn[id^="lib-"]')) visit(row, `library ${row}`);
+        me('library');
+
+        // The walk reached what it set out to: a page that silently failed
+        // to open would otherwise pass by being skipped.
+        for (const screen of ['today: settings', 'today: crisis', 'today: about', 'library']) {
+          expect(seen).toContain(screen);
+        }
+        expect(seen.some((screen) => screen.endsWith(': m-rename'))).toBe(scenario.id !== 'empty');
+      });
+    }
+  }
+});
