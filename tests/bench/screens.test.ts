@@ -3010,6 +3010,14 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
     const email = id(m, `r-${emailOf(stateOf(m)).id}`)!;
     expect(nameOf(email)).toBe('Now: Write the school email');
     expect(email.querySelector('.ntag')?.getAttribute('aria-hidden')).toBe('true');
+    // The title and its tag are separate parts, so a narrow row cuts the title and keeps the tag.
+    expect(email.querySelector('.rt > .tagged > .tt')?.textContent).toBe('Write the school email');
+    expect(email.querySelector('.rt > .tagged > .ntag')?.textContent).toBe('Now');
+    // A plain title is in a part of its own too, which is what takes the ellipsis.
+    const plain = [...m.container.querySelectorAll('.screen .rrow .rt')].find(
+      (node) => node.textContent === 'Renew the parking permit',
+    );
+    expect(plain?.querySelector(':scope > span')?.textContent).toBe('Renew the parking permit');
     expect(readingOrder(m.container)).toContain('Bins out, done');
     expect(m.container.querySelector('.screen .helper')).toBeNull();
     // A row opens the running task's own page.

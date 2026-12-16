@@ -133,6 +133,16 @@ describe('a capsule riding a sheet', () => {
   });
 });
 
+describe('a row’s title too long for its row', () => {
+  it('is cut with an ellipsis, and beside a Now or Paused tag the tag keeps its place', () => {
+    expect(declared('.rrow .rt > span', 'text-overflow')).toBe('ellipsis');
+    expect(declared('.rrow .rt > span', 'overflow')).toBe('hidden');
+    expect(declared('.tagged', 'display')).toBe('flex');
+    expect(declared('.tagged .tt', 'text-overflow')).toBe('ellipsis');
+    expect(declared('.tagged .ntag', 'flex')).toBe('none');
+  });
+});
+
 describe('under 360 pt wide', () => {
   const NARROW = '(max-width: 359px)';
 

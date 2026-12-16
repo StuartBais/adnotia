@@ -2008,6 +2008,26 @@ svg.i28 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* A title too long for its row is cut with an ellipsis, not sliced at the
+   row's edge; beside a Now or Paused tag the title is cut and the tag stays. */
+.rrow .rt > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tagged {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.tagged .tt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tagged .ntag {
+  flex: none;
+}
 /* The half drawer: a title wraps to end by x 286, never cut or faded beside the disc. */
 .rrow.lane .rt {
   max-width: 222px;

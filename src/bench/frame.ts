@@ -491,6 +491,15 @@ export function nowTag(lead: string): HTMLElement {
   });
 }
 
+/**
+ * A row's title with its Now or Paused tag. The two are separate parts, so
+ * where the row is too narrow the title is cut with an ellipsis and the tag
+ * keeps its place.
+ */
+function tagged(title: string, tag: string): HTMLElement {
+  return h('span', { class: 'tagged' }, h('span', { class: 'tt', text: title }), nowTag(tag));
+}
+
 /** The day's list: Later today, Anytime today, and Done today when it is on. */
 export function dayListNodes(
   props: Pick<HalfProps, 'list' | 'onRow' | 'onTick' | 'onUntick'>,
@@ -524,7 +533,7 @@ export function dayListNodes(
               h(
                 'span',
                 { class: 'ti' },
-                row.tag === undefined ? row.title : h('span', {}, row.title, nowTag(row.tag)),
+                row.tag === undefined ? row.title : tagged(row.title, row.tag),
                 row.inLine === undefined ? null : h('small', { text: row.inLine }),
               ),
               durationTrack(row.minutes, row.length, list.slot),
@@ -560,8 +569,8 @@ export function dayListNodes(
                 onclick: () => props.onRow(row.id),
               },
               row.tag === undefined
-                ? h('span', { class: 'rt', text: row.title })
-                : h('span', { class: 'rt' }, h('span', {}, row.title, nowTag(row.tag))),
+                ? h('span', { class: 'rt' }, h('span', { text: row.title }))
+                : h('span', { class: 'rt' }, tagged(row.title, row.tag)),
             ),
             row.ticked
               ? h(
