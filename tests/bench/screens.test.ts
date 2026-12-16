@@ -1021,6 +1021,34 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     expect(id(m, 'b-me')).not.toBeNull();
   });
 
+  it('is one list of four rows, a switch in each, within five choices (SPEC 3)', async () => {
+    for (const [scenario, count] of [
+      ['example', 3],
+      ['pauseLeft', 3],
+      ['clockLeftRunning', 3],
+      ['empty', 2],
+    ] as const) {
+      const m = await mount(TUE_1005, scenario);
+      press(m.container, 'Me');
+      press(m.container, 'Settings');
+      const rows = [...m.container.querySelectorAll('.screen ul.settings > li')];
+      expect(rows.map((row) => row.querySelector('h2')?.textContent)).toEqual([
+        'Places',
+        'List what got done today',
+        'A session the app closed reads',
+        'Motion',
+      ]);
+      for (const row of rows) {
+        expect(row.querySelectorAll('[role="radiogroup"]')).toHaveLength(1);
+        expect(row.querySelectorAll('[role="radio"]')).toHaveLength(2);
+        expect(row.querySelectorAll('[role="radio"][aria-checked="true"]')).toHaveLength(1);
+      }
+      // The list, capture, and the capsule while something runs or is paused.
+      expect(choices(m.container), scenario).toBe(count);
+      unmount();
+    }
+  });
+
   it('reads each switch’s helper line after its name', async () => {
     const m = await settings();
     const hints = [...m.container.querySelectorAll('[role="radiogroup"]')].map((group) => [

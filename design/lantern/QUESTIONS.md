@@ -160,9 +160,9 @@ This is every question the prototype at `/bench/` leaves for you, in one place a
 
 **26. Counting the five choices on the prototype's own pages.**
 
-- **Now:** by SPEC 3's counting, Settings offers six choices while something runs (its four switches, the capsule and capture) and five when nothing does. About offers four, and the crisis page two: capture, and its dial links counted as one list.
+- **Now:** Settings is one list of four rows, each a setting with its own switch. SPEC 3 counts a list once however many rows it has, so Settings offers three choices while something runs or is paused (the list, the capsule and capture) and two when nothing does. About offers four, and the crisis page two: capture, and its dial links counted as one list. SPEC 12 names what Settings holds and draws no page for it, so this reading is the build's own. Nothing on the page moved or was reworded for it.
 - **See it:** "Load the example day", then Me › Settings.
-- **Question:** are Settings and About exempt, as the prototype's control pages? If not, one way to bring Settings to five is to leave the capsule off pages under Me, as on the crisis page.
+- **Question:** is a list of switches fairly counted once, as a list of tasks is? If each switch counts by itself, Settings offers six while something runs, and one way to bring it to five is to leave the capsule off pages under Me, as on the crisis page.
 
 **27. Focus with a long step.**
 

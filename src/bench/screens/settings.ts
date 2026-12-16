@@ -3,6 +3,11 @@
 // backup, rewards, reminders, text and display) but does not draw it; these
 // are only the switches the prototype needs to be judged by, each a switch of
 // two equal parts (SPEC 9.6). Each takes effect at once.
+//
+// The page is one list, each row a setting with its own switch, as Me above
+// it is a list of rows. SPEC 12 names what Settings holds and draws no page
+// for it; a list is what SPEC 3 counts once however many rows it has, which
+// keeps the page within five choices with the capsule and capture beside it.
 
 import { T } from '../strings';
 import { TITLE, backPill, meButton, type Built } from '../frame';
@@ -49,7 +54,7 @@ function setting<V extends string>(
   const labelId = `s-${key}`;
   const helpId = `s-${key}-help`;
   return h(
-    'div',
+    'li',
     { class: 'setting' },
     h('h2', { class: 't-control', id: labelId, text: label }),
     // Read once, as the switch's description: shown, and kept from being
@@ -81,8 +86,8 @@ export function settingsScreen(view: SettingsView, actions: SettingsActions): Bu
         { class: 'body', 'data-scroll-key': 'settings' },
         h('h1', { class: 'page-title t-idle', ...TITLE, text: T.settings }),
         h(
-          'div',
-          { class: 'settings' },
+          'ul',
+          { class: 'settings', 'data-list': true },
           setting(
             'places',
             SETTINGS.places,

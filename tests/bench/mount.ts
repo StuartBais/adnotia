@@ -378,7 +378,8 @@ export function controls(container: HTMLElement): HTMLElement[] {
  * frame is not counted (the tabs, Me, a back control, "⋯" and the drawer's
  * handle, which on the open drawer is Hide), and a list counts once however
  * many rows it has, as a switch of parts does ("Inbox or Today", SPEC 5.5),
- * the Tasks switcher, and How long's −5 and +5 around its minutes.
+ * the Tasks switcher, and How long's −5 and +5 around its minutes. Settings
+ * is one list of rows, each row a setting with its switch.
  * The six-second Undo, on the Next line or Focus's foot, is counted as frame
  * (SPEC 5.4), and so is Me carried above the capture sheet.
  */
@@ -391,7 +392,10 @@ export function choices(container: HTMLElement): number {
     if (['b-handle', 'b-hide', 'b-back', 'f-back', 'b-undo', 'c-me', 'b-more'].includes(node.id)) {
       continue;
     }
-    const list = node.closest('.list, [data-list], [role="radiogroup"], [role="tablist"]');
+    // A row's own switch is part of its row: the list it is a row of is
+    // what counts, once (Settings, whose rows each hold a switch).
+    const list =
+      node.closest('[data-list]') ?? node.closest('.list, [role="radiogroup"], [role="tablist"]');
     if (list) {
       if (!seen.has(list)) {
         seen.add(list);
