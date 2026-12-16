@@ -1115,6 +1115,25 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     expect(document.activeElement?.id).toBe('s-places-white');
   });
 
+  it('goes to a switch’s last and first parts with End and Home, without scrolling the page', async () => {
+    const m = await settings();
+    const send = (name: string) => {
+      const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+      document.activeElement!.dispatchEvent(event);
+      return event;
+    };
+    button(m.container, 'Charcoal').focus();
+    expect(send('End').defaultPrevented).toBe(true);
+    expect(stateOf(m).bench.settings.places).toBe('white');
+    expect(document.activeElement?.id).toBe('s-places-white');
+    // Already on the last part: End stays, and still does not scroll.
+    expect(send('End').defaultPrevented).toBe(true);
+    expect(document.activeElement?.id).toBe('s-places-white');
+    expect(send('Home').defaultPrevented).toBe(true);
+    expect(stateOf(m).bench.settings.places).toBe('charcoal');
+    expect(document.activeElement?.id).toBe('s-places-charcoal');
+  });
+
   it('turns on the real "List what got done today", and the open drawer lists it', async () => {
     const m = await settings();
     press(m.container, 'On');

@@ -165,7 +165,8 @@ export interface SegmentedProps<V extends string> {
  * radio button, 2 of 2", with the selected part a thumb inset in the track and
  * its label at 700. The selection is shown by the thumb and the weight, never
  * by fill alone; each label reserves its width at 700, so nothing shifts when
- * the selection moves. The arrow keys move it, as in any radio group.
+ * the selection moves. The arrow keys move it, as in any radio group, and
+ * Home and End go to its first and last parts.
  */
 export function segmented<V extends string>(props: SegmentedProps<V>): HTMLElement {
   const partId = (value: V) => `${props.id}-${value}`;
@@ -200,11 +201,16 @@ export function segmented<V extends string>(props: SegmentedProps<V>): HTMLEleme
   const STEP: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
   group.addEventListener('keydown', (event) => {
     const step = STEP[event.key];
-    if (step === undefined) return;
+    const end = event.key === 'Home' || event.key === 'End';
+    if (step === undefined && !end) return;
+    // Home and End too, or they scroll the page under the switch.
     event.preventDefault();
     const count = props.options.length;
     const at = props.options.findIndex((option) => option.value === props.value);
-    const next = props.options[(at + step + count) % count];
+    const next =
+      step === undefined
+        ? props.options[event.key === 'Home' ? 0 : count - 1]
+        : props.options[(at + step + count) % count];
     if (!next || next.value === props.value) return;
     props.onChoose(next.value);
     group.ownerDocument.getElementById(partId(next.value))?.focus();
