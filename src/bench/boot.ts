@@ -107,7 +107,15 @@ export async function startBench(options: StartOptions): Promise<Started> {
   /** What this tab last read or saved under its key: what the guard expects to find. */
   let seen: string | null = null;
   const tracked: StorageAdapter = {
-    read: (key) => adapter.read(key),
+    // What the guard checks before a save. Another tab that saved only where
+    // it was has changed nothing this tab's save would lose, so the guard is
+    // told nothing changed, and this tab's save goes over it. Only promises
+    // stand between this and the write, so a save on pagehide still lands.
+    async read(key) {
+      const stored = await adapter.read(key);
+      if (key !== KEY || stored === seen) return stored;
+      return (await onlyMoved(stored)) ? seen : stored;
+    },
     async write(key, value) {
       await adapter.write(key, value);
       if (key === KEY) seen = value;
@@ -117,6 +125,16 @@ export async function startBench(options: StartOptions): Promise<Started> {
       if (key === KEY) seen = null;
     },
   };
+
+  /**
+   * Whether what is stored differs from this tab's last save only in where
+   * the other tab's person was. The prototype writes nothing but the domains.
+   */
+  async function onlyMoved(stored: string | null): Promise<boolean> {
+    const base = await domainsOf(seen);
+    const theirs = await domainsOf(stored);
+    return base !== undefined && theirs !== undefined && sameButPlace(base, theirs);
+  }
 
   async function open(place?: BenchPlace, drafts?: BenchDrafts): Promise<void> {
     let candidate: KernelStore | undefined;
@@ -187,7 +205,10 @@ export async function startBench(options: StartOptions): Promise<Started> {
   /**
    * What is stored is not what this tab last read or saved: another tab saved.
    * Found when a save of this tab's is refused, and when the tab is come back
-   * to. What this tab holds is set against its own last save:
+   * to. If the other tab saved only where it was, there is nothing of its to
+   * take, and this tab carries on: its next save goes over that (see
+   * `tracked`). Otherwise what this tab holds is set against its own last
+   * save:
    *
    * - nothing but where the person was: it has nothing to lose, and the newer
    *   copy is opened without a word, at this tab's own place;
@@ -199,6 +220,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
     const base = await domainsOf(seen);
     const theirs = await domainsOf(await adapter.read(KEY).catch(() => null));
     if (destroyed || store !== at) return;
+    if (base && theirs && sameButPlace(base, theirs)) return;
     // What is in an open field counts as this tab's, typed a moment ago or not.
     if (!held) bench?.keepTyped();
     const mine = held ?? at.document().domains;

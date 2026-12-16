@@ -411,6 +411,27 @@ describe('another tab', () => {
     expect(container.textContent).not.toContain(CHANGED.title);
   });
 
+  it('saves over another tab that only moved, and is not rebuilt for it', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    await away();
+    await back();
+    const screen = container.querySelector('.screen');
+    // Two windows: the other goes to its Library, then this one changes the day.
+    await otherTabSavesFromLibrary(adapter, 'no task has this name');
+    window.dispatchEvent(new Event('focus'));
+    await settle();
+    expect(container.querySelector('.screen')).toBe(screen);
+    tap('Me');
+    tap('About this prototype');
+    tap('Start empty');
+    await away();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    expect(container.querySelector('.screen')).toBe(screen);
+    expect(await tasks(adapter)).toBe(0);
+  });
+
   it('still lets About rewrite the day in a tab of its own', async () => {
     const adapter = memoryStorageAdapter();
     await start(adapter);
