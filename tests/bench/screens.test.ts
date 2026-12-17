@@ -207,10 +207,12 @@ describe('1 · Today, running (SPEC 5.1)', () => {
   it('says Done on the last step, and for a task with no steps', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Step done: Write the question');
+    settle(m);
     expect(said(m)).toBe('Step done. Now: Read it once and send');
     expect(id(m, 'b-stepdone')?.textContent).toBe('Done');
     expect(visibleText(m.container)).toContain('step 3 of 3');
     press(m.container, /^Done: Read it once and send$/);
+    settle(m);
     expect(said(m)).toBe('Done: Write the school email');
     expect(emailOf(stateOf(m)).doneAt).toBeDefined();
     // Nothing runs now: the canvas is unlit.
@@ -220,10 +222,12 @@ describe('1 · Today, running (SPEC 5.1)', () => {
   it('pauses and resumes on the spot, saying so', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Pause');
+    settle(m);
     expect(said(m)).toBe('Paused');
     expect(model.running(stateOf(m).tasks)).toBeUndefined();
     expect(visibleText(m.container)).toContain('Paused');
     press(m.container, 'Resume');
+    settle(m);
     expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
     expect(id(m, 'b-pause')?.textContent).toBe('Pause');
     // The word is its own part, so a narrow screen can show the glyph alone.
@@ -233,9 +237,12 @@ describe('1 · Today, running (SPEC 5.1)', () => {
   it('says Paused again on a second pause, emptying the live region first', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Pause');
+    settle(m);
     expect(said(m)).toBe('Paused');
     press(m.container, 'Resume');
+    settle(m);
     press(m.container, 'Pause');
+    settle(m);
     expect(m.container.querySelector('.live')?.textContent).toBe('');
     expect(said(m)).toBe('Paused');
   });
@@ -243,14 +250,17 @@ describe('1 · Today, running (SPEC 5.1)', () => {
   it('empties the live region once it has spoken, so Paused is not left there to be read', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Pause');
+    settle(m);
     expect(said(m)).toBe('Paused');
     press(m.container, 'Resume');
+    settle(m);
     // Resume says nothing of its own (SPEC 11, "Announcements"), and the
     // region no longer says Paused once the clock runs and the words are old.
     vi.advanceTimersByTime(ANNOUNCE_KEEP);
     expect(m.container.querySelector('.live')?.textContent).toBe('');
     // Every announcement goes the same way.
     press(m.container, 'Step done: Write the question');
+    settle(m);
     expect(said(m)).toBe('Step done. Now: Read it once and send');
     vi.advanceTimersByTime(ANNOUNCE_KEEP - 1);
     expect(m.container.querySelector('.live')?.textContent).toBe(
@@ -264,8 +274,10 @@ describe('1 · Today, running (SPEC 5.1)', () => {
     const m = await mount(TUE_1005);
     button(m.container, 'Step done: Write the question').focus();
     press(m.container, 'Step done: Write the question');
+    settle(m);
     expect(document.activeElement?.id).toBe('b-stepdone');
     press(m.container, 'Done: Read it once and send');
+    settle(m);
     expect(document.activeElement).toBe(id(m, 'b-idle'));
   });
 
@@ -273,8 +285,10 @@ describe('1 · Today, running (SPEC 5.1)', () => {
     const m = await mount(TUE_1005);
     button(m.container, 'Pause').focus();
     press(m.container, 'Pause');
+    settle(m);
     expect(document.activeElement).toBe(button(m.container, 'Resume'));
     press(m.container, 'Resume');
+    settle(m);
     expect(document.activeElement).toBe(button(m.container, 'Pause'));
   });
 });
@@ -2049,7 +2063,9 @@ describe('4 · Focus (SPEC 5.4)', () => {
     const m = await focused();
     settle(m);
     press(m.container, 'Step done: Write the question');
+    settle(m);
     press(m.container, 'Done: Read it once and send');
+    settle(m);
     expect(said(m)).toBe(`Done: ${EMAIL}`);
     expect(m.container.dataset['focus']).toBeUndefined();
     expect(button(m.container, 'Undo step done: Read it once and send')).toBeTruthy();
@@ -2065,9 +2081,11 @@ describe('4 · Focus (SPEC 5.4)', () => {
     press(m.container, CAPSULE);
     settle(m);
     press(m.container, 'Step done: Write the question');
+    settle(m);
     if (onDone) id(m, 'b-stepdone')!.focus();
     else expect(document.activeElement).toBe(id(m, 'f-step'));
     press(m.container, 'Done: Read it once and send');
+    settle(m);
     expect(m.container.dataset['focus']).toBeUndefined();
     expect(screenTitle(m)).toBe('Tasks');
     // No capsule now, and a place has no block of its own.
@@ -5111,7 +5129,7 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     expect(at(m)).toBe('open');
   });
 
-  it('a tap on the handle as it springs back lands it, and the tap opens it as at rest', async () => {
+  it('a tap on the handle as it springs back only lands it: the tap opens nothing (answer 3)', async () => {
     layOut();
     const m = await mount(TUE_1005);
     // Pulled up 30 pt and let go: back toward folded on the spring.
@@ -5127,13 +5145,18 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     m.mono.now += 20;
     tap.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 715, pointerId: 7 }));
     tap.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    // It finishes to where it was going, folded, and opens nothing.
     expect(m.container.dataset['travel']).toBeUndefined();
+    expect(at(m)).toBe('folded');
+    expect(depth()).toBe(0);
+    // The next tap, on the drawer at rest, opens it.
+    handle(m).click();
     expect(at(m)).toBe('open');
     expect(depth()).toBe(1);
     expect(document.activeElement).toBe(heading(m));
   });
 
-  it('a tap on a row of the open drawer as it springs down lands it, then opens the row', async () => {
+  it('a tap on a row of the open drawer as it springs down only lands it: no row opens (answer 3)', async () => {
     layOut();
     const m = await mount(TUE_1005);
     press(m.container, HANDLE);
@@ -5148,7 +5171,11 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     row.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 300, pointerId: 7 }));
     row.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     expect(m.container.dataset['travel']).toBeUndefined();
-    // The row's page, pushed over the folded drawer, as a tap at rest does.
+    // It finishes to open, where it was going, and the row is not opened.
+    expect(at(m)).toBe('open');
+    expect(m.container.querySelector('.screen.task')).toBeNull();
+    // The same row tapped at rest opens its page over the folded drawer.
+    m.container.querySelector<HTMLElement>('.drawer .list .rowbtn')!.click();
     expect(at(m)).toBe('folded');
     expect(m.container.querySelector('.screen.task')).not.toBeNull();
   });

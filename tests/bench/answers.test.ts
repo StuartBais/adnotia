@@ -5,6 +5,7 @@ import { CRISIS_STRINGS, crisisPage } from '../../src/kernel/shell/crisis';
 import { CRISIS_LINK } from '../../src/bench/screens/places';
 import * as model from '../../src/domains/tasks';
 import * as act from '../../src/bench/actions';
+import { TAP_GUARD } from '../../src/bench/app';
 import { EMAIL } from '../../src/bench/example';
 import { loadScenario, migrateBench, type BenchDomains } from '../../src/bench/state';
 import { deleteLine } from '../../src/bench/strings';
@@ -14,8 +15,10 @@ import {
   drawnText,
   mount,
   nameOf,
+  outlastUndo,
   press,
   readText,
+  settle,
   stateOf,
   unmount,
   type Mounted,
@@ -232,5 +235,51 @@ describe('Undo beside a one-line handle (answer 63)', () => {
     expect(handle.classList.contains('with-undo')).toBe(true);
     expect(handle.querySelector('.h-l1')?.textContent).toBe('Step done');
     expect(nameOf(handle)).toBe('Step done: Write the question. Rest of today');
+  });
+});
+
+describe('a second tap that comes too soon (answer 2)', () => {
+  it('ignores a repeat tap on Step done for a second, so two quick taps finish one step', async () => {
+    const m = await mount(TUE_1005);
+    settle(m);
+    press(m.container, 'Step done: Write the question');
+    // The same finger, the same place: by now it reads Done.
+    press(m.container, 'Done: Read it once and send');
+    expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
+    settle(m, TAP_GUARD.repeat - 1);
+    press(m.container, 'Done: Read it once and send');
+    expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
+    settle(m, 1);
+    press(m.container, 'Done: Read it once and send');
+    expect(model.running(stateOf(m).tasks)).toBeUndefined();
+  });
+
+  it('ignores a repeat tap on Pause and on Resume for a second', async () => {
+    const m = await mount(TUE_1005);
+    settle(m);
+    press(m.container, 'Pause');
+    press(m.container, 'Resume');
+    expect(model.running(stateOf(m).tasks)).toBeUndefined();
+    settle(m, TAP_GUARD.repeat);
+    press(m.container, 'Resume');
+    expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
+    press(m.container, 'Pause');
+    expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
+  });
+
+  it('opens nothing from a tap on the Next line for half a second after Undo leaves it', async () => {
+    const m = await mount(TUE_1005);
+    settle(m);
+    press(m.container, 'Step done: Write the question');
+    outlastUndo();
+    expect(id(m, 'b-undo')).toBeNull();
+    id(m, 'b-handle')!.click();
+    expect(m.container.dataset['drawer']).toBe('folded');
+    settle(m, TAP_GUARD.afterUndo - 1);
+    id(m, 'b-handle')!.click();
+    expect(m.container.dataset['drawer']).toBe('folded');
+    settle(m, 1);
+    id(m, 'b-handle')!.click();
+    expect(m.container.dataset['drawer']).toBe('open');
   });
 });

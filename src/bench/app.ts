@@ -213,7 +213,15 @@ const TODAY: Nav = { tab: 'today', stack: [], list: 'inbox' };
  * second after Today is reached any other way, launch included. Starting
  * values, to try on a phone (SPEC 14).
  */
-export const TAP_GUARD = { morph: 350, afterCapsule: 1000, other: 500 } as const;
+export const TAP_GUARD = {
+  morph: 350,
+  afterCapsule: 1000,
+  other: 500,
+  /** After Step done, Done, Pause or Resume acts, a repeat tap is ignored (answer 2). */
+  repeat: 1000,
+  /** After Undo leaves the Next line, a tap where the pill was opens nothing (answer 2). */
+  afterUndo: 500,
+} as const;
 
 /**
  * With motion on, the capsule grows into the lantern on the drawer's
@@ -224,6 +232,9 @@ export const MORPH_MS = springDuration();
 
 /** How long an undoable tap can be taken back (SPEC 9.8; an owner decision, SPEC 14). */
 export const UNDO_MS = 6000;
+
+/** How long after it began a touch on the settling drawer is still that tap (answer 3). */
+const FLIGHT_TAP_MS = 700;
 
 interface UndoSlot {
   undo: act.Undo;
@@ -528,6 +539,9 @@ export function mountBench(options: BenchOptions): Bench {
     { position: DrawerPosition; tab: Tab; page: string | undefined; list: TaskList } | undefined;
   /** Taps on Step done, Pause and Resume are ignored until this moment (monotonic). */
   let guardUntil = 0;
+  let lineGuardUntil = 0;
+  /** When a touch last came down on the drawer in flight, if its click is still to come. */
+  let flightTap: number | undefined;
   /** What the dock line's slot held, and where, at the last render. */
   let lastSlot: 'present' | 'capsule' | 'none' | undefined;
   let lastScene = '';
@@ -1108,7 +1122,7 @@ export function mountBench(options: BenchOptions): Bench {
     paint(layer.foot, open ? JSON.stringify(['hide', band?.undo.name]) : '', () => ({
       nodes: open
         ? hideFoot(
-            hideDrawer,
+            () => lineGuarded() || hideDrawer(),
             band && { ...band.undo.lines, name: band.undo.name, onUndo: takeBack },
           )
         : [],
@@ -1273,6 +1287,7 @@ export function mountBench(options: BenchOptions): Bench {
     // lost it, however it lost it: here a paint took the pill away (Focus
     // opening or closing, the drawer opening) with no focusout to say so.
     if (undo?.expired && !undoHasFocus()) {
+      undoLeft();
       undo = undefined;
       render();
     }
@@ -1629,7 +1644,7 @@ export function mountBench(options: BenchOptions): Bench {
       return {
         nodes: halfDrawer({
           list: dayList(state, t, { keep: ticked, ...exclusion(today) }),
-          onOpen: openDrawer,
+          onOpen: () => lineGuarded() || openDrawer(),
           ...rows,
           ...(held && said?.kind === 'line'
             ? {
@@ -1669,7 +1684,7 @@ export function mountBench(options: BenchOptions): Bench {
     if (next.kind === 'lip') return { nodes: [] };
     const folded = foldedDrawer({
       ...handleWords(next),
-      onOpen: openDrawer,
+      onOpen: () => lineGuarded() || openDrawer(),
       ...(held ? { undo: { name: held.undo.name, onUndo: takeBack } } : {}),
     });
     return {
@@ -1704,9 +1719,9 @@ export function mountBench(options: BenchOptions): Bench {
       paused: view.kind === 'paused',
       step: view.step,
       isLast: view.steps.isLast,
-      onStepDone: () => guarded() || run(act.stepDone, id),
-      onPause: () => guarded() || run(act.pause, id),
-      onResume: () => guarded() || run(act.resume, id),
+      onStepDone: () => guarded() || acted(() => run(act.stepDone, id)),
+      onPause: () => guarded() || acted(() => run(act.pause, id)),
+      onResume: () => guarded() || acted(() => run(act.resume, id)),
     };
   }
 
@@ -1980,6 +1995,17 @@ export function mountBench(options: BenchOptions): Bench {
       const length = grew ? morph + TAP_GUARD.afterCapsule : TAP_GUARD.other;
       guardUntil = Math.max(guardUntil, monotonic() + length);
     }
+    // Start on this screen, with motion on: Step done and Pause are drawn in
+    // over the move, and take no tap until they are fully drawn (answer 2).
+    if (
+      slot === 'present' &&
+      lastSlot !== undefined &&
+      lastSlot !== 'present' &&
+      scene === lastScene &&
+      animated(read())
+    ) {
+      guardUntil = Math.max(guardUntil, monotonic() + MORPH_MS);
+    }
     lastSlot = slot;
     lastScene = scene;
     arrival = 'other';
@@ -1992,6 +2018,25 @@ export function mountBench(options: BenchOptions): Bench {
    */
   function guarded(): boolean {
     return travel !== undefined || monotonic() < guardUntil;
+  }
+
+  /**
+   * Step done, Done, Pause or Resume has acted: for a second a repeat tap in
+   * its place does nothing, so two quick taps do not finish two steps or
+   * pause and resume (answer 2; the second is to be tuned on a phone).
+   */
+  function acted(change: () => void): void {
+    change();
+    guardUntil = Math.max(guardUntil, monotonic() + TAP_GUARD.repeat);
+  }
+
+  /**
+   * True for half a second after Undo leaves the handle or the Hide band: a
+   * tap aimed at the pill that lands as it goes opens and hides nothing
+   * (answer 2).
+   */
+  function lineGuarded(): boolean {
+    return monotonic() < lineGuardUntil;
   }
 
   // ---------------------------------------------------------------- undo
@@ -2020,6 +2065,7 @@ export function mountBench(options: BenchOptions): Bench {
       if (undo !== slot) return;
       if (undoHasFocus()) slot.expired = true;
       else {
+        undoLeft();
         undo = undefined;
         render();
       }
@@ -2029,7 +2075,13 @@ export function mountBench(options: BenchOptions): Bench {
 
   function dropUndo(): void {
     if (undo?.timer !== undefined) clearTimeout(undo.timer);
+    if (undo) undoLeft();
     undo = undefined;
+  }
+
+  /** The pill is going from where it stood: the tap guard of answer 2 starts. */
+  function undoLeft(): void {
+    lineGuardUntil = monotonic() + TAP_GUARD.afterUndo;
   }
 
   /**
@@ -2099,6 +2151,7 @@ export function mountBench(options: BenchOptions): Bench {
     if (!undo?.expired) return;
     queueMicrotask(() => {
       if (!undo?.expired || undoHasFocus()) return;
+      undoLeft();
       undo = undefined;
       render();
     });
@@ -2412,8 +2465,33 @@ export function mountBench(options: BenchOptions): Bench {
     moves.beginTravel(from);
   }
 
-  function landDrawer(): void {
-    if (drag?.flying()) drag.finish();
+  function landDrawer(event?: Event): void {
+    const flying = drag?.flying() === true;
+    // A plain tap on the rest of today while it is settling only lets it
+    // finish to its resting place: it opens no row and moves no handle
+    // (answer 3). The touch that began on the moving drawer is the same tap,
+    // though by its click the drawer may have been let go again.
+    const began = flightTap !== undefined && monotonic() - flightTap < FLIGHT_TAP_MS;
+    flightTap = undefined;
+    const target = event?.target;
+    const onDrawer =
+      target instanceof Node && (layer.drawer.contains(target) || layer.foot.contains(target));
+    if (flying) drag?.finish();
+    if (event && onDrawer && (flying || began)) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+  }
+
+  /** A touch came down on the drawer while it was on its spring (answer 3). */
+  function noteFlightTap(event: Event): void {
+    const target = event.target;
+    flightTap =
+      drag?.flying() === true &&
+      target instanceof Node &&
+      (layer.drawer.contains(target) || layer.foot.contains(target))
+        ? monotonic()
+        : undefined;
   }
 
   /** A frame of the journey: the drawer's top, and what fades with it. */
@@ -3554,9 +3632,11 @@ export function mountBench(options: BenchOptions): Bench {
   };
   container.addEventListener('keydown', spendArrival, true);
   container.addEventListener('click', spendArrival, true);
-  // A tap anywhere while the drawer springs lands it first, where it was
+  // A tap elsewhere while the drawer springs lands it first, where it was
   // going, so the tap acts on the screen as it will be: a tab tapped as the
-  // drawer opens folds it and goes, as it would once it had opened.
+  // drawer opens folds it and goes, as it would once it had opened. A tap on
+  // the drawer itself only lands it (answer 3).
+  container.addEventListener('pointerdown', noteFlightTap, true);
   container.addEventListener('click', landDrawer, true);
   // Scroll events do not bubble: caught on the way down, from every list.
   container.addEventListener('scroll', onScroll, true);
@@ -3624,6 +3704,7 @@ export function mountBench(options: BenchOptions): Bench {
     container.removeEventListener('touchstart', onTouchStart);
     container.removeEventListener('keydown', spendArrival, true);
     container.removeEventListener('click', spendArrival, true);
+    container.removeEventListener('pointerdown', noteFlightTap, true);
     container.removeEventListener('click', landDrawer, true);
     container.removeEventListener('scroll', onScroll, true);
     ticker?.destroy();

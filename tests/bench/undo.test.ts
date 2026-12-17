@@ -359,7 +359,9 @@ describe('the Next line for six seconds (SPEC 9.8)', () => {
   it('is ended only by a newer undoable tap, not by other touches', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Step done: Write the question');
+    settle(m);
     press(m.container, 'Pause');
+    settle(m);
     press(m.container, /^Next|^Step done: Write the question\. Rest of today$/);
     press(m.container, 'Hide the rest of today');
     expect(nameOf(id(m, 'b-undo')!)).toBe('Undo step done: Write the question');
@@ -390,6 +392,7 @@ describe('the Next line for six seconds (SPEC 9.8)', () => {
     // A tap that does not move focus: the pill is rebuilt away with no focusout.
     press(m.container, 'Step done: Write the question. Rest of today');
     expect(m.container.dataset['drawer']).toBe('open');
+    settle(m);
     press(m.container, 'Hide the rest of today');
     advance(m, 3);
     expect(id(m, 'b-undo')).toBeNull();
@@ -407,7 +410,9 @@ describe('the Next line for six seconds (SPEC 9.8)', () => {
     // Answer 1: no fold to show an Undo, and no rise six seconds later.
     const m = await mount(TUE_1005);
     press(m.container, 'Step done: Write the question');
+    settle(m);
     press(m.container, 'Done: Read it once and send');
+    settle(m);
     expect(visibleText(m.container)).toContain('Nothing running');
     expect(m.container.dataset['drawer']).toBe('half');
     expect(handle(m).classList.contains('half')).toBe(true);
@@ -421,6 +426,7 @@ describe('the Next line for six seconds (SPEC 9.8)', () => {
     expect(m.container.dataset['drawer']).toBe('folded');
 
     press(m.container, 'Done: Read it once and send');
+    settle(m);
     expect(m.container.dataset['drawer']).toBe('half');
     const list = m.container.querySelector('.drawer .list')!.innerHTML;
     outlastUndo();
@@ -618,7 +624,11 @@ describe('the tap guard (SPEC 5.1; plan section 12)', () => {
     settle(m, 1);
     press(m.container, 'Pause');
     expect(model.running(stateOf(m).tasks)).toBeUndefined();
-    // Resume, in Pause's place, is not guarded by the change on the spot.
+    // Resume, in Pause's place, is guarded for a second as a repeat tap is
+    // (answer 2), and not for the arrival's morph again.
+    press(m.container, 'Resume');
+    expect(model.running(stateOf(m).tasks)).toBeUndefined();
+    settle(m, TAP_GUARD.repeat);
     press(m.container, 'Resume');
     expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
   });

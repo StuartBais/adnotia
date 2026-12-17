@@ -7,6 +7,7 @@
 // says so. jsdom lays nothing out either, so these hold the page, not its
 // geometry; the comparison harness holds the geometry, within 1 pt.
 
+import * as model from '../../src/domains/tasks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FOCUS_FADE_MS, MORPH_MS, TAP_GUARD } from '../../src/bench/app';
 import { END_PAD, springAt, springCurve, springDuration } from '../../src/bench/motion';
@@ -1144,6 +1145,27 @@ describe('the tap guard follows the motion', () => {
     expect(taken['reduced']).toEqual([true, true]);
     // …and with motion on, the spring's whole length.
     expect(MORPH_MS).toBeGreaterThan(TAP_GUARD.morph);
+    expect(taken['full']).toEqual([false, true]);
+  });
+
+  it('takes no tap on Step done or Pause after Start until they are fully drawn (answer 2)', async () => {
+    const taken: Record<string, boolean[]> = {};
+    for (const way of ['reduced', 'full'] as const) {
+      taken[way] = [];
+      for (const wait of [MORPH_MS - 10, MORPH_MS]) {
+        const m = await mount(TUE_0958, 'notStarted', way === 'reduced' ? reduced : undefined);
+        settle(m);
+        press(m.container, 'Start');
+        await drawn();
+        settle(m, wait);
+        press(m.container, 'Pause');
+        taken[way].push(model.running(stateOf(m).tasks) === undefined);
+        over(m);
+        unmount();
+      }
+    }
+    // Under Reduce Motion they are drawn at once, and take the tap at once.
+    expect(taken['reduced']).toEqual([true, true]);
     expect(taken['full']).toEqual([false, true]);
   });
 });
