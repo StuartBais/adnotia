@@ -80,6 +80,7 @@ import {
   capsuleLook,
   capsuleMode,
   dayBoundary,
+  nextBookable,
   drawerPositions,
   handleLabel,
   handleLines,
@@ -126,7 +127,7 @@ import { listScrollKey, tasksScreen } from './screens/tasks';
 import { taskScreen } from './screens/task';
 import { deleteSheet, fieldSheet, moreSheet, whenSheet, type WhenChoice } from './screens/sheets';
 import type { CloseWay } from './screens/capture';
-import { addDays, fromMinutes, loggingDay } from '../kernel/dates';
+import { addDays, loggingDay } from '../kernel/dates';
 import { loggingDayStart } from './day';
 import { duration } from './format';
 import type { When } from '../domains/tasks';
@@ -3182,7 +3183,7 @@ export function mountBench(options: BenchOptions): Bench {
     switch (open.kind) {
       case 'when': {
         const form = whenForm(task, t, open);
-        return [...base, form.choice, form.date, form.length, form.canLess];
+        return [...base, form.choice, form.date, form.length, form.canLess, form.offerAt];
       }
       case 'more':
         return [...base, task.notes !== undefined && task.notes.trim() !== ''];
@@ -3222,6 +3223,9 @@ export function mountBench(options: BenchOptions): Bench {
       minutes,
       length: minutes !== undefined && minutes > 0 ? duration(minutes) : T.notSet,
       canLess: when.kind === 'timed' ? when.durationMinutes > 5 : minutes !== undefined,
+      // "Today at a time" is offered while a time is left to book before the
+      // day ends at 04:00, or it is the task's own choice already (answer 12).
+      offerAt: choice === 'at' || nextBookable(t) !== undefined,
     };
   }
 
@@ -3247,6 +3251,7 @@ export function mountBench(options: BenchOptions): Bench {
           today: form.today,
           length: form.length,
           canLess: form.canLess,
+          offerAt: form.offerAt,
           onChoose: (choice) => chooseWhen(id, choice),
           onTime: (time) => {
             const current = read().tasks.find((item) => item.id === id);
@@ -3323,11 +3328,14 @@ export function mountBench(options: BenchOptions): Bench {
         setWhen(id, { kind: 'anytime', date: form.tomorrow });
         break;
       case 'at': {
-        // Its own time if it had one today; otherwise the next half hour.
+        // Its own time if it had one today; otherwise the next one still
+        // ahead, and when none is left before 04:00 nothing is booked: the
+        // row was not offered (answer 12).
         const time =
           task.when.kind === 'timed' && task.when.date === form.today
             ? task.when.time
-            : nextHalfHour(t);
+            : nextBookable(t);
+        if (time === undefined) break;
         const length =
           task.when.kind === 'timed' ? task.when.durationMinutes : (estimateOf(task) ?? 15);
         setWhen(id, { kind: 'timed', date: form.today, time, durationMinutes: length });
@@ -3342,15 +3350,6 @@ export function mountBench(options: BenchOptions): Bench {
     // The sheet is drawn again for a pick begun or given up, even where the
     // task itself did not change.
     if (wasPicking || tsheet?.picking) render();
-  }
-
-  /**
-   * "Today at a time" with no time of its own: the next :00 or :30 at least
-   * five minutes ahead, never past 23:30. Undrawn: a proposal.
-   */
-  function nextHalfHour(t: Date): string {
-    const ahead = t.getHours() * 60 + t.getMinutes() + 5;
-    return fromMinutes(Math.min(Math.ceil(ahead / 30) * 30, 23 * 60 + 30));
   }
 
   function setWhen(id: string, when: When): void {

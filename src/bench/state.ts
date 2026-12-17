@@ -13,6 +13,7 @@ import type { Task, When } from '../domains/tasks';
 import { resolve as rewardOptions } from '../domains/options';
 import {
   SMALL_HOURS_UNTIL,
+  fromMinutes,
   isIsoDate,
   loggingDay,
   parseIsoDate,
@@ -142,6 +143,25 @@ export function slotStart(when: Timed): Date {
   const day = parseIsoDate(when.date);
   const night = minutes < SMALL_HOURS_UNTIL * 60 ? 1 : 0;
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() + night, 0, minutes);
+}
+
+/**
+ * The time "Today at a time" books when the task has none of its own (answer
+ * 12): the next :00 or :30 at least five minutes ahead; when none is left
+ * before the day ends at 04:00, the next five-minute mark; and when that is
+ * gone too, nothing, and the row is not offered. Never a time that has
+ * passed: between 00:00 and 04:00 it is a clock time still ahead tonight,
+ * which a slot on the app's day already means (slotStart).
+ */
+export function nextBookable(now: Date): string | undefined {
+  const DAY = 24 * 60;
+  const ends = DAY + SMALL_HOURS_UNTIL * 60;
+  const clock = now.getHours() * 60 + now.getMinutes();
+  const at = clock < SMALL_HOURS_UNTIL * 60 ? clock + DAY : clock;
+  const half = Math.ceil((at + 5) / 30) * 30;
+  const five = Math.floor(at / 5) * 5 + 5;
+  const mark = half < ends ? half : five < ends ? five : undefined;
+  return mark === undefined ? undefined : fromMinutes(mark % DAY);
 }
 
 export function slotEnd(when: Timed): Date {

@@ -7,7 +7,13 @@ import * as model from '../../src/domains/tasks';
 import * as act from '../../src/bench/actions';
 import { TAP_GUARD } from '../../src/bench/app';
 import { EMAIL } from '../../src/bench/example';
-import { loadScenario, migrateBench, type BenchDomains } from '../../src/bench/state';
+import {
+  loadScenario,
+  migrateBench,
+  nextBookable,
+  slotStart,
+  type BenchDomains,
+} from '../../src/bench/state';
 import { deleteLine } from '../../src/bench/strings';
 import { emptyDomains } from '../../src/kernel/store';
 import {
@@ -281,5 +287,60 @@ describe('a second tap that comes too soon (answer 2)', () => {
     settle(m, 1);
     id(m, 'b-handle')!.click();
     expect(m.container.dataset['drawer']).toBe('open');
+  });
+});
+
+describe('booking a time late at night (answer 12)', () => {
+  const at = (local: string) => new Date(local);
+
+  it('takes the next :00 or :30 at least five minutes ahead, across midnight', () => {
+    expect(nextBookable(at('2026-11-24T10:05:00'))).toBe('10:30');
+    expect(nextBookable(at('2026-11-24T10:26:00'))).toBe('11:00');
+    expect(nextBookable(at('2026-11-24T23:40:00'))).toBe('00:00');
+    expect(nextBookable(at('2026-11-25T01:10:00'))).toBe('01:30');
+  });
+
+  it('takes the next five-minute mark when no half hour is left before 04:00, then nothing', () => {
+    expect(nextBookable(at('2026-11-25T03:26:00'))).toBe('03:30');
+    expect(nextBookable(at('2026-11-25T03:41:00'))).toBe('03:45');
+    expect(nextBookable(at('2026-11-25T03:54:00'))).toBe('03:55');
+    expect(nextBookable(at('2026-11-25T03:58:00'))).toBeUndefined();
+  });
+
+  const sheetAt = async (local: string) => {
+    const m = await mount(
+      local,
+      'empty',
+      (state, now) => act.save(state, 'Post the form', 'inbox', now).state,
+    );
+    press(m.container, 'Tasks');
+    press(m.container, /Post the form/);
+    press(m.container, /^When: /);
+    return m;
+  };
+  const form = (m: Mounted) => stateOf(m).tasks.find((task) => task.title === 'Post the form')!;
+
+  it.each([
+    ['2026-11-24T23:40:00', '00:00', '2026-11-25T00:00:00'],
+    ['2026-11-25T01:10:00', '01:30', '2026-11-25T01:30:00'],
+  ])(
+    'at %s books %s, a time still ahead in the same day of the app',
+    async (local, time, starts) => {
+      const m = await sheetAt(local);
+      press(m.container, 'Today at a time');
+      const when = form(m).when;
+      expect(when).toMatchObject({ kind: 'timed', date: '2026-11-24', time });
+      if (when.kind !== 'timed') throw new Error('not booked');
+      expect(slotStart(when).getTime()).toBe(at(starts).getTime());
+      expect(slotStart(when).getTime()).toBeGreaterThan(at(local).getTime());
+    },
+  );
+
+  it('at 03:58 does not offer the row, and the other four stand', async () => {
+    const m = await sheetAt('2026-11-25T03:58:00');
+    const rows = [...m.container.querySelectorAll<HTMLElement>('.ts-panel [role="radio"]')].map(
+      (row) => nameOf(row),
+    );
+    expect(rows).toEqual(['No date (inbox)', 'Today, anytime', 'Tomorrow', 'Pick a day']);
   });
 });
