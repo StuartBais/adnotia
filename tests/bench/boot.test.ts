@@ -104,14 +104,14 @@ describe('starting', () => {
       family: { children: {} },
       domains: { tasks: {}, routines: { routines: [], runs: [] }, completions: [], reminders: [] },
     },
-    'routine runs that are not a list': {
+    'routines that are not a list': {
       schemaVersion: 2,
       kernel: { settings: {} },
       modules: {},
       family: { children: {} },
       domains: {
         ...emptyDomains(),
-        routines: { routines: [], runs: { a: 1 } },
+        routines: { routines: { a: 1 }, runs: [] },
       },
     },
     'no reward settings': {
@@ -149,6 +149,25 @@ describe('starting', () => {
       }
     });
   }
+
+  it('opens with no runs when the stored runs are not a list, not on the plain screen (answer 57)', async () => {
+    const adapter = memoryStorageAdapter();
+    await adapter.write(
+      KEY,
+      JSON.stringify({
+        schemaVersion: 2,
+        kernel: { settings: {} },
+        modules: {},
+        family: { children: {} },
+        domains: { ...emptyDomains(), routines: { routines: [], runs: { a: 1 } } },
+      }),
+    );
+    await start(adapter);
+    expect(container.textContent).not.toContain(FAILED.title);
+    expect(container.classList.contains('app')).toBe(true);
+    [...container.querySelectorAll('button')].find((b) => b.textContent === 'Routines')!.click();
+    expect(container.querySelector('.screen h1')?.textContent).toBe('Routines');
+  });
 
   it('starts again cleanly after a document it could not open', async () => {
     const adapter = memoryStorageAdapter();

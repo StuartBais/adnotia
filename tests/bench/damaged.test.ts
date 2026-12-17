@@ -3,6 +3,7 @@ import type { Task } from '../../src/domains/tasks';
 import type { DomainsState } from '../../src/kernel/store';
 import { emptyDomains } from '../../src/kernel/store';
 import { loadScenario, migrateBench, type BenchDomains } from '../../src/bench/state';
+import { routinesView } from '../../src/bench/view';
 import { controls, mount, nameOf, press, pressTab, settle, unmount, type Mounted } from './mount';
 
 // A stored copy damaged in the small (PROTOTYPE-PLAN.md section 6): the
@@ -199,14 +200,26 @@ describe('reading a damaged copy', () => {
     expect(() => migrateBench(wrong, now)).toThrow();
   });
 
-  it('fails as plainly on routines or runs that are something other than a list', () => {
-    // Left as they were, such runs opened on Today and threw when Routines was tapped.
+  it('fails as plainly on routines that are something other than a list', () => {
     const state = example(now);
     for (const wrong of [{ a: 1 }, 'x', 5]) {
-      const runs = { ...state, routines: loose({ ...state.routines, runs: wrong }) };
-      expect(() => migrateBench(runs, now), `runs ${JSON.stringify(wrong)}`).toThrow();
       const routines = { ...state, routines: loose({ ...state.routines, routines: wrong }) };
       expect(() => migrateBench(routines, now), `routines ${JSON.stringify(wrong)}`).toThrow();
+    }
+  });
+
+  it('opens runs that are not a list as no runs, the routines kept (answer 57)', () => {
+    // A dead-end screen whose only button erases everything is worse than
+    // routines losing their history in a throwaway prototype.
+    const state = example(now);
+    for (const wrong of [{ a: 1 }, 'x', 5]) {
+      const damaged = { ...state, routines: loose({ ...state.routines, runs: wrong }) };
+      const read = migrateBench(damaged, now);
+      expect(read.routines.runs, JSON.stringify(wrong)).toEqual([]);
+      expect(read.routines.routines).toEqual(state.routines.routines);
+      expect(read.tasks).toEqual(state.tasks);
+      // No routine says it ran today, since nothing says it did.
+      expect(routinesView(read, now).every((row) => !row.ranToday)).toBe(true);
     }
   });
 });

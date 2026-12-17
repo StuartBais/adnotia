@@ -1318,8 +1318,11 @@ const listOr = (value: unknown): unknown => (value === undefined || value === nu
  * The tasks and the adult's routines with each record read. A domain that is
  * not the shape of thing it should be at all (tasks that are not a list) is
  * left exactly as it is: making it whole would write over what was stored,
- * and boot.ts says plainly that it cannot open it. Routines or runs that are
- * something other than a list throw here, so that boot.ts says so too.
+ * and boot.ts says plainly that it cannot open it. Routines that are
+ * something other than a list throw here, so that boot.ts says so too. Runs
+ * that are not a list open as no runs (answer 57): a screen whose only button
+ * erases everything is worse than routines losing their history in a
+ * prototype. The app itself must never do this to a person's data.
  */
 function readRecords(domains: DomainsState, now: Date): DomainsState {
   let next = domains;
@@ -1331,11 +1334,11 @@ function readRecords(domains: DomainsState, now: Date): DomainsState {
   const shelf: unknown = domains.routines;
   if (isRecord(shelf)) {
     const routines = listOr(shelf['routines']);
-    const runs = listOr(shelf['runs']);
-    // Said here, as the copy opens: left as it was, runs that are not a list
-    // opened on Today and threw only when Routines was tapped.
-    if (!Array.isArray(routines) || !Array.isArray(runs)) {
-      throw new TypeError('The stored routines or their runs are not a list.');
+    const stored = listOr(shelf['runs']);
+    const runs = Array.isArray(stored) ? stored : [];
+    // Said here, as the copy opens, not when Routines is tapped.
+    if (!Array.isArray(routines)) {
+      throw new TypeError('The stored routines are not a list.');
     }
     const read = {
       routines: readList(routines, (routine) => readRoutine(routine, now)),
