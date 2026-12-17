@@ -3432,7 +3432,7 @@
         color: var(--white);
       }
       /* first run at 320: the foot that holds Start is a drawn edge with solid ground, not a fade */
-      .edge.foot {
+      .device.small .edge.foot {
         top: 424px;
         height: 144px;
         z-index: 3;
@@ -3960,10 +3960,10 @@
             <p class="n">2 <span class="sep">·</span> After Start</p>
             <h2>Usable before any setup</h2>
             <p class="t">
-              SPEC’s screen 7b, unchanged: the five places exist from the start and nothing is
-              switched on or off to reach them. The app opens empty and never holds made-up tasks
-              (answer 45). Tools with a tier, Medication and Family are each met at their own door.
-              Two choices.
+              SPEC’s screen 7b: the five places exist from the start and nothing is switched on or
+              off to reach them. “Open the inbox” hugs its words, as that screen draws it. The app
+              opens empty and never holds made-up tasks (answer 45). Tools with a tier, Medication
+              and Family are each met at their own door. Two choices.
             </p>
           </div>
         </section>
@@ -4231,7 +4231,7 @@
                 </p>
                 <p class="lbl mt20">Passcode</p>
                 <div class="tfield mt6" role="textbox" data-c aria-label="Passcode">
-                  <span class="caret" style="margin-left: 0"></span>
+                  <span class="dots">••••••</span><span class="caret"></span>
                 </div>
                 <div class="pillrow mt16">
                   <button class="pill white rel" data-c>Unlock</button

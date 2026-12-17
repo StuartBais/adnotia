@@ -193,7 +193,7 @@ The brief allows it: "The key may be held by the platform's secure store and rel
 
 It is not asked for before Delete everything (answer 145).
 
-**A passcode day (phone 50).** After a restart and on the fourteenth day the lock is the field, with one sentence under the recovery line, in ash meta (**proposed**): "Face ID is not offered this time. Adnotia asks for the passcode itself after the phone restarts and once every fourteen days." It carries the platform's own name. The row with Unlock ends at 470 and the keys start at 560. **Choices: 4.**
+**A passcode day (phone 50).** After a restart and on the fourteenth day the lock is the field, with one sentence under the recovery line, in ash meta (**proposed**): "Face ID is not offered this time. Adnotia asks for the passcode itself after the phone restarts and once every fourteen days." It carries the platform's own name. The field is drawn as phone 6 draws it, with six dots beside a live Unlock. The row with Unlock ends at 470 and the keys start at 560. **Choices: 4.**
 
 ## 6. Passcode (phones 15 to 21 and 52)
 
