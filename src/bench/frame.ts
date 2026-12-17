@@ -304,6 +304,8 @@ export interface HalfProps {
   onRow: (id: string) => void;
   onTick: (id: string) => void;
   onUntick: (id: string) => void;
+  /** The six seconds of Undo, on the handle's own row (answer 1). */
+  undo?: { line1: string; label: string; name: string; onUndo: () => void };
 }
 
 /**
@@ -312,32 +314,49 @@ export interface HalfProps {
  * wrap to end by x 286, so none is cut or faded beside the disc.
  */
 export function halfDrawer(props: HalfProps): Node[] {
+  // For six seconds after an undoable tap the handle's one row carries the
+  // first part of what the folded Next line would say, in place of "Rest of
+  // today", and Undo stands where the chevron does (answer 1). The second
+  // part is in the spoken label only, as on the one-line handle (answer 63).
+  const held = props.undo;
   const handle = h(
     'button',
     {
-      class: 'handle half',
+      class: held ? 'handle half with-undo' : 'handle half',
       type: 'button',
       id: 'b-handle',
-      'aria-label': SAY.handleHalf,
+      'aria-label': held ? held.label : SAY.handleHalf,
       'aria-describedby': HINT_IDS.rest,
       onclick: props.onOpen,
     },
     h(
       'span',
       { class: 'h-row t-control', 'aria-hidden': 'true' },
-      h('span', { text: T.restOfToday }),
-      icon('up', 20),
+      h('span', { class: 'h-words', text: held ? held.line1 : T.restOfToday }),
+      held ? null : icon('up', 20),
     ),
   );
+  // A sibling of the handle, never inside it: a button holds no button.
+  const undo = held
+    ? h('button', {
+        class: 'undo',
+        type: 'button',
+        id: 'b-undo',
+        'aria-label': held.name,
+        text: T.undo,
+        onclick: held.onUndo,
+      })
+    : null;
   const list = h('div', { class: 'list', 'data-scroll-key': 'half' }, ...dayListNodes(props, true));
   return [
     h('span', { class: 'grab', 'aria-hidden': 'true' }),
     handle,
+    ...(undo ? [undo] : []),
     h('div', { class: 'viewport' }, list, h('span', { class: 'covered', 'aria-hidden': 'true' })),
   ];
 }
 
-export interface OpenProps extends Omit<HalfProps, 'onOpen'> {
+export interface OpenProps extends Omit<HalfProps, 'onOpen' | 'undo'> {
   onMe: () => void;
 }
 

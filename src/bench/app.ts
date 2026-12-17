@@ -227,7 +227,7 @@ export const UNDO_MS = 6000;
 
 interface UndoSlot {
   undo: act.Undo;
-  /** The drawer was folded at the tap, so it stays folded to hold the Undo. */
+  /** The drawer was folded at the tap: it keeps its handle if the day empties. */
   hold: boolean;
   timer: ReturnType<typeof setTimeout> | undefined;
   /** The six seconds are over, but the pill has focus: it goes when focus does. */
@@ -868,14 +868,13 @@ export function mountBench(options: BenchOptions): Bench {
     // capture's lane, so it rests folded there, as it does at large text sizes
     // (SPEC 9.8); a proposal, since SPEC draws the half drawer at 844 only.
     const rule = drawerPositions(state, t, { view, largeText: compact() });
-    // While an Undo shows, a drawer that was folded at the tap stays folded,
-    // so its Next line can hold the Undo, though the tap would send it to half
-    // (Done, Set aside) or to its lip; it settles when the six seconds end.
-    // Undrawn: a proposal from SPEC 9.8's "every quick tap can be taken back".
+    // While an Undo shows, a folded drawer whose day has emptied keeps its
+    // handle rather than dropping to the lip, which has no row to hold the
+    // Undo. A drawer the rule sends to half goes there at once, as part of the
+    // tap, and carries the Undo on its own handle row: nothing folds to show
+    // an Undo and nothing rises when it ends (answer 1).
     const position: DrawerPosition =
-      undo?.hold && (rule.position === 'half' || rule.position === 'lip')
-        ? 'folded'
-        : rule.position;
+      undo?.hold && rule.position === 'lip' ? 'folded' : rule.position;
     const open = position === 'open';
     // The present's own page is lit charcoal on either places (SPEC 5.8):
     // a charcoal screen of the present, as Today is.
@@ -1546,7 +1545,7 @@ export function mountBench(options: BenchOptions): Bench {
     if (position === 'lip') return 'lip';
     if (position === 'half') {
       const list = dayList(state, t, { keep: ticked, ...exclusion(today) });
-      return JSON.stringify(['half', list]);
+      return JSON.stringify(['half', list, halfUndo()?.undo.name]);
     }
     if (position === 'open') {
       // The next row's "in N min" and the spoken names follow the clock and are
@@ -1595,6 +1594,15 @@ export function mountBench(options: BenchOptions): Bench {
     return undo?.undo.reopen ? lineUndo() : undefined;
   }
 
+  /**
+   * The Undo the half drawer's handle row carries (answer 1): every one but a
+   * tick's, whose row is in the list under it with its disc, the same way
+   * back under the same name.
+   */
+  function halfUndo(): UndoSlot | undefined {
+    return undo?.undo.ticked === undefined ? lineUndo() : undefined;
+  }
+
   function exclusion(today: ReturnType<typeof todayView> | undefined): { exclude?: string } {
     const id = today ? idleLitId(today) : undefined;
     return id === undefined ? {} : { exclude: id };
@@ -1616,11 +1624,23 @@ export function mountBench(options: BenchOptions): Bench {
       onUntick: untickRow,
     };
     if (position === 'half') {
+      const held = halfUndo();
+      const said = held && nextLine(state, t, held.undo.lines);
       return {
         nodes: halfDrawer({
           list: dayList(state, t, { keep: ticked, ...exclusion(today) }),
           onOpen: openDrawer,
           ...rows,
+          ...(held && said?.kind === 'line'
+            ? {
+                undo: {
+                  line1: held.undo.lines.line1,
+                  label: handleLabel(said),
+                  name: held.undo.name,
+                  onUndo: takeBack,
+                },
+              }
+            : {}),
         }),
       };
     }
@@ -1984,18 +2004,14 @@ export function mountBench(options: BenchOptions): Bench {
    * to the background ends it. Where no Next line is on screen, a ticked
    * row's disc is the way back.
    */
-  function offerUndo(next: act.Undo, foldHalf = false): void {
+  function offerUndo(next: act.Undo): void {
     dropUndo();
     const slot: UndoSlot = {
       undo: next,
-      // A drawer folded at the tap holds its Next line for the six seconds.
-      // Save's Undo has no other way back, so Save asks a half drawer to fold
-      // and hold it too (undrawn: a proposal; a list's tick has its disc
-      // instead). The open drawer keeps it on its Hide band.
-      hold:
-        shown?.position === 'folded' ||
-        shown?.position === 'lip' ||
-        (foldHalf && shown?.position === 'half'),
+      // A folded drawer keeps its handle for the six seconds even if the tap
+      // emptied the day. The half drawer carries the Undo on its own handle
+      // row and the open one on its Hide band, so neither moves (answer 1).
+      hold: shown?.position === 'folded' || shown?.position === 'lip',
       timer: undefined,
       expired: false,
     };
@@ -2699,7 +2715,7 @@ export function mountBench(options: BenchOptions): Bench {
     const result = act.save(read(), text, sheet.to, now());
     sheet = undefined;
     keyboard.release();
-    if (result.undo) offerUndo(result.undo, /* foldHalf */ true);
+    if (result.undo) offerUndo(result.undo);
     commit(result.state);
     if (result.announce) announce(result.announce);
     landAfterSheet();

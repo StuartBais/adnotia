@@ -2032,19 +2032,20 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(document.activeElement).toBe(id(m, 'f-foot'));
   });
 
-  it('Set aside folds Focus back to Today, whose Next line offers Undo', async () => {
+  it('Set aside folds Focus back to Today, whose half handle offers Undo', async () => {
     const m = await focused(TUE_1320, 'pauseLeft');
     button(m.container, ASIDE).focus();
     press(m.container, ASIDE);
     expect(m.container.dataset['focus']).toBeUndefined();
     expect(visibleText(m.container.querySelector('.screen')!)).toContain('Nothing running');
     const handle = id(m, 'b-handle')!;
-    expect(handle.querySelector('.h-l1')?.textContent).toBe('Set aside');
+    expect(m.container.dataset['drawer']).toBe('half');
+    expect(handle.querySelector('.h-words')?.textContent).toBe('Set aside');
     expect(button(m.container, `Undo set aside: ${EMAIL}`)).toBeTruthy();
     expect(document.activeElement).toBe(id(m, 'b-idle'));
   });
 
-  it('Done on the last step folds Focus back to Today, whose Next line offers Undo', async () => {
+  it('Done on the last step folds Focus back to Today, whose half handle offers Undo', async () => {
     const m = await focused();
     settle(m);
     press(m.container, 'Step done: Write the question');
@@ -2052,7 +2053,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(said(m)).toBe(`Done: ${EMAIL}`);
     expect(m.container.dataset['focus']).toBeUndefined();
     expect(button(m.container, 'Undo step done: Read it once and send')).toBeTruthy();
-    expect(m.container.dataset['drawer']).toBe('folded');
+    expect(m.container.dataset['drawer']).toBe('half');
   });
 
   it.each([
@@ -5272,22 +5273,17 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     expect(drawerOf(m).querySelector('.ghost')).toBeNull();
   });
 
-  it('pulled while an Undo holds it folded, it rests where it is let go, and stays there after', async () => {
+  it('goes to half with its Undo after Set aside, and a pull to folded stays folded after', async () => {
     layOut();
     const m = await mount(TUE_1320, 'pauseLeft', reduced);
     settle(m);
     press(m.container, /^Set aside/);
-    // Idle now, it would rest half; the Undo holds it folded for six seconds.
-    expect(at(m)).toBe('folded');
-    expect(id(m, 'b-undo')).not.toBeNull();
-    pull(m, handle(m), [720, 600, 500, 436]);
+    // Idle now, it rests half at once, with the Undo on its handle (answer 1).
     expect(at(m)).toBe('half');
+    expect(id(m, 'b-undo')).not.toBeNull();
     outlastUndo();
     expect(at(m)).toBe('half');
-    // Pulled to folded under an Undo, it stays folded once the Undo has gone.
-    press(m.container, 'Tasks');
-    press(m.container, 'Today');
-    settle(m);
+    // Pulled to folded, it stays folded.
     pull(m, button(m.container, 'Rest of today'), [389, 450, 520, 607]);
     expect(at(m)).toBe('folded');
     outlastUndo();

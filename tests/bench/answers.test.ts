@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CRISIS_STRINGS, crisisPage } from '../../src/kernel/shell/crisis';
 import { CRISIS_LINK } from '../../src/bench/screens/places';
@@ -209,5 +211,26 @@ describe('Delete (answer 11)', () => {
     expect(
       back.tasks.filter((task) => task.sessions.some((session) => session.stop === undefined)),
     ).toHaveLength(1);
+  });
+});
+
+describe('Undo beside a one-line handle (answer 63)', () => {
+  const sheet = readFileSync(resolve(process.cwd(), 'src/bench/bench.css'), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
+
+  it('shows only the first part on the compact handle, and speaks the second', async () => {
+    // jsdom lays nothing out: the rule is read from the stylesheet's compact block.
+    const start = sheet.indexOf('@media (max-height: 739px)');
+    const compact = sheet.slice(start, sheet.indexOf('.handle.half {', start));
+    expect(compact).toMatch(/\.handle\.with-undo \.h-l2 > \* \{\s*display: none;\s*\}/);
+
+    const m = await mount(TUE_1005);
+    press(m.container, 'Step done: Write the question');
+    const handle = id(m, 'b-handle')!;
+    expect(handle.classList.contains('with-undo')).toBe(true);
+    expect(handle.querySelector('.h-l1')?.textContent).toBe('Step done');
+    expect(nameOf(handle)).toBe('Step done: Write the question. Rest of today');
   });
 });
