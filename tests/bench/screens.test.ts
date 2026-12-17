@@ -2178,12 +2178,27 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(id(m, 't-routines')?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('opens from the capsule on the open drawer, folding it', async () => {
+  it('opens from the capsule on the open drawer, and its way out returns to the open drawer (answer 7)', async () => {
     const m = await mount(TUE_1005);
     press(m.container, /^Next, in 25 minutes/);
     press(m.container, CAPSULE);
     expect(m.container.dataset['focus']).toBe('open');
     expect(m.container.dataset['drawer']).toBe('folded');
+    expect(historyDepth()).toBe(1);
+    press(m.container, 'Back to Today');
+    expect(m.container.dataset['focus']).toBeUndefined();
+    expect(m.container.dataset['drawer']).toBe('open');
+    expect(document.activeElement).toBe(id(m, 'b-capsule'));
+    vi.advanceTimersByTime(1);
+    expect(historyDepth()).toBe(1);
+    // Hide puts the drawer back where it rested before it was opened.
+    press(m.container, 'Hide the rest of today');
+    expect(id(m, 'b-lit')).not.toBeNull();
+    expect(m.container.dataset['drawer']).toBe('folded');
+  });
+
+  it('opened from the lantern, its way out returns to Today with the drawer as it was', async () => {
+    const m = await focused();
     press(m.container, 'Back to Today');
     expect(id(m, 'b-lit')).not.toBeNull();
     expect(m.container.dataset['drawer']).toBe('folded');
@@ -2265,19 +2280,44 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(moves[1]).not.toHaveBeenCalled();
     for (const move of moves) move.mockRestore();
     goBack();
+    // Back from Focus is the open drawer it was opened from (answer 7).
     expect(m.container.dataset['focus']).toBeUndefined();
+    expect(m.container.dataset['drawer']).toBe('open');
+    expect(historyDepth()).toBe(2);
+    goBack();
+    expect(m.container.dataset['drawer']).toBe('folded');
     expect(screenTitle(m)).toBe('Me');
     goBack();
     expect(id(m, 'b-lit')).not.toBeNull();
   });
 
-  it('hands its entry to Me, opened from it', async () => {
+  it('hands its entry to Me, opened from it, and back from Me returns to Focus (answer 7)', async () => {
     const m = await focused();
     press(m.container, 'Me');
+    expect(m.container.dataset['focus']).toBeUndefined();
     expect(historyDepth()).toBe(1);
     goBack();
+    expect(m.container.dataset['focus']).toBe('open');
+    expect(screenTitle(m)).not.toBe('Me');
+    expect(document.activeElement).toBe(id(m, 'f-step'));
+    expect(historyDepth()).toBe(1);
+    goBack();
+    expect(m.container.dataset['focus']).toBeUndefined();
     expect(id(m, 'b-lit')).not.toBeNull();
     expect(historyDepth()).toBe(0);
+  });
+
+  it('Me opened another way does not lead back to Focus', async () => {
+    const m = await focused();
+    press(m.container, 'Me');
+    // Left by a tab, not by back: that Me is gone, and the next is its own.
+    press(m.container, 'Today');
+    vi.advanceTimersByTime(1);
+    expect(m.container.dataset['focus']).toBeUndefined();
+    press(m.container, 'Me');
+    goBack();
+    expect(m.container.dataset['focus']).toBeUndefined();
+    expect(id(m, 'b-lit')).not.toBeNull();
   });
 
   it('comes back to Focus after a short time away, and to Today after longer', async () => {

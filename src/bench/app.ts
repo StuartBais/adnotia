@@ -570,6 +570,10 @@ export function mountBench(options: BenchOptions): Bench {
   /** Taps on Step done, Pause and Resume are ignored until this moment (monotonic). */
   let guardUntil = 0;
   let lineGuardUntil = 0;
+  /** Focus was opened from the open drawer's capsule: where the drawer rested before it opened. */
+  let focusOverOpen: { before: typeof beforeOpen } | undefined;
+  /** The Me page on top was opened from Focus, so back from it returns to Focus. */
+  let meOverFocus = false;
   /** When a touch last came down on the drawer in flight, if its click is still to come. */
   let flightTap: number | undefined;
   /** What the dock line's slot held, and where, at the last render. */
@@ -1760,13 +1764,15 @@ export function mountBench(options: BenchOptions): Bench {
   function focusActions(view: PresentView): FocusActions {
     const id = view.task.id;
     return {
-      onBack: closeFocus,
+      onBack: leaveFocus,
       // Me is pushed on the current tab, under Focus, which folds away: help
-      // stays two taps from anywhere, and the capsule is one tap back.
+      // stays two taps from anywhere, and going back from Me returns to
+      // Focus (answer 7).
       onMe: () =>
         together(() => {
           closeFocus();
           openMe();
+          meOverFocus = true;
         }),
       onReopenStep: (stepId) => {
         // The disc takes back the Step done the foot offers to: one way back.
@@ -1813,6 +1819,9 @@ export function mountBench(options: BenchOptions): Bench {
   function openFocus(from: 'lantern' | 'capsule'): void {
     if (focusOpen || !presentView(read(), now())) return;
     together(() => {
+      // Opened from the open drawer's capsule, "⌄ Today" and back return to
+      // the open drawer, and Hide there to where it rested before (answer 7).
+      focusOverOpen = isOpen() && from === 'capsule' ? { before: beforeOpen } : undefined;
       if (isOpen()) foldDrawer(false);
       focusOpen = true;
       // Set after the fold, whose render used up the arrival.
@@ -1826,8 +1835,24 @@ export function mountBench(options: BenchOptions): Bench {
   function closeFocus(): void {
     if (!focusOpen) return;
     focusOpen = false;
+    focusOverOpen = undefined;
     arrival = 'morph';
     render();
+  }
+
+  /**
+   * "⌄ Today", or back: the way out returns to where Focus was opened from.
+   * From the open drawer's capsule that is the open drawer (answer 7).
+   */
+  function leaveFocus(): void {
+    const over = focusOverOpen;
+    if (!over) return closeFocus();
+    together(() => {
+      closeFocus();
+      openDrawer();
+      if (isOpen() && over.before) beforeOpen = over.before;
+    });
+    container.querySelector<HTMLElement>('#b-capsule')?.focus({ preventScroll: true });
   }
 
   /**
@@ -2218,12 +2243,22 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   function back(): void {
+    const leavingMe = nav.stack[nav.stack.length - 1]?.kind === 'me';
+    const toFocus = leavingMe && meOverFocus;
+    if (leavingMe) meOverFocus = false;
     arrival = 'morph';
-    go({ ...nav, stack: nav.stack.slice(0, -1) });
+    if (!toFocus) return go({ ...nav, stack: nav.stack.slice(0, -1) });
+    // Me was opened from Focus: back returns to Focus, if anything still
+    // runs or is paused (answer 7).
+    together(() => {
+      go({ ...nav, stack: nav.stack.slice(0, -1) });
+      openFocus('lantern');
+    });
   }
 
   /** Me is pushed on the current tab, which stays current. */
   function openMe(): void {
+    meOverFocus = false;
     const at = nav.stack.findIndex((page) => page.kind === 'me');
     if (at === nav.stack.length - 1 && at !== -1) return;
     if (at !== -1) go({ ...nav, stack: nav.stack.slice(0, at + 1) });
@@ -3544,7 +3579,7 @@ export function mountBench(options: BenchOptions): Bench {
   function closeTop(): void {
     if (sheet) closeCapture();
     else if (tsheet) closeTaskSheet('back');
-    else if (focusOpen) closeFocus();
+    else if (focusOpen) leaveFocus();
     else if (isOpen()) foldDrawer(true);
     else if (nav.stack.length > 0) back();
   }
