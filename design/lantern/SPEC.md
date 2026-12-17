@@ -1,8 +1,8 @@
 # Lantern, carried
 
-Design specification for the phone app · November 2026 · draft 6
+Design specification for the phone app · November 2026 · draft 7, 17 December 2026
 
-This follows the owner's choice, in their words: "Lantern, but with Glasshouse's pinned now capsule." It starts from the proposal the judges favoured, "Lantern, carried", and adds the ideas they named from the other two proposals. Where a judge's idea and the owner's request disagreed, the owner's request won. Drafts 2 to 6 each apply a review of the board by the judges (three lenses, and from draft 5 a fourth that looks for regressions); where they disagreed, the owner's request came first and the person using the app second. Section 15 says where each part came from, where a graft was changed, and what drafts 2 to 6 changed.
+This follows the owner's choice, in their words: "Lantern, but with Glasshouse's pinned now capsule." It starts from the proposal the judges favoured, "Lantern, carried", and adds the ideas they named from the other two proposals. Where a judge's idea and the owner's request disagreed, the owner's request won. Drafts 2 to 6 each apply a review of the board by the judges (three lenses, and from draft 5 a fourth that looks for regressions); where they disagreed, the owner's request came first and the person using the app second. Draft 7 applies the answers of 17 December 2026 (`docs/decisions/ADR-049-the-open-questions-answered-by-delegation.md`); each change names the question it answers, as "(answer 16)", and the answers themselves are in `QUESTIONS.md`. Section 15 says where each part came from, where a graft was changed, and what drafts 2 to 7 changed.
 
 Sources:
 
@@ -23,7 +23,7 @@ A builder can draw the board from this document alone.
 
 The app is a dark charcoal canvas lit by one sentence. That sentence is the step you are on, in very large white type, with one terracotta bar burning down beneath it. Wherever else you go in the app, the same lit sentence goes with you, folded into a charcoal Now capsule that sits in one fixed place above the day and the tabs, so what you are doing now is always one tap away. Charcoal means now and stone is the rest of today.
 
-The other places (Tasks, Routines, Library and Me) are drawn in charcoal, which is Lantern's own one dark app and is the default (3a, 6a and 9), and a task's page and Tasks are drawn again in white, as the alternative (3b and 6b). Which one ships is the owner's to choose (section 5.6). Nothing else in this document depends on that choice.
+The other places (Tasks, Routines, Library and Me) are charcoal, which is Lantern's own one dark app (3a, 6a and 9). It is one look, with no switch in the app (answer 46). A task's page and Tasks were also drawn in white (3b and 6b); that is the alternative not taken, kept on the board as the record and so the prototype's White trial setting has something to be compared with (section 5.6).
 
 ---
 
@@ -37,13 +37,13 @@ The other places (Tasks, Routines, Library and Me) are drawn in charcoal, which 
 - **Row 2:** phones 4, 5, 6a and 6b, then a band of notes beneath them, 40 below the tallest caption:
   - under 4, a panel headed "Today and Focus, told apart" (section 5.4);
   - under 5, the capture sheet opened from Focus, at half size, cropped just below its field and fading out over the plain stone under it, so no line of text sits in the fade (section 5.5);
-  - under 6a and 6b, one panel spanning both columns: "A choice for the owner: the other places in charcoal or in white" (section 5.6).
+  - under 6a and 6b, one panel spanning both columns: "Answered: the other places are charcoal" (section 5.6). Until draft 7 it put the choice to the owner.
   - The two panels share the band's height, so their frames end on one line.
 - **Row 3:** phones 7, 7b, 7c and 8: the three ways back after time away, then the running task's own page. Then a band, 40 below the tallest caption: one panel across all four columns, "Weighed, not overlooked" (section 5.7). Its label, heading and one line about testing stand over 7, and its text runs in three paragraphs over 7b, 7c and 8, each 366 wide and set 24 inside its phone's column, so the note sits as one band under the row it is about.
 - **Row 4:** phone 9, Routines, in column 1. Then column 2: "After a tap", with four Next lines in their six seconds after a tap (section 9.8), each fading into the board at its foot rather than cut flat. Then "Outside the app" across columns 3 and 4: the Lock Screen phone, then a column with a short text, the Live Activity after its estimate, and the Android notification (section 6). The two text columns are set 12 inside their columns, on the captions' edge. No column of the board is left empty, and no row has vertical rules.
 - 80 between rows, captions included.
 
-The charcoal and white versions of a place sit side by side in columns 3 and 4 of rows 1 and 2, charcoal first, so the choice reads down two columns.
+The charcoal and white versions of a place sit side by side in columns 3 and 4 of rows 1 and 2, charcoal first. Since draft 7 the white phones' captions begin "Not taken", so the board says which one the app is.
 
 The notes panels have a 1 pt edge of 14% charcoal, an 18 radius and padding 20 and 24. Inside: a muted 13/18 label at 650, a charcoal 18/24 heading at 650, and #3F4341 14/21 text.
 
@@ -57,7 +57,7 @@ The left column is 1100 wide. Top to bottom:
 - The idea, in #2E3230 at 20/30 and weight 450, in two sentences: Lantern's own opening line and one about the capsule. "**A dark charcoal canvas lit by one sentence:** the step you are on, in very large white type, with one terracotta bar burning down beneath it. Everywhere else, that sentence rides folded in a Now capsule, one tap from anywhere, in the row that never moves." The bold part is charcoal at weight 650. The white or charcoal choice is left to its own panel.
 - A row of swatches, each a 16 pt square with a 5 pt radius and a 1 pt inner edge of 14% charcoal, labelled in 13.5/20 at weight 500:
   - "Charcoal #222624 now, and the canvas"
-  - "White #FFFFFF text on charcoal, and the places if chosen"
+  - "White #FFFFFF text on charcoal; the places in the look not taken"
   - "Ash #A9AFAB on charcoal only"
   - "Terracotta #F28C5E time and capture"
   - "Stone #EEF0EC the rest of today"
@@ -71,7 +71,7 @@ The left column is 1100 wide. Top to bottom:
 
   Labelled 16 below in muted 13/18, up to 1000 wide: "Paused is said in words where Now was, with the bar frozen in ash and the minutes in white. Over the estimate, the track is an empty outline and the time counts up; "27 min so far" leaves no room for the name, so the name gives way. A longer name gives way the same way: "Renew the car insurance online" does not fit beside "12 min left", so line 2 shows the minutes alone and the name stays in the spoken label. A name is shown whole or not at all, never cut to a fragment." Draft 4 kept these states in the right column, which left an empty block about 1,100 by 340 under the left column's text.
 
-The right column is 600 wide, with the heading "One object at every size" in charcoal 17/22, weight 650. It has no top padding, so its cap tops and the eyebrow's sit on one line (y 65 on the board). 6 below the heading, in muted 13/18, the graft is named: "From Glasshouse: the capsule's place above the tabs, its rule that it hides while the lit step shows, and white places, drawn only as one side of a choice (3b, 6b)." The column holds these exhibits, drawn at actual size and each labelled beneath in muted 13/18:
+The right column is 600 wide, with the heading "One object at every size" in charcoal 17/22, weight 650. It has no top padding, so its cap tops and the eyebrow's sit on one line (y 65 on the board). 6 below the heading, in muted 13/18, the graft is named: "From Glasshouse: the capsule's place above the tabs, its rule that it hides while the lit step shows, and white places, drawn as the look not taken (3b, 6b)." The column holds these exhibits, drawn at actual size and each labelled beneath in muted 13/18:
 
 - Side by side, 16 apart: the capsule as on a white place, 268 × 64, reading "18 min left · Write the school email" on line 2; and the capsule **lifted, as on a charcoal place**, on a piece of the canvas (a charcoal tile with a 24 radius and padding 14 and 16), showing a routine step: "● Now  Put shoes on", its bar, and "2 min left · Leaving the house". Labelled 10 below: "The Now capsule, in the lantern's order: the step, the bar, then the minutes left and the task's name, set a little narrower so "Write the school email" fits whole. On a white place it is the one dark thing. On a charcoal place it is lifted on a lighter fill with a full ash edge (right, carrying a routine step)."
 - The Dynamic Island in three states: compact, minimal and expanded (section 6), labelled "Dynamic Island: compact, minimal, and expanded on a long press. It never shows while the app is in front." The compact Island appears here only, not again in row 4.
@@ -130,7 +130,7 @@ Every screen with tabs uses these rows. They are anchored to the bottom safe are
 | Tabs | 760–812 | 16 to 374 | Today, Tasks, Routines, Library |
 | Home indicator | 831–836 | centred | System |
 
-**One right edge.** Everything ends at x 366, mirroring the 24 pt left edge: text, the ink of a chevron, the bar's end cap, Me, capture, the switchers, the capture field and Save. Back pills start at x 24. The one exception is the duration track in a column of timed rows (screens 2 and 7): its slot ends at 366, not its ink. The slot is as long as the longest duration in that list, so the 20 min track ends at 366 and the 10 and 15 min tracks end inside it, at 351 and 358.5, and every number still ends on one line (section 9.2).
+**One right edge.** Everything ends at x 366, mirroring the 24 pt left edge: text, the ink of a chevron, the bar's end cap, Me, capture, the switchers, the capture field and Save. Back pills start at x 24. There are two exceptions. The first is the duration track in a column of timed rows (screens 2 and 7): its slot ends at 366, not its ink. The slot is as long as the longest duration in that list, so the 20 min track ends at 366 and the 10 and 15 min tracks end inside it, at 351 and 358.5, and every number still ends on one line (section 9.2). The second is the paper: the clinician's sheet, set to be read on the phone, is 358 wide and stands 8 outside both edges, at x 16–374. It is the one object that is not Lantern's, it is meant to read as a sheet lying on the screen, and held to 342 its wide tables would scroll sideways sooner (answer 97; `app/report.md`). Nothing else may use this.
 
 **The foot of a tabbed screen** is the dock line, 14 pt of gap, the folded drawer and the tabs. The tabs end at 812, 19 pt above the home indicator, and are inset to x 16–374 so the current tab's lozenge stays clear of the display's corner. The capsule rests close on the drawer, as Glasshouse's sat on its bar.
 
@@ -163,6 +163,13 @@ No screen offers more than five main choices.
 - **Counted:** everything else that can be tapped, including the capsule and capture.
 - A list counts once, however many rows it has. The sections of one list, such as Later today and Anytime today, are one list.
 
+The rule limits decisions, not taps. So, from answers 65 and 26:
+
+- **Questions answered in place on one page count as one choice,** as a list does.
+- **Rows under several headings count once.** A list of rows that each open a page or a sheet still counts once, and so does a list of switches.
+- **A single control standing among the questions, and not in a list, counts by itself:** a value row such as "What you take", a disclosure row, a button, the capsule, capture.
+- **A page filled in every day shows no more than three questions before its disclosure row.** A page filled in once may show its four. This is what keeps the first rule from becoming a licence.
+
 Each screen in section 5 gives its count.
 
 ### Compact heights
@@ -170,8 +177,20 @@ Each screen in section 5 gives its count.
 On a screen shorter than 740 pt (iPhone SE at 667, or Android with large system bars):
 
 - The drawer handle shrinks to one 52 pt line: "Next 10:30 Call the dentist · in 25 min ⌃". The words "Rest of today" are dropped, the chevron stays, and the grabber sits inside the line's top 6 pt. The spoken label is unchanged.
+- **Beside Undo the one-line handle carries its first part only,** cut once at its end if it must be: "Started Ask the school about the trip…". The second part ("Write the school email at step 2") stays in the spoken label. Two fragments tell the person less than one clause they can read, and Undo puts everything back (answer 63).
+
+**The half drawer is not decided by that height.** When nothing runs, the drawer rests at half wherever the lantern stays whole and at least two rows fit under the handle, and folded only where they do not. An iPhone SE opened from the home screen gets the half drawer; a short Safari tab with its toolbars showing gets the fold. The prototype had folded it on every screen under 740 pt, which hid the day on phones where it fits (answer 24).
+
+**Under 600 pt high** (320 × 568, or a short tab) there is a second tier (answer 61):
+
+- Today drops its note line and closes its gaps, which is section 11's own first step when the lantern does not fit.
+- Focus sets the step at Today's size, 40/46, in place of its own 44/50, and keeps its note. A smaller step that is whole is better than a larger one that scrolls.
 
 This gives back 18 pt on every screen, and capture keeps the same place relative to the tabs on every screen. (The gap between the dock line and the drawer is 14 at every height since draft 3.) One judge suggested a single dock line on short screens, with the capsule taking the Next line's place on light screens only. That was not taken, because it would move capture between Today and the places.
+
+### Coming back
+
+Away for under 15 minutes, the app returns exactly where the person was. After 15 minutes or more it opens on Today, with the drawer at its default (answers 47 and 8; sections 5.7 and 9.8). It happens while the person is away, so nothing moves in front of them.
 
 ---
 ## 4. The Now capsule
@@ -197,7 +216,7 @@ Three rows, in the lantern's order.
 - a 7 pt terracotta dot, crisp, with no halo, then "Now" in terracotta 15/20, weight 650, together in a 54 pt first column;
 - from x 94, the step in white 17/22, weight 600: "Write the question".
 
-A longer step is cut off with an ellipsis at the end of line 1. The whole step is in the capsule's spoken label and one tap away in Focus.
+A longer step is cut off with an ellipsis at the end of line 1. The whole step is in the capsule's spoken label and one tap away in Focus. **Line 1 is one line at every width and every text size.** On a screen 320 wide the capsule's own step ends in an ellipsis ("Write the ques…"), and that is accepted. At larger text the step is narrowed on the width axis, no further than width 90, and then ended with an ellipsis. It never takes a second line: a capsule that grew for a long step would move the dock line, the one row that never moves, and squeezing letters hardest for the people who asked for larger text is the wrong way round (answer 77).
 
 **The bar, y 639–643:** the full text width, 238 × 4: a rounded ash-30 track, a rounded terracotta fill at 72%, and the ash end cap (2 × 8) at its end. No white tick (section 9.2).
 
@@ -224,7 +243,8 @@ Line 2 reads "18 min left · Write the school email" on every place drawn. At wi
 | Estimate used up | ● Now · step | The track drawn as a 1 pt ash outline with nothing inside and no end cap (6.9:1) | "27 min so far" in terracotta. Beside it the email's name does not fit, so it gives way. "estimate 25" is in the spoken label, on Today and in Focus. No colour changes, nothing flashes, and there is no alert unless the person set one when they started |
 | No estimate | ● Now · step | A terracotta length growing from the leading edge, with no track behind it and no end cap; the bar's full width is an hour (section 9.2) | "7 min so far" in terracotta, then the title if it fits whole |
 | Paused | "Paused" in ash 15/20 at 650, set at width 90 so it fits the 54 pt first column where Now was, then the step, which does not move | Frozen, its fill turned ash on the ash-30 track (3.7) | "18 min left" in white, then · and the task title in ash if it fits whole. Paused is said in words, not only shown by the bar going still or the minutes turning white |
-| Paused, with the estimate used up | "Paused" · step | The empty outline | "estimate 25" in white, with "Paused" already on line 1, as on Today's Now line. Never "0 min left". The name gives way. This is the state the app opens on after a forgotten clock is closed |
+| Paused, with the estimate used up | "Paused" · step | The empty outline | "estimate 25" in white, with "Paused" already on line 1, as on Today's Now line. Never "0 min left". The name gives way |
+| Stopped: a session the app closed itself | "Stopped" in ash 15/20 at 650, set at width 90, where Now was. At width 90 it measures 55.0 pt, a point more than the 54 pt first column, so in this state alone the column is 62 and the step starts 8 pt later, at x 102, with the same 7 pt between word and step that "Paused" has | The empty outline, or with no estimate no bar | "estimate 25" in white, as in the row above; with no estimate, the minutes so far in white. The name gives way where it does not fit. This is the state the app opens on after a forgotten clock is closed (below) |
 | Routine step with minutes | ● Now · "Put shoes on" | That step's minutes | "2 min left" · "Leaving the house" |
 | Routine step without minutes | ● Now · "Put shoes on" | None | "Leaving the house · step 2 of 4" in ash, with no minutes, so nothing pretends to time what is not timed |
 | Task with no steps | ● Now · the task title | Burning | "18 min left" only, since the title is already on line 1 |
@@ -235,7 +255,9 @@ Terracotta means time is passing. So it appears in the capsule only while a cloc
 
 **What paused means.** The task model has no paused state. Paused means that the task most recently worked on today has a stopped session, is not done, and has not been set aside, and that nothing else is running.
 
-A paused capsule stays until one of these happens:
+**"Paused" is kept for a pause the person made.** That includes the pause the app makes when a parent hands the phone to a child, which the parent chose by handing it over (`app/family.md`). A session the app closed by itself, the forgotten clock below, reads "Timer stopped · step 2 of 3" on Today and "Stopped" on the capsule: one word for one thing, in both places, and no setting for it (answers 16 and 48). "Paused" over a clock the person never paused can prompt "did I forget something?". Everything else about the stopped state is the paused state's: the same glyph, the same ash and white, Resume, Step done and Set aside in the same places, and the same ways it ends.
+
+A paused or stopped capsule stays until one of these happens:
 
 - something else starts;
 - the person chooses "Set aside", on paused Today or in paused Focus;
@@ -243,7 +265,7 @@ A paused capsule stays until one of these happens:
 
 Then it goes without comment.
 
-**A clock left running in the background.** Once the app has been in the background for more than 15 minutes past the end of the estimate, the session is closed at the moment the estimate ran out, and the Live Activity ends at the same moment. When the person comes back, the app opens on paused Today (screen 7c), with the outline track and "estimate 25" in place of the minutes, and no figure for the time away, then or later. The same rule closes a session with no estimate at the last moment the app was open. The 15-minute margin is an owner decision (section 14). Inside the margin, "27 min so far" counts up as above, so finishing a few minutes over is shown truthfully and without fuss.
+**A clock left running in the background.** Once the app has been in the background for more than 15 minutes past the end of the estimate, the session is closed at the moment the estimate ran out, and the Live Activity ends at the same moment. When the person comes back, the app opens on Today laid out as paused Today (screen 7c), reading "Timer stopped · step 2 of 3" where 7c reads "Paused · step 2 of 3", with the outline track and "estimate 25" in place of the minutes, and no figure for the time away, then or later. On every other place the capsule reads "Stopped". The same rule closes a session with no estimate at the last moment the app was open, once the app has been in the background 15 minutes. The closing rule and its 15-minute margin are answered as written here (answers 48 and 55; section 14). Inside the margin, "27 min so far" counts up as above, so finishing a few minutes over is shown truthfully and without fuss.
 
 ### Where it is shown and hidden
 
@@ -252,11 +274,16 @@ Then it goes without comment.
 | Tasks, Routines, Library and Me, and the pages pushed from them, except the one on the right | Today with the drawer folded: the lantern is on screen, and the canvas is the capsule at full size. This is Glasshouse's rule |
 | Any task's page other than the running task's own | The running task's own page, which is lit charcoal and has its own "Focus" pill in the slot |
 | The rest of today, with the drawer pulled open over any tab | Focus, because Focus is the capsule opened to full screen |
-| The top edge of a sheet raised from a place, riding up with the sheet, as a picture only (below) | Capture opened from a charcoal screen of the present, where the lantern stays lit above the sheet |
+| The top edge of a sheet raised from a place, riding up with the sheet, as a picture only, where it has room to ride (below) | Capture opened from a charcoal screen of the present, where the lantern stays lit above the sheet |
 | | "If things are bad right now", and every page under it. No timer of any kind is shown there. Capture stays |
 | | Whenever nothing is running or paused. Its absence is part of the idle signal |
 
 **On a sheet.** While a sheet is open over a place, the capsule riding its top edge cannot be tapped and has no spoken label of its own; the sheet is modal. Closing the sheet makes it a button again. So a draft in the capture sheet is never left behind by a tap on the capsule.
+
+- **Four things it never covers:** the header row, a page's title, the Tasks switcher, and a place's helper line. Where riding the sheet's edge would stand it over one of them, it does not ride.
+- **It rides over anything else:** the rows of a list, a page's sentence, the foot of a pill. The page under a sheet is dimmed and cannot be used (section 9.9), so the capsule covers nothing a person can act on, and riding only where it covers nothing would take the one sign of what is running off most sheets (answer 59).
+- **A sheet that rises above y 188** to clear the keyboard carries no capsule: there it would cover the back pill and Me, and Me is the way to the crisis page (answer 71).
+- **Where it cannot ride, nothing takes its place.** On a short screen a tall sheet leaves it no room, and at 320 × 568 the lantern does not fit above the capture sheet either. The sheet then shows only itself: no line in its header, no words about what is running. The clock keeps running, and what is running is back in view the moment the sheet closes (answer 58).
 
 ### Gestures
 
@@ -285,6 +312,7 @@ The capsule is one button:
 - **Hint:** "Opens focus."
 - **Custom actions:** "Step done" and "Pause". These are standard accessibility actions, not hidden gestures.
 - **When paused**, the label begins "Paused:". With the estimate used up, it ends "27 minutes so far, estimate 25."
+- **When the app closed the session itself**, the label begins "Timer stopped:", Today's words, though the capsule shows "Stopped".
 
 ---
 ## 5. The screens, in board order
@@ -293,10 +321,10 @@ Board order:
 
 1. Today, running
 2. The rest of today
-3. A task opened while another runs: 3a in charcoal, 3b in white
+3. A task opened while another runs: 3a in charcoal, and 3b in white, not taken
 4. Focus
 5. Capture
-6. Tasks: the inbox, 6a in charcoal, 6b in white
+6. Tasks: the inbox, 6a in charcoal, and 6b in white, not taken
 7. Nothing running
 7b. Nothing planned: the way back after weeks
 7c. Paused: the way back after a pause that was left
@@ -363,6 +391,12 @@ Everything else is as Lantern drew it.
 
 **No tap lands by accident.** Step done and Pause sit in the slot where the capsule sits on every other screen. So, on Today and in Focus, they ignore taps while the capsule is growing into the lantern or into Focus (about 350 ms), and for one second after either screen has grown out of the capsule (500 ms when it was reached any other way). People often tap again 0.6 to 1.2 s after a movement that felt slow, so a tap meant for the capsule, repeated just as it turns into the lantern, does nothing rather than finishing a step. The second is a starting value to test on a phone (section 14).
 
+**A second tap that comes too soon does nothing** (answer 2). Three guards, on every screen that holds these controls:
+
+- **Step done, Done, Pause and Resume ignore a repeat tap for one second after they act.** Without it, two quick taps on Step done at step 2 of 3 finish the task and leave Undo covering only the second, and two on Pause pause and resume. The one second is to be tuned on the phone.
+- **The Next line ignores a tap for half a second after Undo leaves it,** so a tap aimed at the Undo pill just as it goes does not open the rest of today.
+- **Step done and Pause take no tap until they are fully drawn.** After Start they fade in, and a tap in that moment is not theirs yet.
+
 ### 5.2 The rest of today
 
 **Caption.** "2 · The rest of today". Title: "The day pulled up, the step carried". Text: "Opening the day keeps the light on: the step, bar and minutes fold into the Now capsule. The list ends above it on a covered row, its ring and title greying together toward their foot, and scrolls up from there, so no task hides behind the capsule. Hide sits where Rest of today was, so the drawer closes from the spot that opened it. Me sits 18 lower, below this drawer's edge."
@@ -410,10 +444,10 @@ Everything else is as Lantern drew it.
 
 **Captions.**
 
-- "3a · A task opened, charcoal". Title: "Another task, the email still in reach". Text: "Lantern's default. Start this instead is a quiet ash pill under the when, with the sentence that says what it will do to the running task. Unlit, the page sits close to the running task's own (8); the capsule is what says another task runs."
-- "3b · A task opened, white". Title: "The same page, if the places are white". Text: "Here the capsule is the one dark thing on the page. Start this instead is a filled grey pill with an edge and a slight lift, set apart from the when by its height. The Next line names the true next item, even when it is this one."
+- "3a · A task opened, charcoal". Title: "Another task, the email still in reach". Text: "Start this instead is a quiet ash pill under the when, with the sentence that says what it will do to the running task. The task's note is plain text under its steps, in sight without a tap. Unlit, the page sits close to the running task's own (8); the capsule is what says another task runs."
+- "3b · A task opened, white · not taken". Title: "The same page on white, the look not taken". Text: "Not taken: the places are charcoal (3a). Kept as the record. Here the capsule is the one dark thing on the page, and Start this instead is a filled grey pill with an edge and a slight lift. The note reads the same in charcoal."
 
-This is the screen the owner will set beside Lantern's own "Task opened", and the one where the white or charcoal choice shows most, so it is drawn both ways (section 5.6).
+This is the screen the owner will set beside Lantern's own "Task opened", and the one where the white or charcoal choice showed most, so it was drawn both ways. The choice is answered: charcoal (answer 46; section 5.6).
 
 **3a, top to bottom:**
 
@@ -433,21 +467,24 @@ This is the screen the owner will set beside Lantern's own "Task opened", and th
 - **308–348:** in ash 15/20, on two lines: "Starting this stops the timer on Write the school email. It keeps its place at step 2."
 - **372–390:** "Steps" in ash 13/18, weight 650.
 - **394–438:** "+ Add a step": a 20 pt plus and "Add a step" in ash 17/22, weight 500.
-- **Dock line:** the lifted capsule for the email (section 4), with capture at its right. A charcoal fade from 582 to 606 sits behind it.
+- **458–476:** "Note" in ash 13/18, weight 650, a section label like "Steps".
+- **480–502:** the note, "Ask about a Saturday appointment", in white 17/22 at weight 500 (15.3:1), from x 24 to x 366, wrapping to as many lines as it has. **It is plain text, not a control:** no field, no glyph, no chevron, and a tap on it does nothing. Editing it stays under "⋯" ("Add a note" there reads "Edit the note" once there is one). A task with no note has neither the label nor the line. Until draft 7 an unopened task's page did not show its note at all, and a note that can only be found behind "⋯" is out of sight, which for this audience is lost (answer 22). The steps of an unopened task are plain text too, on the rail of 5.8 with no Now (section 12).
+- **The drawn edge at 602,** 4 above the capsule: a 1 pt hairline of hair-dark, x 0–390, with solid charcoal below it down to the drawer (section 7). On this page nothing reaches it; a longer note or more steps scroll up from under it.
+- **Dock line:** the lifted capsule for the email (section 4), with capture at its right, on the solid ground under the edge.
 - **Folded drawer.** Its Next line names the true next item, even when that is this task: "Next · in 25 min" over "10:30 Call the dentist", with "Rest of today ⌃" at the right. The Next line means one thing on every screen. Tabs show Today current, because the page was pushed from Today.
-- **The drawer's shadow is drawn above the dock line's fade,** as a layer of its own with no fill, so the drawer's rounded top casts the same soft shadow across its whole width and its corners. Draft 4 drew the fade over the drawer's shadow down to 684, which cut the shadow off in a straight line and left it only in the corners, as grey ears outside the curve (#DBDBDB to #EBEBEB against #FDFDFD white).
+- **The drawer's shadow is drawn above the ground under the edge,** as a layer of its own with no fill, so the drawer's rounded top casts the same soft shadow across its whole width and its corners. Draft 4 drew a fade over the drawer's shadow down to 684, which cut the shadow off in a straight line and left it only in the corners, as grey ears outside the curve (#DBDBDB to #EBEBEB against #FDFDFD white).
 
-**3b** is the same page on white:
+**3b** is the same page on white, the look not taken:
 
 - the ground is white, the status glyphs charcoal, the title charcoal;
 - "‹ Today", "⋯" and Me are tint-white pills (#EDEEED) with charcoal text;
 - the when pill is stone with a 1 pt edge of charcoal at 10%, "Today, 10:30" in charcoal and "· 10 min · in 25 min" in muted;
 - "Start this instead" is a filled quiet pill: #DEE0DC (charcoal at about 13% on white), a 1 pt edge of charcoal at 10% and the tab lozenge's lift (0 1 3 rgba(34,38,36,0.12)), charcoal 17/22 text at weight 600 (11.5:1). The edge and lift make it read as pressable; draft 3's flat fill with no edge (1.33:1 on white) read as a disabled button, and draft 2's 1.5 pt outline as a form's ghost button. Its 56 pt height sets it apart from the 44 pt when pill;
-- the sentence, "Steps" and "Add a step" are muted;
-- the capsule is charcoal, the one dark thing on the page, over a white fade from 582 to 606;
+- the sentence, "Steps", "Add a step" and the "Note" label are muted, and the note itself is charcoal 17/22 at 500 (15.3:1);
+- the capsule is charcoal, the one dark thing on the page, on solid white under the drawn edge at 602, which here is a 1 pt hairline of hair-light with the cover's shadow above it (section 7);
 - the folded drawer and tabs are as in 3a. On white the drawer's lift is short: a 1 pt hair of charcoal at 8% along its rounded top and a soft shadow, 0 −1 5 rgba(34,38,36,0.08), that reaches only about 6 pt above it. Stone is only 1.14:1 against white and needs an edge to read as a sheet, and the 14 pt gap under the capsule should stay white. Measured from the render, the gap is #FFFFFF beside the capsule and #EFEFEF to #F7F7F7 under it, where only the capsule's own shadow falls. Draft 5's drawer shadow, 0 −4 16 at 16%, added to the capsule's and took the gap under it to #E6E6E6. The white page runs on under the drawer to the foot of the screen, so the corners sit on white.
 
-**Choices: 5.** When, Start this instead, Add a step, the capsule, Capture. Back, "⋯", Me and the handle are the frame. "⋯" holds Add a note, Rename and Delete.
+**Choices: 5.** When, Start this instead, Add a step, the capsule, Capture. The note is text and is not a choice. Back, "⋯", Me and the handle are the frame. "⋯" holds Add a note (or Edit the note), Rename and Delete. Delete keeps its confirm step and leaves six seconds of Undo (section 9.8).
 
 **Notes:**
 
@@ -468,7 +505,7 @@ This is the screen the owner will set beside Lantern's own "Task opened", and th
 
 - **Status bar,** 10:05, white glyphs.
 - **Header row, 58–102.**
-  - "⌄ Today" at x 24: an ash-20 pill with a 20 pt down chevron and white 15/20 text at weight 600. It names the place you return to. If Focus was opened from the capsule on Tasks, it reads "⌄ Tasks".
+  - "⌄ Today" at x 24: an ash-20 pill with a 20 pt down chevron and white 15/20 text at weight 600. It names the place you return to. If Focus was opened from the capsule on Tasks, it reads "⌄ Tasks"; opened from a pushed page, it is "⌄" and that page's tab's name (section 12). **It returns to exactly where Focus was opened from, the drawer's position included:** opened from the capsule on the open drawer, "⌄ Today" returns to the open drawer, not to Today with the drawer folded. And Me opened from Focus goes back to Focus, not to the tab underneath (answer 7).
   - "Me" at the right, ash-20. Me stays here because the "if things are bad right now" page must be two taps from anywhere.
 - **166–186:** the context line, a heading: "Focus" in ash 15/20 at weight 650, then "· Write the school email · step 2 of 3" in ash at 500. It sits 24 above the done step, so it reads as the heading of the step block it names, and the 64 pt above it, under the header row, is the lamp's. Draft 5 left it at 122–142 when it removed the white Focus title, which left a 68 pt hole between the line and the done step. Focus names itself at the head of its context line, where Lantern's own Focus carried only the context, so the step is the one white heading on the screen: one sentence lit, as on Today. "Am I in Focus?" is answered by that word together with what Focus alone has: the bar run edge to edge, "⌄ Today" where the date sits, +5 min beside the minutes, and no tabs or drawer. Draft 4 set "Focus" as a white page title at 32/38 and 700 directly above the 44 pt step, which gave the screen two white headings of nearly one weight.
 - **210–234:** a 24 pt sage disc with a 16 pt charcoal check, then "Find the school address" in ash 17/22, weight 500. The disc sits in a 44 pt button named "Undo step done: Find the school address", which un-ticks it and makes it the current step again.
@@ -496,7 +533,7 @@ This is the screen the owner will set beside Lantern's own "Task opened", and th
 
 **Capsule:** not shown, because this is the capsule opened.
 
-**Choices: 5.** Step done, Pause, Capture, +5 min and the done step's disc, which undoes it. "⌄ Today" (a back control) and Me are the frame. Paused: Resume, Step done, Set aside, Capture and the disc. For the six seconds the foot carries Undo, it is the same Undo as the Next line's and is counted as frame, as it is on Today.
+**Choices: 5.** Step done, Pause, Capture, +5 min and the done step's disc, which undoes it. "⌄ Today" (a back control) and Me are the frame. Paused: Resume, Step done, Set aside, Capture and the disc. A long step that scrolls in its own space (below) adds no choice. For the six seconds the foot carries Undo, it is the same Undo as the Next line's and is counted as frame, as it is on Today.
 
 **How it differs from Today.** A risk with Lantern was that the two look alike. Each has what the other lacks:
 
@@ -509,10 +546,13 @@ The row under the thumb is the same on both, and Step done and Pause ignore taps
 **Behaviour:**
 
 - "⌄ Today" keeps the clock running. Only Pause stops it.
-- "+5 min" adds five minutes to the task's estimate. If the estimate is used up, it first sets the estimate to the time worked so far, so the bar shows five minutes left.
+- "+5 min" adds five minutes to the task's estimate. If the estimate is used up, it first sets the estimate to the time worked so far, so the bar shows five minutes left. **With no estimate,** it sets the estimate to the whole minutes worked so far plus 5: five more minutes from now, as the button says, and an open clock becomes a box with an end (answer 49).
 - On the last step, the white pill reads "Done" and completes the step and the task. A task with no steps also shows "Done".
-- For six seconds after Step done or Done, the foot line reads "Step done · Write the question" with an Undo pill (764–808) at its right, as the Next line does on Today.
+- **Done on the last step closes Focus at once** and returns to where Focus was opened from, with Undo there: on that screen's Next line, or on the half drawer's handle when nothing runs (section 9.8). Focus does not stay open for six seconds over a finished task and then close: that would be the screen moving by itself, and Focus with nothing running is not a state this design has (answer 5).
+- For six seconds after Step done, the foot line reads "Step done · Write the question" with an Undo pill (764–808) at its right, as the Next line does on Today. The six seconds in Focus's foot are for Step done only, and for the other undoable taps made in Focus that leave it open.
+- **A long step keeps the clock pinned** (answer 27). A step that runs past three lines at 44/50 is set at 32/38, the idle sentence's size. (The answer calls 32/38 Today's size; Today's step is 40/46, and the figures are followed.) If it is still too long for its space, it scrolls there, under a drawn edge (section 7), and the bar, the minutes, "+5 min", the note line and the dock line stay fixed below it. Nothing Focus is for besides the step ever leaves the screen: before draft 7 a long step could push the bar and "18 min left" off the foot with no sign.
 - **Paused Focus** is laid out as paused Today (5.7c):
+  - **"Paused" takes Focus's place at the head of the context line:** "Paused · Write the school email · step 2 of 3", as "Paused" takes Now's place on paused Today, so the name fits whole. With "Focus · Paused ·" before it the line cut the name to "Write the schoo…" at 390 wide. If a longer name still does not fit, the name is cut with an ellipsis and "step 2 of 3" keeps its place (answer 17). After a clock the app closed, the line begins "Timer stopped" (section 4);
   - the bar is ash and frozen with no tick or halo, and the minutes read "18 min left" in white with "of 25" in ash and no end time (with the estimate used up, "estimate 25" over the outline track, never "0 min left");
   - on the dock line, "▶ Resume" is the primary white pill in Pause's place, and Step done stays in its place as an ash-20 pill;
   - "Set aside" takes +5 min's place beside the minutes, an ash-20 pill 44 tall;
@@ -546,7 +586,7 @@ The row under the thumb is the same on both, and Step done and Pause ignore taps
   - **412–430:** "Goes to the inbox with no date. Plan it later if you like." in muted 13/18, with 12 above and below. With Today chosen, this reads "Goes on today's list, anytime.";
   - **442–486:** a row riding on the keyboard, its two parts the same height:
     - at the left, x 24–200, a two-part control, "Inbox" and "Today", on a #DEE0DC track 44 tall. Inbox is selected, shown by a white thumb with iOS's own thumb shadow, 0 3 8 rgba(0,0,0,0.12) and 0 3 1 rgba(0,0,0,0.04) (sections 7 and 9.6; the same rule as the Tasks switcher on white), and a label at weight 700. "Today" is muted at weight 600;
-    - at the right, x 270–366, "Save": a terracotta pill 44 tall with charcoal 17/22 text at weight 600 (6.3:1). It is in the same right-hand column as the capture disc.
+    - at the right, x 270–366, "Save": a terracotta pill 44 tall with charcoal 17/22 text at weight 600 (6.3:1). It is in the same right-hand column as the capture disc. **While the field is empty Save is quieter:** the same pill in tint-stone with its label in muted (5.1:1), no terracotta, carrying the dimmed trait (`aria-disabled`), so a screen reader hears that it is unavailable. It turns terracotta at the first character and back if the field is emptied. A Save that looks ready and does nothing reads as broken (answer 9). The board draws the field with text in it, so Save is terracotta there.
 - **The keyboard,** 508–844, the light system keyboard in the system's face, drawn as the current system draws it: a light panel with 30 pt top corners and a highlight along its top edge, white keys with a 9 pt radius and a hairline shadow, and grey function keys. On iOS its return key is the default "return" key type, which still files the item in this one-line field. It is not "Done": everywhere else in this app "Done" means completing a task or a step, so it keeps that one meaning. On Android, the keyboard's action label is "Save" where the keyboard shows the label.
 
 **Below it, in the notes band,** at half size: Focus with the same sheet risen. It is cropped just below the field, at sheet y 400, and fades out over the plain stone under it to y 436, so no keyboard shows, nothing reads as cut, and no line of text sits in the fade. Draft 5 cropped it lower and faded it over the helper line, the switch and Save, which measured 3.0, 2.3, 1.8 and 1.6:1 on the board.
@@ -568,6 +608,7 @@ Its label, in muted 13/18: "From Focus: the same sheet. The step stays lit above
 - Nothing else is asked: no date picker, no steps and no estimate. Those belong to the task's page.
 - **Save, or the keyboard's return key,** files the item, and the sheet drops.
   - The Next line then reads "Saved to the inbox" over "Ask Ana about Friday", with an Undo pill at its right. It lasts six seconds, is ended early only by a newer undoable tap, and stays while VoiceOver focus is on it.
+  - With Today chosen it reads "Saved to today's list", the sheet's own helper line again ("Goes on today's list, anytime."), so the person reads one phrase before and after saving. Undo's spoken name is then "Undo: remove Ask Ana about Friday from today's list"; the pill still shows only "Undo" (answer 18).
   - In Focus, the foot line shows the same.
   - VoiceOver announces "Saved to inbox" and moves focus back to the step.
   - There is no other acknowledgement unless the person has turned that reward on.
@@ -577,19 +618,22 @@ Its label, in muted 13/18: "From Focus: the same sheet. The step stays lit above
   - The next tap reopens "Ask Ana about Friday".
   - The draft is never pushed at the person otherwise.
 - **At large text sizes,** if the lantern no longer fits above the sheet, it shrinks into the capsule riding the sheet's edge.
+- **When the keyboard is put away** with its own hide key, the sheet stays where it is, with stone below it where the keys were. It does not drop to the foot, so the field does not jump down and back up when the keys return (answer 9).
 
-### 5.6 Tasks: the inbox, in charcoal (6a) and in white (6b)
+### 5.6 Tasks: the inbox, in charcoal (6a), and in white, not taken (6b)
 
 **Captions.**
 
-- "6a · Tasks, charcoal". Title: "The inbox, on the canvas". Text: "Lantern's default: one dark app. Anything with no date waits here, in the order it came in, with no count and nothing about how long. The capsule is lifted off the canvas by a lighter fill and a full ash edge, so it still reads as an object."
-- "6b · Tasks, white". Title: "The same inbox, if the places are white". Text: "On a white page the capsule is the one dark thing, found at a glance, and charcoal means only now. Nothing else on the screen changes."
+- "6a · Tasks, charcoal". Title: "The inbox, on the canvas". Text: "One dark app. Anything with no date waits here, in the order it came in, with no count and nothing about how long. The capsule is lifted off the canvas by a lighter fill and a full ash edge, so it still reads as an object."
+- "6b · Tasks, white · not taken". Title: "The same inbox on white, the look not taken". Text: "Not taken: the places are charcoal (6a). Kept as the record. On a white page the capsule is the one dark thing, found at a glance, and charcoal means only now."
 
-**The choice.** Lantern drew one dark app, and the owner asked for Lantern with nothing from Glasshouse but the capsule, so charcoal is drawn first and called the default. White is drawn beside it as the alternative: it is Glasshouse's look, a second graft named so the owner can see it (section 13), and one judge recommends it. The panel under 6a and 6b puts the choice to the owner:
+**The choice, answered: charcoal** (answer 46). The places are charcoal, as one look, with no switch in the app. White as drawn is plain white under near-black text, the hard contrast `docs/07-design-system.md` avoids on glare grounds, and one look is one fewer choice. The cost is a fainter capsule on charcoal, which section 14 lists to test. The prototype keeps its White setting only so the two can be compared on a phone, in daylight and at night. White was drawn and set aside; 3b and 6b stay on the board as the record of it, their captions beginning "Not taken", and git history holds the drafts that put the choice.
 
-- **Charcoal, Lantern's default (3a, 6a, 9).** One dark app, as Lantern drew it, and calmer at night. The capsule is no longer the one dark thing, so it is lifted: a lighter fill, a full ash edge (3.4:1 against the canvas), its Now and its burning bar. A task that is not running is charcoal too, close to the running task's own page: only the capsule and the lit bar tell them apart. Long lists in white on charcoal may be harder to read in bright daylight, which is worth testing.
-- **White, Glasshouse's look (3b, 6b).** Charcoal keeps one meaning, now: the capsule is the one dark thing on a place, found at a glance, and the change of light says where you are, which is the judge's reason for recommending it. Moving between Today and a place is a big change of light, and it is bright at night.
-- Nothing else depends on the choice. Stone stays the rest of today either way, sheets stay stone, and capture and the capsule do not move.
+Lantern drew one dark app, and the owner asked for Lantern with nothing from Glasshouse but the capsule, so charcoal was drawn first and called the default. White was drawn beside it as the alternative: it is Glasshouse's look, a second graft named so the owner could see it (section 13), and one judge recommended it. The panel under 6a and 6b, headed "Answered: the other places are charcoal", keeps both cases:
+
+- **Charcoal, the app's one look (3a, 6a, 9).** One dark app, as Lantern drew it, and calmer at night. The capsule is no longer the one dark thing, so it is lifted: a lighter fill, a full ash edge (3.4:1 against the canvas), its Now and its burning bar. A task that is not running is charcoal too, close to the running task's own page: only the capsule and the lit bar tell them apart. Long lists in white on charcoal may be harder to read in bright daylight, which is worth testing.
+- **White, Glasshouse's look, not taken (3b, 6b).** Charcoal keeps one meaning, now: the capsule is the one dark thing on a place, found at a glance, and the change of light says where you are, which is the judge's reason for recommending it. Moving between Today and a place is a big change of light, and it is bright at night.
+- Nothing else depended on the choice. Stone is the rest of today either way, sheets are stone, and capture and the capsule do not move.
 
 **6a, top to bottom:**
 
@@ -601,26 +645,27 @@ Its label, in muted 13/18: "From Focus: the same sheet. The step stays lit above
   - Inbox is selected: an ash-20 thumb inset 3 pt with the shadow 0 1 3 rgba(0,0,0,0.35), and its label in white 15/20 at weight 700.
   - The others are ash at weight 600 (5.9:1).
 - **172–192:** "Anything with no date waits here." in ash 15/20.
-- **Seven rows from 200, each sized to its text** with 11 above and below (section 9.7): 44 for one line, 62 for two, so the space between any two rows is the same 22 whatever they hold. Each has a 24 pt ash ring at x 24 in a 44 target, and the title from x 64 in white 17/22 at weight 500. Some carry a second line in ash 13/18; on those the ring is centred on the title line, as Reminders does, not floating between the two lines. There are no dividers and no cards:
+- **Seven rows from 200, each sized to its text** with 11 above and below (section 9.7): 44 for one line, 64 for a title and a second line, so the space between any two rows is the same 22 whatever they hold. Each has a 24 pt ash ring at x 24 in a 44 target, and the title from x 64 in white 17/22 at weight 500. Some carry a second line in ash 15/20, the one size for a second line that is words (answer 76; draft 6 set these at 13/18 in rows 62 tall); on those the ring is centred on the title line, as Reminders does, not floating between the two lines. There are no dividers and no cards:
   - 200–244: "Birthday present for Mum";
-  - 244–306: "Cancel the gym trial", with "2 steps";
-  - 306–368: "Ask about the boiler quote", with a 12 pt note glyph and "Thursday or Friday morning", the start of its note;
-  - 368–430: "Look into swimming lessons", with "3 steps · 30 min" and a 45 pt track (section 9.2);
-  - 430–492: "Return the library books", with "15 min" and a 22.5 pt track;
-  - 492–536: "Fix the bike light";
-  - 536–580: "Ask Ana about Friday", saved from screen 5 a moment ago, last because it came in last.
+  - 244–308: "Cancel the gym trial", with "2 steps";
+  - 308–372: "Ask about the boiler quote", with a 12 pt note glyph and "Thursday or Friday morning", the start of its note;
+  - 372–436: "Look into swimming lessons", with "3 steps · 30 min" and a 45 pt track (section 9.2);
+  - 436–500: "Return the library books", with "15 min" and a 22.5 pt track;
+  - 500–544: "Fix the bike light";
+  - 544–588: "Ask Ana about Friday", saved from screen 5 a moment ago, last because it came in last. It ends 14 above the edge.
   - Draft 4 gave every row a fixed 56, so a one-line row had about 17 above and below its title and a two-line row 8, and the gaps measured on the ink ran from 22.5 to 40.5 pt, loosening toward the foot of the list. The drawer's rows were 44 at the same time, although Tasks › Today is the same list.
-- **The dock line,** over a charcoal fade from 582 (rgba(34,38,36,0)) to 606 (0.94):
+- **The drawn edge at 602** (section 7): a 1 pt hairline of hair-dark across the screen, with solid charcoal below it down to the drawer. With seven items the whole list shows above it; a longer inbox goes under it on a covered row (section 9.7). Draft 6 set the dock line over a fade from 582 to 606.
+- **The dock line,** on the solid ground under the edge:
   - the lifted capsule (section 4);
   - capture, as on Today.
-- **Folded drawer** with "Next · in 25 min" over "10:30 Call the dentist", and "Rest of today ⌃" at the right. Its shadow is drawn above the fade, as on 3a. Tabs show Tasks current. The drawer and tabs are stone.
+- **Folded drawer** with "Next · in 25 min" over "10:30 Call the dentist", and "Rest of today ⌃" at the right. Its shadow is drawn above the ground under the edge, as on 3a. Tabs show Tasks current. The drawer and tabs are stone.
 
 **6b** is the same screen on white:
 
 - the ground is white, the status glyphs charcoal, "Tasks" charcoal and Me an 8% charcoal pill;
 - the switcher's track is stone; the selected thumb is white with iOS's own thumb shadow (0 3 8 rgba(0,0,0,0.12) and 0 3 1 rgba(0,0,0,0.04)) and a charcoal label at 700; the others are muted at 600;
 - the helper line and second lines are muted, the titles charcoal, the rings charcoal;
-- the fade behind the dock line is white;
+- the ground under the edge is solid white, and the edge is a 1 pt hairline of hair-light with the cover's shadow above it;
 - the capsule is charcoal, with its light-ground shadows;
 - the drawer's lift is the short one with its 8% hair, as on 3b, and the white page runs on under the drawer;
 - the folded drawer and the tabs are stone, as in 6a.
@@ -680,7 +725,7 @@ A row opens its task, and a ring marks the task done. The ticked row stays in pl
   - **Tabs, 760–812,** with Today current.
 - **Capture** at x 302–366 and y 606–670, on the stone, beside the anytime rows. With nothing running, the dock line holds capture alone.
 
-**Capture's lane.** When capture floats over a list with no capsule beside it (the half drawer), the list keeps the band behind it clear: nothing with a right-hand column (a duration, a time) rests in x 292–390 between y 582 and 694. Every anytime title on the half drawer ends by x 286, 16 short of the disc, wrapping to a second line only when it is longer than that, so no title is ever cut or faded beside it; such a row grows to 62, the two-line row of section 9.7. Here the timed rows end at 572, and the anytime titles that pass beside the disc end well short of x 286 ("Renew the parking permit" at 268), so none wraps. A longer one, such as "Renew the car insurance online", would take two lines. Every list ends with 96 pt of padding, so its last row can always scroll clear. Draft 5 faded a row's right edge under a stone clearing from x 286 to 302, which could cut a long title beside the disc.
+**Capture's lane.** When capture floats over a list with no capsule beside it (the half drawer), the list keeps the band behind it clear: nothing with a right-hand column (a duration, a time) rests in x 292–390 between y 582 and 694. Every anytime title on the half drawer ends by x 286, 16 short of the disc, wrapping to a second line only when it is longer than that, so no title is ever cut or faded beside it; such a row grows to 66: two lines of 22 with 11 above and below (section 9.7). Draft 6 said 62, which is the height of a row with a title and a 13/18 second line (answer 28). Here the timed rows end at 572, and the anytime titles that pass beside the disc end well short of x 286 ("Renew the parking permit" at 268), so none wraps. A longer one, such as "Renew the car insurance online", would take two lines. Every list ends with 96 pt of padding, so its last row can always scroll clear. Draft 5 faded a row's right edge under a stone clearing from x 286 to 302, which could cut a long title beside the disc.
 
 **The only terracotta on the screen is the capture disc.**
 
@@ -702,12 +747,16 @@ Start lights the lantern on the spot: the words stay and grow to 40/46, the bar 
 **Coming back after time away:**
 
 - After any time away, the app opens on this screen if anything has today's date and nothing runs; on 7b if nothing has today's date; on paused Today (7c) if a task was paused and left, or a session was closed in the background (section 4); or on screen 1 if something runs. There is no greeting, no "welcome back", no date of last use, no summary and no list of what moved. Nothing on any tab marks the days in between.
-- Within the same logging day, the app restores exactly where the person was, including scroll position, an open drawer and drafts.
+- **Away for under 15 minutes,** the app restores exactly where the person was, including scroll position, an open drawer and drafts. A short interruption does not cost the person their place.
+- **After 15 minutes or more, within the same logging day, it opens on Today,** which answers "what was I doing" without a search (answer 47). Drafts are kept. An open drawer comes back at its default, folded while something runs or is paused and half when nothing does, so the screen opens on the lantern and not on a list; a drawer the person left folded or at half keeps that place for the day (answer 8; section 9.8). All of it happens while the person is away, so nothing moves in front of them.
 - At the logging-day boundary (04:00), these things happen quietly:
   - An item planned for a day that has passed goes back to the inbox with no date and no mark, in its usual order.
   - A paused capsule goes.
   - A session that was still running is closed at the moment its estimate ran out, so the days away are not counted as time worked. With no estimate, it closes at the last moment the app was open.
   - None of this is mentioned.
+- **With the app open at 04:00,** two things differ (answer 4):
+  - **A clock that is running keeps running** into the new day, and its task moves to Anytime today, not to the inbox. Closing a clock on someone who is working at 04:00 would record something untrue. (Coming back after 04:00 from time away is the case above: the clock closes within its own day.)
+  - **Nothing on screen changes by itself.** The boundary's changes are held until the next touch, or until the app is next opened, and are then applied with no motion: an open drawer does not fold, the capsule does not spring back into the lantern, and a paused Focus does not fade away, with nobody touching the phone. The next touch does what it was aimed at, on the screen as it now truly is.
 - A routine says "Ran today" only when it has run today.
 - **At accessibility text sizes,** the half drawer rests folded to its Next line, so the lantern has room.
 
@@ -745,7 +794,7 @@ This is rule 4 of the idle lantern, and the usual screen after weeks away: every
 
 ### 5.7c Paused: the way back after a pause that was left
 
-**Caption.** "7c · Paused". Title: "Paused, and one tap to let it go". Text: "Where the app opens when a task was paused and left. Paused is said in words, the bar stands still in ash, and nothing says how long it has been. Resume is where Pause was, and Set aside puts the task away at its step. The dentist call, whose slot passed meanwhile, is on the Next line under Anytime today, unmarked." A smaller line, muted 13/18: "After a clock left running was closed at its estimate, the same screen shows the empty outline and reads "estimate 25" in place of the minutes."
+**Caption.** "7c · Paused". Title: "Paused, and one tap to let it go". Text: "Where the app opens when a task was paused and left. Paused is said in words, the bar stands still in ash, and nothing says how long it has been. Resume is where Pause was, and Set aside puts the task away at its step. The dentist call, whose slot passed meanwhile, is on the Next line under Anytime today, unmarked." A smaller line, muted 13/18: "After a clock left running was closed at its estimate, the same screen says "Timer stopped" where "Paused" stands, shows the empty outline, and reads "estimate 25" in place of the minutes."
 
 This is the most common way back for this audience: something was paused, or its clock was forgotten and closed (section 4), and the person returns hours later. Draft 3 described it and did not draw it, and as described the only way to let go of the paused task was to open Focus first.
 
@@ -771,7 +820,9 @@ It is 13:20 on the same Tuesday. The email was paused at 10:05 with 18 minutes l
   - Capture at x 302–366.
 - **Folded drawer:** "Anytime today" over "Call the dentist", from x 24 with no time, no mark and no "missed", and "Rest of today ⌃" at the right. The handle is named "Anytime today: Call the dentist. Rest of today." Tabs show Today current. Draft 5 named "14:00 Ring the bank" here, so the call that passed while the email was paused stayed out of sight on the most common way back: the paused email holds the lantern and Resume keeps the drawer folded, so the idle lantern could not light it, although section 9.8 promised it would not drop out of sight.
 
-**With the estimate used up** (a clock left running, closed at its estimate): the track is the 1 pt ash outline with nothing inside, and the minutes row reads "estimate 25" in white, never "0 min left". Everything else is the same.
+**With the estimate used up:** the track is the 1 pt ash outline with nothing inside, and the minutes row reads "estimate 25" in white, never "0 min left". Everything else is the same.
+
+**After a clock the app closed itself** (a clock left running, closed at its estimate): the same screen, with the outline track and "estimate 25", and its first line reads "Timer stopped" in white, then "·" and "step 2 of 3" in ash, in place of "Paused · step 2 of 3". The person never paused this clock, so the screen does not say they did (answers 16 and 48; section 4). The block's spoken label begins "Timer stopped:". The capsule on every other place reads "Stopped".
 
 **Capsule:** not shown. The lantern is on screen, paused.
 
@@ -786,7 +837,7 @@ It is 13:20 on the same Tuesday. The email was paused at 10:05 with 18 minutes l
 
 ### 5.8 The running task's own page
 
-**Caption.** "8 · The running task". Title: "The task lit, its steps on a rail". Text: "Lantern's own task page: steps on an even rail with the current one marked Now, and the note in a dark field so the step stays the brightest thing. Every other task's page carries the capsule here. This one is the lit task itself, so the capsule is not shown and the slot holds Focus, which opens upward from the dock line."
+**Caption.** "8 · The running task". Title: "The task lit, its steps on a rail". Text: "Lantern's own task page: steps on an even rail with the current one marked Now, a way to add a step at the rail's foot, and the note in a dark field so the step stays the brightest thing. Every other task's page carries the capsule here. This one is the lit task itself, so the capsule is not shown and the slot holds Focus, which opens upward from the dock line."
 
 **Surfaces.** Charcoal to 684, then the stone folded drawer. It is the one screen in Lantern with its own layout, so it is drawn.
 
@@ -802,13 +853,14 @@ It is 13:20 on the same Tuesday. The email was paused at 10:05 with 18 minutes l
   - 302–360: a white disc marked "2" in charcoal 14 at 700, with a 5 pt charcoal ring that cuts the rail; "Write the question" in white 22/28 at 600, then 12 pt after it on the same baseline the terracotta dot and "Now" in terracotta 15/20 at 650, as the Now tag is drawn on charcoal. Draft 2 set "Now" above the step, which made the gap to step 1 74 pt and to step 3 56;
   - 360–418: a charcoal disc with a 1.5 pt ring of ash at 55% and the 5 pt charcoal ring outside it, marked "3" in ash; "Read it once and send" in ash 17/22.
   - Every disc carries the 5 pt charcoal ring, so the rail stops 5 pt short of each disc, above and below, and all four joins match. Draft 5 gave the ring to discs 2 and 3 only, so the rail touched the done disc and stood off the other two.
-- **438–514:** the note in an ash-8 field, x 24–366, with a 20 radius and padding 14, 18 and 16: a 16 pt note glyph and "Note" in ash 13/18 at 650, then "When is the permission slip due?" in white 17/23 at 500 (13.2:1). A tap opens a stone sheet to edit it.
+- **425–469:** "+ Add a step", at the foot of the rail and above the note: a 20 pt plus in ash centred on the rail's line (x 27–47), and "Add a step" in ash 17/22 at weight 500 from x 67, where the steps' words start. One 44 pt row, a button, drawn as "Add a step" is on every other task's page. The rail stops at the last disc and does not run on to the plus; the row keeps the rail's 58 pitch, its centre 58 below the last step's. A running task with no steps shows the row where the rail would be, at 244. Until draft 7 this page had no way to add a step, though a task is most often found to need another one while it is being done (answer 10).
+- **485–561:** the note in an ash-8 field, x 24–366, with a 20 radius and padding 14, 18 and 16: a 16 pt note glyph and "Note" in ash 13/18 at 650, then "When is the permission slip due?" in white 17/23 at 500 (13.2:1). A tap opens a stone sheet to edit it. It ends 41 above the drawn edge at 602 (section 7). Draft 6 set it at 438–514, directly under the rail.
 - **Dock line:** a white "⌃ Focus" pill, x 24–292 and 64 tall like everything on the dock line, then capture. The up chevron says Focus opens upward out of the page, as it grows out of the capsule elsewhere, and pairs with "⌄ Today" in Focus. Draft 2's play glyph read as "start again" on a task that was already running.
 - **Folded drawer and tabs** as on screen 1, with Today current, because the page was pushed from Today.
 
 **Capsule:** not shown. This page is the lit task, so the dock line's first slot, where every other page carries the capsule, holds the page's own way into Focus. Glasshouse showed its capsule here; Lantern showed "Back to it". Lantern's label becomes "Focus", so the way into Focus has one name everywhere.
 
-**Choices: 4.** The steps (one list), the note, Focus and Capture. Back, "⋯", Me, the handle and the tabs are the frame.
+**Choices: 5.** The steps (one list), Add a step, the note, Focus and Capture. Back, "⋯", Me, the handle and the tabs are the frame.
 
 ### 5.9 Routines
 
@@ -816,28 +868,29 @@ It is 13:20 on the same Tuesday. The email was paused at 10:05 with 18 minutes l
 
 No direction drew Routines. It is drawn here with the capsule docked, so the board shows the capsule on a third place as well as Tasks and a task's page.
 
-**Surfaces.** Charcoal, as a place drawn in the default (section 5.6). If the places are white, it follows 6b.
+**Surfaces.** Charcoal, as every place is (section 5.6).
 
 **Top to bottom:**
 
 - **Status bar,** 10:05, white glyphs.
 - **Header row, 58–102:** "Routines" as a place title, white 28/34 at 700, tracking −0.02em, and Me.
 - **114–134:** "Open a routine to start it." in ash 15/20, the helper line, as Tasks has one.
-- **Four rows, 62 tall, from 142,** with the row metric of every list (11 above and below the two lines), no ring (a routine is not ticked from the list), the title from x 24 in white 17/22 at weight 500 and a second line in ash 13/18, and a 20 pt right chevron in ash at the right, its ink ending at x 366, which says the row opens the routine's page. No dividers and no cards:
-  - 142–204: "Morning", "6 steps". Before the chevron, an 18 pt check in ash (1.75 stroke), 4 pt, and "Ran today" in ash 15/20, with no disc. It is a plain fact about today, with no count, no streak and no days, and it is no brighter than the titles. Draft 5's sage disc (#DFE9E0) was the most luminous mark in the list and pulled the eye from the routines' names;
-  - 204–266: "Leaving the house", "4 steps";
-  - 266–328: "Evening wind-down", "5 steps";
-  - 328–390: "Sunday reset", "7 steps".
-- **398–442:** "+ New routine": a 20 pt plus and "New routine" in ash 17/22, as "Add a step" is drawn.
+- **Four rows, 64 tall, from 142,** with the row metric of every list (11 above and below the two lines), no ring (a routine is not ticked from the list), the title from x 24 in white 17/22 at weight 500 and a second line in ash 15/20 (answer 76; 13/18 and 62 tall in draft 6), and a 20 pt right chevron in ash at the right, its ink ending at x 366, which says the row opens the routine's page. No dividers and no cards:
+  - 142–206: "Morning", "6 steps". Before the chevron, an 18 pt check in ash (1.75 stroke), 4 pt, and "Ran today" in ash 15/20, with no disc. It is a plain fact about today, with no count, no streak and no days, and it is no brighter than the titles. Draft 5's sage disc (#DFE9E0) was the most luminous mark in the list and pulled the eye from the routines' names;
+  - 206–270: "Leaving the house", "4 steps";
+  - 270–334: "Evening wind-down", "5 steps";
+  - 334–398: "Sunday reset", "7 steps".
+- **406–450:** "+ New routine": a 20 pt plus and "New routine" in ash 17/22, as "Add a step" is drawn.
 - Draft 4 drew three text-only rows with no trailing mark and left about 240 pt of bare canvas above the capsule, so the page looked unfinished beside Tasks.
-- **Dock line:** the lifted capsule for the email, over the charcoal fade, and capture.
-- **Folded drawer** with "Next · in 25 min" over "10:30 Call the dentist", and "Rest of today ⌃" at the right; its shadow above the fade, as on 3a. Tabs show Routines current.
+- **The drawn edge at 602,** as on 6a.
+- **Dock line:** the lifted capsule for the email and capture, on the solid ground under the edge.
+- **Folded drawer** with "Next · in 25 min" over "10:30 Call the dentist", and "Rest of today ⌃" at the right; its shadow above that ground, as on 3a. Tabs show Routines current.
 
 **Choices: 4.** The list, New routine, the capsule and Capture. Me, the handle and the tabs are the frame.
 
 **Rules:**
 
-- A row opens the routine's own page, which has its own Start. Starting a routine while a task runs stops that task, which keeps its place at its step (section 14), with the same sentence under Start that a task's page shows ("Starting this stops the timer on Write the school email. It keeps its place at step 2.") and six seconds of Undo.
+- A row opens the routine's own page, which has its own Start. Starting a routine while a task runs stops that task, which keeps its place at its step (answered, section 14), with the same sentence under Start that a task's page shows ("Starting this stops the timer on Write the school email. It keeps its place at step 2.") and six seconds of Undo.
 - A running routine lights the same lantern ("Leaving the house · step 2 of 4") and travels in the same capsule ("2 min left · Leaving the house", the header's lifted exhibit).
 - "Ran today" shows only when the routine has run today, and goes at 04:00. Nothing is ever said about days a routine was not run, or how often it runs.
 
@@ -892,6 +945,16 @@ Step done runs without unlocking (an App Intent button, iOS 17 and later). The c
 There is no Pause button on the Lock Screen. Pausing ends the activity, so a Pause button there would be a button that makes the card vanish, and one easily pressed in a pocket. Pause is in the app and in the expanded Island.
 
 **After the estimate** (drawn beside the Lock Screen): the track turns to a 1 pt ash outline with nothing inside it and no tick, and row 4 reads "27 min so far" over "estimate 25". Its caption: "After the estimate: the track turns to an empty outline, nothing burns, and the time so far counts up. Nothing turns red and nothing alerts. If the app stays in the background 15 minutes past the estimate, the session is closed at the moment the estimate ran out, and the card goes."
+
+### With a passcode set
+
+With no passcode, the card shows its words as drawn above. **With a passcode set, the Lock Screen shows less by default** (answer 139):
+
+- **The timer shows its minutes and its bar, with no words:** not the step, not the task's name, not the step count, and not the next booked time. "18 min left" and the bar stay, and they still burn by the system's own timers. Android's notification and its chip follow the same rule. The Island follows it too: its compact and minimal forms hold no words as drawn, and its expanded form loses the step and the "Next" line.
+- **A reminder reads "A reminder you set"** in place of its task's title.
+- **One switch on the Passcode page, off by default,** lets the person show the words. It says plainly that those words are then kept unencrypted, because to show them while the app is locked they have to be kept outside the encrypted record. The switch and its sentence are drawn in `app/first-run-lock-backup.md`.
+
+The Passcode page promises that someone who picks up the phone finds nothing they can use. Titles kept outside the encrypted record by default would make that untrue; a reminder with no words is close to useless, so the choice is the person's. The locked card is not drawn on this board. The answer does not say whether Step done stays on a card that names no step, so that is left to `app/first-run-lock-backup.md` and not decided here.
 
 ### Dynamic Island
 
@@ -969,8 +1032,8 @@ Lantern's tokens are kept. Ratios were measured with the WCAG 2.x formula.
 
 | Token | Value | Text on it | May go | Never |
 |---|---|---|---|---|
-| `charcoal` | #222624 | white 15.3, ash 6.9, terracotta 6.3 | The present: Today's canvas, Focus, the running task's own page, the capsule, the Live Activity. Text and glyphs on every light surface. The plus of the capture disc. On white places, only the things that make or mark the present: the plain "Start" pill when nothing runs, and the "Now" tag. The ground of the places, drawn as the default (3a, 6a) | A decorative panel or card. A button on a white page that is not the present, such as "Start this instead" while something runs |
-| `white` | #FFFFFF | charcoal 15.3 | Primary text on charcoal. The primary pill on charcoal (Step done, Start, Focus, and Resume when paused). The ground of the places, if the owner chooses white (3b, 6b): Tasks, Routines, Library, Me, and pages not running. Fields in sheets. The current tab's lozenge and a selected segment's thumb on light | Text on terracotta (2.4). Text on any light ground |
+| `charcoal` | #222624 | white 15.3, ash 6.9, terracotta 6.3 | The present: Today's canvas, Focus, the running task's own page, the capsule, the Live Activity. Text and glyphs on every light surface. The plus of the capture disc. On white places, only the things that make or mark the present: the plain "Start" pill when nothing runs, and the "Now" tag. The ground of the places (3a, 6a, 9) | A decorative panel or card. A button on a white page that is not the present, such as "Start this instead" while something runs |
+| `white` | #FFFFFF | charcoal 15.3 | Primary text on charcoal. The primary pill on charcoal (Step done, Start, Focus, and Resume when paused). The ground of the places in the white look, which is not taken (3b, 6b). Fields in sheets. The current tab's lozenge and a selected segment's thumb on light | Text on terracotta (2.4). Text on any light ground |
 | `ash` | #A9AFAB | — | Secondary text, glyphs, rings, the bar's end cap and the paused bar on charcoal (6.9). The outline of a used-up bar track. Duration tracks on charcoal. Text on the lifted capsule (5.1) and on ash-8 (5.9). Text in the Island (9.4 on black) | Stone (1.9), white (2.2), ash-20 (4.6), terracotta (1.1) |
 | `terracotta` | #F28C5E | charcoal 6.3 | On charcoal: the bar's fill, the minutes figure, the Now dot and word. On any surface: the capture disc (charcoal plus and ring) and the Save pill (charcoal text) | Text or glyph on stone (2.1), white (2.4) or sage. Under white text (2.4). On ash-20 (4.3). Any other fill. Any warning |
 | `stone` | #EEF0EC | charcoal 13.4, muted 5.9 | The rest of today: the drawer in every position. Sheets. Switch tracks on white. The when pill | Ash or terracotta text |
@@ -981,10 +1044,10 @@ Lantern's tokens are kept. Ratios were measured with the WCAG 2.x formula.
 | `ash-8` | #2D312F | white 13.2, ash 5.9, terracotta 5.5 | The note field on the running task's page. The track of a switch on charcoal | The capsule (draft 3's lift, 1.16 against the canvas, was too weak) |
 | `ash-15` | #363B38 (ash 15% over charcoal) | white 11.4, ash 5.1, terracotta 4.7 | The lifted capsule's fill on a charcoal place, 1.34 against the canvas | Any other surface: terracotta on it is the closest pair in the app to 4.5 |
 | `ash-edge` | #737875 (ash 60% over charcoal) | — | The lifted capsule's full 1 pt edge, 3.4 against the canvas | Text |
-| `tint-stone` | #DEE0DC (charcoal 8% on stone) | charcoal 11.5, muted 5.1 | Me on stone. The track of the Inbox and Today switch in the capture sheet. The Undo pill on the Next line. The same colour on a white page fills the quiet "Start this instead" pill, with a 1 pt edge of charcoal at 10% (`hair-light`) and a 0 1 3 lift (section 9.5) | The only mark of a state |
+| `tint-stone` | #DEE0DC (charcoal 8% on stone) | charcoal 11.5, muted 5.1 | Me on stone. The track of the Inbox and Today switch in the capture sheet. The Undo pill on the Next line. Save while its field is empty, with a muted label (5.5). The same colour on a white page fills the quiet "Start this instead" pill, with a 1 pt edge of charcoal at 10% (`hair-light`) and a 0 1 3 lift (section 9.5) | The only mark of a state |
 | `tint-white` | #EDEEED (charcoal 8% on white) | charcoal 13.2, muted 5.8 | Me, back pills and "⋯" on white | The only mark of a state |
-| `hair-dark` | rgba(169,175,171,0.16) | — | The step rail and dividers on charcoal | — |
-| `hair-light` | rgba(34,38,36,0.10) | — | The hairline under the drawer handle, the edge of the when pill on white, the edge of the quiet "Start this instead" pill, and the done disc's edge on light. The capture disc's edge on light is the same mix at 15% | — |
+| `hair-dark` | rgba(169,175,171,0.16) | — | The step rail, dividers and the drawn edge on charcoal | — |
+| `hair-light` | rgba(34,38,36,0.10) | — | The hairline under the drawer handle, the drawn edge on light, the edge of the when pill on white, the edge of the quiet "Start this instead" pill, and the done disc's edge on light. The capture disc's edge on light is the same mix at 15% | — |
 | `lamp` | #323634 (1.25 against the canvas) | white 12.3, ash 5.5, terracotta 5.1 | The brightest point of the lantern's falloff, behind the block on Today's canvas in every state (running, paused, idle, nothing planned, above the capture sheet) and in Focus | The places, a task's page, the running task's page, sheets |
 | `black` | #000000 | terracotta 8.7, ash 9.4, white 21 | The Dynamic Island, which the system draws | — |
 
@@ -1003,8 +1066,8 @@ Lantern's tokens are kept. Ratios were measured with the WCAG 2.x formula.
 
 **Shadows:**
 
-- the drawer: 0 −6 22 rgba(0,0,0,0.24). On a place with a capsule it is drawn as its own layer above the dock line's fade, so it falls evenly across the drawer's whole rounded top (5.3). On a white place it is short: 0 −1 0 rgba(34,38,36,0.08), a 1 pt hair along the rounded top, and 0 −1 5 rgba(34,38,36,0.08), which reaches about 6 pt up, so the 14 pt gap under the capsule stays white but for the capsule's own shadow (5.3);
-- the cover, where a list goes under an edge (the open drawer at 606, the half drawer's tabs at 754): 0 −6 10 −6 rgba(34,38,36,0.16) along the edge's top, falling about 10 pt onto the list, below the covered row's ink (section 9.7);
+- the drawer: 0 −6 22 rgba(0,0,0,0.24). On a place with a capsule it is drawn as its own layer above the ground under the edge, so it falls evenly across the drawer's whole rounded top (5.3). On a white place it is short: 0 −1 0 rgba(34,38,36,0.08), a 1 pt hair along the rounded top, and 0 −1 5 rgba(34,38,36,0.08), which reaches about 6 pt up, so the 14 pt gap under the capsule stays white but for the capsule's own shadow (5.3);
+- the cover, where a list or a page goes under an edge on a light ground (the open drawer at 606, the half drawer's tabs at 754, the edge at 602 on a white place): 0 −6 10 −6 rgba(34,38,36,0.16) along the edge's top, falling about 10 pt onto the list, below the covered row's ink (section 9.7). On charcoal the edge has no shadow, only its hairline: a shadow on #222624 does not show;
 - the capsule on light: 0 6 14 −6 rgba(34,38,36,0.4) and 0 2 5 rgba(34,38,36,0.12) (section 4);
 - the capture disc on charcoal: 0 6 14 −6 rgba(0,0,0,0.55);
 - the capture disc on light: 0 6 14 −6 rgba(34,38,36,0.45) and 0 2 5 rgba(34,38,36,0.14), with a 1 pt inner hairline of charcoal at 15%. Draft 3's 10% hairline and lighter shadow left the disc reading pastel on stone (2.1) and white (2.4);
@@ -1023,13 +1086,20 @@ That is the only halo. The Now dot is a crisp disc: at 7 pt a halo read as a mud
 
 **The lantern's falloff:** a static radial falloff behind the block, wherever the block stands on Today's canvas (running, paused, idle, nothing planned, and raised above the capture sheet) and in Focus. It is an ellipse with radii 360 across and 300 down, from `lamp` (#323634) at its centre, through 66% of that lift at 38% and 22% at 72%, to charcoal at its edge, so it is a pool around the block and the top of the screen, the header and the corners stay at the canvas's own #222624, as Lantern drew it. Draft 4's ellipse, 540 by 520 on a screen 390 wide, lifted almost the whole canvas (#272B29 even at the top corners), so Today read greyer than Lantern's charcoal and the ground under the dock line rose to #2D312F, which took the ash-20 pills to 1.25:1 against it; they are back to 1.4. It is centred on the block, a little above its middle where the block sits low: about (170, 380) on Today and paused Today, (170, 390) on 7b, (170, 220) on 7, (170, 190) above the capture sheet, and (190, 330) in Focus. On Today that lifts the band from the header to the Now line (110 to 250) from #232725 to #2B2F2D at x 170, while the top corners stay at #222624 and the ground on the dock row at #232725, so Pause measures 1.46:1 against its ground. Draft 5 centred it at (170, 430) on Today and paused Today and (170, 440) on 7b, which left the canvas from the header to about y 200 flat. It never moves and never pulses. It is the light the sentence gives off, so the dark above the step reads as light dropping away rather than as unused space; on the unlit screens it is the same light, because the block still stands there. Draft 3's falloff peaked at #2A2E2C (1.11:1), which is invisible on a phone in daylight. Every text pair on it is measured at its brightest point: ash 5.5, terracotta 5.1, white 12.3.
 
-**Fades:**
+**Where a scrolling surface ends: a drawn edge, never a fade** (answer 68).
 
-- white: rgba(255,255,255,0) at 582 to 0.94 at 606, and 0.94 down to the drawer, behind the dock line on white pages while a capsule shows;
-- charcoal: the same in rgba(34,38,36) on charcoal places;
-- on the open drawer and the half drawer there is no fade over text: the list ends on a covered row at a drawn edge, the cover, with its faint top shadow (section 9.7). Below the edge the drawer is solid stone down to the tabs, so nothing passes behind the capsule (5.2).
+Every surface that scrolls ends on a drawn edge with solid ground below it: the open drawer and the half drawer, a place's list, a pushed page, a reading page, and a long step in Focus. No fade lies over content anywhere, however short, and no text rests in one. Drafts 2 to 6 ended a place or a page in a fade behind the dock line, from nothing at 582 to 94% of the ground at 606; text resting in it measured as low as 1.2:1.
 
-Without a capsule there is no full fade. Capture keeps its lane clear instead (section 5.7), and every list ends with 96 pt of padding.
+- **The edge.** A 1 pt hairline across the full width of the screen. On a place or a pushed page it is at y 602, 4 above the capsule and capture. On the open drawer it is at 606 and on the half drawer at 754, as sections 5.2 and 5.7 draw them. In Focus it is the foot of the step's own space (5.4).
+  - On charcoal: `hair-dark`, and no shadow.
+  - On white or stone: `hair-light`, with the cover's shadow along its top (0 −6 10 −6 at 16% charcoal), falling about 10 pt onto what goes under it.
+- **Below it the ground is solid,** in the surface's own colour, down to the drawer: charcoal on a charcoal place, white on a white one, stone on the drawer. Nothing shows behind or round the capsule or capture, with Reduce Transparency on or off (answer 33). A line above the edge is at full strength, and a line below it is not there.
+- **A list ends on a covered row at the edge** when more waits below it, on a place as on the drawer (section 9.7), so the list reads as going on and never as complete. When the whole list shows, as the seven rows of 6a do, there is nothing to cover and the edge is only the hairline.
+- **A page does not settle between lines.** It stops where the finger leaves it. A line of a page or a reading page that is part-way under the edge is cut clean, at full strength, as under any header; snapping to a line would make the page move a little after the finger lifts. A list at rest still follows 9.7: on the static board no row is cut by an edge.
+- **Every scrolling surface ends with enough padding for its last line to clear the edge:** 96 pt at the foot of a list, so its last row can always rise clear of the capsule and of capture.
+- **Once a page has moved,** the same hairline sits under the header row at 104, so what has scrolled up goes under an edge there too.
+
+Without a capsule the edge and the solid ground are the same; where capture floats over a list alone, on the half drawer, it keeps its lane clear instead (section 5.7).
 
 **There is no red, and no colour for "late".** No hue is described anywhere as helping attention.
 
@@ -1053,13 +1123,31 @@ Instrument Sans (SIL Open Font License), variable, at width 100 and weights 400 
 | Context | 20/26 | 600 | −0.005em | The task title above the step |
 | Control | 17/22 | 600 | −0.005em | Pill labels, the capsule's step, the title on the Next line, "Rest of today" on the half drawer's handle, Close |
 | Sheet title | 17/22 | 650 | −0.005em | "Capture" at the top of its sheet, in charcoal |
-| Row | 17/22 | 500 | 0 | List titles, "After this", the done line in Focus |
-| Meta | 15/20 | 500 | 0 | The date, "of 25 · ends 10:23", the note line, helper lines, "First on today's list", the task title in the capsule (at width 95), Focus's context, "Ran today", Focus's foot |
-| Meta strong | 15/20 | 600–650 | 0 | "Now", "Paused" (at width 90 in the capsule), Me, back pills, "Focus ›", "Focus" at the head of Focus's context line, "18 min left" in the capsule, segment labels, Undo, "+5 min", "Set aside" |
+| Row | 17/22 | 500 | 0 | List titles, "After this", the done line in Focus, the note on an unopened task's page |
+| Reading | 17/26 | 450 | 0 | Long text meant to be read through: a Library entry, the crisis page's emergency numbers. White on charcoal only, never ash (below) |
+| Meta | 15/20 | 500 | 0 | The date, "of 25 · ends 10:23", the note line, helper lines, "First on today's list", the task title in the capsule (at width 95), Focus's context, "Ran today", Focus's foot, and a row's second line wherever it is words (9.7) |
+| Meta strong | 15/20 | 600–650 | 0 | "Now", "Paused" and "Stopped" (at width 90 in the capsule), Me, back pills, "Focus ›", "Focus" at the head of Focus's context line, "18 min left" in the capsule, segment labels, Undo, "+5 min", "Set aside" |
 | Label | 13/18 | 650 | +0.01em | Section labels, "Next · in 25 min", "Rest of today" on the folded handle, and "Hide" on the open drawer |
 | Tab | 12/16 | 600, or 700 when current | +0.01em | Tab labels |
 
 **Floors.** Nothing is below 12 pt or below weight 400. Everything is sentence case. There are no uppercase micro-labels and no italics.
+
+**The reading role** is 17/26 at weight 450, in white on charcoal (15.3:1). It is not set in ash, which is softer but turns a whole page into a footnote. It is used on charcoal only: with the places charcoal there is no white reading page in the app. This is provisional until it has been read on a phone (answer 75): read a Library entry for two minutes in a dark room, and if the white lines shimmer or glare, the reading ink drops to about 13:1 for reading pages only, the figure `docs/07-design-system.md` held long text near because of pattern glare.
+
+**Times follow the phone.** Every time the app writes ("10:30", "ends 10:23", "free until 10:30", the time column of a timed row) follows the phone's own 12 or 24-hour setting, and the app has no setting of its own for it (answer 50). The board and the prototype stay 24-hour. On a 12-hour phone the time column reads "10:30 AM" in the system's own form, which the system picker already shows, so the app does not disagree with itself. **The fits, checked in the 12-hour form** by setting "10:30 AM" and "10:23 AM" into the board and measuring in the browser, at 390 wide:
+
+| Where | 24-hour | 12-hour | Fits |
+|---|---|---|---|
+| The time column of a timed row and of the Next line, 60 pt, 17/22 at 650 | "10:30" is 45.6 | "10:30 AM" is 76.6, "12:30 PM" 75.4 | No. On a 12-hour phone the column is 92 wide, so titles start at x 116, 32 later. On the Next line that leaves 130 pt before x 246 for the title, and "Call the dentist" is 119.8 |
+| The when pill on a task's page | ends at x 315 | ends at x 343 | Yes, inside 366 |
+| Today's minutes row, "18 min left" and "of 25 · ends 10:23" | ends at x 270 | x 297 | Yes |
+| Focus's minutes, beside "+5 min" (from x 278) | ends at x 153 | x 180 | Yes |
+| The idle sentence, "3 steps · 25 min · would end about 10:23" | ends at x 314 | x 342 | Yes, with 24 to spare |
+| The running task's page, "ends 10:23" after the bar and the minutes | ends at x 332 | x 360 | Yes, with 6 to spare |
+| The Lock Screen card, "ends 10:23 · next 10:30", beside Step done | ends 61 short of the pill | 10 short of it | Yes |
+| Focus's foot, "Later today · 10:30 Call the dentist · in 25 min" | ends at x 348 | x 376 | No. The foot's own rule applies: the title is cut with an ellipsis and the "in" part keeps its place (5.4) |
+
+Where a time and its title no longer fit one line, the title is cut first and the time is never cut. These figures are from the board's stand-ins; the phone writes its own form ("10:30 AM", "10:30 am", with or without a space), so the build measures the column from the phone's own longest time and does not fix it at 92.
 
 **The system's own text** (status bar, keyboard, Lock Screen clock, notifications) is never Instrument Sans. The app does not draw it.
 
@@ -1078,7 +1166,9 @@ Instrument Sans (SIL Open Font License), variable, at width 100 and weights 400 
 
 The step sizes are capped at 1.6 times their base: 64 on Today, 70 in Focus and 51 for the idle sentence. Everything else follows the system to the largest accessibility size. Bold Text moves 500 to 650 and 600 to 700.
 
-**The width axis.** At regular sizes two words in the capsule use it, and nothing else does: the task's name on line 2 at width 95, so "18 min left · Write the school email" fits whole in 238 pt (draft 4 dropped the name over a 4 pt shortfall), and "Paused" at width 90, so it fits the 54 pt first column where Now sits. The difference is a few percent and reads as the same face. At accessibility sizes, the capsule's text and the tab labels may narrow to width 87.5 before they wrap or shorten. The step never narrows.
+**The width axis.** At regular sizes two words in the capsule use it, and nothing else does: the task's name on line 2 at width 95, so "18 min left · Write the school email" fits whole in 238 pt (draft 4 dropped the name over a 4 pt shortfall), and "Paused" at width 90, so it fits the 54 pt first column where Now sits. The difference is a few percent and reads as the same face. At accessibility sizes, the tab labels may narrow to width 87.5 before they wrap or shorten, and the capsule's text may narrow no further than width 90 before it is ended with an ellipsis (section 4; answer 77). The lit step on Today and in Focus never narrows.
+
+**On a narrow screen,** under 360 pt wide, three more lines may narrow, to width 95 and no further, and are then cut with an ellipsis: a timed row's title, a title beside its Now tag, and the Library's second lines. A title that stays whole serves the person better than the two-words rule kept pure, and width 95 is what this section already says reads as the same face (answer 62).
 
 ---
 
@@ -1175,6 +1265,7 @@ Every pill has a radius of half its height. Main actions on the dock line (Step 
 | Quiet, on white | #DEE0DC, a 1 pt edge of charcoal at 10% and a 0 1 3 lift, 56 tall | charcoal | "Start this instead" on a white page, while something else runs |
 | Quiet on light | tint-white or tint-stone | charcoal | Me, "‹ Today", "⋯" |
 | Save | terracotta | charcoal | The capture sheet only |
+| Save, while the field is empty | tint-stone | muted (5.1:1) | The same pill, quieter, with the dimmed trait. It does nothing until something is typed (5.5) |
 | Text button | none | muted 17/22 at 600 | Close, with a 44 target, beside the sheet's charcoal title |
 | Undo | tint-stone, 44 tall, padding 20 | charcoal 15/20 at 600 | At the right of the Next line, beside both its lines, and of Focus's foot line. A pill rather than an underlined word, so it reads as a native control by its shape |
 
@@ -1203,23 +1294,24 @@ Focus has no segmented control. "+5 min" is a 44 pt pill beside the minutes, and
 
 **List rows:**
 
-- sized to their text, with 11 above and below it: 44 for one line, 62 for two. The one metric holds in every list: the rest of today, the half drawer, Tasks and Routines, so the space between any two rows is the same 22 whatever they hold;
+- sized to their text, with 11 above and below it: 44 for one line; 64 for a title and a second line at 15/20; 62 where the second line is a short value at 13/18; and 66 for a title wrapped to two lines (22 and 22). The one metric holds in every list: the rest of today, the half drawer, Tasks and Routines, so the space between any two rows is the same 22 whatever they hold;
 - the title in charcoal 17/22 at weight 500 (white on charcoal);
-- an optional second line in muted 13/18 (ash on charcoal): steps, an estimate with its track, or the start of a note after a 12 pt note glyph. Never a date it was added, never how long it has waited. On a row with a second line, the ring is centred on the title line, not on the two lines;
+- an optional second line in muted (ash on charcoal): steps, an estimate with its track, or the start of a note after a 12 pt note glyph. Never a date it was added, never how long it has waited. On a row with a second line, the ring is centred on the title line, not on the two lines;
+- **one size for a second line that is words: 15/20,** wherever it is a phrase or a sentence, on every place and pushed page: "2 steps", "3 steps · 30 min", the start of a note, a Library row's line, a routine's step count. **13/18 stays only for a short value beside a time** on Today and the rest of today, such as "in 25 min" under the next timed row. Draft 6 set every second line at 13/18, and section 12 set the Library's at 15/20; one rule is easier to read and to build than two (answer 76);
 - every title in a list at weight 500, the next item included: it is marked by its "in 25 min" line, not by weight;
 - no dividers and no cards.
 
-**Routine rows** (screen 9) have no ring, because a routine is not ticked from a list: the title from x 24, the step count as the second line, a 20 pt right chevron in ash at the right (the row opens the routine's page), and, only on a routine that has run today, an 18 pt check and "Ran today" before the chevron, both in ash on charcoal (muted on a white place), with no disc. The sage disc is kept for a done tick; "Ran today" is a plain fact, set no brighter than the titles.
+**Routine rows** (screen 9) have no ring, because a routine is not ticked from a list: the title from x 24, the step count as the second line at 15/20, a 20 pt right chevron in ash at the right (the row opens the routine's page), and, only on a routine that has run today, an 18 pt check and "Ran today" before the chevron, both in ash on charcoal (muted on a white place), with no disc. The sage disc is kept for a done tick; "Ran today" is a plain fact, set no brighter than the titles.
 
-**The covered row.** Where a list stops at an edge with more below it (the open drawer above the dock line, the half drawer at the tabs), the last row on screen is drawn as covered, so the list reads as going on and never as complete:
+**The covered row.** Where a list stops at an edge with more below it (the open drawer above the dock line, the half drawer at the tabs, a place's list at 602), the last row on screen is drawn as covered, so the list reads as going on and never as complete:
 
 - **ring and title on one ramp.** One cover lies over the whole row, from nothing at the ring's top (10 below the row's top) to 30% stone at the ring's foot (34 below), so the ring and the title grey together toward their foot as one object. Charcoal under 30% stone is about 5:1 on stone: measured from the render as the darkest pixel in each pixel row, the ring runs from about 13:1 at its top to 5.3:1 at its foot, and the title from 10.5:1 at its cap tops to 5.5:1 at its baseline. The whole circle and every glyph stay above 4.5:1, so the ring is still a control that reads whole and the title is text like any other;
 - **the edge is drawn.** Below the row the surface it goes under, the cover, carries a faint shadow along its top (0 −6 10 −6 at 16% charcoal) that falls about 10 pt onto the list, below the row's ink: at 606 on the open drawer, under the capsule and capture, and at 754 on the half drawer, along the tabs. So the row reads as passing under something, not as dimmed or done;
-- no ring or title is cut by the edge or faded out.
+- no ring or title is cut by the edge or faded out. **This holds for a list at rest.** A list or a page being scrolled by hand stops where the finger leaves it, and a line part-way under the edge is then cut clean at full strength (section 7; answer 68).
 
 Draft 5 faded the ring out at its foot to about 1.07:1 while the title greyed only to 30%, so the two parts fell at different rates and the ring read as a loading arc or a broken C, and nothing on screen 7 was drawn covering the row. Draft 4 faded the whole row into solid stone on screen 2, which took its title under 3:1, and left the half drawer's last row at full strength, so it looked like the end of the list.
 
-**Titles beside the capture disc.** On the half drawer, where capture floats over the list with no capsule, every anytime title ends by x 286, 16 short of the disc, wrapping to a second line only when it is longer than that, so no title is ever cut or faded beside it; a wrapped row grows to 62 (section 5.7).
+**Titles beside the capture disc.** On the half drawer, where capture floats over the list with no capsule, every anytime title ends by x 286, 16 short of the disc, wrapping to a second line only when it is longer than that, so no title is ever cut or faded beside it; a wrapped row grows to 66 (section 5.7; answer 28).
 
 **Timed rows:**
 
@@ -1248,14 +1340,18 @@ Stone, with a 28 radius on its top corners, a 38 × 5 grabber mark (muted at 42%
 |---|---|---|---|
 | Lip | 730 | The tabs, on a plain stone edge, and nothing else: no grabber | Only when nothing has today's date (7b) |
 | Folded | 684 | The handle (two lines of Next) and the tabs | The default while something runs or is paused; on places, always |
-| Half | 366 | The handle, Later today, Anytime today and the tabs | Only when nothing runs or is paused. The default then, except at accessibility text sizes |
+| Half | 366 | The handle, Later today, Anytime today and the tabs | Only when nothing runs or is paused. The default then, wherever the lantern stays whole and at least two rows fit under the handle (section 3), except at accessibility text sizes |
 | Open | 60 | The grabber, a header row with "Rest of today" and Me, the whole of today ending above the dock line, the cover from 606 with the capsule, capture and "⌄ Hide" on it, and the tabs | Pulled open from any tab |
 
 While something runs, a drag snaps to folded or open, never to half, so the lit step is never on screen twice.
 
 **At its lip** the drawer has nothing to hold, so it says nothing: no grabber, no handle, no words, no chevron, no hairline and no empty-state line. It is a plain stone edge under the tabs, not a button and not in the reading order, and it offers no drag. A grabber there would promise a pull that could only rubber-band back. The moment anything has today's date (a capture saved to Today, say) the drawer rises to its folded place, grabber and Next line with it. Capture keeps its place, because the dock line does not depend on the drawer.
 
-The drawer stays where the person leaves it for the rest of the logging day, separately for running and idle. Each new day starts at the default.
+The drawer stays where the person leaves it for the rest of the logging day, separately for running and idle. Each new day starts at the default. **One exception: an open drawer returns to its default after 15 minutes or more away** (folded while something runs or is paused, half when nothing does), so the app opens on the lantern, the one lit thing, and not on a list. A drawer the person left folded or at half keeps that place for the day. It changes while the person is away, so nothing moves in front of them (answer 8).
+
+**A tap while the drawer is settling opens nothing.** A plain tap that lands while the drawer springs to rest is ignored, and the drawer finishes to its resting place; it is not stopped part-way, which would leave it somewhere the table above does not allow. A touch that turns into a drag picks the drawer up. This is section 4's rule for a moving list: a tap that stops a movement is not a tap on what is under it (answer 3).
+
+**Where the open drawer can be pulled down from:** its grabber, its header row ("Rest of today" beside Me), and the Hide band at its foot. All three are provisional until tried on a phone (answer 14). To look for: whether the header row ever takes a pull meant for Me or for scrolling the list, and whether a pull down from the Hide band feels like closing or like the phone's own home gesture. If the Hide band's pull is ever mistaken, the band keeps its tap and loses its drag. This paragraph is rewritten after that check.
 
 **The handle is one control on every drawer that holds something.** It is a button the full width of the drawer's top, with the grabber centred 8 below the edge and a 20 pt chevron ending at x 366:
 
@@ -1284,13 +1380,28 @@ When folded, the first two lines read as below. The six-second rows, at the foot
 | For six seconds after Start | "Started" | "Write the school email", with Undo |
 | For six seconds after Start this instead | "Started Call the dentist" | "Write the school email at step 2", with Undo, so both tasks are accounted for and the email's place is in sight (249 of the 252 pt beside Undo) |
 | For six seconds after Save | "Saved to the inbox" | "Ask Ana about Friday", with Undo |
+| For six seconds after Save with Today chosen | "Saved to today's list" | "Ask Ana about Friday", with Undo, spoken "Undo: remove Ask Ana about Friday from today's list" (5.5) |
+| For six seconds after Delete, once confirmed | "Deleted" | The task's title, with Undo |
 | For six seconds after Resume | "Resumed" | "Write the school email, step 2", with Undo |
 | For six seconds after Set aside | "Set aside" | "Write the school email", with Undo |
 | The first six seconds after the app opens, if the last thing done on the Lock Screen card was Step done | "Step done" | "Write the question", with Undo |
 
 The Next line names the true next item on every screen, including the page of that item. Draft 2 skipped the item on its own page, so the one anchor for "what is next" changed meaning from page to page.
 
-**Undo.** Each of these lasts the full six seconds. Other touches do not end it: only a newer undoable tap replaces it, with its own six seconds. It stays while VoiceOver focus is on it. Undo is a 44 pt tint-stone pill at the right of the handle, beside both lines, and "Rest of today ⌃" is hidden while it shows, so there is one control at the right. Undo after Step done un-ticks the step; after Done it also reopens the task; after a tick it un-ticks the task; after Start it stops the session as if it had never begun; after Start this instead it stops the new session and starts the old task again at its step; after Save it removes the item and reopens the sheet with the text; after Resume it pauses again; after Set aside it brings the paused task back. In Focus, the foot line shows the same words and Undo. The six seconds are an owner decision (section 14). Four of these are drawn on the board under "After a tap", each as the top of the drawer, rounded on its top corners only.
+**Undo.** Each of these lasts the full six seconds. Other touches do not end it: only a newer undoable tap replaces it, with its own six seconds. It stays while VoiceOver focus is on it. Undo is a 44 pt tint-stone pill at the right of the handle, beside both lines, and "Rest of today ⌃" is hidden while it shows, so there is one control at the right. Undo after Step done un-ticks the step; after Done it also reopens the task; after a tick it un-ticks the task; after Start it stops the session as if it had never begun; after Start this instead it stops the new session and starts the old task again at its step; after Save it removes the item and reopens the sheet with the text; after Resume it pauses again; after Set aside it brings the paused task back; after Delete it puts the task back as it was, with its steps, its note, its when and its place. In Focus, the foot line shows the same words and Undo. The six seconds are answered: six, and longer while VoiceOver is on it (section 14).
+
+**Delete has Undo too** (answer 11). Delete, under "⋯" on a task's page, keeps its confirm step and then leaves the same six seconds of Undo as the other quick taps. The confirm no longer says "There is no Undo for this."; it says plainly what goes: the task with its steps and its note. "Deleted" on the Next line and the confirm's own sentence are proposed wording: the answer gives neither word for word. A mistaken delete of a task with steps and a note is the costliest slip on these screens, and "there is no Undo" was the one hard edge in a design that forgives everything else.
+
+**Where Undo shows when nothing runs** (answer 1). The six-second rows above are the folded handle's. When nothing runs the drawer rests at half, and it stays there:
+
+- **On the half handle.** For the six seconds the handle row (366–412) carries the words in place of "Rest of today" and the Undo pill in the chevron's place, its ink ending at x 366. The half handle is one line, so it follows the one-line handle's rule beside Undo (section 3): the first part only, such as "Saved to the inbox", with the second part in the spoken label. When the six seconds end the handle reads "Rest of today" again, in place, and nothing else on the screen changes.
+- **After Set aside** the drawer goes to half at once, as part of the tap, and Undo is on the half handle.
+- **Over the open drawer,** Undo sits on the Hide band at its foot and the drawer stays open: the band holds what the folded Next line would, its two lines at the left, and the Undo pill at the right in place of "⌄ Hide", as Undo takes the place of "Rest of today ⌃" when folded. The band is still Hide, by name and by tap.
+- **There is no timed rise.** The prototype had folded the half drawer to its Next line to show Undo and raised it again six seconds later with nobody touching the phone, which is exactly what section 10 rules out: motion never runs on its own.
+
+**The one tap with no Undo is "Give a star"** in Family (answer 123). The star chart is positive-only and no control may remove a star, so an Undo there would be a control that removes one. A star given by a slip costs nothing, and "Start again at zero" exists and asks first (`app/family.md`).
+
+**The half second after Undo.** The Next line, and the half handle, ignore a tap for half a second after Undo leaves them (section 5.1). Four of these are drawn on the board under "After a tap", each as the top of the drawer, rounded on its top corners only.
 
 **A timed item whose slot ends unstarted** quietly loses its time and goes to the top of Anytime today, unmarked, on the same day, rather than into the person's order. Two that pass go in the order their slots fell, the earlier first. Whatever in the app says what comes next then names it, unless a timed item starts within 15 minutes or its slot is under way (the two rows of the table above for those, which come first because they are tied to a time):
 
@@ -1304,6 +1415,8 @@ A sheet, while it is open, covers these as it covers everything under it. Outsid
 
 - Stone, with a 24 radius on the top corners, a grabber mark, and a header row with the sheet's title in charcoal 17/22 at 650 at the left and a text button (Close) in muted 17/22 at 600 at the right. The title leads; the button is the quieter.
 - A sheet raised from a place carries the capsule on its top edge, as a picture only: it cannot be tapped while the sheet is open (section 4). The capsule is not repeated inside the sheet.
+- **A sheet that rises above y 188 carries no capsule.** Change passcode, Save a backup and Restore rise to y 110 to clear the keyboard, where a capsule on the edge would cover the back pill and Me. Every lower sheet carries it, subject to the four things it never covers (section 4). Turning those three short forms into pages would add a new pattern for no gain (answer 71).
+- **The page behind any sheet dims,** so the capsule on the sheet's edge reads as part of the sheet and not as something lying on the page. The dimmed page cannot be used.
 - Sheets close with Close, a swipe down, a tap outside or Android's back, and anything typed is kept.
 
 ### 9.10 Header and Me
@@ -1312,6 +1425,8 @@ A sheet, while it is open, covers these as it covers everything under it. Outsid
 
 - **Left:** the date (Today and the idle screen), a place title (Tasks, Routines, Library, Me), or a back pill naming where it goes ("‹ Today", "⌄ Today").
 - **Right:** Me, 44 tall and 52 wide, ending at x 366, on every screen, so that the "if things are bad right now" page, which is Me's first row, is two taps from anywhere. Me is ash-20 on charcoal and the matching tint on light. Above the capture sheet it stays live: a tap closes the sheet, keeping the draft, and opens Me.
+- **On Me and on every page under it, the Me pill shows as current,** because no tab is (9.11): the pill is the tabs' current lozenge at its own size, a white fill with charcoal text at weight 700, and it carries the selected trait or `aria-current`. Me is the fifth place and not a tab (answer 72). The pill's current look is drawn on the boards in `design/lantern/app/`; this board draws no page under Me.
+- **"Back" on a page one level under Me.** There the back pill reads "‹ Back", spoken "Back to Me". A pill reading "‹ Me" beside the Me pill gave Voice Control two controls with one name. Deeper pages keep naming where they return to ("‹ Settings"). "Back" is already the word used before unlocking. Voice Control under Me is to be checked on the phone.
 - **Me is at 58–102 on every screen but one.** On the open drawer (screen 2) the header row is 76–120, because the drawer is a sheet whose edge sits at 60, below the status bar, so that the canvas is still felt above it, and its row has to sit under its own grabber. The board says so in that screen's caption.
 - A task's page also has "⋯" just left of Me.
 
@@ -1327,6 +1442,7 @@ Four equal items, x 16–374 and y 760–812, each 52 tall with a 26 radius and 
 
 - **Others:** a line glyph and the label in muted at weight 600.
 - **Current:** a white lozenge with the shadow 0 1 3 rgba(34,38,36,0.12) and no outline, the filled form of the glyph in charcoal, and the label in charcoal at weight 700. It also carries the selected trait or `aria-current`. The filled glyph and the weight are the cue, not the lozenge's colour.
+- **No tab is current on Me or on any page under it.** All four are drawn as "others", none carries `aria-current`, and the Me pill shows as current instead (9.10). "Today, current" would be untrue to the eye and to a screen reader while someone reads About. Tapping a tab leaves Me for that place. Going back from Me returns to the tab Me was opened over (answer 72).
 
 Sage is not used for the current tab.
 
@@ -1362,7 +1478,7 @@ These are notes for the build; the board is static. Motion explains where someth
 **The lantern and the capsule are one layer at two sizes.**
 
 - When the drawer opens, or Today is left by a tab, the layer's frame goes from the canvas to the slot, x 24–292 and y 606–670, and its corner radius goes from 0 to 32.
-- A drag on the drawer drives this frame by frame. Otherwise it runs on a critically damped spring of about 350 ms, with no overshoot. In SwiftUI that is `.spring(response: 0.35, dampingFraction: 1)`. On Android it is a spring with a damping ratio of 1.
+- A drag on the drawer drives this frame by frame. Otherwise it runs on a critically damped spring of about 350 ms, with no overshoot. **A tap's spring is that 350 ms too,** not the slower settle a finger's release has: the prototype moved the drawer after a tap on the finger's spring, which took about half a second (answer 30, provisional until tried on a phone). In SwiftUI that is `.spring(response: 0.35, dampingFraction: 1)`. On Android it is a spring with a damping ratio of 1.
 - Four parts travel and scale on that curve:
 
   | Part | On Today | In the capsule |
@@ -1404,6 +1520,14 @@ These are notes for the build; the board is static. Motion explains where someth
 
 **The drawer** follows the finger one to one. On release it springs to the nearest allowed resting place, taking the finger's speed into account. As it opens, "Rest of today ⌃" at the foot crossfades to "⌄ Hide" in the same place over 150 ms, and back as it folds.
 
+**Half and open list different things:** open, the header grows and the lit item joins the list. That change is a short cross-fade as the drawer comes to rest, and the list is not drawn changing as it moves. Motion explains where something went, and here nothing went anywhere: the same day is listed under a fuller header (answer 29).
+
+**The light** (the lantern's falloff, section 7) fades over 150 ms on Start, on leaving Today, and when capture raises the lantern. It never jumps and never travels.
+
+**Tab switches are fades on both paths,** the animated one and Reduce Motion's. Pushed pages slide on the animated path. Sliding tabs would suggest a swipe between tabs, which section 13 leaves out.
+
+The spring, the light and the tabs are answer 30's, and are provisional until tried on a phone. To look for in the hand: a tap that feels slow, a light that snaps, and a finished step that seems to vanish.
+
 **The bar** redraws every second, about 0.23 pt per second on Today.
 
 **Numbers** change in place, with tabular figures in a fixed-width box. Digits do not roll.
@@ -1431,9 +1555,9 @@ Build this path first. It is also the fallback while the animated path is unprov
 **Other display settings:**
 
 - Increase Contrast: hairlines go to 25%, the lifted capsule's edge on charcoal goes to ash at 80%, and ash-20 pills gain a 1 pt ash outline.
-- Reduce Transparency: fades become solid bands.
+- Reduce Transparency: nothing changes. No fade lies over content (section 7), and below every drawn edge the ground is already solid. To confirm on a phone: with a task running, scroll Tasks under the capsule, with the setting on and off, and nothing shows through below the edge (answer 33).
 
-Nothing else is translucent, so nothing else changes.
+Nothing in the app is translucent.
 
 ---
 
@@ -1449,6 +1573,8 @@ Labels use the same words as the screen.
 | The bar, where read alone | Meter "Time left" | Value "18 of 25 minutes left" |
 | The capsule | Section 4 | Section 4 |
 | Capture | "Capture", or "Capture, draft kept" | — |
+| Save, in the capture sheet | "Save" | Dimmed while the field is empty |
+| The lit block, after a clock the app closed | As the paused block's label, beginning "Timer stopped:" in place of "Paused:" | "Opens focus." |
 | Step done | "Step done: Write the question" | — |
 | Pause | "Pause" | — |
 | Resume | "Resume" | — |
@@ -1469,7 +1595,8 @@ Labels use the same words as the screen.
 | Start this instead | "Start this instead" | "Stops the timer on Write the school email. It keeps its place at step 2." |
 | A done row | "Bins out, done" | — |
 | A routine row | "Morning, 6 steps, ran today" | "Opens the routine." |
-| Tabs | Their names | The current one has the selected trait |
+| Tabs | Their names | The current one has the selected trait. On Me and under it, none has |
+| The back pill one level under Me | "Back to Me" | Shown as "Back" |
 | The Tasks switcher | "Inbox, selected, 1 of 4" | — |
 | Me | "Me" | "Settings and help." Medication or Family is named in the hint only once the person has turned it on, so someone who never did never hears either word. Above the capture sheet: "Keeps your draft." |
 
@@ -1494,14 +1621,14 @@ The order is top to bottom, then the dock line, then the drawer.
 
 1. **Today:** date, Me, the lit block, Step done, Pause, Capture, the handle, tabs.
 2. **The rest of today:** "Rest of today" (a heading), Me, Later today with its rows, Anytime today with its rows, the capsule, Capture, "Hide the rest of today", tabs.
-3. **A task opened:** Back, More, Me, "Call the dentist" (a heading), the when pill, "Start this instead", the sentence under it, Steps, "Add a step", the capsule, Capture, the handle, tabs.
+3. **A task opened:** Back, More, Me, "Call the dentist" (a heading), the when pill, "Start this instead", the sentence under it, Steps, "Add a step", "Note" and the note's text, the capsule, Capture, the handle, tabs.
 4. **Focus:** "Back to Today", Me, "Focus, Write the school email, step 2 of 3" (a heading), "Undo step done: Find the school address", "Now: Write the question" (a heading), "After this: Read it once and send", the time meter, the minutes, "Add 5 minutes", the note, Step done, Pause, Capture, "Later today: 10:30, Call the dentist, in 25 minutes" (or whatever the foot reads, such as "Anytime today: Call the dentist").
 5. **Capture:** the sheet is modal and the lantern above it is visual only. The order is "Capture" (a heading), Close, the field (with focus here on open), the helper line, Inbox or Today, Save, then Me, which keeps the draft.
 6. **Tasks, in either colour:** "Tasks" (a heading), Me, the switcher, the helper line, the seven rows (each a row button and a ring), the capsule, Capture, the handle, tabs.
 7. **Nothing running:** date, Me, "Nothing running, free until 10:30", the lit item ("First on today's list: Write the school email. Starts with Find the school address. 3 steps, 25 minutes, would end about 10:23", a button that opens the task), Start, "Rest of today", Later today, Anytime today, Capture, tabs.
 7b. **Nothing planned:** date, Me, "Nothing planned for today" (a heading), "Anything without a date is in the inbox", Open the inbox, Capture, tabs. The drawer at its lip is not read.
 7c. **Paused:** date, Me, the paused block ("Paused: Write the question …", a button that opens Focus), Set aside, Step done, Resume, Capture, the handle, tabs.
-8. **The running task:** Back, More, Me, "Write the school email" (a heading), "Today, 25 minute estimate, 7 minutes so far", the time meter, the steps ("Undo step done: Find the school address", "Now, step 2: Write the question", "Step 3: Read it once and send"), the note, Focus, Capture, the handle, tabs.
+8. **The running task:** Back, More, Me, "Write the school email" (a heading), "Today, 25 minute estimate, 7 minutes so far", the time meter, the steps ("Undo step done: Find the school address", "Now, step 2: Write the question", "Step 3: Read it once and send"), "Add a step", the note, Focus, Capture, the handle, tabs.
 9. **Routines:** "Routines" (a heading), Me, the helper line, the four rows, New routine, the capsule, Capture, the handle, tabs.
 10. **Lock Screen:** the system reads the card as "Adnotia. Write the school email, step 2 of 3. Write the question. 18 of 25 minutes left, ends 10:23. Next: 10:30", then "Step done".
 
@@ -1527,10 +1654,12 @@ The order is top to bottom, then the dock line, then the drawer.
 
   The step is never cut off on Today or in Focus.
 - **On the dock line of Today and Focus,** Pause becomes a 64 pt circle with the pause glyph at accessibility sizes. It keeps the name "Pause" and appears in the iOS Large Content Viewer. This leaves Step done its words and capture its place.
+- **On a narrow screen, under 360 pt wide, the same holds at regular sizes:** Pause and Resume are each a glyph in a 64 pt circle, keeping their spoken names, so Step done keeps its words. Resume's circle keeps the white primary fill, so it still reads as the main action when paused. A narrow screen is the same shortage of width as large text (answer 60).
+- **In Focus, a long step keeps the clock pinned:** past three lines at 44/50 it is set at 32/38, and if it is still too long it scrolls in its own space under a drawn edge, with the bar, the minutes, "+5 min" and the dock line fixed below (5.4; answer 27). The step is still never cut off: all of it can be reached.
 - **In Focus,** when the minutes and "+5 min" no longer fit on one row, "+5 min" moves under the minutes, left-aligned.
-- **The capsule** grows from 64 to as much as 88 tall, growing upward. Line 1 may take two lines of the step. Line 2 gives way in this order, and "left" is never dropped:
+- **The capsule** grows with its text from 64 to as much as 88 tall, growing upward. **Line 1 stays one line:** the step is narrowed no further than width 90 and then ended with an ellipsis, and it never takes a second line (section 4; answer 77). Draft 6 let it take two. Line 2 gives way in this order, and "left" is never dropped:
   1. drops the task title whole, which stays in the spoken label (at regular sizes this already happens wherever the title does not fit);
-  2. narrows "18 min left" to width 87.5;
+  2. narrows "18 min left", no further than width 90;
   3. the bar keeps its full width; only its height stays 4.
 - **The handle** drops "Rest of today" and keeps its chevron, then wraps its title to two lines and grows upward, and the dock line moves up with it by the same amount on every screen, so capture stays put relative to the tabs.
 - **The half drawer** rests folded.
@@ -1556,17 +1685,22 @@ The running task's own page was described here in draft 1 and is drawn as screen
 
 **A routine's own page.** As a task's page (5.3): its name as a page title, its steps, and Start, with the sentence under Start when something else runs. Running, it is lit as the running task's page is (5.8), with "Leaving the house · step 2 of 4".
 
-**Library.** A place with "Library", Me, and five rows, each a name in charcoal 17/22 over one plain line in muted 15/20:
+**What Pause means for a routine** (answer 53). Pause freezes the current step's minutes, with Resume and Set aside as for a task, so Pause has one meaning across the app. Starting a routine stops the running task, which keeps its place. Running routines are not in the prototype's first round, and are not needed before the build route is chosen.
 
-- "Sleep";
-- "Exercise";
-- "Mindfulness";
-- "Thinking tools" (if-then phrases, problem-solving);
-- "How we know" (the evidence pages).
+**Library.** A place with "Library", Me, and six rows, each a name in white 17/22 over one plain line in ash 15/20, the row 64 tall (section 9.7). The second lines say in a few plain words what is behind each name, and none makes a claim about evidence (answers 21, 73 and 105):
 
-A tool's evidence tier is written in words inside the tool. It is never shown as a letter or a badge.
+- "Sleep", over "Bedtimes, waking and winding down";
+- "Exercise", over "Moving more, in small ways";
+- "Mindfulness", over "Short practices, a few minutes each";
+- "Thinking tools", over "If-then phrases and problem-solving";
+- "Preparing for an assessment", a sixth row, open with no question first. Its second line is proposed and is worded in `app/library.md`, which draws this place; this document does not word it a second time. A notebook for someone wondering about an assessment is the first thing that person looks for, and it would be lost under the evidence pages. A list counts once, so a sixth row costs no choice;
+- "How we know", over "Why each tool is here, and how sure we are". Draft 6's prototype had "The evidence, and how strong it is"; the fourth tier ADR-044 proposes, "Widely used", may not borrow the word evidence.
 
-**Me.** A place (charcoal or white, as chosen) with "Me" and five rows:
+The names are the pages' names: "Exercise" and "Mindfulness", not the first build's "Moving" and "Mindfulness practice", so a row opens a page with the same name. "Planning and getting started" has no row: its tools are now Tasks, Routines, Focus and Thinking tools.
+
+A tool's evidence tier is written in words inside the tool. It is never shown as a letter or a badge. No tier is assigned or changed by this document.
+
+**Me.** A charcoal place with "Me" and five rows:
 
 - "If things are bad right now". Its page shows no capsule and no timer of any kind, even while something runs. Capture stays;
 - "Settings" (lock, backup, rewards, reminders, text and display);
@@ -1574,7 +1708,13 @@ A tool's evidence tier is written in words inside the tool. It is never shown as
 - "Family";
 - "About".
 
-Medication and Family sit behind these two doors and appear nowhere else in this design.
+**The two doors read the same on and off** (answer 69). "Medication" and "Family" exist for everyone, from the start, and read exactly the same whether the thing behind them is on or off: no second line, no value, no mark. First run asks for nothing, so a row that appeared only once asked for would have no place to be asked from, and a row that looks the same on and off tells someone glancing at Me nothing about treatment.
+
+Medication and Family sit behind these two doors and appear nowhere else in this design. **"Nowhere else" means nowhere outside Me and the pages behind each door.** The app's own About names neither.
+
+**Settings is one list and counts once** (answer 26): a list of rows or of switches is counted as a list of tasks is. So a Settings page offers three choices while something runs or is paused (the list, the capsule and capture) and two when nothing does. The capsule stays on the pages under Me, apart from the crisis page. In the app Settings is an index of six rows, drawn in `app/first-run-lock-backup.md`. There is no setting for what a closed clock is called (section 4) and none for charcoal or white (5.6).
+
+**The crisis page's Next line shows no countdown** (answers 15 and 109). On "If things are bad right now" and on any page under it, the handle reads "Next" over the time and the title, with no "in 25 min" and no "until 10:40" after it: a figure that counts down is a timer, and a clock running beside a person in distress. The page's own order (the emergency sentence, its note, the lines, "Somewhere else, or none of these fit" with its link, then "Adnotia cannot help in a crisis", every word unchanged) is set out in `app/library.md`, which draws it.
 
 **The when sheet.** A stone sheet with these options, all as large rows:
 
@@ -1586,24 +1726,43 @@ Medication and Family sit behind these two doors and appear nowhere else in this
 
 Below them, "How long" with −5 and +5 around the minutes, then "Done".
 
+- **Each choice takes effect at once, except "Pick a day",** which takes effect when a day is picked. It opens an empty day field and the task stays as it was until a day is set; closing without picking changes nothing. Taking effect at once would mean the app choosing a day for the person, which section 13 leaves out (answer 13).
+- **"Today at a time" never books a time that has passed** (answer 12). It offers the next :00 or :30 that is at least five minutes ahead. Between 00:00 and 04:00 it books a clock time still ahead tonight, before 04:00, which is still today in the app's day; it does not book yesterday's date. When no :00 or :30 is left at least five minutes ahead, it takes the next five-minute mark. When nothing is left before 04:00, the row is not offered: it is absent, not disabled.
+- **The time and the day are set with the phone's own pickers** (answer 37). The sheet draws no picker of its own and no 24-hour one; the system picker is what the person already knows and what VoiceOver already reads, and it follows the phone's 12 or 24-hour setting, as the rest of the app does (section 8). A field the picker clears comes back to the booked time, because the time stays booked. The fields should look like the white fields elsewhere, which only the phone shows.
+- **"How long" is one number: the estimate and the slot's length,** kept equal (answer 51). Two lengths for one item is a distinction a tired person should not have to hold.
+
 **Paused Focus.** As section 5.4 and screen 7c: the bar frozen in ash, the minutes in white with no end time, Resume as the white primary pill in Pause's place, Step done in ash-20, and Set aside in +5 min's place beside the minutes.
 
 **Capture opened from a place.** The sheet as in 5.5, with the capsule riding its top edge as a picture (section 4). Not drawn.
 
 **Done today.** The section described in 5.2, when the person turns it on.
 
+**Nine pieces the prototype built that no draft drew** (answer 52). Each follows a rule this document already has, and none adds a choice or counts anything. They are written in here so they stop being the build's own:
+
+1. **Tasks › Coming up** is grouped by day, each day a section label over its rows.
+2. **Tasks › Done** lists newest first. Each row's disc is a button that un-ticks it (section 9.7). It shows no count.
+3. **An unopened task's steps** are plain text on the rail of 5.8, numbered discs with no Now tag and no lit step.
+4. **A paused task's page** is page 8 with the paused bar: the fill ash and still, the minutes in white with no end time (section 9.2).
+5. **A done task's page** carries "Not done after all", which reopens the task.
+6. **Me opens over the tab the person was on,** and going back from Me returns there. The build drew that tab as still current. That half is replaced: no tab is current under Me, and the Me pill is (sections 9.10 and 9.11; answer 72, which is the later and more specific of the two answers).
+7. **"⌄" and the tab's name** when Focus is opened from a pushed page: "⌄ Tasks" from a task's page pushed from Tasks.
+8. **"in 1 h 20 min"** for an hour or more, wherever "in 25 min" would stand.
+9. **A booked slot under way and unstarted, when nothing runs:** the idle lantern reads "Nothing running · until 10:40", with "Booked now" where "Next booked" stands (5.7, rule 1).
+
+The wording of other states the board does not draw (the running task's page repeating some words, Focus's top line for a task with no steps, how hours are said aloud) is left to the build and kept marked as proposals in one place, the prototype's strings, for the owner to read through later (answer 22).
+
 ---
 
 ## 13. Deliberately left out
 
-**From Glasshouse,** everything except the capsule's place and its rules (the board names this under "One object at every size"), and one smaller thing named so the owner can see it: white places, drawn only as the alternative side of a choice. Left out:
+**From Glasshouse,** everything except the capsule's place and its rules (the board names this under "One object at every size"). White places, Glasshouse's look, were drawn as one side of a choice and are not taken (answer 46; 5.6). Left out:
 
 - glass and blur;
 - SF Pro inside the app;
 - the floating white tab pill;
 - the ring timer around an icon;
 - title-case headers;
-- the stock white list look as a given: white places are drawn, but only as the alternative side of a choice (3b and 6b), with charcoal drawn as the default;
+- the stock white list look, and white places with it: drawn as the alternative (3b and 6b) and set aside. The places are charcoal;
 - the capsule docked directly on the tab bar. Here it rides the dock line, resting 14 pt above the drawer's Next line and 90 pt above the tabs, so that capture keeps one place on every screen;
 - Glasshouse's "18 min" without "left". Draft 3 took it to fit the task's name; the third review showed that a bare "18" beside a part-filled bar can be read as time spent, so "left" stays and the name gives way when it does not fit.
 - Glasshouse's pip meter for durations, one pip per five minutes. It came in through the review of the first board and was drawn in drafts 3 to 5, as upright bars and then as small squares, without the board saying where it came from. Draft 6 draws Lantern's own mark instead, a short track after the number, scaled to the minutes (section 9.2), and the no-estimate bar grows as one length rather than counting squares.
@@ -1630,7 +1789,7 @@ Every action has a visible control, and the screen reader's custom actions only 
 
 - red;
 - "overdue" or "late";
-- counts of what was not done;
+- counts of what was not done. This rule is about the app's screens and tasks. It does not reach the record-quality lines on the clinician's sheet, which state how complete the record is (section 14; answer 162);
 - streaks, points or badges;
 - tab and icon badges;
 - "you missed", "welcome back", greetings, or a summary of what happened while away.
@@ -1652,10 +1811,9 @@ A gap is never mentioned. A past item is simply unscheduled again.
 
 **Not yet designed:**
 
-- the rest of the charcoal set, which is drawn as the default: sheets, the drawer and the keyboard at night;
+- the rest of the charcoal set: sheets, the drawer and the keyboard at night;
 - a left-handed setting that mirrors the dock line, capture at the left, so capture is in one place for each person and under their thumb;
-- the child's surface;
-- the clinician's printed sheet;
+- the child's surface and the clinician's printed sheet were not designed here; both are now drawn in `design/lantern/app/` (ADR-048);
 - the home-screen widget;
 - icons beyond the set above.
 
@@ -1663,33 +1821,36 @@ A gap is never mentioned. A past item is simply unscheduled again.
 
 ## 14. Decisions and checks this depends on
 
-None of these is made here.
+The rows marked **Answered** were answered on the owner's behalf on 17 December 2026 (ADR-049). Each stands until the owner says otherwise, and the answers themselves, with one sentence of why, are in `QUESTIONS.md` under the numbers given. The rows still marked Owner were not asked one by one; answer 55 takes this section's proposals as they stand, so each is built as assumed here and stays the owner's to change. The rows marked Build are still for the build to settle, and the tests below still need people.
 
 | Question | Assumed here | Whose |
 |---|---|---|
-| Charcoal or white places | Both drawn, charcoal first as Lantern's default (3a, 6a) and white, Glasshouse's look, as the alternative (3b, 6b). One judge recommends white, for the change of light that says where you are; the owner asked for Lantern, so charcoal leads. Nothing else depends on it | Owner |
-| What is recorded when a timer is left running | Closed at the moment its estimate ran out once the app has been in the background 15 minutes past it, or with no estimate at the last moment the app was open. The app then opens paused, with no figure for the time away. Never shown as a fact about the person | Owner |
-| The margin before a forgotten session closes | 15 minutes past the estimate | Owner |
-| How long Undo stays | Six seconds, ended early only by a newer undoable tap, and longer while VoiceOver is on it. It covers Step done, Done, a tick, Start, Start this instead, Save, Resume and Set aside | Owner |
-| A timed item whose slot passes unstarted | Loses its time and goes to the top of Anytime today the same day, unmarked, so the idle lantern lights it next, and while a task runs or is paused the folded Next line and Focus's foot name it under "Anytime today", unless a timed item starts within 15 minutes or is under way (9.8, 5.4, 7c). At the end of the day it goes to the inbox | Owner |
+| Charcoal or white places | **Answered: charcoal** (46), as one look with no switch in the app. White, Glasshouse's look (3b, 6b), is the alternative not taken; the prototype keeps its White setting only so the two can be compared on a phone | Answered |
+| What is recorded when a timer is left running | **Answered: as written** (48). Closed at the moment its estimate ran out once the app has been in the background 15 minutes past it, or with no estimate at the last moment the app was open. The app then opens on Today reading "Timer stopped", with no figure for the time away. Never shown as a fact about the person | Answered |
+| The margin before a forgotten session closes | **Answered:** 15 minutes past the estimate (48, 55) | Answered |
+| How long Undo stays | **Answered: six seconds** (55), ended early only by a newer undoable tap, and longer while VoiceOver is on it. It covers Step done, Done, a tick, Start, Start this instead, Save, Resume, Set aside and, since answer 11, Delete. "Give a star" has none (123) | Answered |
+| A timed item whose slot passes unstarted | **Answered: as written** (55). Loses its time and goes to the top of Anytime today the same day, unmarked, so the idle lantern lights it next, and while a task runs or is paused the folded Next line and Focus's foot name it under "Anytime today", unless a timed item starts within 15 minutes or is under way (9.8, 5.4, 7c). At the end of the day it goes to the inbox | Answered |
 | Where "Open the inbox" lands after time away | Tasks › Inbox, at its newest end, as every time it opens. The alternative, a one-tap "Today" on every inbox row, was not taken: it adds a right-hand control to every row | Owner |
 | A ticked task in a list | Stays in place, un-tickable, until the list is next opened | Owner |
 | Taps ignored on Step done and Pause | During the capsule's movement, and for 1 s after Today or Focus has grown out of the capsule (500 ms when reached another way). Test on a phone | Build |
+| A second tap that comes too soon | **Answered** (2). Step done, Done, Pause and Resume ignore a repeat tap for one second after they act; the Next line ignores a tap for half a second after Undo leaves it; Step done and Pause take no tap until fully drawn (5.1). The one second is to be tuned on the phone | Answered |
 | What the paused Today offers | Resume as the primary action, Step done kept, Set aside beside the minutes, no end time and no figure for time away (5.7c) | Owner |
 | Where the inbox opens | At its newest end, every time | Owner |
 | A Step done from the Lock Screen | Undo in the Next line for six seconds the next time the app opens, then the done step's disc | Owner |
-| Starting a routine while a task runs | Stops the task, which keeps its place. There is one lantern and one capsule | Owner |
-| Whether the time box belongs to the task or the step | The task. The bar measures the task's estimate | Owner |
+| Starting a routine while a task runs | **Answered: it stops the task** (55, 53), which keeps its place. There is one lantern and one capsule | Answered |
+| Whether the time box belongs to the task or the step | **Answered: the task** (55). The bar measures the task's estimate | Answered |
 | Paused | Worked out from the latest stopped session today, plus "Set aside". The model has no paused field | Build |
 | "Done today" and Tasks › Done | "Done today" follows the `doneList` reward (off by default). Tasks › Done is where a done task is reopened, and it shows no count | Owner |
-| The five-choice count | The frame (tabs, Me, back, "⋯" and the drawer's handle) is not counted. The capsule and capture are. Paused Today has five | Owner |
+| The five-choice count | **Answered** (65, 26). The frame (tabs, Me, back, "⋯" and the drawer's handle) is not counted. The capsule and capture are. Questions answered in place count once, rows under several headings count once, and a single control among the questions counts by itself (section 3). Paused Today has five | Answered |
 | Live Activity minutes, buttons and lifetime | The system timer text, App Intent buttons (iOS 17 and later), and stale dates at the end of the estimate and 15 minutes later | Build |
-| Whether the Live Activity keeps counting through an overrun | The card closes 15 minutes past the estimate if the app stays in the background, as drawn (section 6). The alternative: it keeps counting up ("40 min so far, estimate 25") until the person acts or the logging day ends. A task done in another app, such as an email, reaches the margin during real work, and a time-blind person may need the count most then; against it, a card that runs all day after a forgotten clock is the reminder nobody asked for | Owner |
-| What a session the app closed itself is called | "Paused", as drawn: paused Today (7c) says "Paused" after a forgotten clock was closed at its estimate, though the person never paused it, which can prompt "did I forget something?". The alternative is "Timer stopped · step 2 of 3", with the same outline track and "estimate 25", so the words say what happened | Owner |
+| Whether the Live Activity keeps counting through an overrun | **Answered: as drawn** (55). The card closes 15 minutes past the estimate if the app stays in the background (section 6). The alternative, not taken: it keeps counting up ("40 min so far, estimate 25") until the person acts or the logging day ends. A task done in another app, such as an email, reaches the margin during real work, and a time-blind person may need the count most then; against it, a card that runs all day after a forgotten clock is the reminder nobody asked for | Answered |
+| What a session the app closed itself is called | **Answered: one wording, and no setting** (16, 48). "Timer stopped · step 2 of 3" on Today and "Stopped" on the capsule, with the same outline track and "estimate 25". "Paused" is kept for a pause the person made. Draft 6 drew "Paused" for both, which can prompt "did I forget something?" | Answered |
 | Android Live Update, chip and foreground service | Android 16 `ProgressStyle`, with a chronometer and a fixed end time as sub-text. Whether a terracotta chip still qualifies for promotion to the system's surfaces is to be confirmed | Build |
 | Local alerts when an estimate runs out | Only if the person set one when starting. Whether local alerts work with no server is unconfirmed | Build |
 | Capture while a field has the keyboard | Behind the keyboard with the rest of the dock line, one tap once the keyboard is put away (section 3). The alternative, lifting capture alone above the keys, puts a disc beside the suggestion bar | Owner |
-| The typeface | Instrument Sans, as Lantern used | Owner |
+| The typeface | **Answered: Instrument Sans** (44), bundled with its licence, subject to the phone check that Today is set in it | Answered |
+| The clock's form | **Answered: the phone's own 12 or 24-hour setting** (50), with no setting in the app. The board stays 24-hour. The fits are in section 8 | Answered |
+| Counts of what was not done, and the clinician's sheet | **Answered** (162). Section 13's rule against counts of what was not done is about the app's screens and tasks. It does not reach the record-quality lines on the sheet, which print days logged out of how many, word for word as the first build has them: `docs/03-scope.md` requires the sheet to say how complete the record is, and the person reads it before the clinician does | Answered |
 
 **To test with people, first:**
 
@@ -1714,8 +1875,12 @@ None of these is made here.
 - whether the keyboard's return key filing a capture surprises people. Undo covers a wrong save; if it still surprises, the key can put the keyboard away and leave Save to file;
 - whether "Set aside" on paused Today is found, and whether it is ever taken as deleting the task;
 - whether people want a left-handed dock line;
-- charcoal and white places, in daylight and at night;
-- the charcoal screens in daylight.
+- charcoal and white places, in daylight and at night, in the prototype, where the White setting is kept for this comparison only;
+- the charcoal screens in daylight;
+- the one second after Step done, Done, Pause and Resume in which a repeat tap is ignored: long enough to stop a doubled tap, short enough never to swallow a meant one;
+- the three places the open drawer can be pulled down from (section 9.8);
+- the reading role, white 17/26 at 450 on charcoal, read for two minutes in a dark room (section 8);
+- the capsule at 320 wide and at the largest ordinary text size (section 4).
 
 ---
 
@@ -1757,7 +1922,7 @@ None of these is made here.
 
 **From Glasshouse, beyond the capsule:**
 
-- **White places, as the alternative side of a choice** (5.6). Charcoal is drawn first, as Lantern's default.
+- **White places, as the alternative side of a choice** (5.6). Charcoal was drawn first, as Lantern's default, and is the answer; white is not taken.
 - Until draft 6, **duration marks, one per five minutes after the number**, which were Glasshouse's pip meter (two pips for 10 min, four for 20). They came in through the judges' review of the first board, and the board never said where they came from. Draft 6 replaced them with Lantern's own mark, a short track scaled to the minutes and moved after the number (section 9.2), so the capsule and the white alternative are now the only things taken from Glasshouse.
 
 **Changed to fit the owner's request:**
@@ -1995,3 +2160,57 @@ Not taken in draft 6, and why:
 - **A one-line Next handle on places at regular sizes,** to lighten the foot. The handle would differ between Today and the places; it stays a test.
 - **A paused capsule drawn on a place.** The places are drawn at 10:05 with the email running; the paused capsule is in the header and paused Today is 7c.
 - **Something lower on the task page** (3a, 3b). The page already offers five choices, and a line that is not a choice would be filler.
+
+**Changed in draft 7, from the answers of 17 December 2026.** The owner delegated the answers to the 170 questions in `QUESTIONS.md` (ADR-049). This draft applies the ones that touch this document. Nothing in it was reviewed by judges; each change names its answer where it stands.
+
+Answered, and no longer a choice:
+
+- **The places are charcoal,** as one look with no switch (46). 3b and 6b stay on the board with captions that begin "Not taken", the panel under them is headed "Answered", and section 14 marks this and the other owner rows as answered (48, 55, 44, 50, 65, 162).
+- **A clock the app closed reads "Timer stopped" on Today and "Stopped" on the capsule,** one wording and no setting (16, 48). "Stopped" at width 90 is a point wider than the first column, so the step starts 8 pt later in that state alone.
+
+Nothing moves by itself:
+
+- **Undo when nothing runs sits on the half handle,** and over the open drawer on the Hide band; the drawer no longer folds and rises again on a timer (1).
+- **The day's boundary at 04:00 waits for the next touch** when the app is open, and a running clock keeps running (4).
+- **Done on the last step closes Focus at once,** with Undo where Focus was opened from (5).
+- **An open drawer comes back at its default after 15 minutes away** (8), and after that long the app opens on Today (47).
+
+Fewer slips:
+
+- **A second tap that comes too soon is ignored** (2), a tap on a settling drawer opens nothing (3), and Delete has six seconds of Undo (11). "Give a star" is the one tap with none (123).
+- **"Today at a time" never books a passed time** (12), "Pick a day" waits for a day (13), and Save is quieter until something is typed (9).
+
+In sight:
+
+- **An unopened task's page shows its note** as plain text under its steps (22), and **the running task's page has "+ Add a step"** at the foot of its rail (10). 3a, 3b and 8 are redrawn.
+- **Paused Focus reads "Paused · Write the school email · step 2 of 3"** (17), and a long step keeps the clock pinned (27).
+- **Focus returns to where it was opened from,** the open drawer included, and back from Me returns to Focus (7).
+
+The frame:
+
+- **Every scrolling surface ends on a drawn edge** with solid ground below, and no text rests in a fade (68, 33). Section 7's fades are gone, and 3a, 3b, 6a, 6b, 8 and 9 are redrawn with the edge at 602.
+- **One size for a second line that is words, 15/20,** in rows 64 tall (76); 6a, 6b and 9 are redrawn. A wrapped title's row is 66, not 62 (28).
+- **The five choices are counted by decisions** (65, 26), and the paper is named as an exception to the one right edge (97).
+- **The capsule never covers the header row, a page's title, the Tasks switcher or a helper line,** gives way to a sheet above y 188, and where it cannot ride nothing takes its place (58, 59, 71). It is one line at 320 and at larger text (77).
+- **No tab is current under Me;** the Me pill is, and a first-level page's back pill reads "Back" (72).
+- **Short and narrow screens:** the half drawer wherever two rows fit (24), a second tier under 600 pt high (61), three more lines at width 95 under 360 wide (62), Pause and Resume as circles there (60), and the one-line handle's first part only beside Undo (63).
+
+Words and type:
+
+- **The reading role,** 17/26 at 450 in white on charcoal (75), and times that follow the phone's 12 or 24-hour setting, with the fits measured (50).
+- **The Library has six rows** with their second lines (21, 73, 105); Me's two doors read the same on and off (69); the crisis page's Next line shows no countdown (15, 109); the when sheet uses the phone's own pickers (37) and one length (51).
+- **The Lock Screen with a passcode set** shows minutes and bar with no words, and a reminder reads "A reminder you set" (139).
+- **Section 12 takes in nine pieces the prototype built** (52) and what Pause means for a routine (53).
+- **Motion:** a tap's spring is about 350 ms, the light fades over 150 ms, tab switches fade on both paths (30), and half to open is a cross-fade at rest (29).
+
+Kept in step, though no answer names them:
+
+- 7c's small caption line now says "Timer stopped", since the screen it describes does.
+- The capsule's narrowing floor at larger text is width 90 in sections 4, 8 and 11 alike; draft 6 gave 87.5.
+
+Two places where answers pull against each other, written as the change list has them:
+
+- Answer 52 keeps "Me opened on the current tab, which stays current", and answer 72 says no tab is current under Me. Section 12 keeps the first half (Me opens over the tab, and back returns there) and sections 9.10 and 9.11 follow 72.
+- Answer 27 calls 32/38 "Today's" size. Today's step is 40/46 and 32/38 is the idle sentence's. The figures are followed.
+
+Not decided here: whether Step done stays on the wordless Lock Screen card (139 does not say); the words on the Next line after Delete and in its confirm (11 gives none); the look of an empty Save beyond "quieter, at 4.5:1 or more" (drawn here as tint-stone with a muted label); and the second line of the Library's sixth row, which `app/library.md` words.
