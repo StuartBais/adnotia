@@ -144,6 +144,14 @@ Against that, the things that keep it on the right side are structural rather th
 
 **To put to a qualified person, by name:** the rolling average and its legend; whether the `clinical` report's name and its framing as a document for an appointment constitute an implied medical claim; and whether the EU position under MDR Rule 11 differs, given that a device under Rule 11 that informs decisions with therapeutic impact classifies higher than Class I and the qualification reasoning above would need to hold there too.
 
+#### Note, 17 December 2026: the rolling average is removed
+
+`decisions/ADR-050-the-rolling-average-leaves-the-dose-chart.md` removes the 7-day rolling average and its legend sentence from the dose chart, by the owner's delegation (ADR-049). Item 1 in the list above is gone: every mark left on that chart is a number the person entered. The text above is left as it was written, as the record of the review.
+
+Nothing here has been reviewed since, and the assessment is not changed by this note. The questions for a qualified person now start at item 2, the dose chart's juxtaposition of dose and focus. The other two stand: whether the `clinical` report's name and its framing as a document for an appointment make an implied medical claim, and whether the position differs under EU MDR Rule 11. Putting the average back would need that person to say so first.
+
+One sentence is added to the reviewer's list, as a courtesy and not a gate. It is in "Before you go", which only the person sees, on screen, and which is never printed. The first build's note on a flat focus rating ended: "If it feels like more has changed than that, it is worth deciding whether what you want adjusted is the dose or the timing." It now ends: "If it feels like more has changed than that, it is worth saying so at the appointment." The reviewer is shown both.
+
 #### Data protection: UK GDPR and GDPR
 
 The app processes no personal data on anybody's behalf but the person's own. There is no server, no account, no analytics and no third-party request; the kernel exposes no networking primitive, and `scripts/check-no-network.mjs` fails the build if one appears. Data written in the browser is held on the device under the origin's storage and never transmitted. On the face of it there is no controller and no processing to regulate.
