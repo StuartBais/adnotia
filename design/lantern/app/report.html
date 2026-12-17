@@ -8,10 +8,13 @@
   A board for one area of the phone app: the report for a clinician. Specification: report.md, beside this file.
   The tokens, the phone frame, the components and the icon sprite are design/lantern/board.html's, copied unchanged;
   what this board adds is under "Added for this board" at the end of the style block.
-  No network. Instrument Sans is the bundled file in src/bench/fonts. The system's own text falls to the system face.
+  No network. Instrument Sans is the bundled file in src/bench/fonts, for the phone screens only. The paper and the system's own text fall to the system face.
   Every word and figure on the paper was made by the first build's report engine from its thirty-day fixtures,
-  moved to end on 23 November 2026, the day before Lantern's example day. The pages under "On paper" are that
-  document printed to PDF by Chromium at A4 and US Letter and turned into pictures.
+  moved to end on 23 November 2026, the day before Lantern's example day, and then changed only as the answers
+  of 17 December 2026 say (design/lantern/QUESTIONS.md, ADR-049): the rolling average and its legend sentence
+  taken out, and the year added to the letterhead's dates. The paper is set in the system's sans, with no font
+  file. The pages under "On paper" are report-sheet-without-average.html printed to PDF by Chromium at A4 and
+  US Letter and turned into pictures.
 -->
     <style>
       /* ═════════════ Tokens (SPEC section 7). Ratios measured with the WCAG 2.x formula. ═════════════ */
@@ -2651,7 +2654,7 @@
         inset: 0;
       }
       .a.flow {
-        bottom: 160px;
+        bottom: 242px;
         overflow: hidden;
       }
       .w320 .capsule .cstep {
@@ -2685,7 +2688,8 @@
         color: var(--white);
         margin: 0;
       }
-      /* a menu row: Routines' row metric, 11 above and below, a title that may wrap, the chevron's ink at the right edge */
+      /* a menu row: Routines' row metric, 11 above and below, a title that may wrap, the chevron's ink at the right edge.
+   Its second line is words, so it is 15/20 and a two-line row is 64 tall (answer 76) */
       .mlist {
         width: 100%;
         display: flex;
@@ -2696,7 +2700,7 @@
         display: flex;
         align-items: center;
         gap: 12px;
-        min-height: 62px;
+        min-height: 64px;
         padding: 11px 0;
         font-size: 17px;
         line-height: 22px;
@@ -2710,8 +2714,8 @@
         flex-direction: column;
       }
       .mrow .rt small {
-        font-size: 13px;
-        line-height: 18px;
+        font-size: 15px;
+        line-height: 20px;
         font-weight: 500;
         color: var(--ash);
       }
@@ -2719,13 +2723,6 @@
         flex: none;
         margin-right: -4px;
         color: var(--ash);
-      }
-      .screen.light .mrow {
-        color: var(--charcoal);
-      }
-      .screen.light .mrow .rt small,
-      .screen.light .mrow > svg {
-        color: var(--muted);
       }
       /* option rows in a sheet, as the prototype's .opt */
       .opts {
@@ -2828,20 +2825,20 @@
       .row > .device:nth-of-type(n + 5) {
         margin-top: 80px;
       }
-      /* seven answers rest above the capsule: rows of 48 on this one page */
-      .opts.seven .opt {
-        min-height: 48px;
+      /* eight answers rest above the edge: rows of 44 on this one page */
+      .opts.eight .opt {
+        min-height: 44px;
       }
-      /* at 320 the list stops where the fade begins, so no row shows beside or under the capsule */
+      /* at 320 the edge is at 416, 4 above the capsule */
       .w320 .a.flow {
-        bottom: 232px;
+        bottom: 224px;
       }
       /* the paper: the one object in the app that is not Lantern's. White, square-cornered at the foot, a sheet lying on the canvas */
       .paper {
         position: absolute;
         left: 16px;
         right: 16px;
-        bottom: 238px;
+        bottom: 242px;
         z-index: 3;
         overflow: hidden;
         background: #fff;
@@ -2859,11 +2856,7 @@
 
       .paper {
         font-family:
-          'Instrument Sans',
-          system-ui,
-          -apple-system,
-          'Segoe UI',
-          sans-serif;
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
         font-variant-numeric: tabular-nums;
         color: #222624;
         line-height: 1.5;
@@ -3063,17 +3056,12 @@
       .paper svg .tick {
         fill: #595c5b;
         font-size: 9px;
-        font-family: 'Instrument Sans', system-ui, sans-serif;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
       }
       .paper svg .rb,
       .paper svg .rbmark {
         fill: #000;
-      }
-      .paper svg .trend {
-        fill: none;
-        stroke: #000;
-        stroke-width: 1.6;
-        stroke-dasharray: 4 3;
       }
       .paper svg .sleepband {
         fill: #c9c9c9;
@@ -3117,27 +3105,6 @@
       }
       .opts.dark .opt svg {
         color: var(--white);
-      }
-      .pages {
-        position: absolute;
-        left: 24px;
-        width: 342px;
-        bottom: 238px;
-        z-index: 3;
-        overflow: hidden;
-      }
-      .pages img {
-        display: block;
-        width: 342px;
-        background: #fff;
-      }
-      .pages .pg {
-        margin: 8px 0;
-        font-size: 13px;
-        line-height: 18px;
-        font-weight: 650;
-        color: var(--ash);
-        text-align: center;
       }
       /* the system's print sheet: a stand-in in the system's own face, as the board draws the keyboard */
       .sys-sheet {
@@ -3288,8 +3255,49 @@
         padding: 14px 0;
       }
       .lg .mrow .rt small {
-        font-size: 18px;
-        line-height: 24px;
+        font-size: 20px;
+        line-height: 27px;
+      }
+      /* where a page is longer than the screen it ends at a drawn edge at 602, 4 above the capsule, as the open
+   drawer's list does (SPEC 5.2, 7 and 9.7). Below the edge the ground is solid down to the drawer, so nothing
+   shows behind or round the capsule and nothing rests in a fade (answer 68) */
+      .cover {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 602px;
+        height: 82px;
+        z-index: 7;
+        pointer-events: none;
+      }
+      .cover.dark {
+        background: var(--charcoal);
+        box-shadow: inset 0 1px 0 var(--hair-dark);
+      }
+      /* no tab is current on Me or under it; the Me pill shows as current instead (SPEC 9.10 and 9.11, answer 72) */
+      .me[aria-current='page'] {
+        background: var(--white);
+        color: var(--charcoal);
+        font-weight: 700;
+      }
+      /* the page behind any sheet dims (SPEC 9.9, answer 71), so the capsule on the sheet's edge reads as part of
+   the sheet. The header row is left as it is: Me stays a working button above a sheet. The strength is
+   SPEC 9.9's to give; 45% black is the stand-in the medication board also uses */
+      .dim {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 104px;
+        bottom: 0;
+        z-index: 9;
+        background: rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+      }
+      .w320 .dim {
+        top: 96px;
+      }
+      .capsule[aria-hidden='true'] {
+        z-index: 11;
       }
       /* paper on the board */
       .papers {
@@ -3302,6 +3310,9 @@
       }
       .pp {
         margin: 0;
+      }
+      .pp.newrow {
+        grid-column-start: 1;
       }
       .pp img {
         display: block;
@@ -3751,17 +3762,26 @@
           <h1>The report for a clinician</h1>
           <p class="subtitle">the way to it, the sheet on the phone, and the page on paper</p>
           <p class="idea">
-            <b>The phone screens are Lantern; the sheet is the first build’s, word for word.</b> One
-            page under Medication holds what shapes the sheet. The sheet is read on the phone before
-            it can be printed. What is for the person alone never prints.
+            <b
+              >The phone screens are Lantern; the sheet is the first build’s, changed only where an
+              answer says so.</b
+            >
+            One page under Medication holds what shapes the sheet. The sheet is read on the phone
+            before it can be printed. What is for the person alone never prints.
+          </p>
+          <p class="idea">
+            Draft 3, after the answers of 17 December 2026. The sheet has lost its rolling average
+            and gained the year and page numbers, and is set in the system’s sans. Overall has a row
+            that takes the answer back. The other path, the other preview, the sheet with the
+            average and the page on white places were drawn and set aside; git history holds them.
           </p>
         </div>
       </header>
       <div class="row" style="margin-top: 80px">
         <h2 class="rowh">The way to the sheet</h2>
         <p class="rowp">
-          Path A, recommended. Me, Medication, then Daily record: three taps from anywhere. Reading
-          the sheet is the fourth and printing the fifth.
+          Me, Medication, then Daily record: three taps from anywhere. Reading the sheet is the
+          fourth and printing the fifth.
         </p>
         <section class="device" aria-labelledby="c-01-daily-record">
           <div class="frame" data-shot="report-01-daily-record">
@@ -3776,17 +3796,20 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#back"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication
-                  log</a
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <h2 class="a ptitle" style="top: 122px; color: var(--white)">Daily record</h2>
               <div class="a flow" style="top: 168px">
                 <p class="meta on-dark">Your last appointment was 3 Nov.</p>
-                <a class="pill white pad" data-choice="read" href="#sheet" data-proposed
-                  >Read the sheet</a
-                >
+                <a class="pill white pad" data-choice="read" href="#sheet">Read the sheet</a>
                 <div class="mlist" role="list" data-choice="list" aria-label="Daily record">
                   <a class="mrow" href="#cover"
                     ><span class="rt"><span>Cover</span><small>the last 30 days</small></span
@@ -3812,7 +3835,7 @@
                   ></a>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -3848,8 +3871,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -3862,17 +3885,14 @@
             </div>
           </div>
           <div class="caption" id="c-01-daily-record">
-            <p class="n">
-              1 <span class="sep">·</span> Daily record <span class="sep">·</span> path A
-            </p>
+            <p class="n">1 <span class="sep">·</span> Daily record</p>
             <h2>One page holds the way to the sheet</h2>
             <p class="t">
-              Reached from Me, then Medication log. The helper line is the first build’s own. One
-              pill opens the sheet; one list holds what shapes it. Printing is not offered here, so
-              nothing prints that has not first been on screen. Four choices: the pill, the list,
-              the capsule, capture.
+              Reached from Me, then Medication. No tab is lit under Me; the Me pill is. One pill
+              opens the sheet; one list holds what shapes it. Second lines are 15/20. Printing is
+              not offered here, so nothing prints that has not first been on screen. Four choices:
+              the pill, the list, the capsule, capture.
             </p>
-            <p class="fn">“Read the sheet” is proposed, for the owner.</p>
           </div>
         </section>
         <section class="device" aria-labelledby="c-02-cover">
@@ -3889,8 +3909,8 @@
               <div aria-hidden="true" class="behind">
                 <header class="hdr" style="right: 86px">
                   <span class="hpill on-dark"
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication
-                    log</span
+                    ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
+                    >Medication</span
                   >
                 </header>
                 <h2 class="a ptitle" style="top: 122px; color: var(--white)">Daily record</h2>
@@ -3923,8 +3943,15 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <header class="hdr" style="left: auto; width: 52px; z-index: 16">
-                <a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                <a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <a
                 class="capsule slot lift"
@@ -3981,8 +4008,8 @@
             <h2>How far back the sheet reaches</h2>
             <p class="t">
               The first build’s five ranges, in its words, as rows of a sheet. “since 3 Nov” is
-              there only once an appointment has been marked. A tap chooses and closes. The range
-              runs from the first to the last logged day inside it.
+              there only once an appointment has been marked. A tap chooses and closes. The page
+              behind is dimmed, and the capsule rides the sheet’s edge as a picture.
             </p>
           </div>
         </section>
@@ -4001,7 +4028,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <h2
                 class="a ptitle"
@@ -4015,7 +4048,7 @@
                   report.
                 </p>
                 <div
-                  class="opts dark seven"
+                  class="opts dark eight"
                   style="width: 100%"
                   role="radiogroup"
                   aria-label="Overall, compared with before you started"
@@ -4043,9 +4076,12 @@
                   <div class="opt" role="radio" aria-checked="false" tabindex="0">
                     <span>Very much worse</span>
                   </div>
+                  <div class="opt" role="radio" aria-checked="false" tabindex="0">
+                    <span>Leave this out</span>
+                  </div>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -4081,8 +4117,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4096,12 +4132,12 @@
           </div>
           <div class="caption" id="c-03-overall">
             <p class="n">3 <span class="sep">·</span> Overall</p>
-            <h2>The person’s own answer, never worked out</h2>
+            <h2>The person’s own answer, and a way to take it back</h2>
             <p class="t">
-              A page, not a sheet: seven answers and a title this long do not fit a sheet with the
-              capsule above it. The answers and the line under the title are the first build’s. The
-              answer prints as one row of the sheet’s first table. Three choices: the list, the
-              capsule, capture.
+              The seven answers and the line under the title are the first build’s. The eighth row,
+              “Leave this out”, is the chosen row until an answer is given; choosing it clears the
+              answer, and the Overall row then does not print. Rows are 44 tall so that all eight
+              rest above the edge. Three choices: the list, the capsule, capture.
             </p>
           </div>
         </section>
@@ -4120,7 +4156,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <h2 class="a ptitle" style="top: 122px; color: var(--white)">Before you go</h2>
               <div class="a flow" style="top: 168px">
@@ -4133,8 +4175,8 @@
                     <p class="tag">Your focus rating has been flat</p>
                     <p>
                       It averaged 3.1 over the first half of your time on Elvanse 50mg and 3.0 over
-                      the second. If it feels like more has changed than that, it is worth deciding
-                      whether what you want adjusted is the dose or the timing.
+                      the second. If it feels like more has changed than that, it is worth saying so
+                      at the appointment.
                     </p>
                   </div>
                   <div class="obs">
@@ -4147,7 +4189,7 @@
                   </div>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -4183,8 +4225,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4200,9 +4242,10 @@
             <p class="n">4 <span class="sep">·</span> Before you go</p>
             <h2>For the person only, and it says so</h2>
             <p class="t">
-              The mirror, in the first build’s words, made by its engine from this record. It never
-              prints, never copies and is not in the text export. It shows from seven days in range,
-              and at most four notes. Two choices: the capsule and capture.
+              The first build’s notes, made by its engine from this record. The note on flat focus
+              has a new last sentence: it no longer names the dose or the timing. Nothing here
+              prints, copies or goes into the text export. It shows from seven days in range, and at
+              most four notes. Two choices: the capsule and capture.
             </p>
           </div>
         </section>
@@ -4227,7 +4270,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <h2 class="a ptitle" style="top: 122px; color: var(--white)">Questions to ask</h2>
               <div class="a flow tight" style="top: 168px">
@@ -4239,7 +4288,6 @@
                     <p>Could we try splitting the dose?</p>
                     <button
                       class="qremove"
-                      data-proposed
                       aria-label="Remove question: Could we try splitting the dose?"
                     >
                       Remove
@@ -4249,7 +4297,6 @@
                     <p>Is the dry mouth likely to settle, or is that how it will be at 50mg?</p>
                     <button
                       class="qremove"
-                      data-proposed
                       aria-label="Remove question: Is the dry mouth likely to settle, or is that how it will be at 50mg?"
                     >
                       Remove
@@ -4262,7 +4309,6 @@
                     </p>
                     <button
                       class="qremove"
-                      data-proposed
                       aria-label="Remove question: The second tablet at two gets me through the school run, but I am still awake at midnight on those days. Is that the tablet or just me?"
                     >
                       Remove
@@ -4276,7 +4322,7 @@
                   I have had the appointment
                 </button>
               </div>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -4312,8 +4358,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4332,9 +4378,6 @@
               Three questions, the last one long, each wrapping whole. Remove is a word where the
               first build drew a cross. They print at the end of the sheet as written. Five choices:
               the list, New question, I have had the appointment, the capsule, capture.
-            </p>
-            <p class="fn">
-              The visible word “Remove” is proposed, for the owner. The first build shows “×”.
             </p>
           </div>
         </section>
@@ -4380,8 +4423,15 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <header class="hdr" style="left: auto; width: 52px; z-index: 16">
-                <a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                <a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <a
                 class="capsule slot lift"
@@ -4504,8 +4554,15 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <header class="hdr" style="left: auto; width: 52px; z-index: 16">
-                <a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                <a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <a
                 class="capsule slot lift"
@@ -4540,12 +4597,7 @@
                   Your current questions will be cleared and the report will start covering the time
                   since today.
                 </p>
-                <button
-                  class="pill present pad"
-                  data-choice="mark"
-                  data-proposed
-                  style="left: 24px; top: 700px"
-                >
+                <button class="pill present pad" data-choice="mark" style="left: 24px; top: 700px">
                   Mark today
                 </button>
               </div>
@@ -4559,7 +4611,6 @@
               The first build’s confirmation, split at its own full stop into a title and a line.
               Marking clears the questions and moves Cover to “since”.
             </p>
-            <p class="fn">“Mark today” is proposed, for the owner.</p>
           </div>
         </section>
         <section class="device" aria-labelledby="c-08-questions-after">
@@ -4577,7 +4628,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <h2 class="a ptitle" style="top: 122px; color: var(--white)">Questions to ask</h2>
               <div class="a flow tight" style="top: 168px">
@@ -4592,7 +4649,7 @@
                   I have had the appointment
                 </button>
               </div>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -4629,8 +4686,8 @@
               </div>
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4649,15 +4706,13 @@
               The questions are gone and the Next line says so, with Undo, as after every quick tap
               in Lantern. The helper line now dates itself from today’s appointment.
             </p>
-            <p class="fn">“Appointment marked” is proposed, for the owner.</p>
           </div>
         </section>
       </div>
       <div class="row" style="margin-top: 80px">
         <h2 class="rowh">The sheet on the phone</h2>
         <p class="rowp">
-          Preview A, recommended: the sheet set to be read. Screens 10 and 11 are the two directions
-          for the rolling average that docs/03-scope.md names as the sheet’s regulatory risk.
+          The sheet set to be read: the same words, figures and order as the paper.
         </p>
         <section class="device" aria-labelledby="c-09-sheet-top">
           <div class="frame" data-shot="report-09-sheet-top">
@@ -4674,7 +4729,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <button class="pill white pad" data-choice="print" style="left: 24px; top: 114px">
                 Print or save as PDF
@@ -4721,11 +4782,11 @@
                   </div>
                   <h2>Daily record</h2>
                   <p class="meta">
-                    <b>Elvanse</b> · Monday 26 October to Monday 23 November · 28 of 29 days logged
-                    (97%)
+                    <b>Elvanse</b> · Monday 26 October 2026 to Monday 23 November 2026 · 28 of 29
+                    days logged (97%)
                   </p>
                   <p class="sheet-provenance">
-                    Generated Tuesday 24 November from a self-kept daily log.
+                    Generated Tuesday 24 November 2026 from a self-kept daily log.
                   </p>
                 </header>
                 <h3>Where things stand on Elvanse 50mg</h3>
@@ -4774,10 +4835,6 @@
                     class="stair"
                     d="M34 50 L57.04 50 L57.04 50 L80.08 50 L80.08 50 L103.12 50 L103.12 50 L126.16 50 L126.16 50 L149.2 50 L149.2 50 L172.24 50 L172.24 50 L195.28 50 L195.28 10 L218.32 10 L218.32 10 L241.36 10 L241.36 10 L264.4 10 L264.4 10 L287.44 10 L287.44 10 L310.48 10 L310.48 10 L333.52 10 L333.52 10 L356.56 10 L356.56 10 L379.6 10 L379.6 10 L402.64 10 L402.64 10 L425.68 10 L425.68 10 L448.72 10 L448.72 10 L471.76 10 L471.76 10 L494.8 10 L494.8 10 L517.84 10 L517.84 10 L540.88 10 L540.88 10 L563.92 10 L563.92 10 L586.96 10 L586.96 10 L610 10 L610 10"
                   />
-                  <path
-                    class="trend"
-                    d="M80.08 35 L103.12 53.75 L126.16 50 L149.2 43.33 L172.24 52.86 L195.28 56.43 L218.32 60 L241.36 67.14 L264.4 60 L287.44 63.57 L310.48 70.71 L333.52 63.57 L356.56 60 L379.6 52.86 L402.64 60 L425.68 63.57 L448.72 60 L471.76 52.86 L494.8 60 L517.84 63.57 L540.88 70.71 L563.92 60 L586.96 49.29 L610 60"
-                  />
                   <circle class="dot" cx="34" cy="60" r="2" />
                   <circle class="dot" cx="57.04" cy="35" r="2" />
                   <circle class="dot" cx="80.08" cy="10" r="2" />
@@ -4809,8 +4866,7 @@
                 </svg>
                 <p class="legend">
                   Solid line: daily dose (left scale). Dots: each day&#39;s focus rating (right
-                  scale). Dashed line: 7-day rolling average of focus. A single day’s rating moves
-                  more than the underlying picture does. Bars below the axis: rough crash days.
+                  scale). Bars below the axis: rough crash days.
                 </p>
                 <p class="meta">26 days from 26 Oct to 23 Nov, across 2 dose levels: 30, 50.</p>
                 <h3>Cover across the day</h3>
@@ -5520,7 +5576,7 @@
                   </li>
                 </ol>
               </article>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -5556,8 +5612,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -5570,308 +5626,14 @@
             </div>
           </div>
           <div class="caption" id="c-09-sheet-top">
-            <p class="n">
-              9 <span class="sep">·</span> The sheet <span class="sep">·</span> preview A
-            </p>
+            <p class="n">9 <span class="sep">·</span> The sheet</p>
             <h2>The sheet, set to be read on the phone</h2>
             <p class="t">
-              The same words and figures as the paper, made by the same engine, at the first build’s
-              on-screen sizes and in print’s greys. The letterhead comes first: the mark, what it
-              is, the range and how complete it is. Four choices: Print or save as PDF, Copy as
-              text, the capsule, capture.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c-10-sheet-dose-with-average">
-          <div class="frame" data-shot="report-10-sheet-dose-with-average">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#back"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
-                ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
-              </header>
-              <button class="pill white pad" data-choice="print" style="left: 24px; top: 114px">
-                Print or save as PDF
-              </button>
-              <button class="textbtn onash" data-choice="copy" style="right: 24px; top: 120px">
-                Copy as text
-              </button>
-
-              <article
-                class="paper cut"
-                style="top: 186px"
-                aria-label="Daily record, as it will print"
-                tabindex="0"
-              >
-                <h3>Dose over time</h3>
-                <svg
-                  viewBox="0 0 640 130"
-                  width="100%"
-                  height="120"
-                  role="img"
-                  aria-label="Dose over time with daily focus ratings"
-                >
-                  <line class="axis" x1="34" y1="110" x2="610" y2="110" />
-                  <text class="tick" x="0" y="13">50</text>
-                  <text class="tick" x="0" y="113">0</text>
-                  <text class="tick" x="615" y="13">focus 5</text>
-                  <text class="tick" x="615" y="113">1</text>
-                  <path
-                    class="stair"
-                    d="M34 50 L57.04 50 L57.04 50 L80.08 50 L80.08 50 L103.12 50 L103.12 50 L126.16 50 L126.16 50 L149.2 50 L149.2 50 L172.24 50 L172.24 50 L195.28 50 L195.28 10 L218.32 10 L218.32 10 L241.36 10 L241.36 10 L264.4 10 L264.4 10 L287.44 10 L287.44 10 L310.48 10 L310.48 10 L333.52 10 L333.52 10 L356.56 10 L356.56 10 L379.6 10 L379.6 10 L402.64 10 L402.64 10 L425.68 10 L425.68 10 L448.72 10 L448.72 10 L471.76 10 L471.76 10 L494.8 10 L494.8 10 L517.84 10 L517.84 10 L540.88 10 L540.88 10 L563.92 10 L563.92 10 L586.96 10 L586.96 10 L610 10 L610 10"
-                  />
-                  <path
-                    class="trend"
-                    d="M80.08 35 L103.12 53.75 L126.16 50 L149.2 43.33 L172.24 52.86 L195.28 56.43 L218.32 60 L241.36 67.14 L264.4 60 L287.44 63.57 L310.48 70.71 L333.52 63.57 L356.56 60 L379.6 52.86 L402.64 60 L425.68 63.57 L448.72 60 L471.76 52.86 L494.8 60 L517.84 63.57 L540.88 70.71 L563.92 60 L586.96 49.29 L610 60"
-                  />
-                  <circle class="dot" cx="34" cy="60" r="2" />
-                  <circle class="dot" cx="57.04" cy="35" r="2" />
-                  <circle class="dot" cx="80.08" cy="10" r="2" />
-                  <circle class="dot" cx="103.12" cy="110" r="2" />
-                  <circle class="dot" cx="126.16" cy="35" r="2" />
-                  <circle class="dot" cx="149.2" cy="10" r="2" />
-                  <circle class="dot" cx="172.24" cy="110" r="2" />
-                  <circle class="dot" cx="195.28" cy="85" r="2" />
-                  <circle class="dot" cx="218.32" cy="60" r="2" />
-                  <circle class="dot" cx="241.36" cy="60" r="2" />
-                  <circle class="dot" cx="264.4" cy="60" r="2" />
-                  <circle class="dot" cx="287.44" cy="60" r="2" />
-                  <circle class="dot" cx="310.48" cy="60" r="2" />
-                  <circle class="dot" cx="333.52" cy="60" r="2" />
-                  <circle class="dot" cx="356.56" cy="60" r="2" />
-                  <circle class="dot" cx="379.6" cy="10" r="2" />
-                  <circle class="dot" cx="402.64" cy="110" r="2" />
-                  <circle class="dot" cx="425.68" cy="85" r="2" />
-                  <circle class="dot" cx="448.72" cy="35" r="2" />
-                  <circle class="dot" cx="471.76" cy="10" r="2" />
-                  <circle class="dot" cx="494.8" cy="110" r="2" />
-                  <circle class="dot" cx="517.84" cy="85" r="2" />
-                  <circle class="dot" cx="540.88" cy="60" r="2" />
-                  <circle class="dot" cx="563.92" cy="35" r="2" />
-                  <circle class="dot" cx="586.96" cy="10" r="2" />
-                  <circle class="dot" cx="610" cy="110" r="2" />
-                  <text class="tick" x="34" y="126">26 Oct</text>
-                  <text class="tick" x="610" y="126" text-anchor="end">23 Nov</text>
-                </svg>
-                <p class="legend">
-                  Solid line: daily dose (left scale). Dots: each day&#39;s focus rating (right
-                  scale). Dashed line: 7-day rolling average of focus. A single day’s rating moves
-                  more than the underlying picture does. Bars below the axis: rough crash days.
-                </p>
-                <p class="meta">26 days from 26 Oct to 23 Nov, across 2 dose levels: 30, 50.</p>
-                <h3>Cover across the day</h3>
-                <svg
-                  viewBox="0 0 640 402"
-                  width="100%"
-                  role="img"
-                  aria-label="One row per day showing, where they were recorded, the sleep window, the hours the medication covered, dose times and rebound"
-                >
-                  <line class="grid" x1="40" y1="12" x2="40" y2="382" />
-                  <text class="tick" x="40" y="394" text-anchor="start">6pm</text>
-                  <line class="grid" x1="188" y1="12" x2="188" y2="382" />
-                  <text class="tick" x="188" y="394" text-anchor="middle">midnight</text>
-                  <line class="grid" x1="336" y1="12" x2="336" y2="382" />
-                  <text class="tick" x="336" y="394" text-anchor="middle">6am</text>
-                  <line class="grid" x1="484" y1="12" x2="484" y2="382" />
-                  <text class="tick" x="484" y="394" text-anchor="middle">noon</text>
-                  <line class="grid" x1="632" y1="12" x2="632" y2="382" />
-                  <text class="tick" x="632" y="394" text-anchor="end">6pm</text>
-                  <rect class="gapband" x="40" y="16" width="592" height="11" />
-                  <rect class="sleepband" x="183.89" y="16" width="195.28" height="11" />
-                  <rect class="coverband" x="422.33" y="16" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="15" x2="385.33" y2="28" />
-                  <rect class="gapband" x="40" y="29" width="592" height="11" />
-                  <rect class="sleepband" x="200.33" y="29" width="154.17" height="11" />
-                  <rect class="coverband" x="422.33" y="29" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="28" x2="385.33" y2="41" />
-                  <rect class="gapband" x="40" y="42" width="592" height="11" />
-                  <rect class="sleepband" x="159.22" y="42" width="207.61" height="11" />
-                  <rect class="coverband" x="422.33" y="42" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="41" x2="385.33" y2="54" />
-                  <rect class="gapband" x="40" y="55" width="592" height="11" />
-                  <rect class="sleepband" x="175.67" y="55" width="178.83" height="11" />
-                  <rect class="coverband" x="422.33" y="55" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="54" x2="385.33" y2="67" />
-                  <rect class="gapband" x="40" y="68" width="592" height="11" />
-                  <rect class="sleepband" x="208.56" y="68" width="170.61" height="11" />
-                  <rect class="gapband" x="40" y="81" width="592" height="11" />
-                  <rect class="coverband" x="422.33" y="81" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="80" x2="385.33" y2="93" />
-                  <rect class="gapband" x="40" y="94" width="592" height="11" />
-                  <rect class="sleepband" x="200.33" y="94" width="154.17" height="11" />
-                  <rect class="coverband" x="422.33" y="94" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="93" x2="385.33" y2="106" />
-                  <rect class="gapband" x="40" y="107" width="592" height="11" />
-                  <rect class="sleepband" x="159.22" y="107" width="207.61" height="11" />
-                  <rect class="coverband" x="422.33" y="107" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="106" x2="385.33" y2="119" />
-                  <rect class="gapband" x="40" y="120" width="592" height="11" />
-                  <rect class="sleepband" x="175.67" y="120" width="178.83" height="11" />
-                  <rect class="coverband" x="422.33" y="120" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="119" x2="385.33" y2="132" />
-                  <rect class="gapband" x="40" y="133" width="592" height="11" />
-                  <rect class="sleepband" x="208.56" y="133" width="170.61" height="11" />
-                  <rect class="coverband" x="422.33" y="133" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="132" x2="385.33" y2="145" />
-                  <rect class="gapband" x="40" y="146" width="592" height="11" />
-                  <rect class="sleepband" x="151" y="146" width="191.17" height="11" />
-                  <rect class="coverband" x="422.33" y="146" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="145" x2="385.33" y2="158" />
-                  <rect class="gapband" x="40" y="159" width="592" height="11" />
-                  <rect class="sleepband" x="183.89" y="159" width="195.28" height="11" />
-                  <rect class="coverband" x="422.33" y="159" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="158" x2="385.33" y2="171" />
-                  <circle class="rbmark" cx="607.33" cy="164.5" r="1.7" />
-                  <rect class="gapband" x="40" y="172" width="592" height="11" />
-                  <rect class="sleepband" x="200.33" y="172" width="154.17" height="11" />
-                  <rect class="coverband" x="422.33" y="172" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="171" x2="385.33" y2="184" />
-                  <rect class="gapband" x="40" y="185" width="592" height="11" />
-                  <rect class="sleepband" x="159.22" y="185" width="207.61" height="11" />
-                  <rect class="coverband" x="422.33" y="185" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="184" x2="385.33" y2="197" />
-                  <rect class="gapband" x="40" y="198" width="592" height="11" />
-                  <rect class="sleepband" x="175.67" y="198" width="178.83" height="11" />
-                  <rect class="coverband" x="422.33" y="198" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="197" x2="385.33" y2="210" />
-                  <rect class="gapband" x="40" y="211" width="592" height="11" />
-                  <rect class="sleepband" x="208.56" y="211" width="170.61" height="11" />
-                  <rect class="coverband" x="422.33" y="211" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="210" x2="385.33" y2="223" />
-                  <rect class="gapband" x="40" y="224" width="592" height="11" />
-                  <rect class="coverband" x="422.33" y="224" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="223" x2="385.33" y2="236" />
-                  <rect class="gapband" x="40" y="237" width="592" height="11" />
-                  <rect class="sleepband" x="183.89" y="237" width="195.28" height="11" />
-                  <rect class="coverband" x="422.33" y="237" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="236" x2="385.33" y2="249" />
-                  <line class="dosetick" x1="533.33" y1="236" x2="533.33" y2="249" />
-                  <rect class="gapband" x="40" y="250" width="592" height="11" />
-                  <rect class="sleepband" x="200.33" y="250" width="154.17" height="11" />
-                  <rect class="coverband" x="422.33" y="250" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="249" x2="385.33" y2="262" />
-                  <line class="dosetick" x1="533.33" y1="249" x2="533.33" y2="262" />
-                  <circle class="rbmark" cx="607.33" cy="255.5" r="1.7" />
-                  <rect class="gapband" x="40" y="263" width="592" height="11" />
-                  <rect class="sleepband" x="159.22" y="263" width="207.61" height="11" />
-                  <rect class="gapband" x="40" y="276" width="592" height="11" />
-                  <rect class="sleepband" x="175.67" y="276" width="178.83" height="11" />
-                  <rect class="coverband" x="422.33" y="276" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="275" x2="385.33" y2="288" />
-                  <line class="dosetick" x1="533.33" y1="275" x2="533.33" y2="288" />
-                  <rect class="gapband" x="40" y="289" width="592" height="11" />
-                  <rect class="sleepband" x="208.56" y="289" width="170.61" height="11" />
-                  <rect class="coverband" x="422.33" y="289" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="288" x2="385.33" y2="301" />
-                  <line class="dosetick" x1="533.33" y1="288" x2="533.33" y2="301" />
-                  <rect class="gapband" x="40" y="302" width="592" height="11" />
-                  <rect class="sleepband" x="151" y="302" width="191.17" height="11" />
-                  <rect class="coverband" x="422.33" y="302" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="301" x2="385.33" y2="314" />
-                  <line class="dosetick" x1="533.33" y1="301" x2="533.33" y2="314" />
-                  <rect class="gapband" x="40" y="315" width="592" height="11" />
-                  <rect class="sleepband" x="183.89" y="315" width="195.28" height="11" />
-                  <rect class="coverband" x="422.33" y="315" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="314" x2="385.33" y2="327" />
-                  <line class="dosetick" x1="533.33" y1="314" x2="533.33" y2="327" />
-                  <rect class="gapband" x="40" y="328" width="592" height="11" />
-                  <rect class="sleepband" x="200.33" y="328" width="154.17" height="11" />
-                  <rect class="coverband" x="422.33" y="328" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="327" x2="385.33" y2="340" />
-                  <line class="dosetick" x1="533.33" y1="327" x2="533.33" y2="340" />
-                  <rect class="gapband" x="40" y="341" width="592" height="11" />
-                  <rect class="sleepband" x="159.22" y="341" width="207.61" height="11" />
-                  <rect class="coverband" x="422.33" y="341" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="340" x2="385.33" y2="353" />
-                  <line class="dosetick" x1="533.33" y1="340" x2="533.33" y2="353" />
-                  <circle class="rbmark" cx="607.33" cy="346.5" r="1.7" />
-                  <rect class="gapband" x="40" y="354" width="592" height="11" />
-                  <rect class="sleepband" x="175.67" y="354" width="178.83" height="11" />
-                  <rect class="coverband" x="422.33" y="354" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="353" x2="385.33" y2="366" />
-                  <line class="dosetick" x1="533.33" y1="353" x2="533.33" y2="366" />
-                  <rect class="gapband" x="40" y="367" width="592" height="11" />
-                  <rect class="sleepband" x="208.56" y="367" width="170.61" height="11" />
-                  <rect class="coverband" x="422.33" y="367" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="366" x2="385.33" y2="379" />
-                  <line class="dosetick" x1="533.33" y1="366" x2="533.33" y2="379" />
-                  <text class="tick" x="0" y="27">26 Oct</text>
-                  <text class="tick" x="0" y="209">10 Nov</text>
-                  <text class="tick" x="0" y="378">23 Nov</text>
-                </svg>
-                <p class="legend">
-                  Each row is one day, running from 6pm to 6pm. Grey: asleep. Solid: hours the
-                  medication was working. Vertical ticks: doses taken. Dots: rebound, larger where
-                  it was rough.
-                </p>
-              </article>
-              <span class="fade dark"></span
-              ><a
-                class="capsule slot lift"
-                data-choice="capsule"
-                href="#focus"
-                style=""
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              ><button class="capture on-dark" data-choice="capture" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span
-              ><a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              ><span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c-10-sheet-dose-with-average">
-            <p class="n">
-              10 <span class="sep">·</span> Dose over time <span class="sep">·</span> direction 1
-            </p>
-            <h2>With the 7-day rolling average</h2>
-            <p class="t">
-              As the first build prints it. The dashed line is a figure the person did not enter,
-              and its legend says how a day’s rating compares with it. docs/03-scope.md names this
-              the closest the sheet comes to “enhancing the data”.
+              The same words and figures as the paper, at the first build’s on-screen sizes and in
+              print’s greys. The body is the system’s sans, as the first build prints it; the
+              headings keep its serif. The range and the Generated line now carry the year. The
+              paper ends on a drawn edge above the capsule, and nothing rests in a fade. Four
+              choices: Print or save as PDF, Copy as text, the capsule, capture.
             </p>
           </div>
         </section>
@@ -5890,7 +5652,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <button class="pill white pad" data-choice="print" style="left: 24px; top: 114px">
                 Print or save as PDF
@@ -6102,7 +5870,7 @@
                   it was rough.
                 </p>
               </article>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -6138,8 +5906,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6152,15 +5920,13 @@
             </div>
           </div>
           <div class="caption" id="c-11-sheet-dose-without-average">
-            <p class="n">
-              11 <span class="sep">·</span> Dose over time <span class="sep">·</span> direction 2
-            </p>
-            <h2>Without it</h2>
+            <p class="n">11 <span class="sep">·</span> Dose over time</p>
+            <h2>Every mark is a number the person entered</h2>
             <p class="t">
-              The dashed line and its one legend sentence are gone. Every mark left is a number the
-              person entered: the dose and each day’s rating. Nothing else on the sheet changes.
+              The dose and each day’s focus rating, and nothing worked out from them. The first
+              build’s dashed 7-day rolling average and its one legend sentence are gone. Nothing
+              else on the sheet changes.
             </p>
-            <p class="fn">Recommended, and the owner’s to decide with a qualified reviewer.</p>
           </div>
         </section>
         <section class="device" aria-labelledby="c-12-sheet-end">
@@ -6178,7 +5944,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <button class="pill white pad" data-choice="print" style="left: 24px; top: 114px">
                 Print or save as PDF
@@ -6285,7 +6057,7 @@
                   </li>
                 </ol>
               </article>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -6321,8 +6093,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6359,7 +6131,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <button class="pill white pad" data-choice="print" style="left: 24px; top: 114px">
                 Print or save as PDF
@@ -6395,7 +6173,7 @@
                   </li>
                 </ol>
               </article>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -6431,8 +6209,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6456,108 +6234,8 @@
         </section>
       </div>
       <div class="row" style="margin-top: 80px">
-        <h2 class="rowh">Other directions, and leaving the app</h2>
-        <p class="rowp">
-          Preview B and path B, drawn so their costs can be seen, with what happens after each
-          button.
-        </p>
-        <section class="device" aria-labelledby="c-13-sheet-pages">
-          <div class="frame" data-shot="report-13-sheet-pages">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#back"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
-                ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
-              </header>
-              <button class="pill white pad" data-choice="print" style="left: 24px; top: 114px">
-                Print or save as PDF
-              </button>
-              <button class="textbtn onash" data-choice="copy" style="right: 24px; top: 120px">
-                Copy as text
-              </button>
-              <div
-                class="pages"
-                data-choice="pages"
-                role="img"
-                tabindex="0"
-                style="top: 186px"
-                aria-label="Daily record, page 1 of 4, as it will print. Elvanse, Monday 26 October to Monday 23 November, 28 of 29 days logged."
-              >
-                <img src="shots/report-paper-a4-with-average-1.png" alt="" />
-                <p class="pg" data-proposed>Page 1 of 4</p>
-                <img src="shots/report-paper-a4-with-average-2.png" alt="" />
-              </div>
-              <span class="fade dark"></span
-              ><a
-                class="capsule slot lift"
-                data-choice="capsule"
-                href="#focus"
-                style=""
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              ><button class="capture on-dark" data-choice="capture" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span
-              ><a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              ><span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c-13-sheet-pages">
-            <p class="n">
-              13 <span class="sep">·</span> The sheet <span class="sep">·</span> preview B
-            </p>
-            <h2>The pages, as pictures</h2>
-            <p class="t">
-              Exactly what the printer will get, page by page. The cost: at this width the page’s
-              text is about 4 pt, so the person cannot read what the clinician will read without
-              zooming every page.
-            </p>
-            <p class="fn">Not recommended. “Page 1 of 4” is proposed, for the owner.</p>
-          </div>
-        </section>
+        <h2 class="rowh">Leaving the app</h2>
+        <p class="rowp">What happens after each of the two buttons.</p>
         <section class="device" aria-labelledby="c-14-copied">
           <div class="frame" data-shot="report-14-copied">
             <div class="screen dark on-dark">
@@ -6573,7 +6251,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <button class="pill white pad" data-choice="print" style="left: 24px; top: 114px">
                 Print or save as PDF
@@ -6600,21 +6284,21 @@
                       focusable="false"
                     >
                       <g transform="translate(-160,-372)">
-                        <clipPath id="g-s6">
+                        <clipPath id="g-s5">
                           <polygon points="0,0 880,0 392,488 392,1400 0,1400" />
                         </clipPath>
-                        <clipPath id="t-s6">
+                        <clipPath id="t-s5">
                           <polygon points="880,0 1400,0 1400,1400 392,1400 392,488" />
                         </clipPath>
                         <path
                           d="M372 382 C345 392 305 440 289 482 C274 516 205 660 168 781 L228 781 Q254 781 262 757 L380 507 Q386 494 392 488 Q398 494 404 507 L522 757 Q530 781 556 781 L616 781 C579 660 510 516 495 482 C479 440 439 392 412 382 C406 374 378 374 372 382 Z"
                           fill="#728871"
-                          clip-path="url(#g-s6)"
+                          clip-path="url(#g-s5)"
                         />
                         <path
                           d="M372 382 C345 392 305 440 289 482 C274 516 205 660 168 781 L228 781 Q254 781 262 757 L380 507 Q386 494 392 488 Q398 494 404 507 L522 757 Q530 781 556 781 L616 781 C579 660 510 516 495 482 C479 440 439 392 412 382 C406 374 378 374 372 382 Z"
                           fill="#CA7F58"
-                          clip-path="url(#t-s6)"
+                          clip-path="url(#t-s5)"
                         />
                         <circle cx="392" cy="708" r="44" fill="#CA7F58" />
                       </g></svg
@@ -6622,11 +6306,11 @@
                   </div>
                   <h2>Daily record</h2>
                   <p class="meta">
-                    <b>Elvanse</b> · Monday 26 October to Monday 23 November · 28 of 29 days logged
-                    (97%)
+                    <b>Elvanse</b> · Monday 26 October 2026 to Monday 23 November 2026 · 28 of 29
+                    days logged (97%)
                   </p>
                   <p class="sheet-provenance">
-                    Generated Tuesday 24 November from a self-kept daily log.
+                    Generated Tuesday 24 November 2026 from a self-kept daily log.
                   </p>
                 </header>
                 <h3>Where things stand on Elvanse 50mg</h3>
@@ -6675,10 +6359,6 @@
                     class="stair"
                     d="M34 50 L57.04 50 L57.04 50 L80.08 50 L80.08 50 L103.12 50 L103.12 50 L126.16 50 L126.16 50 L149.2 50 L149.2 50 L172.24 50 L172.24 50 L195.28 50 L195.28 10 L218.32 10 L218.32 10 L241.36 10 L241.36 10 L264.4 10 L264.4 10 L287.44 10 L287.44 10 L310.48 10 L310.48 10 L333.52 10 L333.52 10 L356.56 10 L356.56 10 L379.6 10 L379.6 10 L402.64 10 L402.64 10 L425.68 10 L425.68 10 L448.72 10 L448.72 10 L471.76 10 L471.76 10 L494.8 10 L494.8 10 L517.84 10 L517.84 10 L540.88 10 L540.88 10 L563.92 10 L563.92 10 L586.96 10 L586.96 10 L610 10 L610 10"
                   />
-                  <path
-                    class="trend"
-                    d="M80.08 35 L103.12 53.75 L126.16 50 L149.2 43.33 L172.24 52.86 L195.28 56.43 L218.32 60 L241.36 67.14 L264.4 60 L287.44 63.57 L310.48 70.71 L333.52 63.57 L356.56 60 L379.6 52.86 L402.64 60 L425.68 63.57 L448.72 60 L471.76 52.86 L494.8 60 L517.84 63.57 L540.88 70.71 L563.92 60 L586.96 49.29 L610 60"
-                  />
                   <circle class="dot" cx="34" cy="60" r="2" />
                   <circle class="dot" cx="57.04" cy="35" r="2" />
                   <circle class="dot" cx="80.08" cy="10" r="2" />
@@ -6710,8 +6390,7 @@
                 </svg>
                 <p class="legend">
                   Solid line: daily dose (left scale). Dots: each day&#39;s focus rating (right
-                  scale). Dashed line: 7-day rolling average of focus. A single day’s rating moves
-                  more than the underlying picture does. Bars below the axis: rough crash days.
+                  scale). Bars below the axis: rough crash days.
                 </p>
                 <p class="meta">26 days from 26 Oct to 23 Nov, across 2 dose levels: 30, 50.</p>
                 <h3>Cover across the day</h3>
@@ -7421,7 +7100,7 @@
                   </li>
                 </ol>
               </article>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -7457,8 +7136,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -7502,6 +7181,7 @@
                   >Print or save as PDF</span
                 >
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div
                 class="sys-sheet"
                 data-system
@@ -7516,12 +7196,12 @@
                   <p><span>Save as PDF</span><b>Files</b></p>
                 </div>
                 <div class="sys-prev">
-                  <img src="shots/report-paper-a4-with-average-1.png" alt="" /><img
-                    src="shots/report-paper-a4-with-average-2.png"
+                  <img src="shots/report-paper-a4-without-average-1.png" alt="" /><img
+                    src="shots/report-paper-a4-without-average-2.png"
                     alt=""
                   />
                 </div>
-                <p class="sys-pg">Page 1 of 4</p>
+                <p class="sys-pg">Page 1 of 5</p>
               </div>
               <span class="homebar k"></span>
             </div>
@@ -7536,938 +7216,10 @@
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c-16-path-b">
-          <div class="frame" data-shot="report-16-path-b">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#back"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication
-                  log</a
-                ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
-              </header>
-              <button
-                class="when on-dark"
-                data-choice="cover"
-                style="position: absolute; left: 24px; top: 114px; z-index: 4"
-              >
-                <svg class="i i18" aria-hidden="true"><use href="#i-cal" /></svg>the last 30 days
-              </button>
-              <button class="textbtn onash" data-choice="print" style="right: 24px; top: 114px">
-                Print or save as PDF
-              </button>
-              <article
-                class="paper"
-                style="top: 176px"
-                aria-label="Daily record, as it will print"
-                tabindex="0"
-              >
-                <header class="sheet-head">
-                  <div class="sheet-brand">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 464 416"
-                      class="sheet-mark"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <g transform="translate(-160,-372)">
-                        <clipPath id="g-s9">
-                          <polygon points="0,0 880,0 392,488 392,1400 0,1400" />
-                        </clipPath>
-                        <clipPath id="t-s9">
-                          <polygon points="880,0 1400,0 1400,1400 392,1400 392,488" />
-                        </clipPath>
-                        <path
-                          d="M372 382 C345 392 305 440 289 482 C274 516 205 660 168 781 L228 781 Q254 781 262 757 L380 507 Q386 494 392 488 Q398 494 404 507 L522 757 Q530 781 556 781 L616 781 C579 660 510 516 495 482 C479 440 439 392 412 382 C406 374 378 374 372 382 Z"
-                          fill="#728871"
-                          clip-path="url(#g-s9)"
-                        />
-                        <path
-                          d="M372 382 C345 392 305 440 289 482 C274 516 205 660 168 781 L228 781 Q254 781 262 757 L380 507 Q386 494 392 488 Q398 494 404 507 L522 757 Q530 781 556 781 L616 781 C579 660 510 516 495 482 C479 440 439 392 412 382 C406 374 378 374 372 382 Z"
-                          fill="#CA7F58"
-                          clip-path="url(#t-s9)"
-                        />
-                        <circle cx="392" cy="708" r="44" fill="#CA7F58" />
-                      </g></svg
-                    ><span class="sheet-app">Adnotia</span>
-                  </div>
-                  <h2>Daily record</h2>
-                  <p class="meta">
-                    <b>Elvanse</b> · Monday 26 October to Monday 23 November · 28 of 29 days logged
-                    (97%)
-                  </p>
-                  <p class="sheet-provenance">
-                    Generated Tuesday 24 November from a self-kept daily log.
-                  </p>
-                </header>
-                <h3>Where things stand on Elvanse 50mg</h3>
-                <table>
-                  <tbody>
-                    <tr>
-                      <td style="white-space: nowrap; font-weight: 600">Efficacy</td>
-                      <td>Focus 2.9/5, mood 2.7/5, against a self-rated 2/5 before medication.</td>
-                    </tr>
-                    <tr>
-                      <td style="white-space: nowrap; font-weight: 600">Duration</td>
-                      <td>
-                        About 7h of cover across a 16h 42m waking day, running out around 4:30pm.
-                        Rebound on 3 of 19 days.
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style="white-space: nowrap; font-weight: 600">Tolerability</td>
-                      <td>Moderate or worse: Dry mouth on 2 of 19.</td>
-                    </tr>
-                    <tr>
-                      <td style="white-space: nowrap; font-weight: 600">Adherence</td>
-                      <td>Taken as prescribed on 17 of 19 days at this dose.</td>
-                    </tr>
-                    <tr>
-                      <td style="white-space: nowrap; font-weight: 600">Overall</td>
-                      <td>Self-rated much better than before medication.</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <p class="legend">Day 19 at this dose.</p>
-                <h3>Dose over time</h3>
-                <svg
-                  viewBox="0 0 640 130"
-                  width="100%"
-                  height="120"
-                  role="img"
-                  aria-label="Dose over time with daily focus ratings"
-                >
-                  <line class="axis" x1="34" y1="110" x2="610" y2="110" />
-                  <text class="tick" x="0" y="13">50</text>
-                  <text class="tick" x="0" y="113">0</text>
-                  <text class="tick" x="615" y="13">focus 5</text>
-                  <text class="tick" x="615" y="113">1</text>
-                  <path
-                    class="stair"
-                    d="M34 50 L57.04 50 L57.04 50 L80.08 50 L80.08 50 L103.12 50 L103.12 50 L126.16 50 L126.16 50 L149.2 50 L149.2 50 L172.24 50 L172.24 50 L195.28 50 L195.28 10 L218.32 10 L218.32 10 L241.36 10 L241.36 10 L264.4 10 L264.4 10 L287.44 10 L287.44 10 L310.48 10 L310.48 10 L333.52 10 L333.52 10 L356.56 10 L356.56 10 L379.6 10 L379.6 10 L402.64 10 L402.64 10 L425.68 10 L425.68 10 L448.72 10 L448.72 10 L471.76 10 L471.76 10 L494.8 10 L494.8 10 L517.84 10 L517.84 10 L540.88 10 L540.88 10 L563.92 10 L563.92 10 L586.96 10 L586.96 10 L610 10 L610 10"
-                  />
-                  <path
-                    class="trend"
-                    d="M80.08 35 L103.12 53.75 L126.16 50 L149.2 43.33 L172.24 52.86 L195.28 56.43 L218.32 60 L241.36 67.14 L264.4 60 L287.44 63.57 L310.48 70.71 L333.52 63.57 L356.56 60 L379.6 52.86 L402.64 60 L425.68 63.57 L448.72 60 L471.76 52.86 L494.8 60 L517.84 63.57 L540.88 70.71 L563.92 60 L586.96 49.29 L610 60"
-                  />
-                  <circle class="dot" cx="34" cy="60" r="2" />
-                  <circle class="dot" cx="57.04" cy="35" r="2" />
-                  <circle class="dot" cx="80.08" cy="10" r="2" />
-                  <circle class="dot" cx="103.12" cy="110" r="2" />
-                  <circle class="dot" cx="126.16" cy="35" r="2" />
-                  <circle class="dot" cx="149.2" cy="10" r="2" />
-                  <circle class="dot" cx="172.24" cy="110" r="2" />
-                  <circle class="dot" cx="195.28" cy="85" r="2" />
-                  <circle class="dot" cx="218.32" cy="60" r="2" />
-                  <circle class="dot" cx="241.36" cy="60" r="2" />
-                  <circle class="dot" cx="264.4" cy="60" r="2" />
-                  <circle class="dot" cx="287.44" cy="60" r="2" />
-                  <circle class="dot" cx="310.48" cy="60" r="2" />
-                  <circle class="dot" cx="333.52" cy="60" r="2" />
-                  <circle class="dot" cx="356.56" cy="60" r="2" />
-                  <circle class="dot" cx="379.6" cy="10" r="2" />
-                  <circle class="dot" cx="402.64" cy="110" r="2" />
-                  <circle class="dot" cx="425.68" cy="85" r="2" />
-                  <circle class="dot" cx="448.72" cy="35" r="2" />
-                  <circle class="dot" cx="471.76" cy="10" r="2" />
-                  <circle class="dot" cx="494.8" cy="110" r="2" />
-                  <circle class="dot" cx="517.84" cy="85" r="2" />
-                  <circle class="dot" cx="540.88" cy="60" r="2" />
-                  <circle class="dot" cx="563.92" cy="35" r="2" />
-                  <circle class="dot" cx="586.96" cy="10" r="2" />
-                  <circle class="dot" cx="610" cy="110" r="2" />
-                  <text class="tick" x="34" y="126">26 Oct</text>
-                  <text class="tick" x="610" y="126" text-anchor="end">23 Nov</text>
-                </svg>
-                <p class="legend">
-                  Solid line: daily dose (left scale). Dots: each day&#39;s focus rating (right
-                  scale). Dashed line: 7-day rolling average of focus. A single day’s rating moves
-                  more than the underlying picture does. Bars below the axis: rough crash days.
-                </p>
-                <p class="meta">26 days from 26 Oct to 23 Nov, across 2 dose levels: 30, 50.</p>
-                <h3>Cover across the day</h3>
-                <svg
-                  viewBox="0 0 640 402"
-                  width="100%"
-                  role="img"
-                  aria-label="One row per day showing, where they were recorded, the sleep window, the hours the medication covered, dose times and rebound"
-                >
-                  <line class="grid" x1="40" y1="12" x2="40" y2="382" />
-                  <text class="tick" x="40" y="394" text-anchor="start">6pm</text>
-                  <line class="grid" x1="188" y1="12" x2="188" y2="382" />
-                  <text class="tick" x="188" y="394" text-anchor="middle">midnight</text>
-                  <line class="grid" x1="336" y1="12" x2="336" y2="382" />
-                  <text class="tick" x="336" y="394" text-anchor="middle">6am</text>
-                  <line class="grid" x1="484" y1="12" x2="484" y2="382" />
-                  <text class="tick" x="484" y="394" text-anchor="middle">noon</text>
-                  <line class="grid" x1="632" y1="12" x2="632" y2="382" />
-                  <text class="tick" x="632" y="394" text-anchor="end">6pm</text>
-                  <rect class="gapband" x="40" y="16" width="592" height="11" />
-                  <rect class="sleepband" x="183.89" y="16" width="195.28" height="11" />
-                  <rect class="coverband" x="422.33" y="16" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="15" x2="385.33" y2="28" />
-                  <rect class="gapband" x="40" y="29" width="592" height="11" />
-                  <rect class="sleepband" x="200.33" y="29" width="154.17" height="11" />
-                  <rect class="coverband" x="422.33" y="29" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="28" x2="385.33" y2="41" />
-                  <rect class="gapband" x="40" y="42" width="592" height="11" />
-                  <rect class="sleepband" x="159.22" y="42" width="207.61" height="11" />
-                  <rect class="coverband" x="422.33" y="42" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="41" x2="385.33" y2="54" />
-                  <rect class="gapband" x="40" y="55" width="592" height="11" />
-                  <rect class="sleepband" x="175.67" y="55" width="178.83" height="11" />
-                  <rect class="coverband" x="422.33" y="55" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="54" x2="385.33" y2="67" />
-                  <rect class="gapband" x="40" y="68" width="592" height="11" />
-                  <rect class="sleepband" x="208.56" y="68" width="170.61" height="11" />
-                  <rect class="gapband" x="40" y="81" width="592" height="11" />
-                  <rect class="coverband" x="422.33" y="81" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="80" x2="385.33" y2="93" />
-                  <rect class="gapband" x="40" y="94" width="592" height="11" />
-                  <rect class="sleepband" x="200.33" y="94" width="154.17" height="11" />
-                  <rect class="coverband" x="422.33" y="94" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="93" x2="385.33" y2="106" />
-                  <rect class="gapband" x="40" y="107" width="592" height="11" />
-                  <rect class="sleepband" x="159.22" y="107" width="207.61" height="11" />
-                  <rect class="coverband" x="422.33" y="107" width="135.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="106" x2="385.33" y2="119" />
-                  <rect class="gapband" x="40" y="120" width="592" height="11" />
-                  <rect class="sleepband" x="175.67" y="120" width="178.83" height="11" />
-                  <rect class="coverband" x="422.33" y="120" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="119" x2="385.33" y2="132" />
-                  <rect class="gapband" x="40" y="133" width="592" height="11" />
-                  <rect class="sleepband" x="208.56" y="133" width="170.61" height="11" />
-                  <rect class="coverband" x="422.33" y="133" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="132" x2="385.33" y2="145" />
-                  <rect class="gapband" x="40" y="146" width="592" height="11" />
-                  <rect class="sleepband" x="151" y="146" width="191.17" height="11" />
-                  <rect class="coverband" x="422.33" y="146" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="145" x2="385.33" y2="158" />
-                  <rect class="gapband" x="40" y="159" width="592" height="11" />
-                  <rect class="sleepband" x="183.89" y="159" width="195.28" height="11" />
-                  <rect class="coverband" x="422.33" y="159" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="158" x2="385.33" y2="171" />
-                  <circle class="rbmark" cx="607.33" cy="164.5" r="1.7" />
-                  <rect class="gapband" x="40" y="172" width="592" height="11" />
-                  <rect class="sleepband" x="200.33" y="172" width="154.17" height="11" />
-                  <rect class="coverband" x="422.33" y="172" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="171" x2="385.33" y2="184" />
-                  <rect class="gapband" x="40" y="185" width="592" height="11" />
-                  <rect class="sleepband" x="159.22" y="185" width="207.61" height="11" />
-                  <rect class="coverband" x="422.33" y="185" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="184" x2="385.33" y2="197" />
-                  <rect class="gapband" x="40" y="198" width="592" height="11" />
-                  <rect class="sleepband" x="175.67" y="198" width="178.83" height="11" />
-                  <rect class="coverband" x="422.33" y="198" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="197" x2="385.33" y2="210" />
-                  <rect class="gapband" x="40" y="211" width="592" height="11" />
-                  <rect class="sleepband" x="208.56" y="211" width="170.61" height="11" />
-                  <rect class="coverband" x="422.33" y="211" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="210" x2="385.33" y2="223" />
-                  <rect class="gapband" x="40" y="224" width="592" height="11" />
-                  <rect class="coverband" x="422.33" y="224" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="223" x2="385.33" y2="236" />
-                  <rect class="gapband" x="40" y="237" width="592" height="11" />
-                  <rect class="sleepband" x="183.89" y="237" width="195.28" height="11" />
-                  <rect class="coverband" x="422.33" y="237" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="236" x2="385.33" y2="249" />
-                  <line class="dosetick" x1="533.33" y1="236" x2="533.33" y2="249" />
-                  <rect class="gapband" x="40" y="250" width="592" height="11" />
-                  <rect class="sleepband" x="200.33" y="250" width="154.17" height="11" />
-                  <rect class="coverband" x="422.33" y="250" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="249" x2="385.33" y2="262" />
-                  <line class="dosetick" x1="533.33" y1="249" x2="533.33" y2="262" />
-                  <circle class="rbmark" cx="607.33" cy="255.5" r="1.7" />
-                  <rect class="gapband" x="40" y="263" width="592" height="11" />
-                  <rect class="sleepband" x="159.22" y="263" width="207.61" height="11" />
-                  <rect class="gapband" x="40" y="276" width="592" height="11" />
-                  <rect class="sleepband" x="175.67" y="276" width="178.83" height="11" />
-                  <rect class="coverband" x="422.33" y="276" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="275" x2="385.33" y2="288" />
-                  <line class="dosetick" x1="533.33" y1="275" x2="533.33" y2="288" />
-                  <rect class="gapband" x="40" y="289" width="592" height="11" />
-                  <rect class="sleepband" x="208.56" y="289" width="170.61" height="11" />
-                  <rect class="coverband" x="422.33" y="289" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="288" x2="385.33" y2="301" />
-                  <line class="dosetick" x1="533.33" y1="288" x2="533.33" y2="301" />
-                  <rect class="gapband" x="40" y="302" width="592" height="11" />
-                  <rect class="sleepband" x="151" y="302" width="191.17" height="11" />
-                  <rect class="coverband" x="422.33" y="302" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="301" x2="385.33" y2="314" />
-                  <line class="dosetick" x1="533.33" y1="301" x2="533.33" y2="314" />
-                  <rect class="gapband" x="40" y="315" width="592" height="11" />
-                  <rect class="sleepband" x="183.89" y="315" width="195.28" height="11" />
-                  <rect class="coverband" x="422.33" y="315" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="314" x2="385.33" y2="327" />
-                  <line class="dosetick" x1="533.33" y1="314" x2="533.33" y2="327" />
-                  <rect class="gapband" x="40" y="328" width="592" height="11" />
-                  <rect class="sleepband" x="200.33" y="328" width="154.17" height="11" />
-                  <rect class="coverband" x="422.33" y="328" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="327" x2="385.33" y2="340" />
-                  <line class="dosetick" x1="533.33" y1="327" x2="533.33" y2="340" />
-                  <rect class="gapband" x="40" y="341" width="592" height="11" />
-                  <rect class="sleepband" x="159.22" y="341" width="207.61" height="11" />
-                  <rect class="coverband" x="422.33" y="341" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="340" x2="385.33" y2="353" />
-                  <line class="dosetick" x1="533.33" y1="340" x2="533.33" y2="353" />
-                  <circle class="rbmark" cx="607.33" cy="346.5" r="1.7" />
-                  <rect class="gapband" x="40" y="354" width="592" height="11" />
-                  <rect class="sleepband" x="175.67" y="354" width="178.83" height="11" />
-                  <rect class="coverband" x="422.33" y="354" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="353" x2="385.33" y2="366" />
-                  <line class="dosetick" x1="533.33" y1="353" x2="533.33" y2="366" />
-                  <rect class="gapband" x="40" y="367" width="592" height="11" />
-                  <rect class="sleepband" x="208.56" y="367" width="170.61" height="11" />
-                  <rect class="coverband" x="422.33" y="367" width="172.67" height="11" />
-                  <line class="dosetick" x1="385.33" y1="366" x2="385.33" y2="379" />
-                  <line class="dosetick" x1="533.33" y1="366" x2="533.33" y2="379" />
-                  <text class="tick" x="0" y="27">26 Oct</text>
-                  <text class="tick" x="0" y="209">10 Nov</text>
-                  <text class="tick" x="0" y="378">23 Nov</text>
-                </svg>
-                <p class="legend">
-                  Each row is one day, running from 6pm to 6pm. Grey: asleep. Solid: hours the
-                  medication was working. Vertical ticks: doses taken. Dots: rebound, larger where
-                  it was rough.
-                </p>
-                <h3>How each dose performed</h3>
-                <div class="lvl lv-base">
-                  <div class="h"><b>Before medication</b><span>self-rated baseline</span></div>
-                  <div class="stats">Focus 2 · mood 2 · sleep 6h</div>
-                  <div class="stats">Could not start anything without a deadline</div>
-                </div>
-                <div class="lvl">
-                  <div class="h"><b>Elvanse 30mg</b><span>26 Oct–3 Nov, 7 days</span></div>
-                  <div class="stats">Focus 3.3 · mood 2.3 · crash on 0 of 7 days</div>
-                  <div class="stats">
-                    Cover: 9:30am to 3pm, about 5h 30m of a 16h 35m waking day
-                  </div>
-                  <div class="stats">
-                    Sleep 7.5h, asleep around 11:40pm, up around 7:05am · first dose 0h 55m after
-                    waking
-                  </div>
-                  <div class="stats">Reported: Ate less 2/7, Dry mouth 2/7 (around 11am)</div>
-                </div>
-                <div class="lvl">
-                  <div class="h"><b>Elvanse 50mg</b><span>4 Nov–23 Nov, 19 days</span></div>
-                  <div class="stats">Focus 2.9 · mood 2.7 · crash on 3 of 19 days</div>
-                  <div class="stats">Cover: 9:30am to 4:30pm, about 7h of a 16h 42m waking day</div>
-                  <div class="stats">
-                    Sleep 7.3h, asleep around 11:50pm, up around 7:08am · first dose 0h 52m after
-                    waking
-                  </div>
-                  <div class="stats">Reported: Ate less 7/19, Dry mouth 5/19 (around 11am)</div>
-                </div>
-                <h3>Sleep</h3>
-                <p class="meta">26 of 29 nights recorded.</p>
-                <p class="meta">
-                  Typically 11:48pm to 7:09am, with <b>7.4h</b> recorded as time asleep.
-                </p>
-                <h3>Side effects over time</h3>
-                <p class="meta">26 of 29 days recorded.</p>
-                <svg
-                  viewBox="0 0 640 54"
-                  width="100%"
-                  role="img"
-                  aria-label="Grid of side effects by day, shaded by severity"
-                >
-                  <rect class="cellblank" x="120" y="6" width="16.86" height="13" />
-                  <rect class="sev0" x="137.66" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="155.31" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="172.97" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="190.62" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="208.28" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="225.93" y="6" width="16.86" height="13" />
-                  <rect class="sev0" x="243.59" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="261.24" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="278.9" y="6" width="16.86" height="13" />
-                  <rect class="sev0" x="296.55" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="314.21" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="331.86" y="6" width="16.86" height="13" />
-                  <rect class="sev0" x="349.52" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="367.17" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="384.83" y="6" width="16.86" height="13" />
-                  <rect class="sev0" x="402.48" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="420.14" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="437.79" y="6" width="16.86" height="13" />
-                  <rect class="sev0" x="455.45" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="473.1" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="490.76" y="6" width="16.86" height="13" />
-                  <rect class="sev0" x="508.41" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="526.07" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="543.72" y="6" width="16.86" height="13" />
-                  <rect class="sev0" x="561.38" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="579.03" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="596.69" y="6" width="16.86" height="13" />
-                  <rect class="sev0" x="614.34" y="6" width="16.86" height="13" />
-                  <rect class="cellblank" x="120" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="137.66" y="22" width="16.86" height="13" />
-                  <rect class="sev1" x="155.31" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="172.97" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="190.62" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="208.28" y="22" width="16.86" height="13" />
-                  <rect class="sev2" x="225.93" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="243.59" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="261.24" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="278.9" y="22" width="16.86" height="13" />
-                  <rect class="sev1" x="296.55" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="314.21" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="331.86" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="349.52" y="22" width="16.86" height="13" />
-                  <rect class="sev2" x="367.17" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="384.83" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="402.48" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="420.14" y="22" width="16.86" height="13" />
-                  <rect class="sev1" x="437.79" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="455.45" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="473.1" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="490.76" y="22" width="16.86" height="13" />
-                  <rect class="sev2" x="508.41" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="526.07" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="543.72" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="561.38" y="22" width="16.86" height="13" />
-                  <rect class="sev1" x="579.03" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="596.69" y="22" width="16.86" height="13" />
-                  <rect class="cellblank" x="614.34" y="22" width="16.86" height="13" />
-                  <text class="tick" x="0" y="16">Ate less</text>
-                  <text class="tick" x="0" y="32">Dry mouth</text>
-                  <text class="tick" x="120" y="51">26 Oct</text>
-                  <text class="tick" x="632" y="51" text-anchor="end">23 Nov</text>
-                </svg>
-                <p class="legend">
-                  One column per day. Darker means more severe; the palest shade is a day it was
-                  reported without a severity rating.
-                </p>
-                <div class="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Reported</th>
-                        <th>Days</th>
-                        <th>Worst rated</th>
-                        <th>Moderate or worse</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Dry mouth</td>
-                        <td class="num">7 of 26</td>
-                        <td>moderate</td>
-                        <td class="num">3</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <div class="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Effect</th>
-                        <th>First half (26 Oct–8 Nov)</th>
-                        <th>Second half (9 Nov–23 Nov)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Ate less</td>
-                        <td>4 of 12 days, unrated</td>
-                        <td>5 of 14 days, unrated</td>
-                      </tr>
-                      <tr>
-                        <td>Dry mouth</td>
-                        <td>3 of 12 days, mild</td>
-                        <td>4 of 14 days, moderate</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <p class="legend">
-                  The range split in two. Severity is the average of the days it was rated, in the
-                  words the person chose.
-                </p>
-                <h3>What changed in daily life</h3>
-                <div class="twocol">
-                  <div class="col">
-                    <h4>Went better than usual</h4>
-                    <p class="noteline">
-                      <b>22 Nov</b> Did the weekly shop from a list, nothing forgotten
-                    </p>
-                    <p class="noteline">
-                      <b>20 Nov</b> Rang the dentist instead of putting it off again
-                    </p>
-                    <p class="noteline"><b>17 Nov</b> Cooked dinner from a plan, start to finish</p>
-                    <p class="noteline">
-                      <b>12 Nov</b> Sat through the team meeting and took notes
-                    </p>
-                    <p class="noteline">
-                      <b>7 Nov</b> Sent the school email the same day it came in
-                    </p>
-                    <p class="noteline">
-                      <b>4 Nov</b> Read a whole chapter without picking up the phone
-                    </p>
-                    <p class="noteline"><b>29 Oct</b> Left for school on time three days running</p>
-                    <p class="noteline"><b>26 Oct</b> Finished the expenses in one sitting</p>
-                  </div>
-                  <div class="col">
-                    <h4>Still fell apart</h4>
-                    <p class="noteline">
-                      <b>21 Nov</b> Started the tax return, stopped after ten minutes
-                    </p>
-                    <p class="noteline"><b>19 Nov</b> Missed the bin collection again</p>
-                    <p class="noteline">
-                      <b>14 Nov</b> Skipped lunch, then nothing got done after 3
-                    </p>
-                    <p class="noteline"><b>10 Nov</b> Three tabs of half-written replies by 4pm</p>
-                    <p class="noteline"><b>6 Nov</b> Snapped at bedtime, around when it wore off</p>
-                    <p class="noteline"><b>2 Nov</b> Forgot the parents’ evening form until 10pm</p>
-                    <p class="noteline">
-                      <b>27 Oct</b> Lost the afternoon to reorganising the desk
-                    </p>
-                  </div>
-                </div>
-                <h3>Day by day</h3>
-                <div class="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Day</th>
-                        <th class="num">Dose</th>
-                        <th>Taken</th>
-                        <th class="num">Focus</th>
-                        <th class="num">Mood</th>
-                        <th>Onset–off</th>
-                        <th>Crash</th>
-                        <th class="num">Sleep</th>
-                        <th>Side effects</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>23 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am, 2pm</td>
-                        <td class="num">1</td>
-                        <td class="num">3</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">7h<br /><span class="sev">12:50am–7:45am</span></td>
-                        <td>Ate less</td>
-                      </tr>
-                      <tr>
-                        <td>22 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am, 2pm</td>
-                        <td class="num">5</td>
-                        <td class="num">2</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">7.25h<br /><span class="sev">11:30pm–6:45am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>21 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am, 2pm</td>
-                        <td class="num">4</td>
-                        <td class="num">1</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>Mild 5pm</td>
-                        <td class="num">8.5h<br /><span class="sev">10:50pm–7:15am</span></td>
-                        <td>Dry mouth (mild) at 11am</td>
-                      </tr>
-                      <tr>
-                        <td>20 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am, 2pm (took it late)</td>
-                        <td class="num">3</td>
-                        <td class="num">4</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">6.25h<br /><span class="sev">12:30am–6:45am</span></td>
-                        <td>Ate less</td>
-                      </tr>
-                      <tr>
-                        <td>19 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am, 2pm</td>
-                        <td class="num">2</td>
-                        <td class="num">3</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">8h<br /><span class="sev">11:50pm–7:45am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>18 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am, 2pm</td>
-                        <td class="num">1</td>
-                        <td class="num">2</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">7.75h<br /><span class="sev">10:30pm–6:15am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>17 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am, 2pm</td>
-                        <td class="num">5</td>
-                        <td class="num">1</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">7h<br /><span class="sev">12:50am–7:45am</span></td>
-                        <td>Ate less; Dry mouth (moderate) at 11am</td>
-                      </tr>
-                      <tr>
-                        <td>16 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am, 2pm</td>
-                        <td class="num">4</td>
-                        <td class="num">4</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">7.25h<br /><span class="sev">11:30pm–6:45am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>15 Nov</td>
-                        <td class="num">—</td>
-                        <td>—</td>
-                        <td class="num">—</td>
-                        <td class="num">—</td>
-                        <td>—</td>
-                        <td>—</td>
-                        <td class="num">8.5h<br /><span class="sev">10:50pm–7:15am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>14 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am, 2pm</td>
-                        <td class="num">2</td>
-                        <td class="num">2</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>Mild 5pm</td>
-                        <td class="num">6.25h<br /><span class="sev">12:30am–6:45am</span></td>
-                        <td>Ate less</td>
-                      </tr>
-                      <tr>
-                        <td>13 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am, 2pm</td>
-                        <td class="num">1</td>
-                        <td class="num">1</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">8h<br /><span class="sev">11:50pm–7:45am</span></td>
-                        <td>Dry mouth (mild) at 11am</td>
-                      </tr>
-                      <tr>
-                        <td>12 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am</td>
-                        <td class="num">5</td>
-                        <td class="num">4</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">—</td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>11 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am (took it late)</td>
-                        <td class="num">3</td>
-                        <td class="num">3</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">7h<br /><span class="sev">12:50am–7:45am</span></td>
-                        <td>Ate less</td>
-                      </tr>
-                      <tr>
-                        <td>10 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am</td>
-                        <td class="num">3</td>
-                        <td class="num">3</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">7.25h<br /><span class="sev">11:30pm–6:45am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>9 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am</td>
-                        <td class="num">3</td>
-                        <td class="num">3</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">8.5h<br /><span class="sev">10:50pm–7:15am</span></td>
-                        <td>Dry mouth (moderate) at 11am</td>
-                      </tr>
-                      <tr>
-                        <td>8 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am</td>
-                        <td class="num">3</td>
-                        <td class="num">3</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">6.25h<br /><span class="sev">12:30am–6:45am</span></td>
-                        <td>Ate less</td>
-                      </tr>
-                      <tr>
-                        <td>7 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am</td>
-                        <td class="num">3</td>
-                        <td class="num">3</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>Mild 5pm</td>
-                        <td class="num">8h<br /><span class="sev">11:50pm–7:45am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>6 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am</td>
-                        <td class="num">3</td>
-                        <td class="num">3</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">7.75h<br /><span class="sev">10:30pm–6:15am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>5 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am</td>
-                        <td class="num">3</td>
-                        <td class="num">3</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">7h<br /><span class="sev">12:50am–7:45am</span></td>
-                        <td>Ate less; Dry mouth (mild) at 11am</td>
-                      </tr>
-                      <tr>
-                        <td>4 Nov</td>
-                        <td class="num">50mg</td>
-                        <td>8am</td>
-                        <td class="num">2</td>
-                        <td class="num">4</td>
-                        <td>9:30am–4:30pm</td>
-                        <td>—</td>
-                        <td class="num">7.25h<br /><span class="sev">11:30pm–6:45am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>3 Nov</td>
-                        <td class="num">30mg</td>
-                        <td>8am</td>
-                        <td class="num">1</td>
-                        <td class="num">3</td>
-                        <td>9:30am–3pm</td>
-                        <td>—</td>
-                        <td class="num">8.5h<br /><span class="sev">10:50pm–7:15am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>2 Nov</td>
-                        <td class="num">30mg</td>
-                        <td>8am (took it late)</td>
-                        <td class="num">5</td>
-                        <td class="num">2</td>
-                        <td>9:30am–3pm</td>
-                        <td>—</td>
-                        <td class="num">6.25h<br /><span class="sev">12:30am–6:45am</span></td>
-                        <td>Ate less</td>
-                      </tr>
-                      <tr>
-                        <td>1 Nov</td>
-                        <td class="num">30mg</td>
-                        <td>8am</td>
-                        <td class="num">4</td>
-                        <td class="num">1</td>
-                        <td>9:30am–3pm</td>
-                        <td>—</td>
-                        <td class="num">—</td>
-                        <td>Dry mouth (moderate) at 11am</td>
-                      </tr>
-                      <tr>
-                        <td>30 Oct</td>
-                        <td class="num">—</td>
-                        <td>—</td>
-                        <td class="num">—</td>
-                        <td class="num">—</td>
-                        <td>—</td>
-                        <td>—</td>
-                        <td class="num">7h<br /><span class="sev">12:50am–7:45am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>29 Oct</td>
-                        <td class="num">30mg</td>
-                        <td>8am</td>
-                        <td class="num">1</td>
-                        <td class="num">2</td>
-                        <td>9:30am–3pm</td>
-                        <td>—</td>
-                        <td class="num">7.25h<br /><span class="sev">11:30pm–6:45am</span></td>
-                        <td>—</td>
-                      </tr>
-                      <tr>
-                        <td>28 Oct</td>
-                        <td class="num">30mg</td>
-                        <td>8am</td>
-                        <td class="num">5</td>
-                        <td class="num">1</td>
-                        <td>9:30am–3pm</td>
-                        <td>—</td>
-                        <td class="num">8.5h<br /><span class="sev">10:50pm–7:15am</span></td>
-                        <td>Dry mouth (mild) at 11am</td>
-                      </tr>
-                      <tr>
-                        <td>27 Oct</td>
-                        <td class="num">30mg</td>
-                        <td>8am</td>
-                        <td class="num">4</td>
-                        <td class="num">4</td>
-                        <td>9:30am–3pm</td>
-                        <td>—</td>
-                        <td class="num">6.25h<br /><span class="sev">12:30am–6:45am</span></td>
-                        <td>Ate less</td>
-                      </tr>
-                      <tr>
-                        <td>26 Oct</td>
-                        <td class="num">30mg</td>
-                        <td>8am</td>
-                        <td class="num">3</td>
-                        <td class="num">3</td>
-                        <td>9:30am–3pm</td>
-                        <td>—</td>
-                        <td class="num">8h<br /><span class="sev">11:50pm–7:45am</span></td>
-                        <td>—</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <p class="legend">
-                  Focus and mood are self-rated 1 to 5, where 5 is best. Side effects show severity
-                  in brackets where it was rated.
-                </p>
-                <h3>In their words</h3>
-                <p class="noteline">
-                  <b>23 Nov</b> Wore off at half four, and I could tell to the minute.
-                </p>
-                <p class="noteline">
-                  <b>18 Nov</b> Late night, slow start, still got the essentials done.
-                </p>
-                <p class="noteline"><b>13 Nov</b> Second dose at two helped with the school run.</p>
-                <p class="noteline">
-                  <b>9 Nov</b> Dry mouth most of the morning, fine after lunch.
-                </p>
-                <p class="noteline">
-                  <b>5 Nov</b> First day on the higher dose. Quieter head by ten.
-                </p>
-                <h3>About this record</h3>
-                <p class="meta">
-                  22 of 26 entries were written the same day or the next morning, 4 were filled in
-                  later (typically 4 days after the day itself). Entries were made across 21
-                  separate sittings. Focus was rated between 1 and 5 across 5 different values.
-                </p>
-                <p class="legend">
-                  Kept in Adnotia, a self-managed daily log on the patient&#39;s phone, unverified.
-                  Ratings are self-reported and recalled at the end of each day. This section is
-                  shown to the patient too.
-                </p>
-                <h3>Questions for this appointment</h3>
-                <ol class="ask">
-                  <li>Could we try splitting the dose?</li>
-                  <li>Is the dry mouth likely to settle, or is that how it will be at 50mg?</li>
-                  <li>
-                    The second tablet at two gets me through the school run, but I am still awake at
-                    midnight on those days. Is that the tablet or just me?
-                  </li>
-                </ol>
-              </article>
-              <span class="fade dark"></span
-              ><a
-                class="capsule slot lift"
-                data-choice="capsule"
-                href="#focus"
-                style=""
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              ><button class="capture on-dark" data-choice="capture" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span
-              ><a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              ><span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c-16-path-b">
-            <p class="n">
-              16 <span class="sep">·</span> Daily record <span class="sep">·</span> path B
-            </p>
-            <h2>The sheet is the page</h2>
-            <p class="t">
-              One tap fewer: Medication opens straight on the paper, Cover is a pill and printing is
-              a text button; Copy as text has no room on this row and moves to the end of the paper.
-              The cost: Overall, the questions and Before you go fall to the end of a long scroll,
-              and print can be tapped before any of them is seen.
-            </p>
-            <p class="fn">Not recommended.</p>
-          </div>
-        </section>
       </div>
       <div class="row" style="margin-top: 80px">
         <h2 class="rowh">States</h2>
-        <p class="rowp">Nothing logged, one day, a partial record, and the page on white places.</p>
+        <p class="rowp">Nothing logged, one day, and a partial record.</p>
         <section class="device" aria-labelledby="c-17-empty">
           <div class="frame" data-shot="report-17-empty">
             <div class="screen dark on-dark">
@@ -8481,13 +7233,19 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#back"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication
-                  log</a
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <h2 class="a ptitle" style="top: 122px; color: var(--white)">Daily record</h2>
-              <div class="a flow" style="top: 176px">
+              <div class="a flow" style="top: 168px">
+                <p class="meta on-dark">What you logged, set out for your prescriber to read.</p>
                 <h3 class="hd">Nothing to summarise yet</h3>
                 <p class="meta on-dark" style="margin-top: -8px">
                   Log a few days first. Aim for at least a week at each dose before the appointment
@@ -8521,8 +7279,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -8538,8 +7296,10 @@
             <p class="n">17 <span class="sep">·</span> Nothing logged</p>
             <h2>Says what is needed, offers what works</h2>
             <p class="t">
-              The first build’s empty state. There is no sheet to read, so no pill. Questions can
-              still be written down. Nothing is running here, so capture stands alone. Two choices.
+              No appointment has been marked, so the helper line is the page’s own, in its new
+              words. Then the first build’s empty state. There is no sheet to read, so no pill.
+              Questions can still be written down. Nothing is running here, so capture stands alone.
+              Two choices.
             </p>
           </div>
         </section>
@@ -8558,7 +7318,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <button class="pill white pad" data-choice="print" style="left: 24px; top: 114px">
                 Print or save as PDF
@@ -8583,21 +7349,21 @@
                       focusable="false"
                     >
                       <g transform="translate(-160,-372)">
-                        <clipPath id="g-s7">
+                        <clipPath id="g-s6">
                           <polygon points="0,0 880,0 392,488 392,1400 0,1400" />
                         </clipPath>
-                        <clipPath id="t-s7">
+                        <clipPath id="t-s6">
                           <polygon points="880,0 1400,0 1400,1400 392,1400 392,488" />
                         </clipPath>
                         <path
                           d="M372 382 C345 392 305 440 289 482 C274 516 205 660 168 781 L228 781 Q254 781 262 757 L380 507 Q386 494 392 488 Q398 494 404 507 L522 757 Q530 781 556 781 L616 781 C579 660 510 516 495 482 C479 440 439 392 412 382 C406 374 378 374 372 382 Z"
                           fill="#728871"
-                          clip-path="url(#g-s7)"
+                          clip-path="url(#g-s6)"
                         />
                         <path
                           d="M372 382 C345 392 305 440 289 482 C274 516 205 660 168 781 L228 781 Q254 781 262 757 L380 507 Q386 494 392 488 Q398 494 404 507 L522 757 Q530 781 556 781 L616 781 C579 660 510 516 495 482 C479 440 439 392 412 382 C406 374 378 374 372 382 Z"
                           fill="#CA7F58"
-                          clip-path="url(#t-s7)"
+                          clip-path="url(#t-s6)"
                         />
                         <circle cx="392" cy="708" r="44" fill="#CA7F58" />
                       </g></svg
@@ -8605,11 +7371,11 @@
                   </div>
                   <h2>Daily record</h2>
                   <p class="meta">
-                    <b>Elvanse</b> · Monday 23 November to Monday 23 November · 1 of 1 days logged
-                    (100%)
+                    <b>Elvanse</b> · Monday 23 November 2026 to Monday 23 November 2026 · 1 of 1
+                    days logged (100%)
                   </p>
                   <p class="sheet-provenance">
-                    Generated Tuesday 24 November from a self-kept daily log.
+                    Generated Tuesday 24 November 2026 from a self-kept daily log.
                   </p>
                 </header>
                 <h3>How each dose performed</h3>
@@ -8678,7 +7444,7 @@
                   shown to the patient too.
                 </p>
               </article>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -8714,8 +7480,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -8752,7 +7518,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <button class="pill white pad" data-choice="print" style="left: 24px; top: 114px">
                 Print or save as PDF
@@ -8777,21 +7549,21 @@
                       focusable="false"
                     >
                       <g transform="translate(-160,-372)">
-                        <clipPath id="g-s8">
+                        <clipPath id="g-s7">
                           <polygon points="0,0 880,0 392,488 392,1400 0,1400" />
                         </clipPath>
-                        <clipPath id="t-s8">
+                        <clipPath id="t-s7">
                           <polygon points="880,0 1400,0 1400,1400 392,1400 392,488" />
                         </clipPath>
                         <path
                           d="M372 382 C345 392 305 440 289 482 C274 516 205 660 168 781 L228 781 Q254 781 262 757 L380 507 Q386 494 392 488 Q398 494 404 507 L522 757 Q530 781 556 781 L616 781 C579 660 510 516 495 482 C479 440 439 392 412 382 C406 374 378 374 372 382 Z"
                           fill="#728871"
-                          clip-path="url(#g-s8)"
+                          clip-path="url(#g-s7)"
                         />
                         <path
                           d="M372 382 C345 392 305 440 289 482 C274 516 205 660 168 781 L228 781 Q254 781 262 757 L380 507 Q386 494 392 488 Q398 494 404 507 L522 757 Q530 781 556 781 L616 781 C579 660 510 516 495 482 C479 440 439 392 412 382 C406 374 378 374 372 382 Z"
                           fill="#CA7F58"
-                          clip-path="url(#t-s8)"
+                          clip-path="url(#t-s7)"
                         />
                         <circle cx="392" cy="708" r="44" fill="#CA7F58" />
                       </g></svg
@@ -8799,11 +7571,11 @@
                   </div>
                   <h2>Daily record</h2>
                   <p class="meta">
-                    <b>Elvanse</b> · Tuesday 27 October to Monday 23 November · 18 of 28 days logged
-                    (64%)
+                    <b>Elvanse</b> · Tuesday 27 October 2026 to Monday 23 November 2026 · 18 of 28
+                    days logged (64%)
                   </p>
                   <p class="sheet-provenance">
-                    Generated Tuesday 24 November from a self-kept daily log.
+                    Generated Tuesday 24 November 2026 from a self-kept daily log.
                   </p>
                   <p class="meta warn-note">
                     Note: 10 days in this range have no entry, so the figures below rest on a
@@ -8856,10 +7628,6 @@
                     class="stair"
                     d="M34 50 L72.4 50 L72.4 50 L110.8 50 L110.8 50 L149.2 50 L149.2 50 L187.6 50 L187.6 10 L226 10 L226 10 L264.4 10 L264.4 10 L302.8 10 L302.8 10 L341.2 10 L341.2 10 L379.6 10 L379.6 10 L418 10 L418 10 L456.4 10 L456.4 10 L494.8 10 L494.8 10 L533.2 10 L533.2 10 L571.6 10 L571.6 10 L610 10 L610 10"
                   />
-                  <path
-                    class="trend"
-                    d="M110.8 60 L149.2 72.5 L187.6 70 L226 68.33 L264.4 67.14 L302.8 70.71 L341.2 63.57 L379.6 60 L418 60 L456.4 63.57 L494.8 63.57 L533.2 60 L571.6 52.86 L610 60"
-                  />
                   <circle class="dot" cx="34" cy="35" r="2" />
                   <circle class="dot" cx="72.4" cy="110" r="2" />
                   <circle class="dot" cx="110.8" cy="35" r="2" />
@@ -8881,8 +7649,7 @@
                 </svg>
                 <p class="legend">
                   Solid line: daily dose (left scale). Dots: each day&#39;s focus rating (right
-                  scale). Dashed line: 7-day rolling average of focus. A single day’s rating moves
-                  more than the underlying picture does. Bars below the axis: rough crash days.
+                  scale). Bars below the axis: rough crash days.
                 </p>
                 <p class="meta">16 days from 27 Oct to 23 Nov, across 2 dose levels: 30, 50.</p>
                 <h3>Cover across the day</h3>
@@ -9425,7 +8192,7 @@
                   </li>
                 </ol>
               </article>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -9461,8 +8228,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -9480,118 +8247,7 @@
             <p class="t">
               Under 70% the first build prints one note in the letterhead, with a rule beside it. It
               counts days in the range with no entry, once, and is the same on paper. It is the
-              reviewed wording and is not softened here.
-            </p>
-            <p class="fn">
-              It counts days with no entry: the owner should confirm it stands beside Lantern’s rule
-              on counts.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c-20-white">
-          <div class="frame" data-shot="report-20-white">
-            <div class="screen light">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-white" href="#back"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication
-                  log</a
-                ><span class="grow"></span
-                ><a class="me on-white" href="#me" aria-label="Me. Settings and help.">Me</a>
-              </header>
-              <h2 class="a ptitle" style="top: 122px">Daily record</h2>
-              <div class="a flow" style="top: 168px">
-                <p class="meta">Your last appointment was 3 Nov.</p>
-                <a class="pill present pad" data-choice="read" href="#sheet" data-proposed
-                  >Read the sheet</a
-                >
-                <div class="mlist" role="list" data-choice="list" aria-label="Daily record">
-                  <a class="mrow" href="#cover"
-                    ><span class="rt"><span>Cover</span><small>the last 30 days</small></span
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                  ></a>
-                  <a class="mrow" href="#overall"
-                    ><span class="rt"
-                      ><span>Overall, compared with before you started</span
-                      ><small>Much better</small></span
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                  ></a>
-                  <a class="mrow" href="#questions"
-                    ><span class="rt"
-                      ><span>Questions to ask</span
-                      ><small>They print at the end of the report.</small></span
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                  ></a>
-                  <a class="mrow" href="#mirror"
-                    ><span class="rt"
-                      ><span>Before you go</span
-                      ><small>This is for you only and is not part of what prints.</small></span
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                  ></a>
-                </div>
-              </div>
-              <span class="fade white"></span
-              ><a
-                class="capsule slot"
-                data-choice="capsule"
-                href="#focus"
-                style=""
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              ><button class="capture on-light" data-choice="capture" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow on-light" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span
-              ><a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              ><span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c-20-white">
-            <p class="n">20 <span class="sep">·</span> Daily record, white places</p>
-            <h2>The same page if places are white</h2>
-            <p class="t">
-              Should the owner choose white places, the pill turns charcoal and the capsule is the
-              one dark object. The paper would then need its hair edge to stand off the page.
+              reviewed wording, word for word: the record saying how complete it is.
             </p>
           </div>
         </section>
@@ -9612,17 +8268,20 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#back"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication
-                  log</a
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <h2 class="a ptitle" style="top: 110px; color: var(--white)">Daily record</h2>
               <div class="a flow" style="top: 154px">
                 <p class="meta on-dark">Your last appointment was 3 Nov.</p>
-                <a class="pill white pad" data-choice="read" href="#sheet" data-proposed
-                  >Read the sheet</a
-                >
+                <a class="pill white pad" data-choice="read" href="#sheet">Read the sheet</a>
                 <div class="mlist" role="list" data-choice="list" aria-label="Daily record">
                   <a class="mrow" href="#cover"
                     ><span class="rt"><span>Cover</span><small>the last 30 days</small></span
@@ -9648,7 +8307,7 @@
                   ></a>
                 </div>
               </div>
-              <span class="fade dark" style="top: 396px"></span>
+              <span class="cover dark" style="top: 416px" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -9684,8 +8343,8 @@
               ></a>
               <span class="hair" style="top: 550px; width: 272px"></span>
               <nav class="tabs" aria-label="Main" style="top: 556px; width: 288px">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -9701,14 +8360,10 @@
             <p class="n">21 <span class="sep">·</span> 320 pt wide</p>
             <h2>Titles wrap; the list runs on below</h2>
             <p class="t">
-              A 320 by 640 screen with the compact handle. Titles and helper lines wrap whole. Two
-              of the four rows rest above the capsule and the other two are a scroll away. The
-              capsule drops the task’s name whole, and its step ends in an ellipsis, which SPEC
-              section 4 allows for a step too long for line 1.
-            </p>
-            <p class="fn">
-              The compact handle and the capsule at 320 pt are not in the SPEC; this is the nearest
-              reading of it. Whether the step may be cut here is a question for the owner.
+              A 320 by 640 screen with the compact handle. Titles and second lines wrap whole. The
+              list ends on the drawn edge, 4 above the capsule, and the rest is a scroll away. The
+              capsule stays one line and one height: it drops the task’s name whole and its step
+              ends in an ellipsis, with the whole step in its spoken label.
             </p>
           </div>
         </section>
@@ -9727,7 +8382,13 @@
                 <a class="hpill on-dark" href="#back"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Daily record</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <button
                 class="pill white pad"
@@ -9741,7 +8402,7 @@
               </button>
               <article
                 class="paper"
-                style="top: 208px; bottom: 220px"
+                style="top: 208px; bottom: 224px"
                 aria-label="Daily record, as it will print"
                 tabindex="0"
               >
@@ -9755,21 +8416,21 @@
                       focusable="false"
                     >
                       <g transform="translate(-160,-372)">
-                        <clipPath id="g-s10">
+                        <clipPath id="g-s8">
                           <polygon points="0,0 880,0 392,488 392,1400 0,1400" />
                         </clipPath>
-                        <clipPath id="t-s10">
+                        <clipPath id="t-s8">
                           <polygon points="880,0 1400,0 1400,1400 392,1400 392,488" />
                         </clipPath>
                         <path
                           d="M372 382 C345 392 305 440 289 482 C274 516 205 660 168 781 L228 781 Q254 781 262 757 L380 507 Q386 494 392 488 Q398 494 404 507 L522 757 Q530 781 556 781 L616 781 C579 660 510 516 495 482 C479 440 439 392 412 382 C406 374 378 374 372 382 Z"
                           fill="#728871"
-                          clip-path="url(#g-s10)"
+                          clip-path="url(#g-s8)"
                         />
                         <path
                           d="M372 382 C345 392 305 440 289 482 C274 516 205 660 168 781 L228 781 Q254 781 262 757 L380 507 Q386 494 392 488 Q398 494 404 507 L522 757 Q530 781 556 781 L616 781 C579 660 510 516 495 482 C479 440 439 392 412 382 C406 374 378 374 372 382 Z"
                           fill="#CA7F58"
-                          clip-path="url(#t-s10)"
+                          clip-path="url(#t-s8)"
                         />
                         <circle cx="392" cy="708" r="44" fill="#CA7F58" />
                       </g></svg
@@ -9777,11 +8438,11 @@
                   </div>
                   <h2>Daily record</h2>
                   <p class="meta">
-                    <b>Elvanse</b> · Monday 26 October to Monday 23 November · 28 of 29 days logged
-                    (97%)
+                    <b>Elvanse</b> · Monday 26 October 2026 to Monday 23 November 2026 · 28 of 29
+                    days logged (97%)
                   </p>
                   <p class="sheet-provenance">
-                    Generated Tuesday 24 November from a self-kept daily log.
+                    Generated Tuesday 24 November 2026 from a self-kept daily log.
                   </p>
                 </header>
                 <h3>Where things stand on Elvanse 50mg</h3>
@@ -9830,10 +8491,6 @@
                     class="stair"
                     d="M34 50 L57.04 50 L57.04 50 L80.08 50 L80.08 50 L103.12 50 L103.12 50 L126.16 50 L126.16 50 L149.2 50 L149.2 50 L172.24 50 L172.24 50 L195.28 50 L195.28 10 L218.32 10 L218.32 10 L241.36 10 L241.36 10 L264.4 10 L264.4 10 L287.44 10 L287.44 10 L310.48 10 L310.48 10 L333.52 10 L333.52 10 L356.56 10 L356.56 10 L379.6 10 L379.6 10 L402.64 10 L402.64 10 L425.68 10 L425.68 10 L448.72 10 L448.72 10 L471.76 10 L471.76 10 L494.8 10 L494.8 10 L517.84 10 L517.84 10 L540.88 10 L540.88 10 L563.92 10 L563.92 10 L586.96 10 L586.96 10 L610 10 L610 10"
                   />
-                  <path
-                    class="trend"
-                    d="M80.08 35 L103.12 53.75 L126.16 50 L149.2 43.33 L172.24 52.86 L195.28 56.43 L218.32 60 L241.36 67.14 L264.4 60 L287.44 63.57 L310.48 70.71 L333.52 63.57 L356.56 60 L379.6 52.86 L402.64 60 L425.68 63.57 L448.72 60 L471.76 52.86 L494.8 60 L517.84 63.57 L540.88 70.71 L563.92 60 L586.96 49.29 L610 60"
-                  />
                   <circle class="dot" cx="34" cy="60" r="2" />
                   <circle class="dot" cx="57.04" cy="35" r="2" />
                   <circle class="dot" cx="80.08" cy="10" r="2" />
@@ -9865,8 +8522,7 @@
                 </svg>
                 <p class="legend">
                   Solid line: daily dose (left scale). Dots: each day&#39;s focus rating (right
-                  scale). Dashed line: 7-day rolling average of focus. A single day’s rating moves
-                  more than the underlying picture does. Bars below the axis: rough crash days.
+                  scale). Bars below the axis: rough crash days.
                 </p>
                 <p class="meta">26 days from 26 Oct to 23 Nov, across 2 dose levels: 30, 50.</p>
                 <h3>Cover across the day</h3>
@@ -10576,7 +9232,7 @@
                   </li>
                 </ol>
               </article>
-              <span class="fade dark" style="top: 396px"></span>
+              <span class="cover dark" style="top: 416px" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -10612,8 +9268,8 @@
               ></a>
               <span class="hair" style="top: 550px; width: 272px"></span>
               <nav class="tabs" aria-label="Main" style="top: 556px; width: 288px">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -10676,8 +9332,15 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <header class="hdr" style="left: auto; width: 52px; z-index: 16">
-                <a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                <a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <a
                 class="capsule slot lift"
@@ -10709,12 +9372,7 @@
                     Your current questions will be cleared and the report will start covering the
                     time since today.
                   </p>
-                  <button
-                    class="pill present pad"
-                    data-choice="mark"
-                    data-proposed
-                    style="margin-top: 6px"
-                  >
+                  <button class="pill present pad" data-choice="mark" style="margin-top: 6px">
                     Mark today
                   </button>
                 </div>
@@ -10730,7 +9388,6 @@
               today as your appointment?” does at 320 pt. The line and the button move down with it
               and the sheet grows upward.
             </p>
-            <p class="fn">“Mark today” is proposed, for the owner.</p>
           </div>
         </section>
         <section class="device" aria-labelledby="c-23-larger-text">
@@ -10746,17 +9403,20 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#back"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication
-                  log</a
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
                 ><span class="grow"></span
-                ><a class="me on-dark" href="#me" aria-label="Me. Settings and help.">Me</a>
+                ><a
+                  class="me on-dark"
+                  href="#me"
+                  aria-current="page"
+                  aria-label="Me. Settings and help."
+                  >Me</a
+                >
               </header>
               <h2 class="a ptitle lgt" style="top: 114px; color: var(--white)">Daily record</h2>
               <div class="a flow lg" style="top: 174px">
                 <p class="meta on-dark">Your last appointment was 3 Nov.</p>
-                <a class="pill white pad" data-choice="read" href="#sheet" data-proposed
-                  >Read the sheet</a
-                >
+                <a class="pill white pad" data-choice="read" href="#sheet">Read the sheet</a>
                 <div class="mlist" role="list" data-choice="list" aria-label="Daily record">
                   <a class="mrow" href="#cover"
                     ><span class="rt"><span>Cover</span><small>the last 30 days</small></span
@@ -10782,7 +9442,7 @@
                   ></a>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="cover dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 data-choice="capsule"
@@ -10818,8 +9478,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -10836,7 +9496,7 @@
             <h2>Rows grow; the page scrolls</h2>
             <p class="t">
               At about 135%, every row wraps and grows, the pill grows with its label, and the list
-              runs on under the dock line. The frame is left at its regular size here; SPEC section
+              runs on under the drawn edge. The frame is left at its regular size here; SPEC section
               11 governs it.
             </p>
           </div>
@@ -10845,115 +9505,92 @@
       <div style="margin-top: 96px">
         <h2 class="rowh">On paper</h2>
         <p class="rowp">
-          The sheet printed by Chromium from report-sheet-with-average.html and
-          report-sheet-without-average.html: portrait, 13 mm margins, body 10 pt, tables 7.6 pt, all
-          greys but the mark in the letterhead, as src/styles/print.css sets them. Headings keep the
-          first build’s serif (this machine has no Charter, so its fallback is shown). Column
-          headings repeat on each page, and “What changed in daily life” is kept whole under its two
-          headings. Directions 1 and 2 differ on page 1 only. At thirty days the sheet runs to four
-          pages.
+          The sheet printed by Chromium from report-sheet-without-average.html: portrait, 13 mm
+          margins, body 10 pt, tables 7.6 pt, all greys but the mark in the letterhead. The body is
+          the system’s sans and the headings the first build’s serif; this machine has neither San
+          Francisco nor Charter, so it shows Inter and its serif fallback. “Page n of N” is at the
+          foot of every page. Column headings repeat on each page, and “What changed in daily life”
+          is kept whole under its two headings. The number of pages follows the face: in Inter,
+          thirty days run to five pages on A4 and four on US Letter; in a face of Arial’s widths,
+          four on both.
         </p>
       </div>
       <div class="papers" style="margin-top: 0">
         <figure class="pp">
-          <img src="shots/report-paper-a4-with-average-1.png" alt="A4, direction 1, page 1 of 4" />
-          <figcaption>A4, direction 1, page 1 of 4</figcaption>
+          <img src="shots/report-paper-a4-without-average-1.png" alt="A4, page 1 of 5" />
+          <figcaption>A4, page 1 of 5</figcaption>
         </figure>
         <figure class="pp">
-          <img src="shots/report-paper-a4-with-average-2.png" alt="A4, direction 1, page 2 of 4" />
-          <figcaption>A4, direction 1, page 2 of 4</figcaption>
+          <img src="shots/report-paper-a4-without-average-2.png" alt="A4, page 2 of 5" />
+          <figcaption>A4, page 2 of 5</figcaption>
         </figure>
         <figure class="pp">
-          <img src="shots/report-paper-a4-with-average-3.png" alt="A4, direction 1, page 3 of 4" />
-          <figcaption>A4, direction 1, page 3 of 4</figcaption>
+          <img src="shots/report-paper-a4-without-average-3.png" alt="A4, page 3 of 5" />
+          <figcaption>A4, page 3 of 5</figcaption>
         </figure>
         <figure class="pp">
-          <img src="shots/report-paper-a4-with-average-4.png" alt="A4, direction 1, page 4 of 4" />
-          <figcaption>A4, direction 1, page 4 of 4</figcaption>
+          <img src="shots/report-paper-a4-without-average-4.png" alt="A4, page 4 of 5" />
+          <figcaption>A4, page 4 of 5</figcaption>
         </figure>
         <figure class="pp">
-          <img
-            src="shots/report-paper-letter-with-average-1.png"
-            alt="US Letter, direction 1, page 1 of 4"
-          />
-          <figcaption>US Letter, direction 1, page 1 of 4</figcaption>
+          <img src="shots/report-paper-a4-without-average-5.png" alt="A4, page 5 of 5" />
+          <figcaption>A4, page 5 of 5</figcaption>
+        </figure>
+        <figure class="pp newrow">
+          <img src="shots/report-paper-letter-without-average-1.png" alt="US Letter, page 1 of 4" />
+          <figcaption>US Letter, page 1 of 4</figcaption>
         </figure>
         <figure class="pp">
-          <img
-            src="shots/report-paper-letter-with-average-2.png"
-            alt="US Letter, direction 1, page 2 of 4"
-          />
-          <figcaption>US Letter, direction 1, page 2 of 4</figcaption>
+          <img src="shots/report-paper-letter-without-average-2.png" alt="US Letter, page 2 of 4" />
+          <figcaption>US Letter, page 2 of 4</figcaption>
         </figure>
         <figure class="pp">
-          <img
-            src="shots/report-paper-letter-with-average-3.png"
-            alt="US Letter, direction 1, page 3 of 4"
-          />
-          <figcaption>US Letter, direction 1, page 3 of 4</figcaption>
+          <img src="shots/report-paper-letter-without-average-3.png" alt="US Letter, page 3 of 4" />
+          <figcaption>US Letter, page 3 of 4</figcaption>
         </figure>
         <figure class="pp">
-          <img
-            src="shots/report-paper-letter-with-average-4.png"
-            alt="US Letter, direction 1, page 4 of 4"
-          />
-          <figcaption>US Letter, direction 1, page 4 of 4</figcaption>
-        </figure>
-        <figure class="pp">
-          <img
-            src="shots/report-paper-a4-without-average-1.png"
-            alt="A4, direction 2 (no rolling average), page 1 of 4"
-          />
-          <figcaption>A4, direction 2 (no rolling average), page 1 of 4</figcaption>
-        </figure>
-        <figure class="pp">
-          <img
-            src="shots/report-paper-letter-without-average-1.png"
-            alt="US Letter, direction 2 (no rolling average), page 1 of 4"
-          />
-          <figcaption>US Letter, direction 2 (no rolling average), page 1 of 4</figcaption>
+          <img src="shots/report-paper-letter-without-average-4.png" alt="US Letter, page 4 of 4" />
+          <figcaption>US Letter, page 4 of 4</figcaption>
         </figure>
       </div>
       <div class="notes">
         <section class="bnote">
-          <p class="n">Directions</p>
-          <h3>Three real choices, and a recommendation for each</h3>
+          <p class="n">Settled</p>
+          <h3>What the answers of 17 December 2026 chose</h3>
           <ul>
             <li>
-              <b>The path.</b> A: a Daily record page, then the sheet. B: the sheet is the page. A
-              costs one tap and keeps Overall, the questions and Before you go in sight before
-              printing. Recommended: A.
+              <b>The path.</b> A Daily record page, then the sheet. A second path, where the sheet
+              was the page, was drawn and set aside.
             </li>
             <li>
-              <b>The preview.</b> A: the sheet reflowed to be read. B: pictures of the pages. B is
-              exact and unreadable; the system’s print sheet already shows pages. Recommended: A.
+              <b>The preview.</b> The sheet set to be read. Pictures of the pages were drawn and set
+              aside.
             </li>
             <li>
-              <b>The rolling average.</b> 1: kept, as the first build. 2: removed with its legend
-              sentence. 2 leaves only entered numbers on the chart. Recommended: 2, for the owner to
-              settle with a qualified reviewer.
+              <b>The rolling average.</b> Removed, with its one legend sentence. The sheet with the
+              average was drawn and set aside; putting it back would need a qualified reviewer.
+            </li>
+            <li>
+              <b>The ground.</b> Charcoal, as one look. Daily record on white places was drawn and
+              set aside.
             </li>
           </ul>
+          <p>Git history holds each of the four.</p>
         </section>
         <section class="bnote">
-          <p class="n">Proposed, for the owner</p>
-          <h3>Words this board had to invent</h3>
+          <p class="n">Changed for a clinician</p>
+          <h3>What differs from the first build’s sheet</h3>
           <ul>
-            <li>“Read the sheet” (button, Daily record, read by the person).</li>
-            <li>“Mark today” (button, appointment sheet, the person).</li>
             <li>
-              “Appointment marked” and “Question removed” (the Next line after a tap, the person).
+              The dashed 7-day rolling average and the sentence “Dashed line: 7-day rolling average
+              of focus. A single day’s rating moves more than the underlying picture does.” are
+              gone.
             </li>
-            <li>
-              “Remove” as a visible word on each question, where the first build shows “×” (the
-              person).
-            </li>
-            <li>“Page 1 of 4” (preview B only, the person).</li>
+            <li>The year follows each date in the range and in the Generated line.</li>
+            <li>“Page n of N” is at the foot of each printed page.</li>
+            <li>Four layout changes on paper, none to a word.</li>
           </ul>
-          <p>
-            Nothing printed for a clinician was written or changed. Everything else on the phones is
-            the first build’s wording or Lantern’s.
-          </p>
+          <p>No other word or figure on the sheet differs.</p>
         </section>
       </div>
     </main>
