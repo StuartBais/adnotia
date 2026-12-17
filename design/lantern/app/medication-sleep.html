@@ -2670,12 +2670,6 @@
         background: var(--charcoal);
         box-shadow: inset 0 1px 0 var(--hair-dark);
       }
-      .cover.white {
-        background: var(--white);
-        box-shadow:
-          inset 0 1px 0 var(--hair-light),
-          0 -6px 10px -6px rgba(34, 38, 36, 0.16);
-      }
       /* the same edge under the header row, only once the page has moved */
       .topline {
         position: absolute;
@@ -2686,9 +2680,6 @@
         z-index: 5;
         pointer-events: none;
         background: var(--hair-dark);
-      }
-      .light .topline {
-        background: var(--hair-light);
       }
       .capsule.ride {
         z-index: 11;
@@ -2785,9 +2776,6 @@
         display: flex;
         flex-direction: column;
       }
-      .light .pg .rrow.routine > svg {
-        color: var(--muted);
-      }
       .heading.on-dark {
         color: var(--white);
       }
@@ -2877,20 +2865,6 @@
       .chip[aria-checked='true'] .g {
         box-shadow: none;
       }
-      .light .chip {
-        color: var(--charcoal);
-        background: var(--stone);
-        box-shadow: inset 0 0 0 1px var(--hair-light);
-      }
-      .light .chip .g {
-        box-shadow: inset 0 0 0 1.5px var(--muted);
-      }
-      .light .chip[aria-checked='true'] {
-        background: var(--tint-stone);
-      }
-      .light .chip[aria-checked='true'] .g {
-        box-shadow: none;
-      }
       /* the 1 to 5 scale is Lantern's switch with five equal parts; the line under it holds the two end
    labels until a value is chosen, then that value's own anchor */
       .pg .switch,
@@ -2925,12 +2899,6 @@
         line-height: 20px;
         font-weight: 600;
         color: var(--white);
-      }
-      .light .slot {
-        color: var(--muted);
-      }
-      .light .slot.sel {
-        color: var(--charcoal);
       }
       /* a value on one line: label left, a 44 pt pill right that opens the phone's own picker */
       .frow {
@@ -2994,9 +2962,6 @@
         font-weight: 500;
         color: var(--ash);
       }
-      .light .morerow {
-        color: var(--muted);
-      }
       .pg .addstep {
         margin-top: 4px;
       }
@@ -3025,12 +2990,6 @@
         font-weight: 500;
         color: var(--white);
         width: 100%;
-      }
-      .opt .n {
-        flex: none;
-        width: 14px;
-        font-weight: 650;
-        color: var(--ash);
       }
       .opt .ck {
         margin-left: auto;
@@ -3098,6 +3057,42 @@
       }
       .pg .rrow.recrow .rt small {
         display: block;
+      }
+      /* a row's second line that is words: 15/20, so a two-line row is 64 tall (answer 76). The small
+   label over a value in a sheet's row stays a label, 13/18 */
+      :is(.pg, .sheetpg) .rrow:not(.ans) .rt small {
+        font-size: 15px;
+        line-height: 20px;
+      }
+      :is(.pg, .sheetpg) .rrow:not(.ans):has(small) {
+        min-height: 64px;
+      }
+      .pg .rrow .rt small.third {
+        margin-top: 4px;
+      }
+      /* the tier as text of its own: its opening word at 650 in the title colour */
+      .tier b {
+        font-weight: 650;
+        color: var(--white);
+      }
+      /* no tab is current on Me or under it; the Me pill shows as current instead (answer 72) */
+      .me[aria-current='page'] {
+        background: var(--white);
+        color: var(--charcoal);
+        font-weight: 700;
+      }
+      /* the page behind any sheet dims (answer 71), so the capsule on the sheet's edge reads as part of
+   the sheet. The header row is left as it is, since Me stays a working button above a sheet (SPEC
+   5.5). The strength is SPEC 9.9's to give; 45% black is this board's stand-in */
+      .dim {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 104px;
+        bottom: 0;
+        z-index: 9;
+        background: rgba(0, 0, 0, 0.45);
+        pointer-events: none;
       }
       /* 320 by 568: the compact frame of SPEC 3 */
       .device.small .frame {
@@ -3196,8 +3191,8 @@
         line-height: 28px;
       }
       .big .pg .rrow .rt small {
-        font-size: 17px;
-        line-height: 22px;
+        font-size: 20px;
+        line-height: 26px;
       }
       .big .chip {
         font-size: 20px;
@@ -3635,12 +3630,14 @@
         </p>
         <h1>Medication log and sleep</h1>
         <p>
-          Twenty-nine phones for one area of the real app: turning the medication log on, its daily
-          check-in in two directions (A, recommended, and B), the day's record and history, the
-          baseline, and the Sleep tool in the Library. Draft 2: counts are given as SPEC 3 counts
-          them, pages end at a drawn edge above the capsule with nothing faded, and sheets carry the
-          capsule on their top edge. Field labels, options and anchors are the first build's, word
-          for word. Wording that is new is listed in medication-sleep.md as proposed, for the owner.
+          Twenty-four phones for one area of the real app: turning the medication log on, its daily
+          check-in on one page, the day's record and history, the baseline, and the Sleep tool in
+          the Library. Draft 3, after the answers of 17 December 2026: questions answered in place
+          count as one choice, a row's second line is 15/20, no tab is lit under Me, and each tier
+          drawn carries the line that it is a proposal. A second direction for the entry, one
+          question at a time, and the entry on white places were drawn and set aside; git history
+          holds them. Field labels, options and anchors are the first build's, word for word.
+          Wording that is new is listed in medication-sleep.md.
         </p>
       </header>
       <div class="row">
@@ -3657,7 +3654,7 @@
               </div>
               <header class="hdr">
                 <h2 class="place on-dark">Me</h2>
-                <a class="me on-dark" href="#me">Me</a>
+                <a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg list">
@@ -3715,8 +3712,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -3733,8 +3730,9 @@
             <h2>The one door</h2>
             <p class="t">
               SPEC 12 as written: five rows, Medication the third. The row reads the same whether
-              the log is on or off, so a glance at the screen says nothing about treatment. Me
-              belongs to its own area; it is drawn here only to show where the door is.
+              the log is on or off, so a glance at the screen says nothing about treatment. No tab
+              is lit on Me or on any page under it; the Me pill shows as current instead. Me belongs
+              to its own area; it is drawn here only to show where the door is.
             </p>
           </div>
         </section>
@@ -3750,9 +3748,10 @@
                 ></span>
               </div>
               <header class="hdr">
-                <a class="hpill on-dark" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                <a class="hpill on-dark" href="#" aria-label="Back to Me"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll" data-key="" data-y="0">
                 <div class="pg" style="transform: translateY(0px)">
@@ -3761,10 +3760,11 @@
                     A daily record of dose, cover, side effects and sleep, summarised into one page
                     for your prescriber.
                   </p>
-                  <p class="meta on-dark mt12">
-                    Established. This is based on treatments with repeated trial evidence in adults
-                    with ADHD.
+                  <p class="meta on-dark mt12 tier">
+                    <b>Established.</b> This is based on treatments with repeated trial evidence in
+                    adults with ADHD.
                   </p>
+                  <p class="meta on-dark mt4">Every tier here is a proposal.</p>
                   <p class="ask mt24">Are you currently taking medication for ADHD?</p>
                   <div class="pillrow mt16">
                     <button class="pill white pad rel">Yes</button
@@ -3817,8 +3817,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -3834,9 +3834,10 @@
             <p class="n">2 <span class="sep">·</span> Medication, off</p>
             <h2>One question, and nothing until it is answered</h2>
             <p class="t">
-              Off by default. The door opens on what the log is, its tier in words, and the first
-              build's own question. No dose field exists anywhere until Yes. Five choices: Yes, No,
-              About this tool, the capsule and capture.
+              Off by default. The door opens on what the log is, its tier in words with the line
+              that every tier is a proposal, and the first build's own question. No dose field
+              exists anywhere until Yes. One level under Me, so the back pill reads Back. Five
+              choices: Yes, No, About this tool, the capsule and capture.
             </p>
           </div>
         </section>
@@ -3852,12 +3853,12 @@
                 ></span>
               </div>
               <header class="hdr">
-                <a class="hpill on-dark" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
+                <a class="hpill on-dark" href="#" aria-label="Back to Me"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll" data-key="" data-y="0">
                 <div class="pg" style="transform: translateY(0px)">
@@ -3877,9 +3878,7 @@
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
                         ><span>Daily record</span
-                        ><small
-                          >A single page your prescriber can read in under a minute.</small
-                        ></span
+                        ><small>What you logged, set out for your prescriber to read.</small></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
@@ -3895,7 +3894,7 @@
                         ><small
                           >Established. This is based on treatments with repeated trial evidence in
                           adults with ADHD.</small
-                        ></span
+                        ><small class="third">Every tier here is a proposal.</small></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
                     ></a>
                   </div>
@@ -3937,8 +3936,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -3955,8 +3954,10 @@
             <h2>The section, behind its door</h2>
             <p class="t">
               One list of five rows under the log's own name. The first row is today and says what
-              is written so far, in the words of the record. Turning the log off and deleting its
-              data sit under ⋯. Three choices: the list, the capsule and capture.
+              is written so far, in the words of the record. Second lines are 15/20, so a two-line
+              row is 64 tall. The tier is written out in full on the last row, with the proposal
+              line under it. Turning the log off and deleting its data sit under ⋯. Three choices:
+              the list, the capsule and capture.
             </p>
           </div>
         </section>
@@ -3972,12 +3973,12 @@
                 ></span>
               </div>
               <header class="hdr">
-                <a class="hpill on-dark" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
+                <a class="hpill on-dark" href="#" aria-label="Back to Me"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll" data-key="" data-y="0">
                 <div class="pg" style="transform: translateY(0px)">
@@ -3994,9 +3995,7 @@
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
                         ><span>Daily record</span
-                        ><small
-                          >A single page your prescriber can read in under a minute.</small
-                        ></span
+                        ><small>What you logged, set out for your prescriber to read.</small></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"><span>Before medication</span><small>Not set</small></span
@@ -4007,7 +4006,7 @@
                         ><small
                           >Established. This is based on treatments with repeated trial evidence in
                           adults with ADHD.</small
-                        ></span
+                        ><small class="third">Every tier here is a proposal.</small></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
                     ></a>
                   </div>
@@ -4049,8 +4048,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4087,7 +4086,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll" data-key="" data-y="0">
                 <div class="pg" style="transform: translateY(0px)">
@@ -4178,7 +4178,7 @@
                     </p>
                   </div>
                   <button class="morerow" aria-expanded="false">
-                    9 more questions, if they apply<svg class="i i20" aria-hidden="true">
+                    12 more questions, if they apply<svg class="i i20" aria-hidden="true">
                       <use href="#i-down" />
                     </svg>
                   </button>
@@ -4218,8 +4218,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4232,17 +4232,14 @@
             </div>
           </div>
           <div class="caption" id="c5">
-            <p class="n">
-              5a <span class="sep">·</span> Today's entry <span class="sep">·</span> direction A
-            </p>
+            <p class="n">5a <span class="sep">·</span> Today's entry</p>
             <h2>The whole check-in on one page</h2>
             <p class="t">
-              Recommended, and over five as SPEC 3 counts. What you take is one row, carried from
-              the nearest earlier day and said to be. The three questions asked every day are
-              answered in place, one tap each. The row for the nine optional questions is in view
-              above the edge. Seven things to tap here: the row, three questions, the row for more,
-              the capsule and capture. Only the owner can say whether questions answered in place
-              count once (QUESTIONS 26).
+              The chosen direction. What you take is one row, carried from the nearest earlier day
+              and said to be. The three questions asked every day are answered in place, one tap
+              each. Every optional question, twelve of them, is behind one row, in view above the
+              edge. Five choices: the row for what you take, the questions answered in place as one,
+              the row for more, the capsule and capture.
             </p>
           </div>
         </section>
@@ -4260,7 +4257,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll" data-key="" data-y="0">
                 <div class="pg" style="transform: translateY(0px)">
@@ -4349,7 +4347,7 @@
                     </p>
                   </div>
                   <button class="morerow" aria-expanded="false">
-                    9 more questions, if they apply<svg class="i i20" aria-hidden="true">
+                    12 more questions, if they apply<svg class="i i20" aria-hidden="true">
                       <use href="#i-down" />
                     </svg>
                   </button>
@@ -4389,8 +4387,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4427,7 +4425,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll moved" data-key="answered" data-y="232">
                 <div class="pg" style="transform: translateY(-232px)">
@@ -4513,676 +4512,7 @@
                     <p class="slot sel">Up and down</p>
                   </div>
                   <button class="morerow" aria-expanded="true">
-                    9 more questions, if they apply<svg class="i i20" aria-hidden="true">
-                      <use href="#i-up" />
-                    </svg>
-                  </button>
-                  <div class="frow">
-                    <p class="lbl">When you felt it start working</p>
-                    <button class="when on-dark">9:30am</button>
-                  </div>
-                  <div class="frow">
-                    <p class="lbl">When you felt it wear off</p>
-                    <button class="when on-dark">4:30pm</button>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Anything as it wore off</p>
-                    <div class="chips" role="radiogroup" aria-label="Anything as it wore off">
-                      <button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span><span class="t" data-t="None">None</span></button
-                      ><button class="chip" role="radio" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="Mild">Mild</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span><span class="t" data-t="Rough">Rough</span>
-                      </button>
-                    </div>
-                    <div class="detail">
-                      <div class="frow">
-                        <p class="lbl">Roughly when</p>
-                        <button class="when on-dark">5pm</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Eating</p>
-                    <div class="chips" role="radiogroup" aria-label="Eating">
-                      <button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Ate normally">Ate normally</span></button
-                      ><button class="chip" role="radio" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="Ate less">Ate less</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span><span class="t" data-t="Barely ate">Barely ate</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Heart</p>
-                    <div class="chips" role="radiogroup" aria-label="Heart">
-                      <button class="chip" role="radio" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="Fine">Fine</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Racing or fast">Racing or fast</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Skipped beats">Skipped beats</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Anything else you noticed</p>
-                    <div class="chips" role="group" aria-label="Anything else you noticed">
-                      <button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Headache">Headache</span></button
-                      ><button class="chip" role="checkbox" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="Dry mouth">Dry mouth</span></button
-                      ><button class="chip" role="checkbox" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="Jittery">Jittery</span></button
-                      ><button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Anxious">Anxious</span></button
-                      ><button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Emotionally flat">Emotionally flat</span></button
-                      ><button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span><span class="t" data-t="Nausea">Nausea</span></button
-                      ><button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Tics or twitches">Tics or twitches</span></button
-                      ><button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span><span class="t" data-t="Sweaty">Sweaty</span>
-                      </button>
-                    </div>
-                    <div class="detail">
-                      <p class="lbl">Dry mouth: How bad</p>
-                      <div class="chips" role="radiogroup" aria-label="Dry mouth: How bad">
-                        <button class="chip" role="radio" aria-checked="true">
-                          <span class="g"
-                            ><svg class="i i16" aria-hidden="true">
-                              <use href="#i-check-s" /></svg></span
-                          ><span class="t" data-t="Mild">Mild</span></button
-                        ><button class="chip" role="radio" aria-checked="false">
-                          <span class="g"></span
-                          ><span class="t" data-t="Moderate">Moderate</span></button
-                        ><button class="chip" role="radio" aria-checked="false">
-                          <span class="g"></span><span class="t" data-t="Severe">Severe</span>
-                        </button>
-                      </div>
-                      <div class="frow">
-                        <p class="lbl">Dry mouth: Roughly when</p>
-                        <button class="when on-dark">11am</button>
-                      </div>
-                      <div
-                        class="tfield ph sm"
-                        role="textbox"
-                        aria-label="Dry mouth: Anything worth adding"
-                      >
-                        Dry mouth: Anything worth adding
-                      </div>
-                    </div>
-                    <div class="detail">
-                      <p class="lbl">Jittery: How bad</p>
-                      <div class="chips" role="radiogroup" aria-label="Jittery: How bad">
-                        <button class="chip" role="radio" aria-checked="false">
-                          <span class="g"></span><span class="t" data-t="Mild">Mild</span></button
-                        ><button class="chip" role="radio" aria-checked="true">
-                          <span class="g"
-                            ><svg class="i i16" aria-hidden="true">
-                              <use href="#i-check-s" /></svg></span
-                          ><span class="t" data-t="Moderate">Moderate</span></button
-                        ><button class="chip" role="radio" aria-checked="false">
-                          <span class="g"></span><span class="t" data-t="Severe">Severe</span>
-                        </button>
-                      </div>
-                      <div class="frow">
-                        <p class="lbl">Jittery: Roughly when</p>
-                        <button class="when on-dark">10am</button>
-                      </div>
-                      <div
-                        class="tfield sm"
-                        role="textbox"
-                        aria-label="Jittery: Anything worth adding"
-                      >
-                        Worst in the first hour
-                      </div>
-                    </div>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Last night</p>
-                    <p class="meta on-dark sm">
-                      For this log's own chart. It is kept apart from Sleep in the Library, so a
-                      night written there is not copied here.
-                    </p>
-                  </div>
-                  <div class="frow">
-                    <p class="lbl">Lights out</p>
-                    <button class="when on-dark">11:40pm</button>
-                  </div>
-                  <div class="frow">
-                    <p class="lbl">Awake for the day</p>
-                    <button class="when on-dark">7am</button>
-                  </div>
-                  <div class="frow">
-                    <p class="lbl">Hours actually asleep</p>
-                    <button class="when on-dark">7.25</button>
-                  </div>
-                  <p class="meta on-dark sm">
-                    Filled in from the times above. Change it if time in bed was not time asleep.
-                  </p>
-                </div>
-              </div>
-              <span class="topline" aria-hidden="true"></span
-              ><span class="cover dark" aria-hidden="true"></span>
-              <a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
-                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>6 min left</b><span class="sep">·</span
-                  ><span class="tn">Tidy the kitchen</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 20 minutes: 22:00, Evening wind-down. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 20 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">22:00</span><span class="ti">Evening wind-down</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c7">
-            <p class="n">5a <span class="sep">·</span> answered, the rest open</p>
-            <h2>Follow-ups appear only under a chosen chip</h2>
-            <p class="t">
-              Scrolled. A chosen scale shows its own anchor where the two end labels were. The nine
-              optional questions are open in place. "Roughly when" exists only because Mild is
-              chosen; with None it is not there. The page ends at a drawn edge above the capsule: a
-              line is whole above it or not there, never faded.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c8">
-          <div class="frame" data-shot="medication-sleep-05a-entry-body">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">21:40</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll moved" data-key="body" data-y="867">
-                <div class="pg" style="transform: translateY(-867px)">
-                  <h2 class="ptitle">Tuesday 24 November</h2>
-                  <a class="rrow routine presc" href="#"
-                    ><span class="rt"><span>Elvanse 50mg at 8am</span></span
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                  ></a>
-                  <div class="q">
-                    <p class="lbl">How today went with taking it</p>
-                    <div class="chips" role="radiogroup" aria-label="How today went with taking it">
-                      <button class="chip" role="radio" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="All on time">All on time</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Took it late">Took it late</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Missed a dose">Missed a dose</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Skipped the day">Skipped the day</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Focus and follow-through</p>
-                    <div
-                      class="switch on-dark five"
-                      role="radiogroup"
-                      aria-label="Focus and follow-through"
-                    >
-                      <span role="radio" aria-checked="false" aria-label="1: Scattered all day"
-                        ><b>1</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="2: Patchy, a couple of good stretches"
-                        ><b>2</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="3: Mixed, got the essentials done"
-                        ><b>3</b></span
-                      ><span role="radio" aria-checked="true" aria-label="4: Mostly on task"
-                        ><b>4</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="5: Locked in, followed things through"
-                        ><b>5</b></span
-                      >
-                    </div>
-                    <p class="slot sel">Mostly on task</p>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Mood and temper</p>
-                    <div class="switch on-dark five" role="radiogroup" aria-label="Mood and temper">
-                      <span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="1: Volatile, everything set me off"
-                        ><b>1</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="2: Short-fused most of the day"
-                        ><b>2</b></span
-                      ><span role="radio" aria-checked="true" aria-label="3: Up and down"
-                        ><b>3</b></span
-                      ><span role="radio" aria-checked="false" aria-label="4: Mostly steady"
-                        ><b>4</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="5: Steady, felt like myself"
-                        ><b>5</b></span
-                      >
-                    </div>
-                    <p class="slot sel">Up and down</p>
-                  </div>
-                  <button class="morerow" aria-expanded="true">
-                    9 more questions, if they apply<svg class="i i20" aria-hidden="true">
-                      <use href="#i-up" />
-                    </svg>
-                  </button>
-                  <div class="frow">
-                    <p class="lbl">When you felt it start working</p>
-                    <button class="when on-dark">9:30am</button>
-                  </div>
-                  <div class="frow">
-                    <p class="lbl">When you felt it wear off</p>
-                    <button class="when on-dark">4:30pm</button>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Anything as it wore off</p>
-                    <div class="chips" role="radiogroup" aria-label="Anything as it wore off">
-                      <button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span><span class="t" data-t="None">None</span></button
-                      ><button class="chip" role="radio" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="Mild">Mild</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span><span class="t" data-t="Rough">Rough</span>
-                      </button>
-                    </div>
-                    <div class="detail">
-                      <div class="frow">
-                        <p class="lbl">Roughly when</p>
-                        <button class="when on-dark">5pm</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Eating</p>
-                    <div class="chips" role="radiogroup" aria-label="Eating">
-                      <button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Ate normally">Ate normally</span></button
-                      ><button class="chip" role="radio" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="Ate less">Ate less</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span><span class="t" data-t="Barely ate">Barely ate</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Heart</p>
-                    <div class="chips" role="radiogroup" aria-label="Heart">
-                      <button class="chip" role="radio" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="Fine">Fine</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Racing or fast">Racing or fast</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Skipped beats">Skipped beats</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Anything else you noticed</p>
-                    <div class="chips" role="group" aria-label="Anything else you noticed">
-                      <button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Headache">Headache</span></button
-                      ><button class="chip" role="checkbox" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="Dry mouth">Dry mouth</span></button
-                      ><button class="chip" role="checkbox" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="Jittery">Jittery</span></button
-                      ><button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Anxious">Anxious</span></button
-                      ><button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Emotionally flat">Emotionally flat</span></button
-                      ><button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span><span class="t" data-t="Nausea">Nausea</span></button
-                      ><button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Tics or twitches">Tics or twitches</span></button
-                      ><button class="chip" role="checkbox" aria-checked="false">
-                        <span class="g"></span><span class="t" data-t="Sweaty">Sweaty</span>
-                      </button>
-                    </div>
-                    <div class="detail">
-                      <p class="lbl">Dry mouth: How bad</p>
-                      <div class="chips" role="radiogroup" aria-label="Dry mouth: How bad">
-                        <button class="chip" role="radio" aria-checked="true">
-                          <span class="g"
-                            ><svg class="i i16" aria-hidden="true">
-                              <use href="#i-check-s" /></svg></span
-                          ><span class="t" data-t="Mild">Mild</span></button
-                        ><button class="chip" role="radio" aria-checked="false">
-                          <span class="g"></span
-                          ><span class="t" data-t="Moderate">Moderate</span></button
-                        ><button class="chip" role="radio" aria-checked="false">
-                          <span class="g"></span><span class="t" data-t="Severe">Severe</span>
-                        </button>
-                      </div>
-                      <div class="frow">
-                        <p class="lbl">Dry mouth: Roughly when</p>
-                        <button class="when on-dark">11am</button>
-                      </div>
-                      <div
-                        class="tfield ph sm"
-                        role="textbox"
-                        aria-label="Dry mouth: Anything worth adding"
-                      >
-                        Dry mouth: Anything worth adding
-                      </div>
-                    </div>
-                    <div class="detail">
-                      <p class="lbl">Jittery: How bad</p>
-                      <div class="chips" role="radiogroup" aria-label="Jittery: How bad">
-                        <button class="chip" role="radio" aria-checked="false">
-                          <span class="g"></span><span class="t" data-t="Mild">Mild</span></button
-                        ><button class="chip" role="radio" aria-checked="true">
-                          <span class="g"
-                            ><svg class="i i16" aria-hidden="true">
-                              <use href="#i-check-s" /></svg></span
-                          ><span class="t" data-t="Moderate">Moderate</span></button
-                        ><button class="chip" role="radio" aria-checked="false">
-                          <span class="g"></span><span class="t" data-t="Severe">Severe</span>
-                        </button>
-                      </div>
-                      <div class="frow">
-                        <p class="lbl">Jittery: Roughly when</p>
-                        <button class="when on-dark">10am</button>
-                      </div>
-                      <div
-                        class="tfield sm"
-                        role="textbox"
-                        aria-label="Jittery: Anything worth adding"
-                      >
-                        Worst in the first hour
-                      </div>
-                    </div>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Last night</p>
-                    <p class="meta on-dark sm">
-                      For this log's own chart. It is kept apart from Sleep in the Library, so a
-                      night written there is not copied here.
-                    </p>
-                  </div>
-                  <div class="frow">
-                    <p class="lbl">Lights out</p>
-                    <button class="when on-dark">11:40pm</button>
-                  </div>
-                  <div class="frow">
-                    <p class="lbl">Awake for the day</p>
-                    <button class="when on-dark">7am</button>
-                  </div>
-                  <div class="frow">
-                    <p class="lbl">Hours actually asleep</p>
-                    <button class="when on-dark">7.25</button>
-                  </div>
-                  <p class="meta on-dark sm">
-                    Filled in from the times above. Change it if time in bed was not time asleep.
-                  </p>
-                </div>
-              </div>
-              <span class="topline" aria-hidden="true"></span
-              ><span class="cover dark" aria-hidden="true"></span>
-              <a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
-                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>6 min left</b><span class="sep">·</span
-                  ><span class="tn">Tidy the kitchen</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 20 minutes: 22:00, Evening wind-down. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 20 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">22:00</span><span class="ti">Evening wind-down</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c8">
-            <p class="n">5a <span class="sep">·</span> further down</p>
-            <h2>Side effects, each with its own follow-ups</h2>
-            <p class="t">
-              Eight chips that wrap, any number ticked. Each ticked effect opens its own three
-              follow-ups on a rail, labelled with the effect's name as in the first build. An effect
-              that is not ticked asks nothing.
-            </p>
-          </div>
-        </section>
-      </div>
-      <div class="row">
-        <section class="device" aria-labelledby="c9">
-          <div class="frame" data-shot="medication-sleep-05a-entry-night">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">21:40</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll moved" data-key="night" data-y="1607">
-                <div class="pg" style="transform: translateY(-1607px)">
-                  <h2 class="ptitle">Tuesday 24 November</h2>
-                  <a class="rrow routine presc" href="#"
-                    ><span class="rt"><span>Elvanse 50mg at 8am</span></span
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                  ></a>
-                  <div class="q">
-                    <p class="lbl">How today went with taking it</p>
-                    <div class="chips" role="radiogroup" aria-label="How today went with taking it">
-                      <button class="chip" role="radio" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="All on time">All on time</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Took it late">Took it late</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Missed a dose">Missed a dose</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Skipped the day">Skipped the day</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Focus and follow-through</p>
-                    <div
-                      class="switch on-dark five"
-                      role="radiogroup"
-                      aria-label="Focus and follow-through"
-                    >
-                      <span role="radio" aria-checked="false" aria-label="1: Scattered all day"
-                        ><b>1</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="2: Patchy, a couple of good stretches"
-                        ><b>2</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="3: Mixed, got the essentials done"
-                        ><b>3</b></span
-                      ><span role="radio" aria-checked="true" aria-label="4: Mostly on task"
-                        ><b>4</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="5: Locked in, followed things through"
-                        ><b>5</b></span
-                      >
-                    </div>
-                    <p class="slot sel">Mostly on task</p>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Mood and temper</p>
-                    <div class="switch on-dark five" role="radiogroup" aria-label="Mood and temper">
-                      <span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="1: Volatile, everything set me off"
-                        ><b>1</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="2: Short-fused most of the day"
-                        ><b>2</b></span
-                      ><span role="radio" aria-checked="true" aria-label="3: Up and down"
-                        ><b>3</b></span
-                      ><span role="radio" aria-checked="false" aria-label="4: Mostly steady"
-                        ><b>4</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="5: Steady, felt like myself"
-                        ><b>5</b></span
-                      >
-                    </div>
-                    <p class="slot sel">Up and down</p>
-                  </div>
-                  <button class="morerow" aria-expanded="true">
-                    9 more questions, if they apply<svg class="i i20" aria-hidden="true">
+                    12 more questions, if they apply<svg class="i i20" aria-hidden="true">
                       <use href="#i-up" />
                     </svg>
                   </button>
@@ -5422,8 +4752,739 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
+                ><a class="tab" href="#tasks"
+                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
+                ><a class="tab" href="#routines"
+                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
+                ><a class="tab" href="#library"
+                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
+                >
+              </nav>
+              <span class="homebar k"></span>
+            </div>
+          </div>
+          <div class="caption" id="c7">
+            <p class="n">5a <span class="sep">·</span> answered, the rest open</p>
+            <h2>Follow-ups appear only under a chosen chip</h2>
+            <p class="t">
+              Scrolled. A chosen scale shows its own anchor where the two end labels were. The
+              optional questions are open in place. "Roughly when" exists only because Mild is
+              chosen; with None it is not there. The page ends at a drawn edge above the capsule: a
+              line is whole above it or not there, never faded.
+            </p>
+          </div>
+        </section>
+        <section class="device" aria-labelledby="c8">
+          <div class="frame" data-shot="medication-sleep-05a-entry-body">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock">21:40</span><span class="cam"></span
+                ><span class="sys"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark" href="#"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
+              </header>
+              <div class="scroll moved" data-key="body" data-y="867">
+                <div class="pg" style="transform: translateY(-867px)">
+                  <h2 class="ptitle">Tuesday 24 November</h2>
+                  <a class="rrow routine presc" href="#"
+                    ><span class="rt"><span>Elvanse 50mg at 8am</span></span
+                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
+                  ></a>
+                  <div class="q">
+                    <p class="lbl">How today went with taking it</p>
+                    <div class="chips" role="radiogroup" aria-label="How today went with taking it">
+                      <button class="chip" role="radio" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="All on time">All on time</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Took it late">Took it late</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Missed a dose">Missed a dose</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Skipped the day">Skipped the day</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Focus and follow-through</p>
+                    <div
+                      class="switch on-dark five"
+                      role="radiogroup"
+                      aria-label="Focus and follow-through"
+                    >
+                      <span role="radio" aria-checked="false" aria-label="1: Scattered all day"
+                        ><b>1</b></span
+                      ><span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="2: Patchy, a couple of good stretches"
+                        ><b>2</b></span
+                      ><span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="3: Mixed, got the essentials done"
+                        ><b>3</b></span
+                      ><span role="radio" aria-checked="true" aria-label="4: Mostly on task"
+                        ><b>4</b></span
+                      ><span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="5: Locked in, followed things through"
+                        ><b>5</b></span
+                      >
+                    </div>
+                    <p class="slot sel">Mostly on task</p>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Mood and temper</p>
+                    <div class="switch on-dark five" role="radiogroup" aria-label="Mood and temper">
+                      <span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="1: Volatile, everything set me off"
+                        ><b>1</b></span
+                      ><span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="2: Short-fused most of the day"
+                        ><b>2</b></span
+                      ><span role="radio" aria-checked="true" aria-label="3: Up and down"
+                        ><b>3</b></span
+                      ><span role="radio" aria-checked="false" aria-label="4: Mostly steady"
+                        ><b>4</b></span
+                      ><span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="5: Steady, felt like myself"
+                        ><b>5</b></span
+                      >
+                    </div>
+                    <p class="slot sel">Up and down</p>
+                  </div>
+                  <button class="morerow" aria-expanded="true">
+                    12 more questions, if they apply<svg class="i i20" aria-hidden="true">
+                      <use href="#i-up" />
+                    </svg>
+                  </button>
+                  <div class="frow">
+                    <p class="lbl">When you felt it start working</p>
+                    <button class="when on-dark">9:30am</button>
+                  </div>
+                  <div class="frow">
+                    <p class="lbl">When you felt it wear off</p>
+                    <button class="when on-dark">4:30pm</button>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Anything as it wore off</p>
+                    <div class="chips" role="radiogroup" aria-label="Anything as it wore off">
+                      <button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span><span class="t" data-t="None">None</span></button
+                      ><button class="chip" role="radio" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="Mild">Mild</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span><span class="t" data-t="Rough">Rough</span>
+                      </button>
+                    </div>
+                    <div class="detail">
+                      <div class="frow">
+                        <p class="lbl">Roughly when</p>
+                        <button class="when on-dark">5pm</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Eating</p>
+                    <div class="chips" role="radiogroup" aria-label="Eating">
+                      <button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Ate normally">Ate normally</span></button
+                      ><button class="chip" role="radio" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="Ate less">Ate less</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span><span class="t" data-t="Barely ate">Barely ate</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Heart</p>
+                    <div class="chips" role="radiogroup" aria-label="Heart">
+                      <button class="chip" role="radio" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="Fine">Fine</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Racing or fast">Racing or fast</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Skipped beats">Skipped beats</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Anything else you noticed</p>
+                    <div class="chips" role="group" aria-label="Anything else you noticed">
+                      <button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Headache">Headache</span></button
+                      ><button class="chip" role="checkbox" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="Dry mouth">Dry mouth</span></button
+                      ><button class="chip" role="checkbox" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="Jittery">Jittery</span></button
+                      ><button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Anxious">Anxious</span></button
+                      ><button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Emotionally flat">Emotionally flat</span></button
+                      ><button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span><span class="t" data-t="Nausea">Nausea</span></button
+                      ><button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Tics or twitches">Tics or twitches</span></button
+                      ><button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span><span class="t" data-t="Sweaty">Sweaty</span>
+                      </button>
+                    </div>
+                    <div class="detail">
+                      <p class="lbl">Dry mouth: How bad</p>
+                      <div class="chips" role="radiogroup" aria-label="Dry mouth: How bad">
+                        <button class="chip" role="radio" aria-checked="true">
+                          <span class="g"
+                            ><svg class="i i16" aria-hidden="true">
+                              <use href="#i-check-s" /></svg></span
+                          ><span class="t" data-t="Mild">Mild</span></button
+                        ><button class="chip" role="radio" aria-checked="false">
+                          <span class="g"></span
+                          ><span class="t" data-t="Moderate">Moderate</span></button
+                        ><button class="chip" role="radio" aria-checked="false">
+                          <span class="g"></span><span class="t" data-t="Severe">Severe</span>
+                        </button>
+                      </div>
+                      <div class="frow">
+                        <p class="lbl">Dry mouth: Roughly when</p>
+                        <button class="when on-dark">11am</button>
+                      </div>
+                      <div
+                        class="tfield ph sm"
+                        role="textbox"
+                        aria-label="Dry mouth: Anything worth adding"
+                      >
+                        Dry mouth: Anything worth adding
+                      </div>
+                    </div>
+                    <div class="detail">
+                      <p class="lbl">Jittery: How bad</p>
+                      <div class="chips" role="radiogroup" aria-label="Jittery: How bad">
+                        <button class="chip" role="radio" aria-checked="false">
+                          <span class="g"></span><span class="t" data-t="Mild">Mild</span></button
+                        ><button class="chip" role="radio" aria-checked="true">
+                          <span class="g"
+                            ><svg class="i i16" aria-hidden="true">
+                              <use href="#i-check-s" /></svg></span
+                          ><span class="t" data-t="Moderate">Moderate</span></button
+                        ><button class="chip" role="radio" aria-checked="false">
+                          <span class="g"></span><span class="t" data-t="Severe">Severe</span>
+                        </button>
+                      </div>
+                      <div class="frow">
+                        <p class="lbl">Jittery: Roughly when</p>
+                        <button class="when on-dark">10am</button>
+                      </div>
+                      <div
+                        class="tfield sm"
+                        role="textbox"
+                        aria-label="Jittery: Anything worth adding"
+                      >
+                        Worst in the first hour
+                      </div>
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Last night</p>
+                    <p class="meta on-dark sm">
+                      For this log's own chart. It is kept apart from Sleep in the Library, so a
+                      night written there is not copied here.
+                    </p>
+                  </div>
+                  <div class="frow">
+                    <p class="lbl">Lights out</p>
+                    <button class="when on-dark">11:40pm</button>
+                  </div>
+                  <div class="frow">
+                    <p class="lbl">Awake for the day</p>
+                    <button class="when on-dark">7am</button>
+                  </div>
+                  <div class="frow">
+                    <p class="lbl">Hours actually asleep</p>
+                    <button class="when on-dark">7.25</button>
+                  </div>
+                  <p class="meta on-dark sm">
+                    Filled in from the times above. Change it if time in bed was not time asleep.
+                  </p>
+                  <h3 class="heading on-dark mt32">What actually happened</h3>
+                  <p class="meta on-dark mt4">
+                    One concrete thing each way. This is what your prescriber will remember from the
+                    whole sheet.
+                  </p>
+                  <div class="q">
+                    <p class="lbl">Went better than it usually does</p>
+                    <div
+                      class="tfield ph"
+                      role="textbox"
+                      aria-label="Went better than it usually does"
+                    >
+                      &nbsp;
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Still fell apart</p>
+                    <div class="tfield ph" role="textbox" aria-label="Still fell apart">&nbsp;</div>
+                  </div>
+                  <h3 class="heading on-dark mt32">Notes</h3>
+                  <p class="meta on-dark mt4">
+                    One line is plenty. Specifics beat adjectives — what you got done, what fell
+                    apart.
+                  </p>
+                  <div class="q">
+                    <p class="lbl">Anything else about today</p>
+                    <div class="tfield ph" role="textbox" aria-label="Anything else about today">
+                      &nbsp;
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <span class="topline" aria-hidden="true"></span
+              ><span class="cover dark" aria-hidden="true"></span>
+              <a
+                class="capsule slot lift"
+                href="#focus"
+                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
+                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
+                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
+                  ><i class="fill"></i><i class="end"></i
+                ></span>
+                <p class="c2">
+                  <b>6 min left</b><span class="sep">·</span
+                  ><span class="tn">Tidy the kitchen</span>
+                </p></a
+              >
+              <button class="capture on-dark" aria-label="Capture">
+                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+              <div class="drawer flat" style="top: 684px"></div>
+              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
+              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
+              <a
+                class="handle"
+                href="#rest"
+                aria-label="Next, in 20 minutes: 22:00, Evening wind-down. Rest of today."
+                ><p class="l1 lbl">Next <span class="sep">·</span> in 20 min</p>
+                <span class="more" aria-hidden="true"
+                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
+                ></span>
+                <p class="l2">
+                  <span class="t">22:00</span><span class="ti">Evening wind-down</span>
+                </p></a
+              >
+              <span class="hair" style="top: 754px"></span>
+              <nav class="tabs" aria-label="Main">
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
+                ><a class="tab" href="#tasks"
+                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
+                ><a class="tab" href="#routines"
+                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
+                ><a class="tab" href="#library"
+                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
+                >
+              </nav>
+              <span class="homebar k"></span>
+            </div>
+          </div>
+          <div class="caption" id="c8">
+            <p class="n">5a <span class="sep">·</span> further down</p>
+            <h2>Side effects, each with its own follow-ups</h2>
+            <p class="t">
+              Eight chips that wrap, any number ticked. Each ticked effect opens its own three
+              follow-ups on a rail, labelled with the effect's name as in the first build. An effect
+              that is not ticked asks nothing.
+            </p>
+          </div>
+        </section>
+      </div>
+      <div class="row">
+        <section class="device" aria-labelledby="c9">
+          <div class="frame" data-shot="medication-sleep-05a-entry-night">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock">21:40</span><span class="cam"></span
+                ><span class="sys"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark" href="#"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
+              </header>
+              <div class="scroll moved" data-key="night" data-y="1607">
+                <div class="pg" style="transform: translateY(-1607px)">
+                  <h2 class="ptitle">Tuesday 24 November</h2>
+                  <a class="rrow routine presc" href="#"
+                    ><span class="rt"><span>Elvanse 50mg at 8am</span></span
+                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
+                  ></a>
+                  <div class="q">
+                    <p class="lbl">How today went with taking it</p>
+                    <div class="chips" role="radiogroup" aria-label="How today went with taking it">
+                      <button class="chip" role="radio" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="All on time">All on time</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Took it late">Took it late</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Missed a dose">Missed a dose</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Skipped the day">Skipped the day</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Focus and follow-through</p>
+                    <div
+                      class="switch on-dark five"
+                      role="radiogroup"
+                      aria-label="Focus and follow-through"
+                    >
+                      <span role="radio" aria-checked="false" aria-label="1: Scattered all day"
+                        ><b>1</b></span
+                      ><span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="2: Patchy, a couple of good stretches"
+                        ><b>2</b></span
+                      ><span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="3: Mixed, got the essentials done"
+                        ><b>3</b></span
+                      ><span role="radio" aria-checked="true" aria-label="4: Mostly on task"
+                        ><b>4</b></span
+                      ><span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="5: Locked in, followed things through"
+                        ><b>5</b></span
+                      >
+                    </div>
+                    <p class="slot sel">Mostly on task</p>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Mood and temper</p>
+                    <div class="switch on-dark five" role="radiogroup" aria-label="Mood and temper">
+                      <span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="1: Volatile, everything set me off"
+                        ><b>1</b></span
+                      ><span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="2: Short-fused most of the day"
+                        ><b>2</b></span
+                      ><span role="radio" aria-checked="true" aria-label="3: Up and down"
+                        ><b>3</b></span
+                      ><span role="radio" aria-checked="false" aria-label="4: Mostly steady"
+                        ><b>4</b></span
+                      ><span
+                        role="radio"
+                        aria-checked="false"
+                        aria-label="5: Steady, felt like myself"
+                        ><b>5</b></span
+                      >
+                    </div>
+                    <p class="slot sel">Up and down</p>
+                  </div>
+                  <button class="morerow" aria-expanded="true">
+                    12 more questions, if they apply<svg class="i i20" aria-hidden="true">
+                      <use href="#i-up" />
+                    </svg>
+                  </button>
+                  <div class="frow">
+                    <p class="lbl">When you felt it start working</p>
+                    <button class="when on-dark">9:30am</button>
+                  </div>
+                  <div class="frow">
+                    <p class="lbl">When you felt it wear off</p>
+                    <button class="when on-dark">4:30pm</button>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Anything as it wore off</p>
+                    <div class="chips" role="radiogroup" aria-label="Anything as it wore off">
+                      <button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span><span class="t" data-t="None">None</span></button
+                      ><button class="chip" role="radio" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="Mild">Mild</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span><span class="t" data-t="Rough">Rough</span>
+                      </button>
+                    </div>
+                    <div class="detail">
+                      <div class="frow">
+                        <p class="lbl">Roughly when</p>
+                        <button class="when on-dark">5pm</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Eating</p>
+                    <div class="chips" role="radiogroup" aria-label="Eating">
+                      <button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Ate normally">Ate normally</span></button
+                      ><button class="chip" role="radio" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="Ate less">Ate less</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span><span class="t" data-t="Barely ate">Barely ate</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Heart</p>
+                    <div class="chips" role="radiogroup" aria-label="Heart">
+                      <button class="chip" role="radio" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="Fine">Fine</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Racing or fast">Racing or fast</span></button
+                      ><button class="chip" role="radio" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Skipped beats">Skipped beats</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Anything else you noticed</p>
+                    <div class="chips" role="group" aria-label="Anything else you noticed">
+                      <button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Headache">Headache</span></button
+                      ><button class="chip" role="checkbox" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="Dry mouth">Dry mouth</span></button
+                      ><button class="chip" role="checkbox" aria-checked="true">
+                        <span class="g"
+                          ><svg class="i i16" aria-hidden="true">
+                            <use href="#i-check-s" /></svg></span
+                        ><span class="t" data-t="Jittery">Jittery</span></button
+                      ><button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Anxious">Anxious</span></button
+                      ><button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Emotionally flat">Emotionally flat</span></button
+                      ><button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span><span class="t" data-t="Nausea">Nausea</span></button
+                      ><button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span
+                        ><span class="t" data-t="Tics or twitches">Tics or twitches</span></button
+                      ><button class="chip" role="checkbox" aria-checked="false">
+                        <span class="g"></span><span class="t" data-t="Sweaty">Sweaty</span>
+                      </button>
+                    </div>
+                    <div class="detail">
+                      <p class="lbl">Dry mouth: How bad</p>
+                      <div class="chips" role="radiogroup" aria-label="Dry mouth: How bad">
+                        <button class="chip" role="radio" aria-checked="true">
+                          <span class="g"
+                            ><svg class="i i16" aria-hidden="true">
+                              <use href="#i-check-s" /></svg></span
+                          ><span class="t" data-t="Mild">Mild</span></button
+                        ><button class="chip" role="radio" aria-checked="false">
+                          <span class="g"></span
+                          ><span class="t" data-t="Moderate">Moderate</span></button
+                        ><button class="chip" role="radio" aria-checked="false">
+                          <span class="g"></span><span class="t" data-t="Severe">Severe</span>
+                        </button>
+                      </div>
+                      <div class="frow">
+                        <p class="lbl">Dry mouth: Roughly when</p>
+                        <button class="when on-dark">11am</button>
+                      </div>
+                      <div
+                        class="tfield ph sm"
+                        role="textbox"
+                        aria-label="Dry mouth: Anything worth adding"
+                      >
+                        Dry mouth: Anything worth adding
+                      </div>
+                    </div>
+                    <div class="detail">
+                      <p class="lbl">Jittery: How bad</p>
+                      <div class="chips" role="radiogroup" aria-label="Jittery: How bad">
+                        <button class="chip" role="radio" aria-checked="false">
+                          <span class="g"></span><span class="t" data-t="Mild">Mild</span></button
+                        ><button class="chip" role="radio" aria-checked="true">
+                          <span class="g"
+                            ><svg class="i i16" aria-hidden="true">
+                              <use href="#i-check-s" /></svg></span
+                          ><span class="t" data-t="Moderate">Moderate</span></button
+                        ><button class="chip" role="radio" aria-checked="false">
+                          <span class="g"></span><span class="t" data-t="Severe">Severe</span>
+                        </button>
+                      </div>
+                      <div class="frow">
+                        <p class="lbl">Jittery: Roughly when</p>
+                        <button class="when on-dark">10am</button>
+                      </div>
+                      <div
+                        class="tfield sm"
+                        role="textbox"
+                        aria-label="Jittery: Anything worth adding"
+                      >
+                        Worst in the first hour
+                      </div>
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Last night</p>
+                    <p class="meta on-dark sm">
+                      For this log's own chart. It is kept apart from Sleep in the Library, so a
+                      night written there is not copied here.
+                    </p>
+                  </div>
+                  <div class="frow">
+                    <p class="lbl">Lights out</p>
+                    <button class="when on-dark">11:40pm</button>
+                  </div>
+                  <div class="frow">
+                    <p class="lbl">Awake for the day</p>
+                    <button class="when on-dark">7am</button>
+                  </div>
+                  <div class="frow">
+                    <p class="lbl">Hours actually asleep</p>
+                    <button class="when on-dark">7.25</button>
+                  </div>
+                  <p class="meta on-dark sm">
+                    Filled in from the times above. Change it if time in bed was not time asleep.
+                  </p>
+                  <h3 class="heading on-dark mt32">What actually happened</h3>
+                  <p class="meta on-dark mt4">
+                    One concrete thing each way. This is what your prescriber will remember from the
+                    whole sheet.
+                  </p>
+                  <div class="q">
+                    <p class="lbl">Went better than it usually does</p>
+                    <div
+                      class="tfield ph"
+                      role="textbox"
+                      aria-label="Went better than it usually does"
+                    >
+                      &nbsp;
+                    </div>
+                  </div>
+                  <div class="q">
+                    <p class="lbl">Still fell apart</p>
+                    <div class="tfield ph" role="textbox" aria-label="Still fell apart">&nbsp;</div>
+                  </div>
+                  <h3 class="heading on-dark mt32">Notes</h3>
+                  <p class="meta on-dark mt4">
+                    One line is plenty. Specifics beat adjectives — what you got done, what fell
+                    apart.
+                  </p>
+                  <div class="q">
+                    <p class="lbl">Anything else about today</p>
+                    <div class="tfield ph" role="textbox" aria-label="Anything else about today">
+                      &nbsp;
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <span class="topline" aria-hidden="true"></span
+              ><span class="cover dark" aria-hidden="true"></span>
+              <a
+                class="capsule slot lift"
+                href="#focus"
+                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
+                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
+                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
+                  ><i class="fill"></i><i class="end"></i
+                ></span>
+                <p class="c2">
+                  <b>6 min left</b><span class="sep">·</span
+                  ><span class="tn">Tidy the kitchen</span>
+                </p></a
+              >
+              <button class="capture on-dark" aria-label="Capture">
+                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+              <div class="drawer flat" style="top: 684px"></div>
+              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
+              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
+              <a
+                class="handle"
+                href="#rest"
+                aria-label="Next, in 20 minutes: 22:00, Evening wind-down. Rest of today."
+                ><p class="l1 lbl">Next <span class="sep">·</span> in 20 min</p>
+                <span class="more" aria-hidden="true"
+                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
+                ></span>
+                <p class="l2">
+                  <span class="t">22:00</span><span class="ti">Evening wind-down</span>
+                </p></a
+              >
+              <span class="hair" style="top: 754px"></span>
+              <nav class="tabs" aria-label="Main">
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -5440,9 +5501,9 @@
             <h2>Three sleep fields that belong to the log</h2>
             <p class="t">
               ADR-044 gives the log its own sleep fields, so its chart keeps its sleep band while
-              the log reads nothing from Sleep. The labels are the first build's. The sentence under
-              Last night is proposed, for the owner: it says plainly that a night written in Sleep
-              is not copied here.
+              the log reads nothing from Sleep. They are optional and behind the row for more. The
+              labels are the first build's. The sentence under Last night says plainly that a night
+              written in Sleep is not copied here.
             </p>
           </div>
         </section>
@@ -5460,7 +5521,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll moved" data-key="end" data-y="1870">
                 <div class="pg" style="transform: translateY(-1870px)">
@@ -5546,7 +5608,7 @@
                     <p class="slot sel">Up and down</p>
                   </div>
                   <button class="morerow" aria-expanded="true">
-                    9 more questions, if they apply<svg class="i i20" aria-hidden="true">
+                    12 more questions, if they apply<svg class="i i20" aria-hidden="true">
                       <use href="#i-up" />
                     </svg>
                   </button>
@@ -5790,8 +5852,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -5807,8 +5869,10 @@
             <p class="n">5a <span class="sep">·</span> the end, long text</p>
             <h2>What actually happened, and notes</h2>
             <p class="t">
-              The two groups the first build kept beside the check-in now live inside the log, with
-              their own wording. A long answer wraps and the field grows; nothing is cut.
+              What actually happened and Notes live inside the log, with the first build's words
+              unchanged. They are the last of the questions behind the row for more, and stay open
+              on a day where one is answered, as here. A long answer wraps and the field grows;
+              nothing is cut.
             </p>
           </div>
         </section>
@@ -5826,7 +5890,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll" data-key="" data-y="0">
@@ -5929,6 +5994,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="capsule slot lift ride" aria-hidden="true" style="top: 326px">
                 <p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
                 <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
@@ -5981,10 +6047,10 @@
             <p class="n">6 <span class="sep">·</span> What you take</p>
             <h2>The prescription, in a sheet</h2>
             <p class="t">
-              Opened from the first row, in either direction. The first build's labels, saved as
-              they change. The dose times are one row that opens their own sheet (6b). The capsule
-              rides the sheet's top edge as a picture, 14 above it, and cannot be tapped. Five
-              choices: Close, the name, the dose, the units and the row for times.
+              Opened from the first row. The first build's labels, saved as they change. The dose
+              times are one row that opens their own sheet (6b). The capsule rides the sheet's top
+              edge as a picture, 14 above it, and cannot be tapped. Three choices: Close, the fields
+              answered in place as one, and the row for times.
             </p>
           </div>
         </section>
@@ -6002,7 +6068,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll" data-key="" data-y="0">
@@ -6105,6 +6172,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="capsule slot lift ride" aria-hidden="true" style="top: 482px">
                 <p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
                 <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
@@ -6157,7 +6225,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll" data-key="" data-y="0">
@@ -6258,6 +6327,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="capsule slot lift ride" aria-hidden="true" style="top: 326px">
                 <p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
                 <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
@@ -6316,407 +6386,6 @@
           </div>
         </section>
         <section class="device" aria-labelledby="c14">
-          <div class="frame" data-shot="medication-sleep-05b-step-what-you-take">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">21:40</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll">
-                <div class="pg">
-                  <p class="meta on-dark strong">
-                    Tuesday 24 November <span class="sep">·</span> 1 of 4
-                  </p>
-                  <h2 class="ptitle mt8">What you take</h2>
-                  <div class="list mt8">
-                    <a class="rrow routine ans" href="#"
-                      ><span class="rt"><small>What you take</small><span>Elvanse</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine ans" href="#"
-                      ><span class="rt"><small>Dose</small><span>50mg</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine ans" href="#"
-                      ><span class="rt"><small>When you take it</small><span>8am</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
-                  <p class="meta on-dark mt4">Carried from Monday 23 November.</p>
-                  <div class="pillrow mt24"><button class="pill white pad rel">Next</button></div>
-                </div>
-              </div>
-              <span class="cover dark" aria-hidden="true"></span>
-              <a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
-                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>6 min left</b><span class="sep">·</span
-                  ><span class="tn">Tidy the kitchen</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 20 minutes: 22:00, Evening wind-down. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 20 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">22:00</span><span class="ti">Evening wind-down</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c14">
-            <p class="n">
-              5b <span class="sep">·</span> Today's entry <span class="sep">·</span> direction B,
-              page 1
-            </p>
-            <h2>What you take, read back before the questions</h2>
-            <p class="t">
-              Page 1 of 4. The carried values as rows, in the first build's order, each opening its
-              sheet (6 and 6b). On an ordinary day nothing here needs a tap but Next. On the first
-              day each row reads Not set. Four choices: the rows as one list, Next, the capsule and
-              capture.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c15">
-          <div class="frame" data-shot="medication-sleep-05b-step-taking">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">21:40</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll">
-                <div class="pg">
-                  <p class="meta on-dark strong">
-                    Tuesday 24 November <span class="sep">·</span> 2 of 4
-                  </p>
-                  <h2 class="ptitle mt8">How today went with taking it</h2>
-                  <div
-                    class="opts mt16"
-                    role="radiogroup"
-                    aria-label="How today went with taking it"
-                  >
-                    <button class="opt" role="radio" aria-checked="true">
-                      <span>All on time</span
-                      ><svg class="i ck" aria-hidden="true"><use href="#i-check" /></svg></button
-                    ><button class="opt" role="radio" aria-checked="false">
-                      <span>Took it late</span></button
-                    ><button class="opt" role="radio" aria-checked="false">
-                      <span>Missed a dose</span></button
-                    ><button class="opt" role="radio" aria-checked="false">
-                      <span>Skipped the day</span>
-                    </button>
-                  </div>
-                  <div class="pillrow mt24"><button class="pill white pad rel">Next</button></div>
-                </div>
-              </div>
-              <span class="cover dark" aria-hidden="true"></span>
-              <a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
-                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>6 min left</b><span class="sep">·</span
-                  ><span class="tn">Tidy the kitchen</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 20 minutes: 22:00, Evening wind-down. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 20 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">22:00</span><span class="ti">Evening wind-down</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c15">
-            <p class="n">
-              5b <span class="sep">·</span> Today's entry <span class="sep">·</span> direction B
-            </p>
-            <h2>One question lit at a time</h2>
-            <p class="t">
-              The alternative. Each daily question has a page to itself, with its options as large
-              rows and Next beneath. Four choices as SPEC 3 counts: the options, Next, the capsule
-              and capture. It costs a tap on Next for every page.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c16">
-          <div class="frame" data-shot="medication-sleep-05b-step-focus">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">21:40</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll">
-                <div class="pg">
-                  <p class="meta on-dark strong">
-                    Tuesday 24 November <span class="sep">·</span> 3 of 4
-                  </p>
-                  <h2 class="ptitle mt8">Focus and follow-through</h2>
-                  <div class="opts mt16" role="radiogroup" aria-label="Focus and follow-through">
-                    <button class="opt" role="radio" aria-checked="false">
-                      <span class="n">1</span><span>Scattered all day</span></button
-                    ><button class="opt" role="radio" aria-checked="false">
-                      <span class="n">2</span
-                      ><span>Patchy, a couple of good stretches</span></button
-                    ><button class="opt" role="radio" aria-checked="false">
-                      <span class="n">3</span><span>Mixed, got the essentials done</span></button
-                    ><button class="opt" role="radio" aria-checked="true">
-                      <span class="n">4</span><span>Mostly on task</span
-                      ><svg class="i ck" aria-hidden="true"><use href="#i-check" /></svg></button
-                    ><button class="opt" role="radio" aria-checked="false">
-                      <span class="n">5</span><span>Locked in, followed things through</span>
-                    </button>
-                  </div>
-                  <div class="pillrow mt24"><button class="pill white pad rel">Next</button></div>
-                </div>
-              </div>
-              <span class="cover dark" aria-hidden="true"></span>
-              <a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
-                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>6 min left</b><span class="sep">·</span
-                  ><span class="tn">Tidy the kitchen</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 20 minutes: 22:00, Evening wind-down. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 20 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">22:00</span><span class="ti">Evening wind-down</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c16">
-            <p class="n">5b <span class="sep">·</span> a scale</p>
-            <h2>All five anchors, readable before choosing</h2>
-            <p class="t">
-              What B gives that A cannot: every anchor of the scale is on the page at once, in the
-              first build's words, as a row to tap.
-            </p>
-          </div>
-        </section>
-      </div>
-      <div class="row">
-        <section class="device" aria-labelledby="c17">
-          <div class="frame" data-shot="medication-sleep-05b-day">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">21:40</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll" data-key="" data-y="0">
-                <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">Tuesday 24 November</h2>
-                  <div class="list mt8">
-                    <a class="rrow routine ans" href="#"
-                      ><span class="rt"
-                        ><small>What you take</small><span>Elvanse 50mg at 8am</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine ans" href="#"
-                      ><span class="rt"
-                        ><small>How today went with taking it</small><span>All on time</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine ans" href="#"
-                      ><span class="rt"
-                        ><small>Focus and follow-through</small
-                        ><span>4 <span class="sep">·</span> Mostly on task</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine ans" href="#"
-                      ><span class="rt"
-                        ><small>Mood and temper</small
-                        ><span>3 <span class="sep">·</span> Up and down</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
-                  <button class="morerow" aria-expanded="false">
-                    9 more questions, if they apply<svg class="i i20" aria-hidden="true">
-                      <use href="#i-down" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <span class="cover dark" aria-hidden="true"></span>
-              <a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
-                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>6 min left</b><span class="sep">·</span
-                  ><span class="tn">Tidy the kitchen</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 20 minutes: 22:00, Evening wind-down. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 20 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">22:00</span><span class="ti">Evening wind-down</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c17">
-            <p class="n">5b <span class="sep">·</span> after the last step</p>
-            <h2>The day, as a list of answers</h2>
-            <p class="t">
-              B ends on the day read back: each question with its answer, and a tap to change one.
-              The optional questions open below as rows of the same kind, each raising a sheet. Four
-              choices: the list, the row for more, the capsule and capture.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c18">
           <div class="frame" data-shot="medication-sleep-07-records">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -6730,7 +6399,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll" data-key="records" data-y="0">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6779,7 +6449,13 @@
                           >
                           <span class="np">Took it late&nbsp;<span class="sep">·</span></span>
                           <span class="np">focus 2&nbsp;<span class="sep">·</span></span>
-                          <span class="np">mood 2</span></small
+                          <span class="np">mood 2&nbsp;<span class="sep">·</span></span>
+                          <span class="np"
+                            >Cover 10:30am to 4pm, about 5h 30m&nbsp;<span class="sep"
+                              >·</span
+                            ></span
+                          >
+                          <span class="np">rough crash</span></small
                         ></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine recrow" href="#"
@@ -6853,8 +6529,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6866,7 +6542,7 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c18">
+          <div class="caption" id="c14">
             <p class="n">7 <span class="sep">·</span> Records</p>
             <h2>Each day in one line, newest first</h2>
             <p class="t">
@@ -6878,7 +6554,7 @@
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c19">
+        <section class="device" aria-labelledby="c15">
           <div class="frame" data-shot="medication-sleep-07b-records-empty">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -6892,7 +6568,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll" data-key="" data-y="0">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6940,8 +6617,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6953,17 +6630,16 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c19">
+          <div class="caption" id="c15">
             <p class="n">7b <span class="sep">·</span> Records, nothing yet</p>
             <h2>An empty list says only that it is empty</h2>
             <p class="t">
               The first build's two lines, the second reworded because nothing is filled in on Today
-              any more (proposed, for the owner). Add a day is still there. Nothing counts and
-              nothing asks.
+              any more. Add a day is still there. Nothing counts and nothing asks.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c20">
+        <section class="device" aria-labelledby="c16">
           <div class="frame" data-shot="medication-sleep-08-baseline">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -6977,7 +6653,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll moved" data-key="baseline" data-y="150">
                 <div class="pg" style="transform: translateY(-150px)">
@@ -7078,8 +6755,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -7091,21 +6768,21 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c20">
+          <div class="caption" id="c16">
             <p class="n">8 <span class="sep">·</span> Before medication</p>
             <h2>The baseline, filled in once</h2>
             <p class="t">
               The first build's page and words, scrolled past its opening sentence. The two scales
               have end labels only, as in the first build: choosing 2 shows no other words and the
               two ends stay. Then the hours, one line of text, the caveat and Clear this. Every
-              field is optional. Seven things to tap as SPEC 3 counts: four fields, Clear this, the
-              capsule and capture (QUESTIONS 26).
+              field is optional. Four choices: the four questions answered in place as one, Clear
+              this, the capsule and capture. It is filled in once, so it may show its four.
             </p>
           </div>
         </section>
       </div>
       <div class="row">
-        <section class="device" aria-labelledby="c21">
+        <section class="device" aria-labelledby="c17">
           <div class="frame" data-shot="medication-sleep-09-sleep">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -7127,6 +6804,12 @@
                   <p class="meta on-dark mt12">
                     When you went to bed, when you woke, and how the night went.
                   </p>
+                  <p class="meta on-dark mt12 tier">
+                    <b>Promising.</b> There is trial evidence for this in adults with ADHD, but the
+                    studies are small or have methodological weaknesses. Treat it as worth trying,
+                    not as proven.
+                  </p>
+                  <p class="meta on-dark mt4">Every tier here is a proposal.</p>
                   <p class="lbl on-dark mt16">So far today</p>
                   <div class="list">
                     <a class="rrow routine" href="#"
@@ -7144,9 +6827,7 @@
                       ><span class="rt"
                         ><span>About this tool</span
                         ><small
-                          >Promising. There is trial evidence for this in adults with ADHD, but the
-                          studies are small or have methodological weaknesses. Treat it as worth
-                          trying, not as proven.</small
+                          >What it is, what the evidence says, and what it will not do</small
                         ></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
                     ></a>
@@ -7202,17 +6883,18 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c21">
+          <div class="caption" id="c17">
             <p class="n">9 <span class="sep">·</span> Library <span class="sep">·</span> Sleep</p>
             <h2>Sleep, the same shape as the log</h2>
             <p class="t">
-              Reached from the Library with no question first. Today's row says what is written in
-              the sleep record's own format; the tier is written out in full on the About row. It
-              shares nothing with the medication log. Three choices.
+              Reached from the Library with no question first. The tier is text of its own under the
+              summary, in full, with the line that every tier is a proposal. Today's row says what
+              is written in the sleep record's own format. It shares nothing with the medication
+              log. Three choices.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c22">
+        <section class="device" aria-labelledby="c18">
           <div class="frame" data-shot="medication-sleep-09b-sleep-records">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -7346,7 +7028,7 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c22">
+          <div class="caption" id="c18">
             <p class="n">9b <span class="sep">·</span> Sleep <span class="sep">·</span> Records</p>
             <h2>A night in one line, in the first build's words</h2>
             <p class="t">
@@ -7357,7 +7039,7 @@
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c23">
+        <section class="device" aria-labelledby="c19">
           <div class="frame" data-shot="medication-sleep-10-sleep-entry">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -7448,18 +7130,18 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c23">
+          <div class="caption" id="c19">
             <p class="n">10 <span class="sep">·</span> Sleep, a night</p>
             <h2>Two times, and the hours work themselves out</h2>
             <p class="t">
               Lights out and Awake for the day are carried from the nearest earlier night and
               changed with the phone's own time picker. Hours is filled in from them and can be
-              typed over. The other two questions stay behind one row. Six things to tap as SPEC 3
-              counts: three values, the row for more, the capsule and capture (QUESTIONS 26).
+              typed over. The other two questions stay behind one row. Four choices: the three
+              questions answered in place as one, the row for more, the capsule and capture.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c24">
+        <section class="device" aria-labelledby="c20">
           <div class="frame" data-shot="medication-sleep-10b-sleep-entry-open">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -7624,7 +7306,7 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c24">
+          <div class="caption" id="c20">
             <p class="n">10b <span class="sep">·</span> Sleep, the rest open</p>
             <h2>Eleven things a night can be, in the first build's words</h2>
             <p class="t">
@@ -7636,179 +7318,7 @@
         </section>
       </div>
       <div class="row">
-        <section class="device" aria-labelledby="c25">
-          <div class="frame" data-shot="medication-sleep-11-entry-white">
-            <div class="screen light">
-              <div class="status" aria-hidden="true">
-                <span class="clock">21:40</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-white" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-white" href="#me">Me</a>
-              </header>
-              <div class="scroll" data-key="" data-y="0">
-                <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">Tuesday 24 November</h2>
-                  <a class="rrow routine presc" href="#"
-                    ><span class="rt"
-                      ><span>Elvanse 50mg at 8am</span
-                      ><small>Carried from Monday 23 November.</small></span
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                  ></a>
-                  <div class="q">
-                    <p class="lbl">How today went with taking it</p>
-                    <div class="chips" role="radiogroup" aria-label="How today went with taking it">
-                      <button class="chip" role="radio" aria-checked="true">
-                        <span class="g"
-                          ><svg class="i i16" aria-hidden="true">
-                            <use href="#i-check-s" /></svg></span
-                        ><span class="t" data-t="All on time">All on time</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Took it late">Took it late</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Missed a dose">Missed a dose</span></button
-                      ><button class="chip" role="radio" aria-checked="false">
-                        <span class="g"></span
-                        ><span class="t" data-t="Skipped the day">Skipped the day</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Focus and follow-through</p>
-                    <div
-                      class="switch on-white five"
-                      role="radiogroup"
-                      aria-label="Focus and follow-through"
-                    >
-                      <span role="radio" aria-checked="false" aria-label="1: Scattered all day"
-                        ><b>1</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="2: Patchy, a couple of good stretches"
-                        ><b>2</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="3: Mixed, got the essentials done"
-                        ><b>3</b></span
-                      ><span role="radio" aria-checked="true" aria-label="4: Mostly on task"
-                        ><b>4</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="5: Locked in, followed things through"
-                        ><b>5</b></span
-                      >
-                    </div>
-                    <p class="slot sel">Mostly on task</p>
-                  </div>
-                  <div class="q">
-                    <p class="lbl">Mood and temper</p>
-                    <div
-                      class="switch on-white five"
-                      role="radiogroup"
-                      aria-label="Mood and temper"
-                    >
-                      <span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="1: Volatile, everything set me off"
-                        ><b>1</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="2: Short-fused most of the day"
-                        ><b>2</b></span
-                      ><span role="radio" aria-checked="false" aria-label="3: Up and down"
-                        ><b>3</b></span
-                      ><span role="radio" aria-checked="false" aria-label="4: Mostly steady"
-                        ><b>4</b></span
-                      ><span
-                        role="radio"
-                        aria-checked="false"
-                        aria-label="5: Steady, felt like myself"
-                        ><b>5</b></span
-                      >
-                    </div>
-                    <p class="slot">
-                      <span>Volatile, everything set me off</span
-                      ><span>Steady, felt like myself</span>
-                    </p>
-                  </div>
-                  <button class="morerow" aria-expanded="false">
-                    9 more questions, if they apply<svg class="i i20" aria-hidden="true">
-                      <use href="#i-down" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <span class="cover white" aria-hidden="true"></span>
-              <a
-                class="capsule slot"
-                href="#focus"
-                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
-                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 40%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>6 min left</b><span class="sep">·</span
-                  ><span class="tn">Tidy the kitchen</span>
-                </p></a
-              >
-              <button class="capture on-light" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow on-light" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 20 minutes: 22:00, Evening wind-down. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 20 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">22:00</span><span class="ti">Evening wind-down</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c25">
-            <p class="n">11 <span class="sep">·</span> Today's entry, white places</p>
-            <h2>The same page if the places are white</h2>
-            <p class="t">
-              If the owner chooses white places, pages under Me follow. Chips and the scale take the
-              light switch's tokens: a stone track, a white thumb, muted for what is not chosen.
-              Nothing else changes.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c26">
+        <section class="device" aria-labelledby="c21">
           <div class="frame" data-shot="medication-sleep-12-more">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -7820,12 +7330,12 @@
                 ></span>
               </div>
               <header class="hdr">
-                <a class="hpill on-dark" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
+                <a class="hpill on-dark" href="#" aria-label="Back to Me"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll" data-key="" data-y="0">
@@ -7847,7 +7357,7 @@
                         ><span class="rt"
                           ><span>Daily record</span
                           ><small
-                            >A single page your prescriber can read in under a minute.</small
+                            >What you logged, set out for your prescriber to read.</small
                           ></span
                         ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                       ><a class="rrow routine" href="#"
@@ -7864,13 +7374,14 @@
                           ><small
                             >Established. This is based on treatments with repeated trial evidence
                             in adults with ADHD.</small
-                          ></span
+                          ><small class="third">Every tier here is a proposal.</small></span
                         ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
                       ></a>
                     </div>
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="capsule slot lift ride" aria-hidden="true" style="top: 494px">
                 <p class="c1">
                   <span class="nowtag">Now</span><span class="cstep">Write the question</span>
@@ -7897,7 +7408,7 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c26">
+          <div class="caption" id="c21">
             <p class="n">12 <span class="sep">·</span> ⋯ on the log</p>
             <h2>Turning it off, and deleting, kept apart</h2>
             <p class="t">
@@ -7908,7 +7419,7 @@
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c27">
+        <section class="device" aria-labelledby="c22">
           <div class="frame" data-shot="medication-sleep-12b-delete-confirm">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -7920,12 +7431,12 @@
                 ></span>
               </div>
               <header class="hdr">
-                <a class="hpill on-dark" href="#"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
+                <a class="hpill on-dark" href="#" aria-label="Back to Me"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll" data-key="" data-y="0">
@@ -7947,7 +7458,7 @@
                         ><span class="rt"
                           ><span>Daily record</span
                           ><small
-                            >A single page your prescriber can read in under a minute.</small
+                            >What you logged, set out for your prescriber to read.</small
                           ></span
                         ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                       ><a class="rrow routine" href="#"
@@ -7964,13 +7475,14 @@
                           ><small
                             >Established. This is based on treatments with repeated trial evidence
                             in adults with ADHD.</small
-                          ></span
+                          ><small class="third">Every tier here is a proposal.</small></span
                         ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
                       ></a>
                     </div>
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="capsule slot lift ride" aria-hidden="true" style="top: 482px">
                 <p class="c1">
                   <span class="nowtag">Now</span><span class="cstep">Write the question</span>
@@ -8000,17 +7512,16 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c27">
+          <div class="caption" id="c22">
             <p class="n">12b <span class="sep">·</span> Delete data, the confirm step</p>
             <h2>Deleting is never one tap</h2>
             <p class="t">
-              The first build's sentence, less "in this space" (proposed, for the owner). One plain
-              pill does it and Close leaves everything as it was. Nothing is coloured. Two choices:
-              Delete data and Close.
+              The first build's sentence, less "in this space". One plain pill does it and Close
+              leaves everything as it was. Nothing is coloured. Two choices: Delete data and Close.
             </p>
           </div>
         </section>
-        <section class="device small" aria-labelledby="c28">
+        <section class="device small" aria-labelledby="c23">
           <div class="frame" data-shot="medication-sleep-13-entry-320">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -8024,10 +7535,11 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div class="scroll moved" data-key="small" data-y="145">
-                <div class="pg" style="transform: translateY(-145px)">
+              <div class="scroll moved" data-key="small" data-y="167">
+                <div class="pg" style="transform: translateY(-167px)">
                   <h2 class="ptitle">Tuesday 24 November</h2>
                   <a class="rrow routine presc" href="#"
                     ><span class="rt"
@@ -8144,8 +7656,8 @@
               ></a>
               <span class="hair"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -8156,7 +7668,7 @@
               </nav>
             </div>
           </div>
-          <div class="caption" id="c28">
+          <div class="caption" id="c23">
             <p class="n">13 <span class="sep">·</span> Today's entry at 320 wide</p>
             <h2>A small phone, 320 by 568</h2>
             <p class="t">
@@ -8166,9 +7678,7 @@
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
-        <section class="device" aria-labelledby="c29">
+        <section class="device" aria-labelledby="c24">
           <div class="frame" data-shot="medication-sleep-14-entry-larger-text">
             <div class="screen dark on-dark big">
               <div class="status" aria-hidden="true">
@@ -8182,10 +7692,11 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Medication</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div class="scroll moved" data-key="big" data-y="170">
-                <div class="pg" style="transform: translateY(-170px)">
+              <div class="scroll moved" data-key="big" data-y="174">
+                <div class="pg" style="transform: translateY(-174px)">
                   <h2 class="ptitle">Tuesday 24 November</h2>
                   <a class="rrow routine presc" href="#"
                     ><span class="rt"
@@ -8309,8 +7820,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -8322,7 +7833,7 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c29">
+          <div class="caption" id="c24">
             <p class="n">14 <span class="sep">·</span> Today's entry, larger text</p>
             <h2>The phone's text size at about 135%</h2>
             <p class="t">
