@@ -384,3 +384,47 @@ describe('Save with nothing typed (answer 9)', () => {
     expect((ground + 0.05) / (ink + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('Resume as a circle on a narrow screen (answer 60)', () => {
+  it('keeps the white primary fill: nothing under 360 pt wide takes it away', async () => {
+    const m = await mount('2026-11-24T13:20:00', 'pauseLeft');
+    const resume = id(m, 'b-pause')!;
+    expect(nameOf(resume)).toBe('Resume');
+    expect(resume.classList.contains('white')).toBe(true);
+    expect(/\.pill\.white\s*\{[^}]*background:\s*var\(--white\)/.test(SHEET)).toBe(true);
+    // Every block for a narrow or short screen: none repaints Pause's or Resume's ground.
+    const blocks = [
+      ...SHEET.matchAll(/@media \((?:max-width|max-height)[^{]*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g),
+    ];
+    expect(blocks.length).toBeGreaterThan(0);
+    for (const [, body] of blocks) {
+      for (const [, selector, rule] of body!.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        if (/\.pause|\.resume|\.pill\.white/.test(selector!)) {
+          expect(rule, selector).not.toMatch(/background/);
+        }
+      }
+    }
+  });
+});
+
+describe('a row’s second line (answer 76)', () => {
+  const size = (selector: string) => {
+    const rule = [...SHEET.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
+      (match) => match[1]!.trim() === selector,
+    )?.[2];
+    return [
+      /font-size:\s*([\d.]+)px/.exec(rule ?? '')?.[1],
+      /line-height:\s*([\d.]+)px/.exec(rule ?? '')?.[1],
+    ].join('/');
+  };
+
+  it('is 15/20 wherever it is words: Tasks, Routines and the Library', () => {
+    expect(size('.rrow .rt small')).toBe('15/20');
+    expect(size('.rrow .rt small .dur')).toBe('15/20');
+    expect(size('.lrow .rt small')).toBe('15/20');
+  });
+
+  it('stays 13/18 for a short value beside a time in the day’s lists', () => {
+    expect(size('.trow .ti small')).toBe('13/18');
+  });
+});

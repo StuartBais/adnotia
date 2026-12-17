@@ -2562,14 +2562,17 @@ svg.i28 {
 .tlist .dur {
   color: var(--ash);
 }
-/* A second line: steps, minutes and their track, or the start of the note. */
+/* A second line: steps, minutes and their track, or the start of the note.
+   Words, so 15/20 as in the Library, on every place and pushed page; 13/18 is
+   kept for a short value beside a time on Today and the rest of today, such
+   as "in 25 min" (answer 76). */
 .rrow .rt small {
   display: flex;
   align-items: center;
   gap: 5px;
   min-width: 0;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 15px;
+  line-height: 20px;
   font-weight: 500;
   color: var(--ash);
   white-space: nowrap;
@@ -2578,8 +2581,8 @@ svg.i28 {
   margin: 0 0.15em;
 }
 .rrow .rt small .dur {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 15px;
+  line-height: 20px;
   gap: 6px;
   color: inherit;
 }
