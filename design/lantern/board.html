@@ -1118,36 +1118,28 @@
         box-shadow: var(--sh-thumb);
       }
 
-      /* fades behind the dock line */
-      .fade {
+      /* the drawn edge (SPEC 7): where a place or a page ends, at y 602, 4 above the dock line. A
+         hairline, and solid ground below it down to the drawer, so nothing shows behind or round the
+         capsule and no text rests in a fade. Drafts 2 to 6 drew a fade from 582 to 606 here */
+      .edge {
         position: absolute;
         left: 0;
         right: 0;
+        top: 602px;
+        height: 82px;
         z-index: 7;
         pointer-events: none;
       }
-      .fade.white {
-        top: 582px;
-        height: 102px;
-        background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0) 0,
-          rgba(255, 255, 255, 0.94) 24px,
-          rgba(255, 255, 255, 0.94) 100%
-        );
+      .edge.dark {
+        background: var(--charcoal);
+        box-shadow: inset 0 1px 0 var(--hair-dark);
       }
-      .fade.stone {
-        background: linear-gradient(180deg, rgba(238, 240, 236, 0), rgba(238, 240, 236, 0.94));
-      }
-      .fade.dark {
-        top: 582px;
-        height: 102px;
-        background: linear-gradient(
-          180deg,
-          rgba(34, 38, 36, 0) 0,
-          rgba(34, 38, 36, 0.94) 24px,
-          rgba(34, 38, 36, 0.94) 100%
-        );
+      /* on a light ground the edge also carries the cover's shadow, as the open drawer's does */
+      .edge.white {
+        background: var(--white);
+        box-shadow:
+          inset 0 1px 0 var(--hair-light),
+          0 -6px 10px -6px rgba(34, 38, 36, 0.16);
       }
 
       /* ═════════════ Rows (SPEC 9.7) ═════════════ */
@@ -1211,10 +1203,10 @@
         white-space: nowrap;
       }
       /* one row metric everywhere a list is drawn (the rest of today, the half drawer, Tasks,
-         Routines): 11 pt above and below the text, so one line is 44 and two lines are 62, and the
-         space between any two rows is the same */
+         Routines): 11 pt above and below the text, so one line is 44 and a title over a second line
+         of words at 15/20 is 64, and the space between any two rows is the same */
       .rrow.two {
-        height: 62px;
+        height: 64px;
         align-items: flex-start;
         padding-top: 11px;
       }
@@ -1235,12 +1227,14 @@
       .rrow.lane .rt {
         max-width: 222px;
       }
+      /* a second line that is words is 15/20 (SPEC 9.7); 13/18 is kept for a short value beside a
+         time, such as "in 25 min" on a timed row */
       .rrow .rt small {
         display: flex;
         align-items: center;
         gap: 5px;
-        font-size: 13px;
-        line-height: 18px;
+        font-size: 15px;
+        line-height: 20px;
         font-weight: 500;
         color: var(--muted);
       }
@@ -1254,9 +1248,9 @@
         color: var(--ash);
       }
       .rrow .rt small .dur {
-        font-size: 13px;
-        line-height: 18px;
-        gap: 6px;
+        font-size: 15px;
+        line-height: 20px;
+        gap: 7px;
         color: inherit;
       }
       .rrow .rt small .sep {
@@ -1464,6 +1458,23 @@
         line-height: 22px;
         font-weight: 500;
         color: var(--muted);
+      }
+      /* on the running task's page: at the foot of the rail, the plus centred on the rail's line
+         (x 37) and the words where the steps' words start (x 67) */
+      .addstep.rail {
+        gap: 20px;
+        padding-left: 3px;
+        color: var(--ash);
+      }
+      /* an unopened task's note: plain text under its steps, not a control (SPEC 5.3) */
+      .tnote {
+        font-size: 17px;
+        line-height: 22px;
+        font-weight: 500;
+        color: var(--charcoal);
+      }
+      .tnote.on-dark {
+        color: var(--white);
       }
 
       /* ═════════════ Screen 4 · Focus ═════════════ */
@@ -2356,7 +2367,7 @@
       }
       /* Routines: a row opens the routine; Morning says only that it ran today */
       .rrow.routine {
-        height: 62px;
+        height: 64px;
         gap: 12px;
       }
       .rrow.routine .rt {
@@ -2614,7 +2625,7 @@
         margin-top: 16px;
         max-width: 1000px;
       }
-      /* squares beside 13/18 text keep their size and sit on that line's x-height */
+      /* a track beside a second line keeps its size and sits on that line's x-height */
       .rrow .rt small .dur .m {
         top: 0.5px;
       }
@@ -3040,7 +3051,7 @@
             </li>
             <li class="sw">
               <i style="background: #ffffff"></i><b>White</b> #FFFFFF text on charcoal, and the
-              places if chosen
+              places in the look not taken
             </li>
             <li class="sw">
               <i style="background: #a9afab"></i><b>Ash</b> #A9AFAB on charcoal only
@@ -3121,7 +3132,7 @@
           <h2 id="obj-h">One object at every size</h2>
           <p class="exlabel from">
             From Glasshouse: the capsule's place above the tabs, its rule that it hides while the
-            lit step shows, and white places, drawn only as one side of a choice (3b, 6b).
+            lit step shows, and white places, drawn as the look not taken (3b, 6b).
           </p>
           <div class="exhibit">
             <div class="cpair">
@@ -3470,7 +3481,9 @@
               <button class="a addstep" style="top: 394px">
                 <svg class="i i20" aria-hidden="true"><use href="#i-plus" /></svg>Add a step
               </button>
-              <span class="fade dark"></span>
+              <p class="a lbl on-dark" style="top: 458px">Note</p>
+              <p class="a tnote on-dark" style="top: 480px">Ask about a Saturday appointment</p>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -3526,9 +3539,10 @@
             <p class="n">3a <span class="sep">·</span> A task opened, charcoal</p>
             <h2>Another task, the email still in reach</h2>
             <p class="t">
-              Lantern's default. Start this instead is a quiet ash pill under the when, with the
-              sentence that says what it will do to the running task. Unlit, the page sits close to
-              the running task's own (8); the capsule is what says another task runs.
+              Start this instead is a quiet ash pill under the when, with the sentence that says
+              what it will do to the running task. The task's note is plain text under its steps, in
+              sight without a tap. Unlit, the page sits close to the running task's own (8); the
+              capsule is what says another task runs.
             </p>
           </div>
         </section>
@@ -3572,7 +3586,9 @@
               <button class="a addstep" style="top: 394px">
                 <svg class="i i20" aria-hidden="true"><use href="#i-plus" /></svg>Add a step
               </button>
-              <span class="fade white"></span>
+              <p class="a lbl" style="top: 458px">Note</p>
+              <p class="a tnote" style="top: 480px">Ask about a Saturday appointment</p>
+              <span class="edge white" aria-hidden="true"></span>
               <a
                 class="capsule slot"
                 href="#focus"
@@ -3625,12 +3641,15 @@
             </div>
           </div>
           <div class="caption" id="c3b">
-            <p class="n">3b <span class="sep">·</span> A task opened, white</p>
-            <h2>The same page, if the places are white</h2>
+            <p class="n">
+              3b <span class="sep">·</span> A task opened, white <span class="sep">·</span> not
+              taken
+            </p>
+            <h2>The same page on white, the look not taken</h2>
             <p class="t">
-              Here the capsule is the one dark thing on the page. Start this instead is a filled
-              grey pill with an edge and a slight lift, set apart from the when by its height. The
-              Next line names the true next item, even when it is this one.
+              Not taken: the places are charcoal (3a). Kept as the record. Here the capsule is the
+              one dark thing on the page, and Start this instead is a filled grey pill with an edge
+              and a slight lift. The note reads the same in charcoal.
             </p>
           </div>
         </section>
@@ -3874,7 +3893,7 @@
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"><span>Cancel the gym trial</span><small>2 steps</small></span>
               </div>
-              <div class="rrow tall two" style="top: 306px">
+              <div class="rrow tall two" style="top: 308px">
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"
                   ><span>Ask about the boiler quote</span
@@ -3884,7 +3903,7 @@
                   ></span
                 >
               </div>
-              <div class="rrow tall two" style="top: 368px">
+              <div class="rrow tall two" style="top: 372px">
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"
                   ><span>Look into swimming lessons</span
@@ -3898,7 +3917,7 @@
                       ></span></span></small
                 ></span>
               </div>
-              <div class="rrow tall two" style="top: 430px">
+              <div class="rrow tall two" style="top: 436px">
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"
                   ><span>Return the library books</span
@@ -3911,15 +3930,15 @@
                       ></span></span></small
                 ></span>
               </div>
-              <div class="rrow tall" style="top: 492px">
+              <div class="rrow tall" style="top: 500px">
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"><span>Fix the bike light</span></span>
               </div>
-              <div class="rrow tall" style="top: 536px">
+              <div class="rrow tall" style="top: 544px">
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"><span>Ask Ana about Friday</span></span>
               </div>
-              <span class="fade dark"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -3975,9 +3994,9 @@
             <p class="n">6a <span class="sep">·</span> Tasks, charcoal</p>
             <h2>The inbox, on the canvas</h2>
             <p class="t">
-              Lantern's default: one dark app. Anything with no date waits here, in the order it
-              came in, with no count and nothing about how long. The capsule is lifted off the
-              canvas by a lighter fill and a full ash edge, so it still reads as an object.
+              One dark app. Anything with no date waits here, in the order it came in, with no count
+              and nothing about how long. The capsule is lifted off the canvas by a lighter fill and
+              a full ash edge, so it still reads as an object.
             </p>
           </div>
         </section>
@@ -4021,7 +4040,7 @@
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"><span>Cancel the gym trial</span><small>2 steps</small></span>
               </div>
-              <div class="rrow tall two" style="top: 306px">
+              <div class="rrow tall two" style="top: 308px">
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"
                   ><span>Ask about the boiler quote</span
@@ -4031,7 +4050,7 @@
                   ></span
                 >
               </div>
-              <div class="rrow tall two" style="top: 368px">
+              <div class="rrow tall two" style="top: 372px">
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"
                   ><span>Look into swimming lessons</span
@@ -4045,7 +4064,7 @@
                       ></span></span></small
                 ></span>
               </div>
-              <div class="rrow tall two" style="top: 430px">
+              <div class="rrow tall two" style="top: 436px">
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"
                   ><span>Return the library books</span
@@ -4058,15 +4077,15 @@
                       ></span></span></small
                 ></span>
               </div>
-              <div class="rrow tall" style="top: 492px">
+              <div class="rrow tall" style="top: 500px">
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"><span>Fix the bike light</span></span>
               </div>
-              <div class="rrow tall" style="top: 536px">
+              <div class="rrow tall" style="top: 544px">
                 <svg class="i ring" aria-hidden="true"><use href="#i-ring" /></svg
                 ><span class="rt"><span>Ask Ana about Friday</span></span>
               </div>
-              <span class="fade white"></span>
+              <span class="edge white" aria-hidden="true"></span>
               <a
                 class="capsule slot"
                 href="#focus"
@@ -4119,11 +4138,13 @@
             </div>
           </div>
           <div class="caption" id="c6b">
-            <p class="n">6b <span class="sep">·</span> Tasks, white</p>
-            <h2>The same inbox, if the places are white</h2>
+            <p class="n">
+              6b <span class="sep">·</span> Tasks, white <span class="sep">·</span> not taken
+            </p>
+            <h2>The same inbox on white, the look not taken</h2>
             <p class="t">
-              On a white page the capsule is the one dark thing, found at a glance, and charcoal
-              means only now. Nothing else on the screen changes.
+              Not taken: the places are charcoal (6a). Kept as the record. On a white page the
+              capsule is the one dark thing, found at a glance, and charcoal means only now.
             </p>
           </div>
         </section>
@@ -4200,25 +4221,27 @@
         </div>
         <aside class="under c34 bnote" aria-labelledby="choice-h">
           <p class="n">3a and 3b, 6a and 6b</p>
-          <h3 id="choice-h">A choice for the owner: the other places in charcoal or in white</h3>
+          <h3 id="choice-h">Answered: the other places are charcoal</h3>
           <div class="cols">
             <p>
-              <b>Charcoal, Lantern's default.</b> One dark app, as Lantern drew it, and calmer at
+              <b>Charcoal, the app's one look.</b> One dark app, as Lantern drew it, and calmer at
               night. The capsule is not the one dark thing here, so it is lifted: a lighter fill and
               a full ash edge, with its Now and its burning bar. A task that is not running is
               charcoal too, close to the running task's own page. Long lists in white on charcoal
               may be harder to read in daylight.
             </p>
             <p>
-              <b>White, Glasshouse's look.</b> Charcoal keeps one meaning, now: the capsule is the
-              one dark thing on a place, found at a glance, and the change of light says where you
-              are. Moving between Today and a place is a big change of light, and it is bright at
-              night.
+              <b>White, Glasshouse's look, not taken.</b> Charcoal keeps one meaning, now: the
+              capsule is the one dark thing on a place, found at a glance, and the change of light
+              says where you are. Moving between Today and a place is a big change of light, and it
+              is bright at night.
             </p>
           </div>
           <p>
-            Nothing else on the board depends on this choice. Stone stays the rest of today either
-            way, and capture and the capsule do not move.
+            Answered on 17 December 2026 on the owner's behalf: charcoal, with no switch in the app.
+            White under near-black text is the hard contrast the design system avoids, and one look
+            is one fewer choice. 3b and 6b stay as the record. The prototype keeps a White setting
+            only so the two can be compared on a phone.
           </p>
         </aside>
       </div>
@@ -4498,8 +4521,9 @@
               meanwhile, is on the Next line under Anytime today, unmarked.
             </p>
             <p class="fn">
-              After a clock left running was closed at its estimate, the same screen shows the empty
-              outline and reads "estimate 25" in place of the minutes.
+              After a clock left running was closed at its estimate, the same screen says "Timer
+              stopped" where "Paused" stands, shows the empty outline, and reads "estimate 25" in
+              place of the minutes.
             </p>
           </div>
         </section>
@@ -4563,12 +4587,16 @@
                   ><span class="s">Read it once and send</span>
                 </li>
               </ol>
-              <a class="notecard" href="#note" style="top: 438px"
+              <button class="a addstep rail" style="top: 425px">
+                <svg class="i i20" aria-hidden="true"><use href="#i-plus" /></svg>Add a step
+              </button>
+              <a class="notecard" href="#note" style="top: 485px"
                 ><p class="nl">
                   <svg class="i i16" aria-hidden="true"><use href="#i-note" /></svg>Note
                 </p>
                 <p class="nt">When is the permission slip due?</p></a
               >
+              <span class="edge dark" aria-hidden="true"></span>
               <a class="pill white dock" href="#focus" style="left: 24px; width: 268px"
                 ><svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg>Focus</a
               >
@@ -4611,10 +4639,11 @@
             <p class="n">8 <span class="sep">·</span> The running task</p>
             <h2>The task lit, its steps on a rail</h2>
             <p class="t">
-              Lantern's own task page: steps on an even rail with the current one marked Now, and
-              the note in a dark field so the step stays the brightest thing. Every other task's
-              page carries the capsule here. This one is the lit task itself, so the capsule is not
-              shown and the slot holds Focus, which opens upward from the dock line.
+              Lantern's own task page: steps on an even rail with the current one marked Now, a way
+              to add a step at the rail's foot, and the note in a dark field so the step stays the
+              brightest thing. Every other task's page carries the capsule here. This one is the lit
+              task itself, so the capsule is not shown and the slot holds Focus, which opens upward
+              from the dock line.
             </p>
           </div>
         </section>
@@ -4664,22 +4693,22 @@
                   today</span
                 ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg>
               </div>
-              <div class="rrow routine" style="top: 204px">
+              <div class="rrow routine" style="top: 206px">
                 <span class="rt"><span>Leaving the house</span><small>4 steps</small></span
                 ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg>
               </div>
-              <div class="rrow routine" style="top: 266px">
+              <div class="rrow routine" style="top: 270px">
                 <span class="rt"><span>Evening wind-down</span><small>5 steps</small></span
                 ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg>
               </div>
-              <div class="rrow routine" style="top: 328px">
+              <div class="rrow routine" style="top: 334px">
                 <span class="rt"><span>Sunday reset</span><small>7 steps</small></span
                 ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg>
               </div>
-              <button class="a addstep" style="top: 398px">
+              <button class="a addstep" style="top: 406px">
                 <svg class="i i20" aria-hidden="true"><use href="#i-plus" /></svg>New routine
               </button>
-              <span class="fade dark"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
