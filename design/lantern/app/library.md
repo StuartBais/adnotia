@@ -13,8 +13,8 @@ This area covers the Library tab, "How we know" and the pages under it, a tool's
 - **The frame, tokens, type and components** are SPEC's. The board uses `board.html`'s stylesheet unchanged and adds to it.
 - **The words** of every entry, exclusion, guidance page, crisis line and tier are the first build's. The board reads them out of `src/` at build time, so none is retyped. Where an answer changed a first-build sentence, the board makes that one change on the way through and `src/` is untouched. New and changed wording is listed in section 12.
 - **No tier is assigned or changed here.** Each tier drawn is the one in `src/`. Every one is still a proposal awaiting a second reader, and the pages say so.
-- **Medication and Family stay behind their doors.** Their entries and the parent guidance are reached from inside them and are not in the Library tab. The Medication tool is named nowhere in the open Library (answer 106). One entry under "What is not here" says why a child's medication is not recorded (answer 126); it names no tool.
-- **Reading pages are charcoal,** like every other place, and have no setting of their own (answers 46 and 74). Phones 2, 11 and 35 keep the white look as the alternative not taken.
+- **Medication and Family stay behind their doors.** Their entries and the parent guidance are reached from inside them and are not in the Library tab. No page drawn in the open Library names the Medication tool (answer 106). One entry not drawn still does: the one behind "About this tool" on Preparing for an assessment, whose two sentences are in section 12 with a proposed rewording. One entry under "What is not here" says why a child's medication is not recorded (answer 126); it names no tool.
+- **Reading pages are charcoal,** like every other place, and have no setting of their own (answers 46 and 74). Phone 11 keeps the white look as the alternative not taken, the one picture answer 74 names.
 - **Nothing here is shown to a child or printed for a clinician.**
 
 ## 2. The map
@@ -52,7 +52,7 @@ Every page below is pushed from a place. It has a back pill, Me, and a page titl
 
 Every long page in this area is the same page. That is the main design decision, and there is no second direction for it: entries, exclusions, guidance, the assessment page, the crisis page and About differ only in their words.
 
-**Parts, top to bottom.** The app is charcoal; the "On white" column describes only the alternative not taken, as phones 2, 11 and 35 draw it.
+**Parts, top to bottom.** The app is charcoal; the "On white" column describes only the alternative not taken, as phone 11 draws it.
 
 | Part | Type | On charcoal | On white |
 |---|---|---|---|
@@ -96,7 +96,7 @@ Every long page in this area is the same page. That is the main design decision,
 | State | What happens |
 |---|---|
 | Nothing running | The capsule is absent and capture stands alone. The page still stops at 602. Phones 21 to 24 show this frame |
-| White places | Not taken (answers 46 and 74). Phones 2, 11 and 35 are kept as the record: ground and text colours change; sizes and measure do not |
+| White places | Not taken (answers 46 and 74). Phone 11 is kept as the record: ground and text colours change; sizes and measure do not |
 | 320 wide | Phone 28. Same sizes. More lines |
 | Larger text | Phone 30 at about 135%, which is the largest size before the accessibility sizes. The page: text 23/34, headings 30/36, notes 20/26, title 43/50. SPEC 8 caps only the step sizes, so the title is not capped. The frame, as SPEC 8 and 11 say in words: the back pill and Me at 20/26, growing with their words; the capsule 88 tall, grown upward, its step at 23/28 on one line, narrowed no further than width 90 and then ended with an ellipsis (answer 77), the task's name dropped; the Next line at 18/24 over 23/28, without "Rest of today" and with its chevron, 82 tall; the dock line 12 higher; tab labels still 12. The edge is then at 566, 4 above the grown capsule, or at 590 when there is no capsule (phone 31). On phone 30 the step reads "Write the questi…"; the whole step is in the capsule's spoken label. Sizes beyond this one are not drawn |
 | A long title | Wraps, balanced, to two or three lines at 32/38. Never cut. Phone 15 has three lines |
@@ -282,7 +282,7 @@ The answer says to reword these lines and gives no words, so each is reworded by
 
 **The fourth tier's entry.** None exists yet. The brief requires such an entry to name the independent first-person sources it rests on. That needs one more part, between "What the evidence says" and "What it will not do", headed "Who says so" (accepted provisionally, answer 105). It stays undrawn, because no sources have been gathered and none may be invented.
 
-## 6. If things are bad right now (phones 21 to 24, 29, 31 to 33 and 35)
+## 6. If things are bad right now (phones 21 to 24, 29 and 31 to 33)
 
 Me's first row, and the help pill on the lock and on first run. The reading page, with one new row.
 
@@ -308,7 +308,14 @@ All first build. Two things differ from it:
 
 **Emphasis.** The emergency sentence is white at 17/26 and weight 650. The note with the emergency numbers is in the reading role, white at 17/26, as strongly as anything on the page; draft 2 set it in ash at 15/20, the quietest text on the first screen. "Adnotia cannot help in a crisis" is in the same reading role.
 
-**A dial number rests on the first screen** at the default text size (phone 21, measured). "Samaritans" and its whole row end at 602, on the edge, and its number's pill is at 526 to 570. Draft 2 needed one scroll to reach any number. Before unlocking there is no frame, and three whole numbers are on the first screen (phone 32).
+**A dial number rests on the first screen** at the default text size (phone 21, measured). "Samaritans" and its whole row end at 602, on the edge, and its number's pill is at 526 to 570. Draft 2 needed one scroll to reach any number. Before unlocking there is no frame, and three whole numbers are on the first screen (phone 32); a fourth row is cut part-way by the edge at 810, through its number's pill at 778 to 822.
+
+**That holds at 390 × 844 and no smaller.** Answer 108 asks for a dial number on the first screen at the default text size, and two frames this board draws do not give one. Phones 29 and 31 are drawn scrolled down, so these figures are measured with their pages set to the top:
+
+- **At 320 × 568, default text size, inside the frame,** the edge is at 380. The emergency note runs from 272 to 402, so its last line, which carries the last of the emergency numbers, is cut by the edge. The first number's pill is at 623 to 667, 243 below the edge.
+- **At 135% text on 390 × 844,** the edge is at 590, the emergency note ends whole at 522, and the first number's pill is at 787 to 839.
+
+No layout is proposed here for either. On a small phone answer 108 is not met as the page is drawn, and that goes to the owner.
 
 **The dial row (new).**
 
@@ -387,7 +394,7 @@ Me's last row. The reading page. Answer 113 settles it.
 | Heading, text | "Checking any of this"; "The source is public, so none of the promises above has to be taken on trust. …" | first build |
 | Link out | "Read the source" | first build. The one link out |
 | Note | "Opening this leaves Adnotia and uses the internet." | accepted (answer 113) |
-| Rule, note | "Version 0.0.0" | answer 113: a plain line at the foot, above the notice. The word "Version" is **proposed**; the number is the build's own, read from `package.json` |
+| Rule, note | "Version 0.0.0" | answer 113: a plain line at the foot, above the notice. The word "Version" is **proposed**; the number is the build's own, read from `package.json`, and 0.0.0 is no release's number: it is drawn only to show where the line sits |
 | Note | "In development. This is an unreleased version. Breaking changes are possible." | first build's notice, without its changelog link |
 
 - **Privacy wording says only what the app does** (answer 67), and stays that way after the build has been checked on both platforms, because the next system update can change what the phone does.
@@ -418,7 +425,7 @@ These pages are the parent's, behind the Family door. Where the list hangs on Fa
 - The back pill reads "Before a form": the list's full title does not fit a pill.
 - **Choices: 2.**
 - The words of the page drawn are unchanged, and no clinician has read them.
-- **One sentence on a page not drawn loses "in this space"** (answer 78): on "If they are under six", "The log in this space is for collecting exactly that." becomes "The log is for collecting exactly that." There are no spaces now.
+- **Two sentences on pages not drawn lose "in this space"** (answer 78): on "If they are under six", "The log in this space is for collecting exactly that." becomes "The log is for collecting exactly that." There are no spaces now. On "If they are thirteen or older", "The observation log in this space is the preparation tool for this age." becomes "The observation log is the preparation tool for this age." Both are deletions only.
 - Medication takes no part in any of them.
 
 ## 9. Left out
@@ -426,43 +433,42 @@ These pages are the parent's, behind the Family door. Where the list hangs on Fa
 - **The fourth-tier entry.** No entry and no sources exist, and answer 105 keeps it undrawn.
 - **"Tools here that carry less than the module does".** Described in 5.2 and never drawn or measured. The one entry that has it, planning, has an evidence paragraph ADR-044 records as wrong, and its two wrong sentences stay out (answer 78). The heading still says "module"; answer 104 changed that word in the notice only, so the heading is listed in section 12 for the owner.
 - **The medication log's entry behind its door.** `medication-sleep.md` hands it to this area. It is the page of phone 8 with `src/modules/medication/library.ts` unchanged; it is not drawn here, so its length and its "Tools here" part are unmeasured.
-- **The other entries, exclusions and guidance pages.** Each is the same page with other words: four more first-build exclusions, three more guidance pages, and the entries for exercise, mindfulness, planning, preparation, routines and the child's tools.
+- **The other entries, exclusions and guidance pages.** Each is the same page with other words: four more first-build exclusions, three more guidance pages, and the entries for exercise, mindfulness, planning, preparation, routines and the child's tools. The preparation entry has two sentences to reword before it is drawn (section 12).
 - **The page behind "Preparing for an assessment".** The row is this area's; the tool is its own.
 - **Larger text beyond about 135%,** on every page.
 - **Me.** Drawn on the medication-sleep board. Settings, Medication and Family belong to other areas.
-- **The white look** beyond phones 2, 11 and 35, which are kept only as the alternative not taken.
+- **The white look** beyond phone 11, which is kept only as the alternative not taken.
 - **Search in the Library.** Six rows do not need it. If the Library grows past a screen, that is a new question.
 - **Printing an entry,** a left-handed dock, landscape and right-to-left text.
 - **Checks only a phone can make:** a Library entry read for two minutes in a dark room (answer 75); the capsule at 320 and at the largest ordinary text size (answer 77); what each platform does when a dial link is tapped, and whether one works before unlocking on both (answer 112); Voice Control under Me (answer 72); VoiceOver and TalkBack on real devices; and Dynamic Type beyond the one size drawn.
-- **Drawn in earlier drafts and set aside,** with their shots deleted; git history holds them: phones 5 and 6 (a list of every entry under How we know), 12 (the entry folded into rows), 25 (the parent's lines behind a row) and 34 (SPEC 7's older foot, a column that kept capture's lane clear, which answer 68 replaced with the drawn edge everywhere). The numbers of the phones that remain are unchanged, so 5, 6, 12, 25 and 34 are gaps.
+- **Drawn in earlier drafts and set aside,** with their shots deleted; git history holds them: phones 2 and 35 (the Library and the crisis lines on white; answer 74 keeps one white picture, phone 11), 5 and 6 (a list of every entry under How we know), 12 (the entry folded into rows), 25 (the parent's lines behind a row) and 34 (SPEC 7's older foot, a column that kept capture's lane clear, which answer 68 replaced with the drawn edge everywhere). The numbers of the phones that remain are unchanged, so 2, 5, 6, 12, 25, 34 and 35 are gaps.
 
 ## 10. Measured in the render
 
-Measured in Chromium at one pixel to a point from `library.html`, across all 32 phones. The script is kept outside the repository. It checks targets in the header row and the contrast of text hidden from screen readers as well.
+Measured in Chromium at one pixel to a point from `library.html`, across all 30 phones. The script is kept outside the repository. It checks targets in the header row and the contrast of text hidden from screen readers as well.
 
 | Check | Result |
 |---|---|
 | Requests other than local files | 0. Instrument Sans loaded from `src/bench/fonts` |
 | Text under 12 px | None. The smallest text is the tab label at 12; the smallest on a page is 15/20 |
 | Targets under 44 pt | None, the header row included. Rows are 44 or more, dial rows 62 or more, link pills 56 |
-| Contrast under 4.5:1 | None. Pairs used: white on charcoal 15.3; ash on charcoal 6.9; white on ash-20 10.4; charcoal on white 15.3, which is also the current Me pill; and, on the three white phones only, muted on white 6.8 and charcoal on tint-white 13.2 |
+| Contrast under 4.5:1 | None. Pairs used: white on charcoal 15.3; ash on charcoal 6.9; white on ash-20 10.4; charcoal on white 15.3, which is also the current Me pill; and, on the one white phone only, muted on white 6.8 and charcoal on tint-white 13.2 |
 | Text resting in a fade | None. There is no fade on the board. Every place and page ends on the drawn edge at 602 (810 before unlocking, 380 at 320 by 568, 566 or 590 at larger text) |
 | A list row cut by an edge at rest | None on a list page. On reading pages a line or a dial row part-way under the edge is cut clean (phone 32's fourth line, 756 to 844 against the edge at 810) |
 | A page's last line | Clears the edge by 40 on every page drawn at its end (phones 10, 16, 20, 23, 27, 33 and 37) |
-| A dial number on the first screen | Yes. Phone 21: the first number's pill is at 526 to 570, above the edge at 602. Phone 32: three whole numbers |
-| Choices | 2 on 15 phones, 3 on 17. Never more. Counted by answer 65: a list counts once, and so does a run of dial rows under several headings |
+| A dial number on the first screen | At 390 × 844 and default text, yes. Phone 21: the first number's pill is at 526 to 570, above the edge at 602. Phone 32: three whole numbers. At 320 × 568, no: pill at 623 to 667, edge at 380, and the emergency note (272 to 402) is cut by the edge. At 135% text, no: pill at 787 to 839, edge at 590 |
+| Choices | 2 on 15 phones, 3 on 15. Never more. Counted by answer 65: a list counts once, and so does a run of dial rows under several headings |
 | Characters a line, reading role | Line by line, last lines left out. 390 wide: 33 to 48, mean 41 to 46. 320 wide: 22 to 40, mean 32 to 35. 135% text: 22 to 36, mean 30 |
 | Page lengths | Sleep entry 1,648; "What we have noticed" 1,826; About 1,883; a guidance page 2,267; the crisis page 1,409, and 3,021 with the parent's lines |
 | Child's surface | None in this area |
 
 ## 11. Shots
 
-Phone numbers are draft 2's, so that references elsewhere still point at the same pictures. 5, 6, 12, 25 and 34 were set aside and their shots deleted. 36 and 37 are new.
+Phone numbers are draft 2's, so that references elsewhere still point at the same pictures. 2, 5, 6, 12, 25, 34 and 35 were set aside and their shots deleted. 36 and 37 are new.
 
 | File | Phone |
 |---|---|
 | `library-01-library` | Library, six rows |
-| `library-02-library-white` | Library, white places: the alternative not taken |
 | `library-03-how-we-know-a` | How we know |
 | `library-04-the-words` | What the words mean |
 | `library-07-tool-first-page` | A tool's first page, for position |
@@ -492,7 +498,6 @@ Phone numbers are draft 2's, so that references elsewhere still point at the sam
 | `library-31-crisis-larger-text` | The lines, larger text, with the frame scaled |
 | `library-32-crisis-before-unlock` | The crisis page opened from the lock or first run |
 | `library-33-crisis-before-unlock-end` | The same, the end |
-| `library-35-crisis-white` | The lines, white places: the alternative not taken |
 | `library-board` | The whole board |
 
 ## 12. Wording: what the answers settled, and what is still proposed
@@ -543,6 +548,8 @@ Answer 78 approves this area's wording to build on, with the changes the tables 
 | "They also compete for attention with validated screening instruments such as the ASRS, which this app does not include. That is why they are named rather than ignored." | Exclusion on "type" quizzes (not drawn) | Answer 106 gives the sense and not the sentence | The person |
 | "… something a clinician can work with." and "… those exist, and they are filled in with a clinician." | Entry for "What we have noticed" (phone 13). Two clauses taken out, nothing added | Answer 78 says to reword the lines that point at Medication from outside its door, and gives no words | A parent |
 | "The log is for collecting exactly that." | Guidance, "If they are under six" (not drawn) | Answer 78: the sentence loses "in this space" | A parent |
+| "The observation log is the preparation tool for this age." | Guidance, "If they are thirteen or older" (not drawn) | Answer 78: the sentence loses "in this space" | A parent |
+| "It replaces recollection with a record." and "It is not a screening questionnaire — validated ones exist." | Entry for "Preparing for an assessment" (not drawn), reached from the open Library. The first build has "What this does is the same thing the medication log does at the other end of treatment: it replaces recollection with a record." and "… validated ones exist, and the Library says which and where they are published." Words taken out, nothing added but a capital | Answer 78 says to reword the lines that point at Medication from outside its door, and gives no words. The second names a Library statement that does not exist, as on phone 13 | The person |
 | "Version" | About, before the build's number | Answer 113 asks for a plain line and gives no words | The person |
 
 **First-build wording that still does not fit, and no answer changed.** None was altered.
@@ -585,7 +592,8 @@ Draft 2 put 21 questions to the owner. On 17 December 2026 the owner delegated t
 
 **Still open after the answers:**
 
-- the six pieces of wording in section 12 that this draft had to choose;
+- the eight pieces of wording in section 12 that this draft had to choose;
+- a dial number on the first screen of the crisis page at 320 × 568 and at 135% text, where answer 108 is not met as drawn (section 6);
 - the fourth tier, which waits on the owner and a second reader (answer 105);
 - the reading role, which waits on a phone in a dark room (answer 75);
 - the phone checks listed in section 9.
