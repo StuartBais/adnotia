@@ -1056,7 +1056,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
         closedByApp: { taskId: 'x', at: TUE_1005.toISOString() },
         ui: { at: TUE_1005.toISOString(), tab: 'tasks', stack: [], list: 'inbox', scroll: {} },
         drafts: { fields: { step: 'half a thought' } },
-        settings: { places: 'white', closedLabel: 'stopped', motion: 'reduced' },
+        settings: { places: 'white', motion: 'reduced' },
       },
     };
     const after = dayBoundary(marked, WED_0900);
@@ -1071,7 +1071,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
       passed: [],
       drawer: { running: 'folded', idle: 'half' },
       drafts: { fields: { step: 'half a thought' } },
-      settings: { places: 'white', closedLabel: 'stopped', motion: 'reduced' },
+      settings: { places: 'white', motion: 'reduced' },
     });
     expect(present(after, WED_0900).kind).toBe('none');
   });
@@ -1271,7 +1271,7 @@ describe('migrateBench', () => {
       day: '2026-11-24',
       passed: ['a'],
       drawer: { running: 'folded', idle: 'half', later: 'kept' },
-      settings: { places: 'white', closedLabel: 'paused', motion: 'system', extra: true },
+      settings: { places: 'white', motion: 'system', extra: true },
       drafts: { fields: { note: 'kept' }, capture: { text: 'Ask Ana', to: 'inbox' } },
       other: 'kept',
     });
@@ -1425,7 +1425,7 @@ describe('loading a scenario opens on its screen', () => {
       rewards: setOption(base.rewards, { kind: 'day' }, 'doneList', true),
       bench: {
         ...base.bench,
-        settings: { places: 'white', closedLabel: 'stopped', motion: 'reduced' },
+        settings: { places: 'white', motion: 'reduced' },
         drafts: { capture: { text: 'Ask Ana', to: 'today' }, fields: {} },
       },
     };

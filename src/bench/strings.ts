@@ -14,6 +14,8 @@ export const T = {
   now: 'Now',
   paused: 'Paused',
   timerStopped: 'Timer stopped',
+  /** The capsule's word for the same thing: a session the app closed itself (answer 16). */
+  stopped: 'Stopped',
   focus: 'Focus',
   note: 'Note',
   afterThis: 'After this:',
@@ -273,8 +275,9 @@ export interface SpokenNow {
   paused: boolean;
   /**
    * The word that stands where "Now" does, when it is not "Now" or "Paused":
-   * "Timer stopped" for a session the app closed itself, if the owner's
-   * setting says so (SPEC 14). Labels use the same words as the screen.
+   * "Timer stopped" for a session the app closed itself (SPEC 14; answers
+   * 16 and 48: one wording, and no setting). Labels use the same words as
+   * the screen, so the capsule's says "Stopped", as the capsule draws.
    */
   lead?: string;
   /** The current step, or the task's title when it has no step to show. */
@@ -320,15 +323,15 @@ export function litLabel(now: SpokenNow): string {
  * The capsule: "Now: Write the question, step 2 of 3 of Write the school
  * email. 18 of 25 minutes left, ends 10:23."
  *
- * It always says Now or Paused, because that is what it draws: "Timer
- * stopped" does not fit its 54 pt first column, so the capsule keeps
- * "Paused" there, and its label uses the same word as the capsule.
+ * It says what it draws: Now, Paused for a pause the person made, or
+ * "Stopped" for a session the app closed itself, which Today calls "Timer
+ * stopped" (answer 16: one word for one thing, in the room each has).
  */
 export function capsuleLabel(now: SpokenNow): string {
   const where = now.position
     ? `, step ${now.position.number} of ${now.position.count} of ${now.title}`
     : '';
-  const lead = now.paused ? T.paused : T.now;
+  const lead = now.lead === T.timerStopped ? T.stopped : now.paused ? T.paused : T.now;
   return `${lead}: ${now.step}${where}. ${minutesSpoken(now.minutes)}.`;
 }
 

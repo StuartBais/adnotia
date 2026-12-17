@@ -340,7 +340,7 @@ describe('7c · Paused (SPEC 5.7c)', () => {
   it('after a clock left running: the outline and "estimate 25", never "0 min left"', async () => {
     const m = await mount(TUE_1005, 'clockLeftRunning');
     const text = visibleText(m.container);
-    expect(text).toContain('Paused');
+    expect(text).toContain('Timer stopped');
     expect(text).toContain('estimate 25');
     expect(text).not.toMatch(/\b0 min left/);
     expect(m.container.querySelector('.lit-block .bar')?.className).toBe(
@@ -352,7 +352,9 @@ describe('7c · Paused (SPEC 5.7c)', () => {
     for (const scenario of ['pauseLeft', 'clockLeftRunning'] as const) {
       const m = await mount('2026-11-24T05:00:00', scenario);
       const text = visibleText(m.container);
-      expect(text, scenario).toContain('Paused');
+      expect(text, scenario).toContain(
+        scenario === 'clockLeftRunning' ? 'Timer stopped' : 'Paused',
+      );
       expect(text, scenario).not.toContain('Nothing planned for today');
       if (scenario === 'clockLeftRunning') expect(text).toContain('estimate 25');
       else expect(text).toContain('18 min left');
@@ -360,18 +362,29 @@ describe('7c · Paused (SPEC 5.7c)', () => {
     }
   });
 
-  it('says "Timer stopped" there instead, when the owner’s setting says so', async () => {
-    const m = await mount(TUE_1005, 'clockLeftRunning', (state) => ({
-      ...state,
-      bench: { ...state.bench, settings: { ...state.bench.settings, closedLabel: 'stopped' } },
-    }));
-    expect(visibleText(m.container)).toContain('Timer stopped');
+  it('says "Timer stopped" for a clock the app closed, and "Stopped" on the capsule (answers 16, 48)', async () => {
+    const m = await mount(TUE_1005, 'clockLeftRunning');
+    expect(visibleText(m.container)).toContain('Timer stopped · step 2 of 3');
+    expect(visibleText(m.container)).not.toContain('Paused');
     expect(nameOf(id(m, 'b-lit')!).startsWith('Timer stopped: Write the question.')).toBe(true);
-    // The capsule has no room for it, so it draws Paused, and says what it draws.
+    // One word for one thing, in the room the capsule has, drawn and said.
     press(m.container, 'Tasks');
     const capsule = id(m, 'b-capsule')!;
-    expect(capsule.querySelector('.c1')?.textContent).toBe('PausedWrite the question');
-    expect(nameOf(capsule).startsWith('Paused: Write the question, step 2 of 3')).toBe(true);
+    expect(capsule.querySelector('.c1')?.textContent).toBe('StoppedWrite the question');
+    expect(capsule.querySelector('.ptag')?.className).toBe('ptag stopped');
+    expect(nameOf(capsule).startsWith('Stopped: Write the question, step 2 of 3')).toBe(true);
+    // Its row in Tasks › Today and its own page's rail carry the same short word.
+    id(m, 'l-today')!.click();
+    expect(visibleText(m.container)).toContain('Stopped');
+    expect(visibleText(m.container)).not.toContain('Paused');
+  });
+
+  it('keeps "Paused" for a pause the person made', async () => {
+    const m = await mount(TUE_1320, 'pauseLeft');
+    expect(visibleText(m.container)).toContain('Paused · step 2 of 3');
+    expect(visibleText(m.container)).not.toContain('Timer stopped');
+    press(m.container, 'Tasks');
+    expect(id(m, 'b-capsule')!.querySelector('.c1')?.textContent).toBe('PausedWrite the question');
   });
 
   it('lands focus on the unlit block after Set aside', async () => {
@@ -997,7 +1010,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     }
   });
 
-  it('offers the owner’s four switches, each a radio group of two', async () => {
+  it('offers the owner’s three switches, each a radio group of two', async () => {
     const m = await settings();
     expect(m.container.querySelector('.screen h1')?.textContent).toBe('Settings');
     expect(radios(m, 'Places')).toEqual([
@@ -1008,10 +1021,8 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       ['Off', 'true'],
       ['On', 'false'],
     ]);
-    expect(radios(m, 'A session the app closed reads')).toEqual([
-      ['Paused', 'true'],
-      ['Timer stopped', 'false'],
-    ]);
+    // What a session the app closed reads is no longer a choice (answers 16, 48).
+    expect(visibleText(m.container)).not.toContain('A session the app closed reads');
     expect(radios(m, 'Motion')).toEqual([
       ['As the phone', 'true'],
       ['Reduced', 'false'],
@@ -1021,7 +1032,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     expect(id(m, 'b-me')).not.toBeNull();
   });
 
-  it('is one list of four rows, a switch in each, within five choices (SPEC 3)', async () => {
+  it('is one list of three rows, a switch in each, within five choices (SPEC 3)', async () => {
     for (const [scenario, count] of [
       ['example', 3],
       ['pauseLeft', 3],
@@ -1035,7 +1046,6 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       expect(rows.map((row) => row.querySelector('h2')?.textContent)).toEqual([
         'Places',
         'List what got done today',
-        'A session the app closed reads',
         'Motion',
       ]);
       for (const row of rows) {
@@ -1058,10 +1068,6 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     expect(hints).toEqual([
       ['Places', 'Tasks, Routines, Library and Me. Today and Focus stay charcoal.'],
       ['List what got done today', 'Adds Done today to the rest of today, after Anytime today.'],
-      [
-        'A session the app closed reads',
-        'The word on Today after the app closes a clock left running.',
-      ],
       [
         'Motion',
         'Reduced fades where things would move, and steps the bar once a minute, whatever the phone is set to.',
@@ -1140,13 +1146,6 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     press(m.container, /^Next, in 25 minutes/);
     expect(m.container.querySelector('.drawer')?.textContent).toContain('Done today');
     expect(readingOrder(m.container)).toContain('Bins out, done');
-  });
-
-  it('says "Timer stopped" on Today for a clock the app closed, when chosen', async () => {
-    const m = await settings(TUE_1005, 'clockLeftRunning');
-    press(m.container, 'Timer stopped');
-    press(m.container, 'Today');
-    expect(visibleText(m.container)).toContain('Timer stopped');
   });
 
   it('says in About how to keep it, what to try, and what is left out', async () => {
@@ -1715,7 +1714,7 @@ describe('the frame (SPEC 3)', () => {
     m.clock.now = new Date(at(TUE_1005).getTime() + 45 * 60_000);
     window.dispatchEvent(new Event('pageshow'));
     const text = visibleText(m.container);
-    expect(text).toContain('Paused');
+    expect(text).toContain('Timer stopped');
     expect(text).toContain('estimate 25');
     expect(text).not.toMatch(/45|away|ago/);
   });
@@ -1999,11 +1998,8 @@ describe('4 · Focus (SPEC 5.4)', () => {
     ]);
   });
 
-  it('says "Timer stopped" on the context line for a clock the app closed, when chosen', async () => {
-    const m = await mount(TUE_1005, 'clockLeftRunning', (state) => ({
-      ...state,
-      bench: { ...state.bench, settings: { ...state.bench.settings, closedLabel: 'stopped' } },
-    }));
+  it('says "Timer stopped" on the context line for a clock the app closed', async () => {
+    const m = await mount(TUE_1005, 'clockLeftRunning');
     press(m.container, /^Timer stopped: Write the question\./);
     const context = layerOf(m).querySelector('.fctx')!;
     expect(drawnText(context)).toBe('Focus · Timer stopped · Write the school email · step 2 of 3');
@@ -2013,7 +2009,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
 
   it('opens paused with the estimate used up on the outline and "estimate 25"', async () => {
     const m = await mount(TUE_1005, 'clockLeftRunning');
-    press(m.container, /^Paused: Write the question\./);
+    press(m.container, /^Timer stopped: Write the question\./);
     const layer = layerOf(m);
     expect(layer.querySelector('.fmins strong')?.textContent).toBe('estimate 25');
     expect(layer.querySelector<HTMLElement>('.fmins .rest')?.hidden).toBe(true);

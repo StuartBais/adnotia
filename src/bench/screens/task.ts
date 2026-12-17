@@ -423,7 +423,8 @@ function litRail(
   actions: TaskPageActions,
 ): HTMLElement | null {
   if (view.steps.length === 0) return null;
-  const lead = paused ? T.paused : T.now;
+  // The short word, as the capsule has it: "Stopped" for a session the app closed (answer 16).
+  const lead = !paused ? T.now : view.present?.lead === T.timerStopped ? T.stopped : T.paused;
   return h(
     'ol',
     { class: 'rail', 'data-list': true, 'data-geo': 'p-rail' },

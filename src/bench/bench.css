@@ -1026,6 +1026,13 @@ svg.i28 {
   font-stretch: 90%;
   color: var(--ash);
 }
+/* "Stopped", for a session the app closed (answer 16): a letter longer than
+   the column, so in this state alone the step starts a few points later. */
+.capsule .c1 .ptag.stopped {
+  width: auto;
+  min-width: 54px;
+  padding-right: 6px;
+}
 .capsule .c1 .cstep {
   min-width: 0;
   overflow: hidden;

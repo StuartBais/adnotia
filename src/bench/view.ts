@@ -66,10 +66,9 @@ export function presentView(state: BenchDomains, now: Date): PresentView | undef
   const current = present(state, now);
   if (current.kind === 'none') return undefined;
   const steps = stepFacts(state.tasks, current.task);
-  const stopped =
-    current.kind === 'paused' &&
-    current.closedByApp &&
-    state.bench.settings.closedLabel === 'stopped';
+  // One wording and no setting (answers 16 and 48): a session the app closed
+  // itself reads "Timer stopped"; "Paused" is a pause the person made.
+  const stopped = current.kind === 'paused' && current.closedByApp;
   return {
     kind: current.kind,
     task: current.task,
@@ -334,7 +333,7 @@ export function dayList(
   const lit = options.tasks ? present(state, now) : undefined;
   const tagOf = (task: Task) =>
     lit && lit.kind !== 'none' && lit.task.id === task.id
-      ? { tag: lit.kind === 'running' ? T.now : T.paused }
+      ? { tag: lit.kind === 'running' ? T.now : lit.closedByApp ? T.stopped : T.paused }
       : {};
   const later = rest.later
     .filter((task) => task.doneAt === undefined)

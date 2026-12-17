@@ -124,7 +124,6 @@ describe('never', () => {
       press(m.container, 'Settings');
       holdsNothing(m, 'Settings');
       press(m.container, 'White');
-      press(m.container, 'Timer stopped');
       press(m.container, 'Reduced');
       press(m.container, 'On');
       holdsNothing(m, 'Settings, every switch turned');

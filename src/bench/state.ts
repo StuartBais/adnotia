@@ -74,10 +74,12 @@ export interface BenchUi {
   scroll: Record<string, number>;
 }
 
-/** The owner's four switches (plan section 4). */
+/**
+ * The owner's switches (plan section 4). There were four: what a session the
+ * app closed reads is no longer one (answers 16 and 48).
+ */
 export interface BenchSettings {
   places: 'charcoal' | 'white';
-  closedLabel: 'paused' | 'stopped';
   motion: 'system' | 'reduced';
 }
 
@@ -110,7 +112,6 @@ export type BenchDomains = DomainsState & { bench: BenchState };
 
 export const DEFAULT_SETTINGS: Readonly<BenchSettings> = Object.freeze({
   places: 'charcoal',
-  closedLabel: 'paused',
   motion: 'system',
 });
 
@@ -1152,11 +1153,6 @@ function readBench(value: unknown): BenchState {
     settings: {
       ...settings,
       places: oneOf(settings['places'], ['charcoal', 'white'] as const, DEFAULT_SETTINGS.places),
-      closedLabel: oneOf(
-        settings['closedLabel'],
-        ['paused', 'stopped'] as const,
-        DEFAULT_SETTINGS.closedLabel,
-      ),
       motion: oneOf(settings['motion'], ['system', 'reduced'] as const, DEFAULT_SETTINGS.motion),
     },
   };
