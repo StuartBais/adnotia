@@ -7,7 +7,8 @@
     <!-- Self-contained: no network. The stylesheet is design/lantern/board.html's own, followed by this
      area's additions. Instrument Sans is read from src/bench/fonts; the status clock, the keyboards,
      the share sheet and the permission alert fall back to the system face, which is the stand-in
-     for the device's own. Specification: first-run-lock-backup.md. -->
+     for the device's own. Specification: first-run-lock-backup.md. Draft 3, drawn to the answers of
+     17 December 2026 (ADR-049). -->
     <style>
       /* ═════════════ Tokens (SPEC section 7). Ratios measured with the WCAG 2.x formula. ═════════════ */
       :root {
@@ -2668,21 +2669,78 @@
         max-width: 900px;
       }
       /* a page's content: one column, x 24 to 366, that scrolls under the header row and the dock line */
+      /* SPEC 7 (answer 68): a pushed page ends on the drawn edge at 602, 4 above the capsule and capture,
+   with solid ground below it down to the drawer. Nothing is faded. A page ends with 40 pt of padding,
+   so its last line clears the edge */
       .scroll {
         position: absolute;
         left: 0;
         top: 104px;
         width: 100%;
-        bottom: 160px;
+        bottom: 242px;
         overflow: hidden;
         z-index: 4;
+      }
+      .edge {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 602px;
+        height: 82px;
+        z-index: 7;
+        pointer-events: none;
+      }
+      .edge.dark {
+        background: var(--charcoal);
+        box-shadow: inset 0 1px 0 var(--hair-dark);
+      }
+      .edge.white {
+        background: var(--white);
+        box-shadow:
+          inset 0 1px 0 var(--hair-light),
+          0 -6px 10px -6px rgba(34, 38, 36, 0.16);
+      }
+      /* the same hairline under the header row, only once the page has moved */
+      .topline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 104px;
+        height: 1px;
+        z-index: 5;
+        pointer-events: none;
+        background: var(--hair-dark);
+      }
+      /* no tab is current on Me or under it; the Me pill shows as current instead (answer 72) */
+      .me[aria-current='page'] {
+        background: var(--white);
+        color: var(--charcoal);
+        font-weight: 700;
+      }
+      .light .me[aria-current='page'] {
+        box-shadow:
+          inset 0 0 0 1px var(--hair-light),
+          0 1px 3px rgba(34, 38, 36, 0.12);
+      }
+      /* the page behind any sheet dims (answer 71). The header row is left as it is, since Me stays a
+   working button above a sheet. The strength is SPEC 9.9's to give; 45% black is the stand-in the
+   Medication board uses */
+      .dim {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 104px;
+        bottom: 0;
+        z-index: 9;
+        background: rgba(0, 0, 0, 0.45);
+        pointer-events: none;
       }
       .scroll.full {
         bottom: 0;
       }
       .pg {
         position: relative;
-        padding: 18px 24px 112px;
+        padding: 18px 24px 40px;
         display: flex;
         flex-direction: column;
       }
@@ -2726,7 +2784,7 @@
         left: 0;
         width: auto;
         height: auto;
-        min-height: 62px;
+        min-height: 64px;
         white-space: normal;
         align-items: flex-start;
         padding: 11px 0;
@@ -2737,8 +2795,11 @@
       .pg .rrow:not(:has(small)) {
         min-height: 44px;
       }
+      /* a row's second line that is words is 15/20, on every place and pushed page (answer 76) */
       .pg .rrow .rt small {
         display: block;
+        font-size: 15px;
+        line-height: 20px;
       }
       .pg .rrow .rt > span {
         text-wrap: pretty;
@@ -3032,33 +3093,6 @@
         justify-content: flex-end;
         white-space: nowrap;
       }
-      /* the app's own keypad, direction B of the lock */
-      .pad {
-        display: grid;
-        grid-template-columns: repeat(3, 72px);
-        gap: 12px 36px;
-        align-self: center;
-        margin-top: 20px;
-      }
-      .pad button {
-        width: 72px;
-        height: 72px;
-        border-radius: 36px;
-        background: var(--ash-20);
-        color: var(--white);
-        font-size: 28px;
-        line-height: 34px;
-        font-weight: 600;
-        display: grid;
-        place-items: center;
-      }
-      .pad button.w {
-        background: none;
-        font-size: 15px;
-        line-height: 20px;
-        font-weight: 600;
-        color: var(--ash);
-      }
       /* the system's own drawing, as stand-ins: the number pad, the share sheet, the permission alert */
       .kb.num {
         top: 560px;
@@ -3218,11 +3252,14 @@
       }
       .device.small .scroll {
         top: 72px;
-        bottom: 106px;
+        bottom: 188px;
       }
-      .device.small .fade.dark {
-        top: 360px;
-        height: 102px;
+      .device.small .edge {
+        top: 380px;
+        height: 82px;
+      }
+      .device.small .topline {
+        top: 72px;
       }
       .device.small .capsule.slot {
         top: 384px;
@@ -3283,20 +3320,6 @@
       .device.small .fr {
         top: 76px;
       }
-      .topfade {
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 104px;
-        height: 18px;
-        z-index: 5;
-        pointer-events: none;
-        background: linear-gradient(180deg, var(--charcoal), rgba(34, 38, 36, 0));
-      }
-      .device.small .topfade {
-        top: 72px;
-        height: 22px;
-      }
       .device.small .kb.num {
         top: 330px;
       }
@@ -3325,8 +3348,51 @@
         line-height: 28px;
       }
       .big .pg .rrow .rt small {
-        font-size: 17px;
-        line-height: 22px;
+        font-size: 20px;
+        line-height: 26px;
+      }
+      /* the capsule at larger text, as the Library board draws it: 88 tall, one line, narrowed no
+   further than width 90 and then an ellipsis (answer 77) */
+      .big .capture {
+        top: 594px;
+      }
+      .big .capsule.slot {
+        top: 570px;
+        height: 88px;
+      }
+      .big .capsule .c1 {
+        top: 10px;
+        height: 28px;
+      }
+      .big .capsule .c1 .nowtag {
+        font-size: 20px;
+        line-height: 26px;
+        width: 63px;
+      }
+      .big .capsule .c1 .cstep {
+        font-size: 23px;
+        line-height: 28px;
+        font-stretch: 90%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .big .capsule > .bar {
+        top: 45px;
+      }
+      .big .capsule .c2 {
+        top: 54px;
+        height: 26px;
+        font-size: 20px;
+        line-height: 26px;
+      }
+      .big .edge {
+        top: 566px;
+        height: 106px;
+      }
+      .big .scroll {
+        bottom: 278px;
       }
       .big .tfield {
         min-height: 64px;
@@ -3364,6 +3430,19 @@
       .pill.wait {
         background: var(--ash-20);
         color: var(--white);
+      }
+      /* first run at 320: the foot that holds Start is a drawn edge with solid ground, not a fade */
+      .edge.foot {
+        top: 424px;
+        height: 144px;
+        z-index: 3;
+      }
+      /* a setting answered in place: its label, its switch and the sentence that says what it does */
+      .pg .setting {
+        margin-top: 26px;
+      }
+      .pg .setting .meta {
+        text-wrap: pretty;
       }
     </style>
   </head>
@@ -3770,25 +3849,24 @@
       <header class="intro2">
         <p class="eyebrow">
           Adnotia <span class="sep">·</span> phone app <span class="sep">·</span> Lantern
-          <span class="sep">·</span> proposed
         </p>
         <h1>First run, the lock and backups</h1>
         <p>
-          What the app says the first time it opens, the lock and its passcode, saving and restoring
-          a backup, what the person is told about the phone’s own cloud backup, the fortnightly
-          backup line, the moment the phone’s permission for alerts is asked, and deleting. Me keeps
-          its five rows and Settings becomes an index. Where there is a real choice, two directions
-          are drawn and one is recommended. Wording that is not the first build’s is proposed, for
-          the owner, and is listed in first-run-lock-backup.md. Draft 2: what is said about privacy
-          speaks for the app and not for the phone, the lock has a way out, the capsule rides the
-          sheets that leave it room, and phones 43 to 49 are new.
+          Forty-five phones for one area of the real app: what it says the first time it opens, the
+          lock and its passcode, saving and restoring a backup, what the person is told about the
+          phone’s own cloud backup, the fortnightly backup line, the moment the phone’s permission
+          for alerts is asked, and deleting. They are drawn to the answers of 17 December 2026
+          (ADR-049). Me keeps its five rows and Settings is an index. Wording that is not the first
+          build’s is listed in first-run-lock-backup.md. Five directions were drawn and set aside
+          (phones 3 to 5, 8, 13, 30 and 47); git history holds them. Phone 14 is the white look,
+          kept as the alternative not taken. Phones 50 to 52 are new. No phone changed its number.
         </p>
       </header>
       <h2 class="rowtitle">
         First run<small
-          >Direction A is one page, once. Direction B is the first build’s three steps in phone
-          words. A is recommended: the brief says first run asks for nothing it can ask for
-          later.</small
+          >One page, once, and then Today (answer 132). The brief says first run asks for nothing it
+          can ask for later. The first build’s three steps were drawn as phones 3 to 5 and set
+          aside; git history holds them.</small
         >
       </h2>
       <div class="row">
@@ -3830,16 +3908,14 @@
             </div>
           </div>
           <div class="caption" id="c1">
-            <p class="n">
-              1 <span class="sep">·</span> First run <span class="sep">·</span> direction A
-            </p>
+            <p class="n">1 <span class="sep">·</span> First run</p>
             <h2>One page, once, and then the app</h2>
             <p class="t">
-              Shown the first time the app opens and never again. It says what Adnotia does with
-              what is entered and what losing the phone means, and asks nothing. It speaks for the
-              app and not for the phone. Three choices: the crisis page, Start, and restoring a
-              backup for someone arriving from another phone. Every sentence but the second is
-              proposed.
+              Shown the first time the app opens and never again (answer 132). It says what Adnotia
+              does with what is entered and what losing the phone means, and asks nothing. It speaks
+              for the app and not for the phone. Three choices: the crisis page, Start, and
+              restoring a backup for someone arriving from another phone. Every sentence but the
+              second is new and stays on the proposed list until the owner has read it.
             </p>
           </div>
         </section>
@@ -3881,205 +3957,23 @@
             </div>
           </div>
           <div class="caption" id="c2">
-            <p class="n">
-              2 <span class="sep">·</span> After Start <span class="sep">·</span> direction A
-            </p>
+            <p class="n">2 <span class="sep">·</span> After Start</p>
             <h2>Usable before any setup</h2>
             <p class="t">
               SPEC’s screen 7b, unchanged: the five places exist from the start and nothing is
-              switched on or off to reach them. Tools with a tier, Medication and Family are each
-              met at their own door, with their own question. Two choices.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c3">
-          <div class="frame" data-shot="first-run-lock-backup-03-first-run-b-1" data-choices="2">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">9:12</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark helppill" href="#crisis" data-c
-                  >If things are bad right now</a
-                ><span class="grow"></span>
-              </header>
-              <div class="fr">
-                <h1 class="ptitle">What would you like help with?</h1>
-                <p class="meta rm mt12">You can change any of this later.</p>
-                <div class="pg" style="padding: 8px 0 0">
-                  <div class="list" data-c>
-                    <a class="rrow routine" href="#"
-                      ><span class="rt"><span>This is for me</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>This is for a child I care for</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
-                </div>
-              </div>
-              <span class="homebar w"></span>
-            </div>
-          </div>
-          <div class="caption" id="c3">
-            <p class="n">
-              3 <span class="sep">·</span> First run <span class="sep">·</span> direction B, step 1
-            </p>
-            <h2>The first build’s question</h2>
-            <p class="t">
-              The first build’s words, unchanged. On a phone with no spaces the answer can only
-              decide whether Family is turned on, so the question asks for something Me’s Family row
-              asks later. Two choices: the list and the crisis page.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c4">
-          <div class="frame" data-shot="first-run-lock-backup-04-first-run-b-2" data-choices="4">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">9:12</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark helppill" href="#crisis" data-c
-                  >If things are bad right now</a
-                ><span class="grow"></span>
-              </header>
-              <div class="fr">
-                <h1 class="ptitle">Which of these would help?</h1>
-                <p class="meta rm mt12">
-                  Turn on as few or as many as you like. Nothing is on until you say so.
-                </p>
-                <div data-c role="list" style="display: flex; flex-direction: column">
-                  <div class="mt20">
-                    <p class="read strong" style="margin: 0">Sleep</p>
-                    <p class="meta rm mt4">
-                      When you went to bed, when you woke, and how the night went.
-                    </p>
-                    <p class="meta rm mt8">
-                      Promising. There is trial evidence for this in adults with ADHD, but the
-                      studies are small or have methodological weaknesses. Treat it as worth trying,
-                      not as proven.
-                    </p>
-                    <button class="pill ash s44 rel mt12" style="align-self: flex-start">
-                      Turn this on
-                    </button>
-                  </div>
-                  <div class="mt24">
-                    <p class="read strong" style="margin: 0">Exercise</p>
-                    <p class="meta rm mt4">
-                      A light log of what you did, and a short note about what the evidence actually
-                      shows.
-                    </p>
-                    <p class="meta rm mt8">
-                      Promising. There is trial evidence for this in adults with ADHD, but the
-                      studies are small or have methodological weaknesses. Treat it as worth trying,
-                      not as proven.
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <span
-                class="fade dark"
-                style="
-                  height: 262px;
-                  background: linear-gradient(
-                    180deg,
-                    rgba(34, 38, 36, 0) 0,
-                    var(--charcoal) 24px,
-                    var(--charcoal) 100%
-                  );
-                "
-              ></span
-              ><button class="pill white dock" data-c style="left: 24px; width: 120px">Done</button
-              ><button class="pill ash dock" data-c style="left: 154px; width: 110px">Back</button
-              ><span class="homebar w"></span>
-            </div>
-          </div>
-          <div class="caption" id="c4">
-            <p class="n">
-              4 <span class="sep">·</span> First run <span class="sep">·</span> direction B, step 2
-            </p>
-            <h2>Every tool and its tier, before anything is used</h2>
-            <p class="t">
-              The first build’s second step: each tool with its summary, its tier in the rubric’s
-              own sentence, and Turn this on. The second tool is named Exercise, as the Library
-              board draws it; the first build called it Moving. Four choices: the list, Done, Back
-              and the crisis page. It is a long read between a person and their first task.
-            </p>
-          </div>
-        </section>
-      </div>
-      <div class="row">
-        <section class="device" aria-labelledby="c5">
-          <div class="frame" data-shot="first-run-lock-backup-05-first-run-b-3" data-choices="5">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">9:12</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark helppill" href="#crisis" data-c
-                  >If things are bad right now</a
-                ><span class="grow"></span>
-              </header>
-              <div class="fr">
-                <h1 class="ptitle">Lock this with a passcode?</h1>
-                <p class="meta rm mt12">Optional. You can set one later, or remove it.</p>
-                <p class="meta rm">
-                  A passcode encrypts what is stored on this phone, so someone who gets hold of the
-                  phone or its files finds nothing they can use. It cannot protect what is on the
-                  screen while the app is open.
-                </p>
-                <p class="meta rm say">
-                  There is no way to recover it. Forget it and what is here is gone.
-                </p>
-                <div class="lblrow mt20" style="display: flex; justify-content: space-between">
-                  <p class="lbl">Passcode</p>
-                  <p class="lbl" style="font-weight: 500">Six digits or more.</p>
-                </div>
-                <div class="tfield ph mt6" role="textbox" data-c aria-label="Passcode"></div>
-                <p class="lbl mt12">Type it again</p>
-                <div class="tfield ph mt6" role="textbox" data-c aria-label="Type it again"></div>
-                <div class="pillrow mt20">
-                  <button class="pill white rel" data-c>Set a passcode</button
-                  ><button class="pill ash rel" data-c>Not now</button>
-                </div>
-              </div>
-              <span class="homebar w"></span>
-            </div>
-          </div>
-          <div class="caption" id="c5">
-            <p class="n">
-              5 <span class="sep">·</span> First run <span class="sep">·</span> direction B, step 3
-            </p>
-            <h2>The passcode offer as a step</h2>
-            <p class="t">
-              The first build’s third step. Its title, its first line, its warning, the two field
-              labels and both buttons are the first build’s; the paragraph about what a passcode
-              protects is proposed, because the old one was about browser extensions. Five choices.
+              switched on or off to reach them. The app opens empty and never holds made-up tasks
+              (answer 45). Tools with a tier, Medication and Family are each met at their own door.
+              Two choices.
             </p>
           </div>
         </section>
       </div>
       <h2 class="rowtitle">
         The lock<small
-          >What the app opens on once a passcode is set. It has no frame: no tabs, no Me, no capsule
-          and no capture, because nothing behind it is readable yet. The crisis page holds nothing
-          of the person’s, so it stays one tap away.</small
+          >What the app opens on once a passcode is set: a field and the phone’s own number pad
+          (answer 133). It has no frame: no tabs, no Me, no capsule and no capture, because nothing
+          behind it is readable yet. The crisis page holds nothing of the person’s, so it stays one
+          tap away. The app’s own keypad was drawn as phone 8 and set aside.</small
         >
       </h2>
       <div class="row">
@@ -4102,7 +3996,7 @@
               <div class="fr lockpg" style="top: 140px">
                 <h1 class="ptitle">Unlock your data</h1>
                 <p class="meta rm mt8">
-                  Your passcode cannot be recovered. Nothing is sent anywhere.
+                  Your passcode cannot be recovered. Adnotia sends nothing anywhere.
                 </p>
                 <p class="lbl mt20">Passcode</p>
                 <div class="tfield mt6" role="textbox" data-c aria-label="Passcode">
@@ -4128,15 +4022,14 @@
             </div>
           </div>
           <div class="caption" id="c6">
-            <p class="n">
-              6 <span class="sep">·</span> Lock <span class="sep">·</span> direction A
-            </p>
+            <p class="n">6 <span class="sep">·</span> Lock</p>
             <h2>A field and the phone’s own number pad</h2>
             <p class="t">
-              The first build’s title, line and button. The field takes any length, pasting and a
-              password manager, and the keys are the phone’s, so they are not the app’s choices.
-              “Forgotten it?” is proposed: it opens the page that says what can still be done. Four
-              choices: the field, Unlock, Forgotten it? and the crisis page.
+              A field and the phone’s own number pad (answer 133). The title and the button are the
+              first build’s; the line under the title now ends “Adnotia sends nothing anywhere.”
+              (answer 67). The field takes any length, pasting and a password manager. “Forgotten
+              it?” always shows (answer 138). Four choices: the field, Unlock, Forgotten it? and the
+              crisis page, which is last in the spoken order (answer 112).
             </p>
           </div>
         </section>
@@ -4159,7 +4052,7 @@
               <div class="fr lockpg" style="top: 140px">
                 <h1 class="ptitle">Unlock your data</h1>
                 <p class="meta rm mt8">
-                  Your passcode cannot be recovered. Nothing is sent anywhere.
+                  Your passcode cannot be recovered. Adnotia sends nothing anywhere.
                 </p>
                 <p class="lbl mt20">Passcode</p>
                 <div class="tfield mt6" role="textbox" data-c aria-label="Passcode">
@@ -4201,8 +4094,8 @@
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c8">
-          <div class="frame" data-shot="first-run-lock-backup-08-lock-b" data-choices="13">
+        <section class="device" aria-labelledby="c48">
+          <div class="frame" data-shot="first-run-lock-backup-48-lock-opening" data-choices="4">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">7:48</span><span class="cam"></span
@@ -4217,40 +4110,51 @@
                   >If things are bad right now</a
                 ><span class="grow"></span>
               </header>
-              <div class="fr lockpg" style="top: 116px">
+              <div class="fr lockpg" style="top: 140px">
                 <h1 class="ptitle">Unlock your data</h1>
+                <p class="meta rm mt8">
+                  Your passcode cannot be recovered. Adnotia sends nothing anywhere.
+                </p>
+                <p class="lbl mt20">Passcode</p>
                 <div
-                  class="tfield mt12"
+                  class="tfield mt6"
                   role="textbox"
+                  data-c
                   aria-label="Passcode"
-                  style="justify-content: center"
+                  aria-disabled="true"
                 >
                   <span class="dots">••••••</span>
                 </div>
-                <div class="pad">
-                  <button data-c>1</button><button data-c>2</button><button data-c>3</button
-                  ><button data-c>4</button><button data-c>5</button><button data-c>6</button
-                  ><button data-c>7</button><button data-c>8</button><button data-c>9</button
-                  ><button class="w" data-c>Delete</button><button data-c>0</button><span></span>
+                <div class="pillrow mt16">
+                  <button class="pill wait rel" data-c aria-disabled="true">
+                    Opening your data.</button
+                  ><button class="textlink" data-c>Forgotten it?</button>
                 </div>
-                <button class="pill white rel mt20" data-c style="align-self: center">
-                  Unlock
-                </button>
               </div>
-              <span class="homebar w"></span>
+              <div class="kb num" aria-hidden="true">
+                <div class="numgrid">
+                  <span class="key">1</span><span class="key">2</span><span class="key">3</span
+                  ><span class="key">4</span><span class="key">5</span><span class="key">6</span
+                  ><span class="key">7</span><span class="key">8</span><span class="key">9</span
+                  ><span class="key none"></span><span class="key">0</span
+                  ><span class="key none"
+                    ><svg class="i i20" aria-hidden="true"><use href="#s-del" /></svg
+                  ></span>
+                </div>
+              </div>
+              <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c8">
-            <p class="n">
-              8 <span class="sep">·</span> Lock <span class="sep">·</span> direction B
-            </p>
-            <h2>The app’s own keypad</h2>
+          <div class="caption" id="c48">
+            <p class="n">48 <span class="sep">·</span> Lock <span class="sep">·</span> opening</p>
+            <h2>The moment between Unlock and the app</h2>
             <p class="t">
-              Twelve keys of 72 pt drawn by the app, as a phone’s own lock draws them. Easier with
-              one thumb, but it is thirteen choices on one screen, it takes no paste and no password
-              manager, and it is one more thing to build twice. To make room it also drops the
-              visible label, the line about recovery and the way forward for a forgotten passcode.
-              Not recommended.
+              Turning a passcode into a key takes a moment on a phone, by design (ADR-041). The pill
+              reads “Opening your data.”, the first build’s words, in the quiet fill, and takes no
+              second tap. Nothing spins and nothing moves. With the default of five minutes away it
+              comes only after a real absence (answer 137); how long it lasts on the oldest phones
+              is still to be timed. Four choices drawn; the field and the pill do nothing until it
+              is over.
             </p>
           </div>
         </section>
@@ -4273,7 +4177,7 @@
               <div class="fr lockpg" style="top: 140px">
                 <h1 class="ptitle">Unlock your data</h1>
                 <p class="meta rm mt8">
-                  Your passcode cannot be recovered. Nothing is sent anywhere.
+                  Your passcode cannot be recovered. Adnotia sends nothing anywhere.
                 </p>
                 <button class="pill white rel mt24" data-c>Unlock with Face ID</button
                 ><button class="pill ash rel mt12" data-c>Enter passcode</button>
@@ -4283,20 +4187,86 @@
           </div>
           <div class="caption" id="c9">
             <p class="n">
-              9 <span class="sep">·</span> Lock <span class="sep">·</span> the phone’s own unlock,
-              proposed
+              9 <span class="sep">·</span> Lock <span class="sep">·</span> the phone’s own unlock
             </p>
             <h2>A convenience over the passcode, never instead of it</h2>
             <p class="t">
-              A new decision, flagged for the owner. If the person turned it on, the phone’s own
-              face or fingerprint check releases the key, and the passcode still opens everything.
-              The button carries the phone’s own name for the check; “Face ID” stands in here. Three
-              choices.
+              Offered in the first version, and off until the person turns it on in Passcode (answer
+              136). The phone’s own face or fingerprint check releases the key, and the passcode
+              still opens everything. The pill carries the platform’s own name; “Face ID” stands in
+              here. It never opens the child’s gate (answer 119). Three choices.
             </p>
           </div>
         </section>
       </div>
       <div class="row">
+        <section class="device" aria-labelledby="c50">
+          <div
+            class="frame"
+            data-shot="first-run-lock-backup-50-lock-passcode-day"
+            data-choices="4"
+          >
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock">7:48</span><span class="cam"></span
+                ><span class="sys"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark helppill" href="#crisis" data-c
+                  >If things are bad right now</a
+                ><span class="grow"></span>
+              </header>
+              <div class="fr lockpg" style="top: 140px">
+                <h1 class="ptitle">Unlock your data</h1>
+                <p class="meta rm mt8">
+                  Your passcode cannot be recovered. Adnotia sends nothing anywhere.
+                </p>
+                <p class="meta rm">
+                  Face ID is not offered this time. Adnotia asks for the passcode itself after the
+                  phone restarts and once every fourteen days.
+                </p>
+                <p class="lbl mt20">Passcode</p>
+                <div class="tfield mt6" role="textbox" data-c aria-label="Passcode">
+                  <span class="caret" style="margin-left: 0"></span>
+                </div>
+                <div class="pillrow mt16">
+                  <button class="pill white rel" data-c>Unlock</button
+                  ><button class="textlink" data-c>Forgotten it?</button>
+                </div>
+              </div>
+              <div class="kb num" aria-hidden="true">
+                <div class="numgrid">
+                  <span class="key">1</span><span class="key">2</span><span class="key">3</span
+                  ><span class="key">4</span><span class="key">5</span><span class="key">6</span
+                  ><span class="key">7</span><span class="key">8</span><span class="key">9</span
+                  ><span class="key none"></span><span class="key">0</span
+                  ><span class="key none"
+                    ><svg class="i i20" aria-hidden="true"><use href="#s-del" /></svg
+                  ></span>
+                </div>
+              </div>
+              <span class="homebar k"></span>
+            </div>
+          </div>
+          <div class="caption" id="c50">
+            <p class="n">
+              50 <span class="sep">·</span> Lock <span class="sep">·</span> the phone’s own unlock,
+              a passcode day
+            </p>
+            <h2>The days the passcode itself is typed</h2>
+            <p class="t">
+              With the phone’s own unlock turned on, the passcode itself is still typed after the
+              phone restarts and once every fourteen days, so that a passcode which cannot be
+              recovered stays remembered (answer 136). On those days the lock is the field, with one
+              sentence that says why. The sentence is proposed, and carries the platform’s own name.
+              Four choices.
+            </p>
+          </div>
+        </section>
         <section class="device" aria-labelledby="c10">
           <div
             class="frame"
@@ -4347,11 +4317,125 @@
             </p>
           </div>
         </section>
+        <section class="device" aria-labelledby="c43">
+          <div class="frame" data-shot="first-run-lock-backup-43-lock-forgotten" data-choices="2">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock">7:48</span><span class="cam"></span
+                ><span class="sys"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark" href="#lock" data-c aria-label="Back to the lock"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Lock</a
+                ><span class="grow"></span>
+              </header>
+              <div class="fr">
+                <h1 class="ptitle">If the passcode is forgotten</h1>
+                <p class="read mt16">
+                  There is no way to recover a passcode, and no way to open what is stored here
+                  without it.
+                </p>
+                <p class="read">
+                  You can keep trying. Nothing counts the tries, and trying deletes nothing.
+                </p>
+                <p class="read">
+                  Or you can start again. That deletes what is stored on this phone and opens
+                  Adnotia as new. A backup you saved can then be restored, with the passphrase it
+                  was made with.
+                </p>
+                <button class="pill ash rel mt24" data-c>Start again</button>
+              </div>
+              <span class="homebar w"></span>
+            </div>
+          </div>
+          <div class="caption" id="c43">
+            <p class="n">
+              43 <span class="sep">·</span> Lock <span class="sep">·</span> the passcode is
+              forgotten
+            </p>
+            <h2>What can still be done, said before anything is done</h2>
+            <p class="t">
+              Opened by “Forgotten it?” on the lock, which always shows (answer 138). It has no
+              frame, like the lock. It promises no recovery, because there is none, and offers the
+              one thing left: starting again, then restoring a backup. The words are new and stay on
+              the proposed list. Two choices: back to the lock, and Start again.
+            </p>
+          </div>
+        </section>
+        <section class="device" aria-labelledby="c44">
+          <div class="frame" data-shot="first-run-lock-backup-44-lock-start-again" data-choices="2">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock">7:48</span><span class="cam"></span
+                ><span class="sys"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <div aria-hidden="true">
+                <header class="hdr">
+                  <a class="hpill on-dark" href="#lock" data-c aria-label="Back to the lock"
+                    ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Lock</a
+                  ><span class="grow"></span>
+                </header>
+                <div class="fr">
+                  <h1 class="ptitle">If the passcode is forgotten</h1>
+                  <p class="read mt16">
+                    There is no way to recover a passcode, and no way to open what is stored here
+                    without it.
+                  </p>
+                  <p class="read">
+                    You can keep trying. Nothing counts the tries, and trying deletes nothing.
+                  </p>
+                  <p class="read">
+                    Or you can start again. That deletes what is stored on this phone and opens
+                    Adnotia as new. A backup you saved can then be restored, with the passphrase it
+                    was made with.
+                  </p>
+                  <button class="pill ash rel mt24" data-c>Start again</button>
+                </div>
+              </div>
+              <span class="dim" aria-hidden="true"></span>
+              <div class="sheet" style="top: 520px"></div>
+              <div class="sheet-in" role="dialog" aria-modal="true" aria-label="Start again">
+                <span class="grab" style="top: 528px; z-index: 14"></span>
+                <h2 class="a sheettitle" style="top: 547px">Start again</h2>
+                <button class="textbtn quiet" data-c style="right: 20px; top: 536px">Close</button>
+                <div class="sheetpg" style="top: 592px">
+                  <p class="read" style="margin: 0">
+                    Delete what is stored on this phone and start again? It cannot be undone from
+                    inside the app, only from a backup you saved.
+                  </p>
+                  <button class="pill quiet rel mt20" data-c>Delete and start again</button>
+                </div>
+              </div>
+              <span class="homebar k"></span>
+            </div>
+          </div>
+          <div class="caption" id="c44">
+            <p class="n">44 <span class="sep">·</span> Start again</p>
+            <h2>The confirm step, with no colour</h2>
+            <p class="t">
+              Raised from the page before it, and from “Your data could not be opened”. It deletes
+              without the passcode, and gives no more than deleting the app from the phone already
+              gives (answer 138). No backup is offered first, because nothing can be read to put in
+              one. The lock behind it dims. No capsule: nothing is shown running while the app is
+              locked. Wording proposed. Two choices: the pill and Close.
+            </p>
+          </div>
+        </section>
       </div>
       <h2 class="rowtitle">
         Me and Settings<small
-          >Me keeps SPEC’s five rows. Settings becomes an index of six rows, each a page of its own,
-          so no page under it passes five choices.</small
+          >Me keeps SPEC’s five rows, and the fortnightly backup line lives there and nowhere else
+          (answer 135). Settings is an index of six rows, each a page of its own (answer 134). One
+          long page was drawn as phone 13, and the backup line on Today as phone 30; both were set
+          aside.</small
         >
       </h2>
       <div class="row">
@@ -4368,7 +4452,7 @@
               </div>
               <header class="hdr">
                 <h2 class="place on-dark">Me</h2>
-                <a class="me on-dark" href="#me">Me</a>
+                <a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg">
@@ -4391,9 +4475,7 @@
                     ></a>
                   </div>
                   <div class="notec" role="note">
-                    <p>
-                      Last backup was 16 days ago. Worth doing another before you lose anything.
-                    </p>
+                    <p>Last backup was 8 November. Worth saving another.</p>
                     <div class="pillrow">
                       <button class="pill ash s44 rel" data-c>Save a backup</button
                       ><button class="textbtn rel ash" data-c>Not now</button>
@@ -4401,7 +4483,7 @@
                   </div>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -4436,8 +4518,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4451,15 +4533,14 @@
           </div>
           <div class="caption" id="c11">
             <p class="n">
-              11 <span class="sep">·</span> Me <span class="sep">·</span> the fortnightly line,
-              direction A
+              11 <span class="sep">·</span> Me <span class="sep">·</span> the fortnightly line
             </p>
             <h2>Said where the person went to look</h2>
             <p class="t">
-              At most once a fortnight, and only on Me, under the five rows so the crisis row stays
-              first. No badge on the Me button and nothing on Today. The sentence is the first
-              build’s; “Save a backup” replaces “Download a backup” and is proposed. Five choices:
-              the list, Save a backup, Not now, the capsule and capture.
+              It survives, on Me only: no badge on the Me pill, nothing on Today and no notification
+              (answer 135). It gives the date and not a count of days. “Not now” or saving a backup
+              puts it away for fourteen days. On Me no tab is lit and the Me pill shows as current
+              (answer 72). Five choices: the list, Save a backup, Not now, the capsule and capture.
             </p>
           </div>
         </section>
@@ -4476,8 +4557,9 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -4499,7 +4581,7 @@
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
-                        ><span>Text and display</span><small>Places, motion and text</small></span
+                        ><span>Text and display</span><small>Motion and text</small></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
@@ -4510,7 +4592,7 @@
                   </div>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -4545,8 +4627,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4559,154 +4641,13 @@
             </div>
           </div>
           <div class="caption" id="c12">
-            <p class="n">
-              12 <span class="sep">·</span> Settings <span class="sep">·</span> direction A
-            </p>
+            <p class="n">12 <span class="sep">·</span> Settings</p>
             <h2>An index: six rows, three choices</h2>
             <p class="t">
-              Each row names a thing and says where it stands in its second line. The row names
-              follow SPEC 12’s list, with “Your data” added for deleting. Three choices: the list,
-              the capsule and capture. Recommended.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c13">
-          <div class="frame" data-shot="first-run-lock-backup-13-settings-b" data-choices="8">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll">
-                <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">Settings</h2>
-                  <p class="lbl mt20">Lock and backup</p>
-                  <div class="list mt4" data-c>
-                    <a class="rrow routine" href="#"
-                      ><span class="rt"><span>Passcode</span><small>Off</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
-                  <div class="pillrow mt8">
-                    <button class="pill ash s44 rel" data-c>Save a backup</button
-                    ><button class="pill ash s44 rel" data-c>Restore</button>
-                  </div>
-                  <p class="lbl mt24">Text and display</p>
-                  <div class="setting" style="margin-top: 8px">
-                    <b>Places</b>
-                    <p class="meta">
-                      Tasks, Routines, Library and Me. Today and Focus stay charcoal.
-                    </p>
-                    <div
-                      class="switch on-dark"
-                      data-c
-                      style="grid-template-columns: 1fr 1fr; width: 190px"
-                      role="radiogroup"
-                      aria-label="Places"
-                    >
-                      <span role="radio" aria-checked="true"><b>Charcoal</b></span
-                      ><span role="radio" aria-checked="false"><b>White</b></span>
-                    </div>
-                  </div>
-                  <div class="setting">
-                    <b>Motion</b>
-                    <p class="meta">
-                      Reduced fades where things would move, and steps the bar once a minute,
-                      whatever the phone is set to.
-                    </p>
-                    <div
-                      class="switch on-dark"
-                      data-c
-                      style="grid-template-columns: 1.25fr 1fr; width: 240px"
-                      role="radiogroup"
-                      aria-label="Motion"
-                    >
-                      <span role="radio" aria-checked="true"><b>As the phone</b></span
-                      ><span role="radio" aria-checked="false"><b>Reduced</b></span>
-                    </div>
-                  </div>
-                  <p class="lbl mt24">Rewards</p>
-                  <div class="setting" style="margin-top: 8px">
-                    <b>List what got done today</b>
-                    <div
-                      class="switch on-dark"
-                      data-c
-                      style="grid-template-columns: 1fr 1fr; width: 140px"
-                      role="radiogroup"
-                      aria-label="List what got done today"
-                    >
-                      <span role="radio" aria-checked="true"><b>Off</b></span
-                      ><span role="radio" aria-checked="false"><b>On</b></span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <span class="fade dark"></span
-              ><a
-                class="capsule slot lift"
-                href="#focus"
-                data-c
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              ><button class="capture on-dark" data-c aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span
-              ><a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              ><span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c13">
-            <p class="n">
-              13 <span class="sep">·</span> Settings <span class="sep">·</span> direction B
-            </p>
-            <h2>One long page, as the prototype has it</h2>
-            <p class="t">
-              Everything on one scroll under section labels. Nothing is more than one tap away, but
-              this much of it is already eight choices with the capsule and capture, and the page
-              grows with every setting added. Not recommended.
+              An index of six rows (answer 134). Each row names a thing and says where it stands in
+              its second line, at 15/20 (answer 76). The back pill reads “Back”, spoken “Back to
+              Me”, no tab is lit and the Me pill shows as current (answer 72). The page ends on a
+              drawn edge (answer 68). Three choices: the list, the capsule and capture.
             </p>
           </div>
         </section>
@@ -4723,8 +4664,9 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-white" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-white" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-white" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -4745,7 +4687,7 @@
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
-                        ><span>Text and display</span><small>Places, motion and text</small></span
+                        ><span>Text and display</span><small>Motion and text</small></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
@@ -4756,7 +4698,7 @@
                   </div>
                 </div>
               </div>
-              <span class="fade white"></span
+              <span class="edge white" aria-hidden="true"></span
               ><a
                 class="capsule slot"
                 href="#focus"
@@ -4791,8 +4733,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4806,11 +4748,12 @@
           </div>
           <div class="caption" id="c14">
             <p class="n">
-              14 <span class="sep">·</span> Settings <span class="sep">·</span> white places
+              14 <span class="sep">·</span> Settings <span class="sep">·</span> white, not taken
             </p>
-            <h2>The same index if the places are white</h2>
+            <h2>The same index on white</h2>
             <p class="t">
-              QUESTIONS 46. Only the ground changes. Here a passcode is on and no backup has been
+              The white look, kept as the alternative not taken: the app is charcoal, with no switch
+              (answer 46). Only the ground changes. Here a passcode is on and no backup has been
               saved, in the first build’s two words. Three choices.
             </p>
           </div>
@@ -4819,7 +4762,8 @@
       <h2 class="rowtitle">
         Passcode<small
           >Settings, first row. Setting, changing and removing are sheets with the phone’s number
-          pad; the dock, the drawer and the tabs stay behind the keyboard.</small
+          pad; the dock, the drawer and the tabs stay behind the keyboard, and the page behind a
+          sheet dims.</small
         >
       </h2>
       <div class="row">
@@ -4837,7 +4781,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -4860,7 +4805,7 @@
                   </div>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -4895,8 +4840,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4913,13 +4858,14 @@
             <h2>What it does, what it cannot, and the one warning</h2>
             <p class="t">
               The warning is the first build’s; the paragraph above it is proposed. “Keep a backup
-              first” is the first build’s heading, kept as a row that opens Backups. Nothing is
-              forced. Four choices: Set a passcode, the row, the capsule and capture.
+              first” is the first build’s heading, kept as a row that opens Backups. It is said and
+              not forced (answer 140). Four choices: Set a passcode, the row, the capsule and
+              capture.
             </p>
           </div>
         </section>
         <section class="device" aria-labelledby="c16">
-          <div class="frame" data-shot="first-run-lock-backup-16-passcode-set" data-choices="4">
+          <div class="frame" data-shot="first-run-lock-backup-16-passcode-set" data-choices="3">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -4932,7 +4878,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -4957,6 +4904,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="capsule slot lift ride" aria-hidden="true" style="top: 110px">
                 <p class="c1">
                   <span class="nowtag">Now</span><span class="cstep">Write the question</span>
@@ -5008,8 +4956,9 @@
             <h2>Two fields and the phone’s number pad</h2>
             <p class="t">
               The first build’s labels, hint and button. The digits show as dots. The sheet rises
-              only as far as it needs, so the capsule rides its top edge as a picture, clear of the
-              header row. Four choices: the two fields, Set a passcode and Close.
+              only as far as it needs, so the capsule rides its top edge as a picture, and the page
+              behind dims (answer 71). Three choices: the two fields, answered in place and counted
+              once (answer 65), Set a passcode and Close.
             </p>
           </div>
         </section>
@@ -5017,7 +4966,7 @@
           <div
             class="frame"
             data-shot="first-run-lock-backup-17-passcode-set-mismatch"
-            data-choices="4"
+            data-choices="3"
           >
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -5031,7 +4980,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -5056,6 +5006,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="capsule slot lift ride" aria-hidden="true" style="top: 110px">
                 <p class="c1">
                   <span class="nowtag">Now</span><span class="cstep">Write the question</span>
@@ -5111,12 +5062,12 @@
             <p class="t">
               The first build’s sentence, under the field it is about, in charcoal at weight 600 and
               announced once. What was typed in the first field is kept. The other in-place sentence
-              is “Six digits or more, numbers only.” Four choices.
+              is “Six digits or more, numbers only.” Three choices.
             </p>
           </div>
         </section>
         <section class="device" aria-labelledby="c18">
-          <div class="frame" data-shot="first-run-lock-backup-18-passcode-on" data-choices="4">
+          <div class="frame" data-shot="first-run-lock-backup-18-passcode-on" data-choices="5">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -5129,7 +5080,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -5141,7 +5093,7 @@
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
-                        ><span>When it locks</span><small>When I leave the app</small></span
+                        ><span>When it locks</span><small>After five minutes away</small></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"><span>Face ID</span><small>Off</small></span
@@ -5152,9 +5104,27 @@
                     ></a>
                   </div>
                   <button class="pill ash rel out mt16" data-c>Lock now</button>
+                  <div class="setting">
+                    <b>Words on the Lock Screen</b>
+                    <p class="meta">
+                      Off, the phone’s Lock Screen shows a timer’s minutes and bar with no words,
+                      and a reminder reads “A reminder you set”. On, it shows the step and the
+                      reminder’s title, and Adnotia keeps those words on this phone unencrypted.
+                    </p>
+                    <div
+                      class="switch on-dark"
+                      data-c
+                      style="grid-template-columns: 1fr 1fr; width: 140px"
+                      role="radiogroup"
+                      aria-label="Words on the Lock Screen"
+                    >
+                      <span role="radio" aria-checked="true"><b>Off</b></span
+                      ><span role="radio" aria-checked="false"><b>On</b></span>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -5189,8 +5159,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -5204,18 +5174,20 @@
           </div>
           <div class="caption" id="c18">
             <p class="n">18 <span class="sep">·</span> Passcode <span class="sep">·</span> on</p>
-            <h2>Four rows and Lock now</h2>
+            <h2>Four rows, Lock now and one switch</h2>
             <p class="t">
               “Change passcode”, “Remove passcode” and “Lock now” are the first build’s. “When it
-              locks” and the phone’s own unlock are new decisions and are drawn as proposed. Four
-              choices: the list, Lock now, the capsule and capture.
+              locks” shows its default, five minutes away (answer 137), and the phone’s own unlock
+              is off until turned on (answer 136). Under Lock now is the one switch for the Lock
+              Screen (answer 139), whose sentence runs on under the edge; phone 52 is the same page
+              scrolled to it. Five choices: the list, Lock now, the switch, the capsule and capture.
             </p>
           </div>
         </section>
       </div>
       <div class="row">
-        <section class="device" aria-labelledby="c19">
-          <div class="frame" data-shot="first-run-lock-backup-19-passcode-change" data-choices="5">
+        <section class="device" aria-labelledby="c52">
+          <div class="frame" data-shot="first-run-lock-backup-52-passcode-on-end" data-choices="5">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -5228,7 +5200,130 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
+              </header>
+              <div class="scroll">
+                <div class="pg" style="transform: translateY(-134px)">
+                  <h2 class="ptitle">Passcode</h2>
+                  <p class="meta rm say mt12">On. What is stored on this phone is encrypted.</p>
+                  <div class="list mt12" data-c role="list">
+                    <a class="rrow routine" href="#"
+                      ><span class="rt"><span>Change passcode</span></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"
+                        ><span>When it locks</span><small>After five minutes away</small></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"><span>Face ID</span><small>Off</small></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"><span>Remove passcode</span></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
+                    ></a>
+                  </div>
+                  <button class="pill ash rel out mt16" data-c>Lock now</button>
+                  <div class="setting">
+                    <b>Words on the Lock Screen</b>
+                    <p class="meta">
+                      Off, the phone’s Lock Screen shows a timer’s minutes and bar with no words,
+                      and a reminder reads “A reminder you set”. On, it shows the step and the
+                      reminder’s title, and Adnotia keeps those words on this phone unencrypted.
+                    </p>
+                    <div
+                      class="switch on-dark"
+                      data-c
+                      style="grid-template-columns: 1fr 1fr; width: 140px"
+                      role="radiogroup"
+                      aria-label="Words on the Lock Screen"
+                    >
+                      <span role="radio" aria-checked="true"><b>Off</b></span
+                      ><span role="radio" aria-checked="false"><b>On</b></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <span class="topline" aria-hidden="true"></span
+              ><span class="edge dark" aria-hidden="true"></span
+              ><a
+                class="capsule slot lift"
+                href="#focus"
+                data-c
+                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
+                ><p class="c1">
+                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
+                </p>
+                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
+                  ><i class="fill"></i><i class="end"></i
+                ></span>
+                <p class="c2">
+                  <b>18 min left</b><span class="sep">·</span
+                  ><span class="tn">Write the school email</span>
+                </p></a
+              ><button class="capture on-dark" data-c aria-label="Capture">
+                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+              <div class="drawer flat" style="top: 684px"></div>
+              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
+              ><span class="grab" style="top: 692px" aria-hidden="true"></span
+              ><a
+                class="handle"
+                href="#rest"
+                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
+                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
+                <span class="more" aria-hidden="true"
+                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
+                ></span>
+                <p class="l2">
+                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
+                </p></a
+              ><span class="hair" style="top: 754px"></span>
+              <nav class="tabs" aria-label="Main">
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
+                ><a class="tab" href="#tasks"
+                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
+                ><a class="tab" href="#routines"
+                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
+                ><a class="tab" href="#library"
+                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
+                >
+              </nav>
+              <span class="homebar k"></span>
+            </div>
+          </div>
+          <div class="caption" id="c52">
+            <p class="n">
+              52 <span class="sep">·</span> Passcode <span class="sep">·</span> on, scrolled to the
+              end
+            </p>
+            <h2>The Lock Screen says less, unless the person chooses</h2>
+            <p class="t">
+              With a passcode set, the phone’s Lock Screen shows a timer’s minutes and bar with no
+              words, and a reminder reads “A reminder you set” (answer 139). One switch, off by
+              default, shows the words, and its sentence says plainly that they are then kept
+              unencrypted. The label and the sentence are proposed; “A reminder you set” is the
+              answer’s. Five choices on the page.
+            </p>
+          </div>
+        </section>
+        <section class="device" aria-labelledby="c19">
+          <div class="frame" data-shot="first-run-lock-backup-19-passcode-change" data-choices="3">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock">10:05</span><span class="cam"></span
+                ><span class="sys"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark" href="#" aria-label="Back to Settings"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -5241,7 +5336,7 @@
                         ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                       ><a class="rrow routine" href="#"
                         ><span class="rt"
-                          ><span>When it locks</span><small>When I leave the app</small></span
+                          ><span>When it locks</span><small>After five minutes away</small></span
                         ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                       ><a class="rrow routine" href="#"
                         ><span class="rt"><span>Face ID</span><small>Off</small></span
@@ -5252,9 +5347,28 @@
                       ></a>
                     </div>
                     <button class="pill ash rel out mt16" data-c>Lock now</button>
+                    <div class="setting">
+                      <b>Words on the Lock Screen</b>
+                      <p class="meta">
+                        Off, the phone’s Lock Screen shows a timer’s minutes and bar with no words,
+                        and a reminder reads “A reminder you set”. On, it shows the step and the
+                        reminder’s title, and Adnotia keeps those words on this phone unencrypted.
+                      </p>
+                      <div
+                        class="switch on-dark"
+                        data-c
+                        style="grid-template-columns: 1fr 1fr; width: 140px"
+                        role="radiogroup"
+                        aria-label="Words on the Lock Screen"
+                      >
+                        <span role="radio" aria-checked="true"><b>Off</b></span
+                        ><span role="radio" aria-checked="false"><b>On</b></span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="sheet" style="top: 110px"></div>
               <div class="sheet-in" role="dialog" aria-modal="true" aria-label="Change passcode">
                 <span class="grab" style="top: 118px; z-index: 14"></span>
@@ -5272,7 +5386,7 @@
                   </div>
                   <div class="lblrow mt12">
                     <p class="lbl">New passcode</p>
-                    <p class="lbl">Six or more digits.</p>
+                    <p class="lbl">Six digits or more.</p>
                   </div>
                   <div class="field rel mt6 code" role="textbox" data-c aria-label="New passcode">
                     <span class="dots">••</span><span class="caret"></span>
@@ -5306,9 +5420,10 @@
             <h2>Three fields, the first build’s labels</h2>
             <p class="t">
               The sheet rises to just under the header row so three fields clear the number pad; Me
-              stays live above it. At that height there is no room for the capsule on its top edge
-              without covering the header row, so it is not drawn. That departs from SPEC 9.9 and is
-              a question for the owner. Five choices: the three fields, Change passcode and Close.
+              stays live above it. A sheet that rises above 188 carries no capsule, since it would
+              cover the back pill and Me (answer 71). The rule now reads “Six digits or more.” here
+              as on Set a passcode (answer 146). Three choices: the three fields, counted once,
+              Change passcode and Close.
             </p>
           </div>
         </section>
@@ -5330,29 +5445,29 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Passcode"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Passcode</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
                   <h2 class="ptitle">When it locks</h2>
                   <div class="opts" data-c role="radiogroup" aria-label="When it locks">
                     <button class="opt" role="radio" aria-checked="true">
-                      When I leave the app<svg class="ck" aria-hidden="true">
+                      After five minutes away<svg class="ck" aria-hidden="true">
                         <use href="#i-check" />
                       </svg></button
                     ><button class="opt" role="radio" aria-checked="false">
-                      After five minutes away</button
+                      When I leave the app</button
                     ><button class="opt" role="radio" aria-checked="false">
                       Only when I choose Lock now
                     </button>
                   </div>
                   <p class="meta rm mt16">
-                    A timer you started keeps running while the app is locked. The phone’s Lock
-                    Screen shows its minutes, and leaves out the words of the step.
+                    A timer you started keeps running while the app is locked.
                   </p>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -5387,8 +5502,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -5401,15 +5516,14 @@
             </div>
           </div>
           <div class="caption" id="c20">
-            <p class="n">
-              20 <span class="sep">·</span> When it locks <span class="sep">·</span> proposed
-            </p>
-            <h2>A new decision: there was no auto-lock to carry over</h2>
+            <p class="n">20 <span class="sep">·</span> When it locks</p>
+            <h2>Five minutes away is the default</h2>
             <p class="t">
               The first build locked on reload or on “Lock now”. A phone app needs a rule for
-              leaving and coming back. Three options in one list, all wording proposed, and the last
-              line is a question for the owner as much as a sentence. Three choices: the list, the
-              capsule and capture.
+              leaving and coming back. Three options in one list, with “After five minutes away”
+              first and the default (answer 137): a wait and six digits on every return teaches a
+              person to remove the passcode. What the Lock Screen shows is said at its switch on the
+              Passcode page. Wording proposed. Three choices: the list, the capsule and capture.
             </p>
           </div>
         </section>
@@ -5427,7 +5541,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -5454,6 +5569,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="capsule slot lift ride" aria-hidden="true" style="top: 140px">
                 <p class="c1">
                   <span class="nowtag">Now</span><span class="cstep">Write the question</span>
@@ -5505,8 +5621,9 @@
             <p class="n">21 <span class="sep">·</span> Remove passcode</p>
             <h2>The current passcode, and what removing means</h2>
             <p class="t">
-              The capsule rides the sheet’s top edge as a picture. Removing is confirmed by entering
-              the passcode once. The sentence is proposed, from the first build’s “Passcode removed.
+              The capsule rides the sheet’s top edge as a picture and the page behind dims. Removing
+              is confirmed by typing the passcode once; the phone’s own unlock does not stand in for
+              it (answer 136). The sentence is proposed, from the first build’s “Passcode removed.
               Data in this browser is no longer encrypted.” The button is a quiet pill, never
               coloured. Three choices.
             </p>
@@ -5535,7 +5652,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -5557,7 +5675,7 @@
                   </p>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -5592,8 +5710,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -5613,8 +5731,112 @@
             <p class="t">
               The first paragraph is the whole statement, proposed. It says what Adnotia does, that
               the phone’s cloud backup is asked to leave the copy out, and that Adnotia cannot make
-              the phone do so, because Apple does not guarantee the exclusion. It promises nothing
-              about the outcome. Four choices: Save a backup, Restore, the capsule and capture.
+              the phone do so. It promises nothing about the outcome. There is no cloud backup
+              inside the app and no switch (answer 66). Four choices: Save a backup, Restore, the
+              capsule and capture.
+            </p>
+          </div>
+        </section>
+        <section class="device" aria-labelledby="c51">
+          <div class="frame" data-shot="first-run-lock-backup-51-backups-child" data-choices="4">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock">10:05</span><span class="cam"></span
+                ><span class="sys"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark" href="#" aria-label="Back to Settings"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
+              </header>
+              <div class="scroll">
+                <div class="pg" style="transform: translateY(0px)">
+                  <h2 class="ptitle">Backups</h2>
+                  <p class="read mt16">
+                    Adnotia keeps one copy of what you enter, on this phone, and sends it nowhere.
+                    It asks the phone to leave that copy out of the phone’s own cloud backup, and
+                    cannot make the phone do so. Deleting the app deletes all of it, and so does
+                    losing the phone without a backup you saved.
+                  </p>
+                  <div class="state"><span class="lbl">Last backup</span><b>None yet</b></div>
+                  <div class="pillrow mt16">
+                    <button class="pill white rel" data-c>Save a backup</button
+                    ><button class="pill ash rel" data-c>Restore</button>
+                  </div>
+                  <p class="meta rm mt16">
+                    A backup is one encrypted file, kept where you choose. It is also how to move to
+                    a new phone.
+                  </p>
+                  <p class="meta rm">
+                    A backup holds everything here, including what is written about a child.
+                  </p>
+                </div>
+              </div>
+              <span class="edge dark" aria-hidden="true"></span
+              ><a
+                class="capsule slot lift"
+                href="#focus"
+                data-c
+                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
+                ><p class="c1">
+                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
+                </p>
+                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
+                  ><i class="fill"></i><i class="end"></i
+                ></span>
+                <p class="c2">
+                  <b>18 min left</b><span class="sep">·</span
+                  ><span class="tn">Write the school email</span>
+                </p></a
+              ><button class="capture on-dark" data-c aria-label="Capture">
+                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+              <div class="drawer flat" style="top: 684px"></div>
+              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
+              ><span class="grab" style="top: 692px" aria-hidden="true"></span
+              ><a
+                class="handle"
+                href="#rest"
+                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
+                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
+                <span class="more" aria-hidden="true"
+                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
+                ></span>
+                <p class="l2">
+                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
+                </p></a
+              ><span class="hair" style="top: 754px"></span>
+              <nav class="tabs" aria-label="Main">
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
+                ><a class="tab" href="#tasks"
+                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
+                ><a class="tab" href="#routines"
+                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
+                ><a class="tab" href="#library"
+                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
+                >
+              </nav>
+              <span class="homebar k"></span>
+            </div>
+          </div>
+          <div class="caption" id="c51">
+            <p class="n">
+              51 <span class="sep">·</span> Backups <span class="sep">·</span> with a child’s
+              profile
+            </p>
+            <h2>One more line, once a child has been added</h2>
+            <p class="t">
+              Once a child has been added in Family, the page gains one line: a saved backup holds
+              every child’s profile, and a parent should not learn that after putting the file in a
+              shared folder (answer 66). With no child profile the line is absent, as on phone 22.
+              Read by a parent; the answer gives the words as an example, so they stay proposed.
+              Four choices.
             </p>
           </div>
         </section>
@@ -5632,7 +5854,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -5656,6 +5879,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="sheet" style="top: 110px"></div>
               <div class="sheet-in" role="dialog" aria-modal="true" aria-label="Save a backup">
                 <span class="grab" style="top: 118px; z-index: 14"></span>
@@ -5683,7 +5907,6 @@
                 </div>
               </div>
               <div class="kb" aria-hidden="true">
-                <div class="sugg"><span>“lamp”</span><span>lamps</span><span>lamplight</span></div>
                 <div class="krow" style="left: 3px; top: 54px">
                   <span class="key">q</span><span class="key">w</span><span class="key">e</span
                   ><span class="key">r</span><span class="key">t</span><span class="key">y</span
@@ -5723,10 +5946,12 @@
             <p class="n">23 <span class="sep">·</span> Save a backup</p>
             <h2>A passphrase, typed once and shown as typed</h2>
             <p class="t">
-              The first build’s label and hint. The passphrase shows as typed, which is proposed: it
-              is words, it is typed once, and a hidden field of words on a phone keyboard is where
-              mistakes are made. Like Change passcode, this sheet needs the height and carries no
-              capsule. Three choices: the field, the button and Close.
+              The first build’s label and hint. The passphrase shows as typed, once, with no second
+              field: it can never be recovered, so a typo nobody saw would make the backup
+              unopenable for good (answer 141). The keyboard’s autocorrect and suggestions are off
+              for the field, so its bar is empty, and the field is emptied when the sheet closes.
+              This sheet rises above 188 and carries no capsule. Three choices: the field, the
+              button and Close.
             </p>
           </div>
         </section>
@@ -5748,7 +5973,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -5772,6 +5998,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="sheet" style="top: 110px"></div>
               <div class="sheet-in" role="dialog" aria-modal="true" aria-label="Save a backup">
                 <span class="grab" style="top: 118px; z-index: 14"></span>
@@ -5799,7 +6026,6 @@
                 </div>
               </div>
               <div class="kb" aria-hidden="true">
-                <div class="sugg"><span>“lamp”</span><span>lamps</span><span>lamplight</span></div>
                 <div class="krow" style="left: 3px; top: 54px">
                   <span class="key">q</span><span class="key">w</span><span class="key">e</span
                   ><span class="key">r</span><span class="key">t</span><span class="key">y</span
@@ -5847,6 +6073,8 @@
             </p>
           </div>
         </section>
+      </div>
+      <div class="row">
         <section class="device" aria-labelledby="c25">
           <div class="frame" data-shot="first-run-lock-backup-25-backup-share" data-choices="0">
             <div class="screen dark on-dark">
@@ -5861,7 +6089,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -5912,8 +6141,6 @@
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
         <section class="device" aria-labelledby="c26">
           <div class="frame" data-shot="first-run-lock-backup-26-backups-saved" data-choices="4">
             <div class="screen dark on-dark">
@@ -5928,7 +6155,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -5956,7 +6184,7 @@
                   </p>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -5991,8 +6219,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6011,8 +6239,10 @@
             <h2>What the app can truthfully say afterwards</h2>
             <p class="t">
               The app knows it handed the file over and cannot know where it went, so it says
-              exactly that. The sentence is proposed; the first build’s “Saved as …” would claim
-              more than a phone app can see. It stays until the page is left. Four choices.
+              exactly that. The date moves when the phone reports the file was handed on, and never
+              when the share sheet is cancelled (answer 142). The sentence is proposed; the first
+              build’s “Saved as …” would claim more than a phone app can see. It stays until the
+              page is left, and the page’s last line runs on under the drawn edge. Four choices.
             </p>
           </div>
         </section>
@@ -6030,7 +6260,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -6054,6 +6285,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="sheet" style="top: 110px"></div>
               <div
                 class="sheet-in"
@@ -6089,7 +6321,6 @@
                 </div>
               </div>
               <div class="kb" aria-hidden="true">
-                <div class="sugg"><span>“lamp”</span><span>lamps</span><span>lamplight</span></div>
                 <div class="krow" style="left: 3px; top: 54px">
                   <span class="key">q</span><span class="key">w</span><span class="key">e</span
                   ><span class="key">r</span><span class="key">t</span><span class="key">y</span
@@ -6131,7 +6362,8 @@
             <p class="t">
               Restore opens the phone’s own file picker first, then this sheet. The first build’s
               title, label, sentence and button. The file’s name is a pill that opens the picker
-              again. Four choices: the file, the field, Restore and Close.
+              again. The passphrase shows as typed and the keyboard offers no suggestions, as on
+              Save a backup. Four choices: the file, the field, Restore and Close.
             </p>
           </div>
         </section>
@@ -6149,7 +6381,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -6173,6 +6406,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="sheet" style="top: 110px"></div>
               <div
                 class="sheet-in"
@@ -6209,7 +6443,6 @@
                 </div>
               </div>
               <div class="kb" aria-hidden="true">
-                <div class="sugg"><span>“lamp”</span><span>lamps</span><span>lamplight</span></div>
                 <div class="krow" style="left: 3px; top: 54px">
                   <span class="key">q</span><span class="key">w</span><span class="key">e</span
                   ><span class="key">r</span><span class="key">t</span><span class="key">y</span
@@ -6258,6 +6491,8 @@
             </p>
           </div>
         </section>
+      </div>
+      <div class="row">
         <section class="device" aria-labelledby="c29">
           <div class="frame" data-shot="first-run-lock-backup-29-backups-restored" data-choices="4">
             <div class="screen dark on-dark">
@@ -6272,7 +6507,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6297,7 +6533,7 @@
                   </p>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -6332,8 +6568,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6354,69 +6590,6 @@
               The first build’s result line, with its profile count when a backup brings child
               profiles. These are counts of what arrived, not of anything undone. It stays until the
               page is left. Four choices.
-            </p>
-          </div>
-        </section>
-      </div>
-      <div class="row">
-        <section class="device" aria-labelledby="c30">
-          <div
-            class="frame"
-            data-shot="first-run-lock-backup-30-backup-line-today"
-            data-choices="4"
-          >
-            <div class="screen dark lamp" style="--lx: 170px; --ly: 390px">
-              <div class="status" aria-hidden="true">
-                <span class="clock">9:12</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <p class="date">Tuesday 24 November</p>
-                <a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="a notec" role="note" style="top: 114px; margin: 0">
-                <p>Last backup was 16 days ago. Worth doing another before you lose anything.</p>
-                <div class="pillrow">
-                  <button class="pill ash s44 rel" data-c>Save a backup</button
-                  ><button class="textbtn rel ash" data-c>Not now</button>
-                </div>
-              </div>
-              <p class="a step idle" style="top: 368px">Nothing planned for today</p>
-              <p class="a after" style="top: 454px">Anything without a date is in the inbox.</p>
-              <a class="pill white pad" href="#inbox" data-c style="left: 24px; top: 494px"
-                >Open the inbox</a
-              ><button class="capture on-dark" data-c aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer" style="top: 730px"></div>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c30">
-            <p class="n">
-              30 <span class="sep">·</span> The fortnightly line
-              <span class="sep">·</span> direction B
-            </p>
-            <h2>The same line on Today when nothing runs</h2>
-            <p class="t">
-              Seen without opening Me, but it puts housekeeping on the one screen kept for the
-              present, and it is the app raising something on its own initiative. Not recommended.
-              Four choices.
             </p>
           </div>
         </section>
@@ -6457,6 +6630,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="capsule slot lift ride" aria-hidden="true" style="top: 322px">
                 <p class="c1">
                   <span class="nowtag">Now</span><span class="cstep">Write the question</span>
@@ -6567,7 +6741,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6590,7 +6765,7 @@
                   </div>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -6625,8 +6800,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6666,7 +6841,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6686,7 +6862,7 @@
                   </div>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -6721,8 +6897,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6763,7 +6939,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6772,7 +6949,7 @@
                   <p class="read mt20">None set.</p>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -6807,8 +6984,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6834,7 +7011,8 @@
         Your data<small
           >Settings, last row. Deleting stays a separate, explicit, confirmed act, as in the first
           build. Medication’s and a child’s data are deleted behind their own doors and are not
-          named here.</small
+          named here. A second sheet that asked for the passcode before Delete everything was drawn
+          as phone 47 and set aside (answer 145).</small
         >
       </h2>
       <div class="row">
@@ -6852,7 +7030,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6876,7 +7055,7 @@
                   <button class="textlink mt12" data-c>Delete everything</button>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -6911,8 +7090,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6929,10 +7108,10 @@
             <h2>Where it is, and the two ways to delete</h2>
             <p class="t">
               The paragraph is the first build’s “Where your data is” with the browser taken out and
-              said of the app alone, proposed. Only a tool that holds something has a row, so no row
-              opens a sheet that would delete nothing. Deleting is a quiet text button with a
-              confirm step, never coloured. Four choices: the list, Delete everything, the capsule
-              and capture.
+              said of the app alone, proposed. Only a Library tool that holds something has a row.
+              Tasks and routines have none: each is deleted where it lives, and Delete everything
+              covers the rest (answer 144). Deleting is a quiet text button with a confirm step,
+              never coloured. Four choices: the list, Delete everything, the capsule and capture.
             </p>
           </div>
         </section>
@@ -6950,7 +7129,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -6976,6 +7156,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="capsule slot lift ride" aria-hidden="true" style="top: 418px">
                 <p class="c1">
                   <span class="nowtag">Now</span><span class="cstep">Write the question</span>
@@ -7031,7 +7212,8 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -7057,6 +7239,7 @@
                   </div>
                 </div>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="capsule slot lift ride" aria-hidden="true" style="top: 296px">
                 <p class="c1">
                   <span class="nowtag">Now</span><span class="cstep">Write the question</span>
@@ -7091,18 +7274,19 @@
             <p class="n">38 <span class="sep">·</span> Delete everything</p>
             <h2>A backup offered first, and no colour</h2>
             <p class="t">
-              The leading action is the one that loses nothing. With a passcode set, a second sheet
-              asks for it once (phone 47). Afterwards the app opens on first run. The capsule rides
-              the sheet’s top edge as a picture. Wording proposed; its last clause is the first
-              build’s, from removing a child’s profile. Three choices.
+              The leading action is the one that loses nothing. It is one sheet whether or not a
+              passcode is set, and the passcode is not asked for (answer 145). Afterwards the app
+              opens on first run. The capsule rides the sheet’s top edge as a picture and the page
+              behind dims. Wording proposed; its last clause is the first build’s, from removing a
+              child’s profile. Three choices.
             </p>
           </div>
         </section>
       </div>
       <h2 class="rowtitle">
         320 pt wide, and larger text<small
-          >The compact frame of SPEC 3 and the phone’s larger text at about 135%. Nothing is cut
-          off; pages scroll, and pills grow with their words.</small
+          >The compact frame of SPEC 3 and the phone’s larger text at about 135%. Nothing is cut off
+          by the layout; pages scroll under a drawn edge, and pills grow with their words.</small
         >
       </h2>
       <div class="row">
@@ -7125,7 +7309,7 @@
               <div class="fr lockpg">
                 <h1 class="ptitle">Unlock your data</h1>
                 <p class="meta rm mt8">
-                  Your passcode cannot be recovered. Nothing is sent anywhere.
+                  Your passcode cannot be recovered. Adnotia sends nothing anywhere.
                 </p>
                 <p class="lbl mt8">Passcode</p>
                 <div class="tfield mt4" role="textbox" data-c aria-label="Passcode">
@@ -7160,8 +7344,71 @@
             </p>
           </div>
         </section>
-        <section class="device small" aria-labelledby="c40">
-          <div class="frame" data-shot="first-run-lock-backup-40-backups-320" data-choices="4">
+        <section class="device small" aria-labelledby="c45">
+          <div class="frame" data-shot="first-run-lock-backup-45-first-run-a-320" data-choices="3">
+            <div class="screen dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock" style="left: 24px; top: 2px; font-size: 13px">9:12</span
+                ><span class="sys" style="top: 7px; right: 16px"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark helppill" href="#crisis" data-c
+                  >If things are bad right now</a
+                ><span class="grow"></span>
+              </header>
+              <div class="scroll full" style="top: 72px; bottom: 144px">
+                <div class="pg" style="padding: 4px 24px 40px">
+                  <h1 class="ptitle">Before you start</h1>
+                  <p class="read mt12">
+                    Adnotia keeps what you enter on this phone and sends it nowhere. There is no
+                    account, no server, no advertising and no analytics.
+                  </p>
+                  <p class="read">
+                    It is a helper. It is not a treatment, a diagnostic tool, a prescriber, a
+                    medical device or a crisis service, and it never says it is.
+                  </p>
+                  <p class="read">
+                    Adnotia keeps one copy, on this phone. If the phone is lost or the app is
+                    deleted, what you entered goes with it, unless you saved a backup. Backups and a
+                    passcode are in Me, under Settings.
+                  </p>
+                </div>
+              </div>
+              <span class="edge dark foot" aria-hidden="true"></span
+              ><button
+                class="pill white"
+                data-c
+                style="left: 24px; top: 440px; padding: 0 22px; z-index: 8"
+              >
+                Start</button
+              ><button
+                class="textlink"
+                data-c
+                style="position: absolute; left: 24px; top: 502px; z-index: 8"
+              >
+                Restore from a backup
+              </button>
+            </div>
+          </div>
+          <div class="caption" id="c45">
+            <p class="n">
+              45 <span class="sep">·</span> First run <span class="sep">·</span> 320 by 568
+            </p>
+            <h2>Start stays on screen and the reading scrolls</h2>
+            <p class="t">
+              Where the page does not fit, Start and Restore from a backup stand at the foot, on
+              solid ground under a drawn edge, and the three paragraphs scroll under that edge
+              (answer 68). A line part-way under it is cut clean. The same holds at larger text. So
+              the way in is never below the fold. Three choices.
+            </p>
+          </div>
+        </section>
+        <section class="device small" aria-labelledby="c46">
+          <div class="frame" data-shot="first-run-lock-backup-46-backups-320-top" data-choices="4">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock" style="left: 24px; top: 2px; font-size: 13px">21:40</span
@@ -7174,10 +7421,11 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Settings"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div class="scroll">
-                <div class="pg" style="transform: translateY(-196px)">
+              <div class="scroll" style="bottom: 126px">
+                <div class="pg">
                   <h2 class="ptitle">Backups</h2>
                   <p class="read mt16">
                     Adnotia keeps one copy of what you enter, on this phone, and sends it nowhere.
@@ -7196,7 +7444,7 @@
                   </p>
                 </div>
               </div>
-              <span class="topfade"></span><span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -7222,8 +7470,98 @@
                   ><svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg></p></a
               ><span class="hair"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
+                ><a class="tab" href="#tasks"
+                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
+                ><a class="tab" href="#routines"
+                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
+                ><a class="tab" href="#library"
+                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
+                >
+              </nav>
+            </div>
+          </div>
+          <div class="caption" id="c46">
+            <p class="n">
+              46 <span class="sep">·</span> Backups <span class="sep">·</span> 320 by 568, as it
+              opens
+            </p>
+            <h2>The first screen is the statement</h2>
+            <p class="t">
+              What the page shows before any scrolling on the smallest screen: the title and the
+              statement, with the state line and the two buttons one scroll down (phone 40). No
+              action is on this first screen but the capsule and capture; the statement running on
+              under the drawn edge says there is more. Two choices in view, four on the page.
+            </p>
+          </div>
+        </section>
+        <section class="device small" aria-labelledby="c40">
+          <div class="frame" data-shot="first-run-lock-backup-40-backups-320" data-choices="4">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock" style="left: 24px; top: 2px; font-size: 13px">21:40</span
+                ><span class="sys" style="top: 7px; right: 16px"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark" href="#" aria-label="Back to Settings"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
+              </header>
+              <div class="scroll">
+                <div class="pg" style="transform: translateY(-196px)">
+                  <h2 class="ptitle">Backups</h2>
+                  <p class="read mt16">
+                    Adnotia keeps one copy of what you enter, on this phone, and sends it nowhere.
+                    It asks the phone to leave that copy out of the phone’s own cloud backup, and
+                    cannot make the phone do so. Deleting the app deletes all of it, and so does
+                    losing the phone without a backup you saved.
+                  </p>
+                  <div class="state"><span class="lbl">Last backup</span><b>8 November</b></div>
+                  <div class="pillrow mt16">
+                    <button class="pill white rel" data-c>Save a backup</button
+                    ><button class="pill ash rel" data-c>Restore</button>
+                  </div>
+                  <p class="meta rm mt16">
+                    A backup is one encrypted file, kept where you choose. It is also how to move to
+                    a new phone.
+                  </p>
+                </div>
+              </div>
+              <span class="topline" aria-hidden="true"></span
+              ><span class="edge dark" aria-hidden="true"></span
+              ><a
+                class="capsule slot lift"
+                href="#focus"
+                data-c
+                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
+                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
+                <span class="bar cap" style="--w: 168px; --h: 4px; --p: 40%"
+                  ><i class="fill"></i><i class="end"></i
+                ></span>
+                <p class="c2"><b>6 min left</b></p></a
+              ><button class="capture on-dark" data-c aria-label="Capture">
+                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+              <div class="drawer flat"></div>
+              <span class="dshadow" aria-hidden="true"></span
+              ><a
+                class="handle one"
+                href="#rest"
+                aria-label="Next: 22:00, Evening wind-down. Rest of today."
+                ><p class="l2">
+                  <span class="lbl">Next</span><span class="t">22:00</span
+                  ><span class="ti">Evening wind-down</span
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg></p></a
+              ><span class="hair"></span>
+              <nav class="tabs" aria-label="Main">
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -7241,7 +7579,107 @@
             <h2>The buttons, one scroll down</h2>
             <p class="t">
               On the smallest screen the statement fills the first screen (phone 46) and the two
-              buttons follow it. This is the page scrolled to them. Four choices.
+              buttons follow it. This is the page scrolled to them, with a hairline under the header
+              row and the drawn edge above the capsule. Four choices.
+            </p>
+          </div>
+        </section>
+      </div>
+      <div class="row">
+        <section class="device small" aria-labelledby="c49">
+          <div class="frame" data-shot="first-run-lock-backup-49-settings-320" data-choices="3">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock" style="left: 24px; top: 2px; font-size: 13px">21:40</span
+                ><span class="sys" style="top: 7px; right: 16px"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark" href="#" aria-label="Back to Me"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
+              </header>
+              <div class="scroll">
+                <div class="pg">
+                  <h2 class="ptitle">Settings</h2>
+                  <div class="list mt8" data-c role="list">
+                    <a class="rrow routine" href="#"
+                      ><span class="rt"><span>Passcode</span><small>On</small></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"
+                        ><span>Backups</span><small>Last backup 8 November</small></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"
+                        ><span>Reminders</span><small>Only the ones you set</small></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"><span>Rewards</span><small>Off until chosen</small></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"
+                        ><span>Text and display</span><small>Motion and text</small></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"
+                        ><span>Your data</span
+                        ><small>What is kept here, and deleting it</small></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </div>
+              <span class="edge dark" aria-hidden="true"></span
+              ><a
+                class="capsule slot lift"
+                href="#focus"
+                data-c
+                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
+                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
+                <span class="bar cap" style="--w: 168px; --h: 4px; --p: 40%"
+                  ><i class="fill"></i><i class="end"></i
+                ></span>
+                <p class="c2"><b>6 min left</b></p></a
+              ><button class="capture on-dark" data-c aria-label="Capture">
+                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+              <div class="drawer flat"></div>
+              <span class="dshadow" aria-hidden="true"></span
+              ><a
+                class="handle one"
+                href="#rest"
+                aria-label="Next: 22:00, Evening wind-down. Rest of today."
+                ><p class="l2">
+                  <span class="lbl">Next</span><span class="t">22:00</span
+                  ><span class="ti">Evening wind-down</span
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg></p></a
+              ><span class="hair"></span>
+              <nav class="tabs" aria-label="Main">
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
+                ><a class="tab" href="#tasks"
+                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
+                ><a class="tab" href="#routines"
+                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
+                ><a class="tab" href="#library"
+                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
+                >
+              </nav>
+            </div>
+          </div>
+          <div class="caption" id="c49">
+            <p class="n">
+              49 <span class="sep">·</span> Settings <span class="sep">·</span> 320 by 568
+            </p>
+            <h2>The same index on the smallest screen</h2>
+            <p class="t">
+              The six rows keep their two lines and the list scrolls under the drawn edge; a second
+              line wraps where it has to. Three choices.
             </p>
           </div>
         </section>
@@ -7262,8 +7700,9 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -7285,7 +7724,7 @@
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
-                        ><span>Text and display</span><small>Places, motion and text</small></span
+                        ><span>Text and display</span><small>Motion and text</small></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
@@ -7296,7 +7735,7 @@
                   </div>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -7308,10 +7747,7 @@
                 <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
                   ><i class="fill"></i><i class="end"></i
                 ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
+                <p class="c2"><b>18 min left</b></p></a
               ><button class="capture on-dark" data-c aria-label="Capture">
                 <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
               </button>
@@ -7331,8 +7767,8 @@
                 </p></a
               ><span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -7350,8 +7786,10 @@
             </p>
             <h2>Rows grow, and the list scrolls</h2>
             <p class="t">
-              Row titles at 23/28 and second lines at 17/22. The last rows are reached by scrolling
-              under the dock line. Three choices.
+              Row titles at 23/28 and second lines at 20/26. The capsule is 88 tall, its step keeps
+              to one line, and the task’s name gives way whole (answer 77). The last rows are
+              reached by scrolling under the drawn edge, and a row part-way under it is cut clean.
+              Three choices.
             </p>
           </div>
         </section>
@@ -7374,7 +7812,7 @@
               <div class="fr lockpg" style="top: 122px">
                 <h1 class="ptitle">Unlock your data</h1>
                 <p class="meta rm mt8">
-                  Your passcode cannot be recovered. Nothing is sent anywhere.
+                  Your passcode cannot be recovered. Adnotia sends nothing anywhere.
                 </p>
                 <p class="lbl mt12">Passcode</p>
                 <div class="tfield mt6" role="textbox" data-c aria-label="Passcode">
@@ -7408,539 +7846,6 @@
               The crisis pill, the title, the line about recovery, the field and Unlock all grow
               with the text and all stay on screen. Nothing is dropped; if a said line is added, the
               column scrolls above the keys. Four choices.
-            </p>
-          </div>
-        </section>
-      </div>
-      <h2 class="rowtitle">
-        Added in draft 2<small
-          >The ways out of a lock that will not open, and the states the first draft described and
-          did not draw. Numbered after the first 42 so that no earlier phone changes its
-          number.</small
-        >
-      </h2>
-      <div class="row">
-        <section class="device" aria-labelledby="c43">
-          <div class="frame" data-shot="first-run-lock-backup-43-lock-forgotten" data-choices="2">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">7:48</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#lock" data-c aria-label="Back to the lock"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Lock</a
-                ><span class="grow"></span>
-              </header>
-              <div class="fr">
-                <h1 class="ptitle">If the passcode is forgotten</h1>
-                <p class="read mt16">
-                  There is no way to recover a passcode, and no way to open what is stored here
-                  without it.
-                </p>
-                <p class="read">
-                  You can keep trying. Nothing counts the tries, and trying deletes nothing.
-                </p>
-                <p class="read">
-                  Or you can start again. That deletes what is stored on this phone and opens
-                  Adnotia as new. A backup you saved can then be restored, with the passphrase it
-                  was made with.
-                </p>
-                <button class="pill ash rel mt24" data-c>Start again</button>
-              </div>
-              <span class="homebar w"></span>
-            </div>
-          </div>
-          <div class="caption" id="c43">
-            <p class="n">
-              43 <span class="sep">·</span> Lock <span class="sep">·</span> the passcode is
-              forgotten, proposed
-            </p>
-            <h2>What can still be done, said before anything is done</h2>
-            <p class="t">
-              Opened by “Forgotten it?” on the lock. It has no frame, like the lock. It promises no
-              recovery, because there is none, and offers the one thing left: starting again, then
-              restoring a backup. Every word is proposed. Two choices: back to the lock, and Start
-              again.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c44">
-          <div class="frame" data-shot="first-run-lock-backup-44-lock-start-again" data-choices="2">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">7:48</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <div aria-hidden="true">
-                <header class="hdr">
-                  <a class="hpill on-dark" href="#lock" data-c aria-label="Back to the lock"
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Lock</a
-                  ><span class="grow"></span>
-                </header>
-                <div class="fr">
-                  <h1 class="ptitle">If the passcode is forgotten</h1>
-                  <p class="read mt16">
-                    There is no way to recover a passcode, and no way to open what is stored here
-                    without it.
-                  </p>
-                  <p class="read">
-                    You can keep trying. Nothing counts the tries, and trying deletes nothing.
-                  </p>
-                  <p class="read">
-                    Or you can start again. That deletes what is stored on this phone and opens
-                    Adnotia as new. A backup you saved can then be restored, with the passphrase it
-                    was made with.
-                  </p>
-                  <button class="pill ash rel mt24" data-c>Start again</button>
-                </div>
-              </div>
-              <div class="sheet" style="top: 520px"></div>
-              <div class="sheet-in" role="dialog" aria-modal="true" aria-label="Start again">
-                <span class="grab" style="top: 528px; z-index: 14"></span>
-                <h2 class="a sheettitle" style="top: 547px">Start again</h2>
-                <button class="textbtn quiet" data-c style="right: 20px; top: 536px">Close</button>
-                <div class="sheetpg" style="top: 592px">
-                  <p class="read" style="margin: 0">
-                    Delete what is stored on this phone and start again? It cannot be undone from
-                    inside the app, only from a backup you saved.
-                  </p>
-                  <button class="pill quiet rel mt20" data-c>Delete and start again</button>
-                </div>
-              </div>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c44">
-            <p class="n">44 <span class="sep">·</span> Start again</p>
-            <h2>The confirm step, with no colour</h2>
-            <p class="t">
-              Raised from the page before it, and from “Your data could not be opened”. It is the
-              only way to delete without the passcode, and it gives no more than deleting the app
-              from the phone already gives. No backup is offered first, because nothing can be read
-              to put in one. No capsule: nothing is shown running while the app is locked. Wording
-              proposed. Two choices: the pill and Close.
-            </p>
-          </div>
-        </section>
-        <section class="device small" aria-labelledby="c45">
-          <div class="frame" data-shot="first-run-lock-backup-45-first-run-a-320" data-choices="3">
-            <div class="screen dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock" style="left: 24px; top: 2px; font-size: 13px">9:12</span
-                ><span class="sys" style="top: 7px; right: 16px"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark helppill" href="#crisis" data-c
-                  >If things are bad right now</a
-                ><span class="grow"></span>
-              </header>
-              <div class="scroll full" style="top: 72px; bottom: 144px">
-                <div class="pg" style="padding: 4px 24px 0">
-                  <h1 class="ptitle">Before you start</h1>
-                  <p class="read mt12">
-                    Adnotia keeps what you enter on this phone and sends it nowhere. There is no
-                    account, no server, no advertising and no analytics.
-                  </p>
-                  <p class="read">
-                    It is a helper. It is not a treatment, a diagnostic tool, a prescriber, a
-                    medical device or a crisis service, and it never says it is.
-                  </p>
-                  <p class="read">
-                    Adnotia keeps one copy, on this phone. If the phone is lost or the app is
-                    deleted, what you entered goes with it, unless you saved a backup. Backups and a
-                    passcode are in Me, under Settings.
-                  </p>
-                </div>
-              </div>
-              <span
-                class="fade dark"
-                style="
-                  top: 390px;
-                  height: 34px;
-                  background: linear-gradient(180deg, rgba(34, 38, 36, 0), var(--charcoal));
-                "
-              ></span
-              ><button class="pill white" data-c style="left: 24px; top: 440px; padding: 0 22px">
-                Start</button
-              ><button class="textlink" data-c style="position: absolute; left: 24px; top: 502px">
-                Restore from a backup
-              </button>
-            </div>
-          </div>
-          <div class="caption" id="c45">
-            <p class="n">
-              45 <span class="sep">·</span> First run <span class="sep">·</span> direction A, 320 by
-              568
-            </p>
-            <h2>Start stays on screen and the reading scrolls</h2>
-            <p class="t">
-              Where the page does not fit, Start and Restore from a backup stand at the foot and the
-              three paragraphs scroll under a fade. The same holds at larger text. So the way in is
-              never below the fold. Three choices.
-            </p>
-          </div>
-        </section>
-        <section class="device small" aria-labelledby="c46">
-          <div class="frame" data-shot="first-run-lock-backup-46-backups-320-top" data-choices="4">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock" style="left: 24px; top: 2px; font-size: 13px">21:40</span
-                ><span class="sys" style="top: 7px; right: 16px"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Settings"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll" style="bottom: 126px">
-                <div class="pg">
-                  <h2 class="ptitle">Backups</h2>
-                  <p class="read mt16">
-                    Adnotia keeps one copy of what you enter, on this phone, and sends it nowhere.
-                    It asks the phone to leave that copy out of the phone’s own cloud backup, and
-                    cannot make the phone do so. Deleting the app deletes all of it, and so does
-                    losing the phone without a backup you saved.
-                  </p>
-                  <div class="state"><span class="lbl">Last backup</span><b>8 November</b></div>
-                  <div class="pillrow mt16">
-                    <button class="pill white rel" data-c>Save a backup</button
-                    ><button class="pill ash rel" data-c>Restore</button>
-                  </div>
-                  <p class="meta rm mt16">
-                    A backup is one encrypted file, kept where you choose. It is also how to move to
-                    a new phone.
-                  </p>
-                </div>
-              </div>
-              <span class="fade dark"></span
-              ><a
-                class="capsule slot lift"
-                href="#focus"
-                data-c
-                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
-                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
-                <span class="bar cap" style="--w: 168px; --h: 4px; --p: 40%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2"><b>6 min left</b></p></a
-              ><button class="capture on-dark" data-c aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat"></div>
-              <span class="dshadow" aria-hidden="true"></span
-              ><a
-                class="handle one"
-                href="#rest"
-                aria-label="Next: 22:00, Evening wind-down. Rest of today."
-                ><p class="l2">
-                  <span class="lbl">Next</span><span class="t">22:00</span
-                  ><span class="ti">Evening wind-down</span
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg></p></a
-              ><span class="hair"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-            </div>
-          </div>
-          <div class="caption" id="c46">
-            <p class="n">
-              46 <span class="sep">·</span> Backups <span class="sep">·</span> 320 by 568, as it
-              opens
-            </p>
-            <h2>The first screen is the statement</h2>
-            <p class="t">
-              What the page shows before any scrolling on the smallest screen: the title and the
-              statement, with the state line and the two buttons one scroll down (phone 40). No
-              action is on this first screen but the capsule and capture; the fade says there is
-              more. Two choices in view, four on the page.
-            </p>
-          </div>
-        </section>
-      </div>
-      <div class="row">
-        <section class="device" aria-labelledby="c47">
-          <div
-            class="frame"
-            data-shot="first-run-lock-backup-47-delete-everything-passcode"
-            data-choices="3"
-          >
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Settings"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Settings</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div aria-hidden="true">
-                <div class="scroll">
-                  <div class="pg" style="transform: translateY(0px)">
-                    <h2 class="ptitle">Your data</h2>
-                    <p class="meta rm mt12">
-                      Adnotia keeps what you record on this phone and sends it nowhere. There is no
-                      account, no server and no analytics. Deleting the app deletes all of it, which
-                      is why backups matter.
-                    </p>
-                    <p class="lbl mt24">Delete what one tool holds</p>
-                    <div class="list mt4" data-c role="list">
-                      <a class="rrow routine" href="#"
-                        ><span class="rt"><span>Sleep</span></span
-                        ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                      ><a class="rrow routine" href="#"
-                        ><span class="rt"><span>Exercise</span></span
-                        ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                      ></a>
-                    </div>
-                    <p class="meta rm mt8">A tool with nothing recorded is not listed.</p>
-                    <button class="textlink mt12" data-c>Delete everything</button>
-                  </div>
-                </div>
-              </div>
-              <div class="capsule slot lift ride" aria-hidden="true" style="top: 222px">
-                <p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p>
-              </div>
-              <div class="sheet" style="top: 300px"></div>
-              <div class="sheet-in" role="dialog" aria-modal="true" aria-label="Delete everything">
-                <span class="grab" style="top: 308px; z-index: 14"></span>
-                <h2 class="a sheettitle" style="top: 327px">Delete everything</h2>
-                <button class="textbtn quiet" data-c style="right: 20px; top: 316px">Close</button>
-                <div class="sheetpg" style="top: 372px">
-                  <div class="lblrow"><p class="lbl">Current passcode</p></div>
-                  <div
-                    class="field rel mt6 code"
-                    role="textbox"
-                    data-c
-                    aria-label="Current passcode"
-                  >
-                    <span class="dots">••••</span><span class="caret"></span>
-                  </div>
-                  <button class="pill quiet rel mt20" data-c>Delete everything</button>
-                </div>
-              </div>
-              <div class="kb num" aria-hidden="true">
-                <div class="numgrid">
-                  <span class="key">1</span><span class="key">2</span><span class="key">3</span
-                  ><span class="key">4</span><span class="key">5</span><span class="key">6</span
-                  ><span class="key">7</span><span class="key">8</span><span class="key">9</span
-                  ><span class="key none"></span><span class="key">0</span
-                  ><span class="key none"
-                    ><svg class="i i20" aria-hidden="true"><use href="#s-del" /></svg
-                  ></span>
-                </div>
-              </div>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c47">
-            <p class="n">
-              47 <span class="sep">·</span> Delete everything <span class="sep">·</span> a passcode
-              is set
-            </p>
-            <h2>The second step, asked only when there is a passcode</h2>
-            <p class="t">
-              With a passcode set, choosing Delete everything on the sheet before this one asks for
-              the passcode once, on a sheet of its own so the capsule still clears the header row.
-              The label and the button are words already used. Three choices: the field, the pill
-              and Close.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c48">
-          <div class="frame" data-shot="first-run-lock-backup-48-lock-opening" data-choices="4">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">7:48</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark helppill" href="#crisis" data-c
-                  >If things are bad right now</a
-                ><span class="grow"></span>
-              </header>
-              <div class="fr lockpg" style="top: 140px">
-                <h1 class="ptitle">Unlock your data</h1>
-                <p class="meta rm mt8">
-                  Your passcode cannot be recovered. Nothing is sent anywhere.
-                </p>
-                <p class="lbl mt20">Passcode</p>
-                <div
-                  class="tfield mt6"
-                  role="textbox"
-                  data-c
-                  aria-label="Passcode"
-                  aria-disabled="true"
-                >
-                  <span class="dots">••••••</span>
-                </div>
-                <div class="pillrow mt16">
-                  <button class="pill wait rel" data-c aria-disabled="true">
-                    Opening your data.</button
-                  ><button class="textlink" data-c>Forgotten it?</button>
-                </div>
-              </div>
-              <div class="kb num" aria-hidden="true">
-                <div class="numgrid">
-                  <span class="key">1</span><span class="key">2</span><span class="key">3</span
-                  ><span class="key">4</span><span class="key">5</span><span class="key">6</span
-                  ><span class="key">7</span><span class="key">8</span><span class="key">9</span
-                  ><span class="key none"></span><span class="key">0</span
-                  ><span class="key none"
-                    ><svg class="i i20" aria-hidden="true"><use href="#s-del" /></svg
-                  ></span>
-                </div>
-              </div>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c48">
-            <p class="n">48 <span class="sep">·</span> Lock <span class="sep">·</span> opening</p>
-            <h2>The moment between Unlock and the app</h2>
-            <p class="t">
-              Turning a passcode into a key takes a moment on a phone, by design (ADR-041). The pill
-              reads “Opening your data.”, the first build’s words, in the quiet fill, and takes no
-              second tap. Nothing spins and nothing moves. The same moment comes on every return if
-              the app locks when it is left. Four choices drawn; the field and the pill do nothing
-              until it is over.
-            </p>
-          </div>
-        </section>
-        <section class="device small" aria-labelledby="c49">
-          <div class="frame" data-shot="first-run-lock-backup-49-settings-320" data-choices="3">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock" style="left: 24px; top: 2px; font-size: 13px">21:40</span
-                ><span class="sys" style="top: 7px; right: 16px"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll">
-                <div class="pg">
-                  <h2 class="ptitle">Settings</h2>
-                  <div class="list mt8" data-c role="list">
-                    <a class="rrow routine" href="#"
-                      ><span class="rt"><span>Passcode</span><small>On</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>Backups</span><small>Last backup 8 November</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>Reminders</span><small>Only the ones you set</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>Rewards</span><small>Off until chosen</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>Text and display</span><small>Places, motion and text</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>Your data</span
-                        ><small>What is kept here, and deleting it</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
-                </div>
-              </div>
-              <span class="fade dark"></span
-              ><a
-                class="capsule slot lift"
-                href="#focus"
-                data-c
-                aria-label="Now: Wash up, step 2 of 3 of Tidy the kitchen. 6 of 15 minutes left, ends 21:46."
-                ><p class="c1"><span class="nowtag">Now</span><span class="cstep">Wash up</span></p>
-                <span class="bar cap" style="--w: 168px; --h: 4px; --p: 40%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2"><b>6 min left</b></p></a
-              ><button class="capture on-dark" data-c aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat"></div>
-              <span class="dshadow" aria-hidden="true"></span
-              ><a
-                class="handle one"
-                href="#rest"
-                aria-label="Next: 22:00, Evening wind-down. Rest of today."
-                ><p class="l2">
-                  <span class="lbl">Next</span><span class="t">22:00</span
-                  ><span class="ti">Evening wind-down</span
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg></p></a
-              ><span class="hair"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-            </div>
-          </div>
-          <div class="caption" id="c49">
-            <p class="n">
-              49 <span class="sep">·</span> Settings <span class="sep">·</span> 320 by 568
-            </p>
-            <h2>The same index on the smallest screen</h2>
-            <p class="t">
-              The six rows keep their two lines and the list scrolls under the dock line; a second
-              line wraps where it has to. Three choices.
             </p>
           </div>
         </section>
