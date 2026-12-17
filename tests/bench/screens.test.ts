@@ -1178,8 +1178,10 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     // The scenario buttons are one list (SPEC 3, "a list counts once"):
     // the list, Delete everything, the capsule and capture.
     expect(choices(m.container)).toBe(4);
-    // What this round leaves out, as the plan does: larger text and offline use.
-    expect(ABOUT.leftOut).toMatch(/larger text/);
+    // What this round leaves out: the layout at larger text sizes, where the
+    // type now follows the phone (answer 148), and offline use.
+    expect(ABOUT.leftOut).toMatch(/type follows the phone’s text size/);
+    expect(ABOUT.leftOut).toMatch(/at the larger sizes words are cut or crowd each other/);
     expect(ABOUT.leftOut).toMatch(/needs a connection to open/);
     // Every scenario, "Start empty" among them, then Delete everything, last.
     const names = readingOrder(m.container);
