@@ -45,7 +45,7 @@ Taps, from any screen:
 
 Every screen below is a page pushed from a place: a back pill naming where it returns to, Me at the right, and a page title in 32/38 (SPEC 9.10). The capsule and capture are on the dock line as on any place, under Medication as everywhere (answer 70).
 
-**No tab is current on Me or on any page under it** (answer 72). The Me pill shows as current instead, and tapping a tab leaves Me for that place. On a page one level under Me the back pill reads "Back", spoken "Back to Me"; a deeper page names where it returns to, "Medication". Pages under Sleep keep Library as the current tab. The board draws the Me pill's current state as the tab bar draws a current tab, a white fill with the label in charcoal at 700; SPEC 9.10 has the last word on how it looks.
+**No tab is current on Me or on any page under it** (answer 72). The Me pill shows as current instead, and tapping a tab leaves Me for that place. On a page one level under Me the back pill reads "Back", spoken "Back to Me"; a deeper page names where it returns to, "Medication". Pages under Sleep keep Library as the current tab. The Me pill's current state is SPEC 9.10's: a white fill with the label in charcoal at 700, carrying `aria-current`.
 
 **Counts are given as answer 65 reads SPEC 3.** The back pill, "⋯", Me, the tabs and the drawer handle are the frame. A list of rows counts once, however many rows it has and whatever headings divide it. Questions answered in place on one page count once, all of them together. What counts by itself is a single control standing among the questions and not in a list: the "What you take" row, a disclosure row, an add row, a button, Close on a sheet, the capsule and capture. So that this is not a licence, a page filled in every day shows no more than three questions before its disclosure row; a page filled in once, such as Before medication, may show its four. Draft 2 counted each question by itself and found three pages over five; they now hold at 5, 4 and 4.
 
@@ -86,21 +86,24 @@ Reached by Me, then Medication, when the log is off.
 | Back pill | "Back", spoken "Back to Me" |
 | "⋯" | Opens 3.9 |
 | Title | "Medication log" |
+| Tier, in words | "Established. This is based on treatments with repeated trial evidence in adults with ADHD." In meta 15/20, ash, its opening word at 650 in white, 12 under the title |
+| Under the tier | "Every tier here is a proposal." In meta 15/20, ash, 4 under the tier |
 | Label | "So far today" |
 | Row 1 | The logging day's date, "Tuesday 24 November", over what is written so far in the record's own words: "Elvanse 50mg at 8am · All on time". With nothing written: "Nothing to record yet" |
 | Row 2 | "Records" |
 | Row 3 | "Daily record" over "What you logged, set out for your prescriber to read." |
 | Row 4 | "Before medication" over "Not set", or "focus 2 · mood 2 · 6h" |
-| Row 5 | "About this tool" over the tier's full wording, then "Every tier here is a proposal." on a line of its own, 4 under |
+| Row 5 | "About this tool" over "What it is, what the evidence says, and what it will not do" |
 
 - **Choices: 3.** The list, the capsule, capture.
-- Rows are routine rows (SPEC 9.7): no ring, a title in 17/22 at 500, a second line in ash 15/20, a 20 pt chevron whose ink ends at 366. A second line here is always a phrase or a sentence, so it is 15/20 and a two-line row is 64 tall (answer 76). A row grows with its second line; nothing is truncated.
+- Rows are routine rows (SPEC 9.7): no ring, a title in 17/22 at 500, a second line in ash 15/20, a 20 pt chevron whose ink ends at 366. A second line here is always a phrase or a sentence, so it is 15/20 and a row whose second line fits on one line is 64 tall (answer 76). A row grows with its second line; nothing is truncated. The one two-line row that is not 64 is "When you take it" in the sheet of 3.5, 62 tall: it is a 13/18 label over a 17/22 value, not a title over a line of words, so answer 76 does not reach it.
 - **Row 1's date follows the after-midnight rule** of the first build: before 04:00 it is still yesterday's date.
-- **The tier is never a letter or a badge.** The person met it as text of its own at the door (3.2), before turning the log on. Here it is the full sentence again, as the second line of the last row, with the proposal line under it (answer 104).
+- **The tier is never a letter, a badge or a row's second line** (answer 103; `library.md` 5.1). The person met it as text of its own at the door (3.2), before turning the log on. Here it is the full sentence again, as text of its own under the title, with the proposal line under it (answer 104), so that this page and Sleep (3.8) are one shape. The page has no summary line, so the tier stands where the summary would. Draft 3 first left it as the second line of the last row; a review found that against `library.md` 5.1, and it was moved. No tier is assigned or changed here: the one drawn is the one in `src/`.
+- **The first view holds all five rows** at 390 by 844: the last row's words end 8 above the drawn edge. To fit them, "So far today" sits 12 under the proposal line, here and in Sleep.
 - **Row 3's second line makes no claim about pages or minutes** (answer 94). The first build's "A single page your prescriber can read in under a minute." is untrue of a sheet that runs to four pages. The row keeps its name, "Daily record", because that is the sheet's printed title (answer 87).
 - **"Questions to ask" is not a row here.** In the first build it sat on the report's screen, and it stays with the report, which this area does not draw.
 - **Empty (phone 4):** the same five rows. Nothing asks for the baseline or for an entry.
-- **Reading order:** back, More, Me, title, "So far today", the five rows top to bottom (title, then second line), capsule, capture, the Next line, tabs.
+- **Reading order:** back, More, Me, title, tier, the proposal line, "So far today", the five rows top to bottom (title, then second line), capsule, capture, the Next line, tabs.
 
 ### 3.4 Today's entry
 
@@ -245,7 +248,7 @@ Behind the disclosure, in order:
 
 - **On opening, all three daily questions and the disclosure row are on the first screen** at 390 by 844, with nothing answered beyond what was carried (phone 5a, first). The row's words end 13 above the drawn edge. To fit it, questions sit 14 apart with 5 between a label and its control. On a shorter screen the row is below the edge; the edge itself is what says the page goes on.
 - **The first entry (phone 5a, the first entry).** With no earlier day to carry from, the first row reads "What you take" over "Not set". It is first on the page, as the four required fields were first in the first build, and it raises 3.5 blank (phone 6c). It is not marked as required and the other questions can be answered before it. The row is enough (answer 88): a day with no dose is printed as what it is, with nothing invented to fill it, and from the second day the value is carried.
-- **Anything already answered stays open** on returning to the page, as ADR-032 has it. The count in the disclosure row is the first build's sentence with its number: twelve here, because the log's three sleep fields and the three text fields join the first build's six.
+- **Anything already answered stays open** on returning to the page, as ADR-032 has it. The count in the disclosure row is the first build's sentence with its number: twelve here, because the log's three sleep fields and the three text fields join the first build's six. As in the first build, the number is the count of optional questions not yet answered when the page is opened, and it is not recounted while the page is in use. So the stills further down the page (5a answered, body, night and the end) keep "12": they show the sitting in which the row was opened and the answers written. On coming back to that day the answered questions stand outside the row and the number is what is left; with nothing left there is no row.
 - **The log's three sleep fields are optional and behind the disclosure** (answer 80). They exist only for the log's own chart (ADR-044, decision 4).
 - **A heart rate is never asked for** (answer 86). The three "Heart" chips are the whole of it.
 - **"What actually happened" and "Notes" live inside the log, behind the same one disclosure row, with the first build's words unchanged** (answer 82). They moved here from the first build's shared check-in: under ADR-043 the log shares nothing, and the report's "What changed in daily life" and "In their words" are built from them. Draft 2 left them open under the row, as ADR-032 leaves a wholly optional card unfolded. They are now folded with the rest, so that a tired person does not meet "Still fell apart" open every night, and they stay open on any day where one of the three has been answered (phone 5a, the end).
@@ -345,7 +348,7 @@ There is no red, no colour for a missed dose, and no colour for severity. "Misse
 
 - No count of days, entries, doses or gaps, and no "last written". The index says only what is written today.
 - No mark on a day that has no entry, in Records or anywhere else.
-- No reminder to fill anything in. The app raises nothing by itself (ADR-044, decision 2). The first build's fortnightly line about backups is not drawn here; whether it survives is the Settings area's question.
+- No reminder to fill anything in. The app raises nothing by itself (ADR-044, decision 2). The first build's fortnightly line about backups is not drawn here, and is not raised here: nothing about backups appears beside the report or on Daily record (answer 99), and what answer 135 keeps is a standing line on Me.
 - No colour, glyph or order that ranks an answer as good or bad.
 - No advice. Nothing on these screens says what a dose should be, when to take it, or whether today's should be taken.
 - Nothing worked out from the answers is kept from the person. The entry holds only what was typed and what was carried, and carried values say that they are.
@@ -371,7 +374,7 @@ Nothing moves by itself. A follow-up appears under its chip when the chip is tap
 
 In headless Chromium at 1x, on the 24 phones of the board, after draft 3's changes:
 
-- **Text size:** none under 12 px inside any screen. The smallest on a page is 13/18, for labels, hints and a scale's end labels; a row's second line is 15/20.
+- **Text size:** none under 12 px inside any screen. The smallest on a page is 13/18, for labels and a scale's end labels; a row's second line and every helper sentence are 15/20 (the two helper sentences on the entry and a night were 13/18 until a review of draft 3, and SPEC 8 puts a helper line at 15/20).
 - **Targets:** none under 44 pt in either direction among buttons, links, chips, scale parts and fields that are in view.
 - **Contrast:** every text and ground pair at or above 4.5:1, worked out from the computed colours. The lowest is ash on ash-8 at 5.9. No text lies in a fade, because there is none.
 - **Edges:** on every phone, no line of text and no control is cut by the edge above the capsule or the one under the header. Each ends at least 5 above the lower edge and 2 below the upper.
@@ -406,7 +409,7 @@ Every screen is within five.
 | 65 | Counts redone: the entry 5, Before medication 4, a night 4; the sheet for what you take 3 |
 | 82 | "What actually happened" and "Notes" are behind the disclosure row, which now reads "12 more questions, if they apply", and stay open on a day where one is answered (phone 5a, the end, redrawn) |
 | 76 | A row's second line is 15/20 and a two-line row 64 tall, on every page here; every first view re-measured |
-| 103, 104 | In Sleep the tier is text of its own under the summary. "Every tier here is a proposal." stands under each tier drawn: at the door, on the index's last row and in Sleep |
+| 103, 104 | The tier is text of its own on all three first pages: under the summary at the door and in Sleep, and under the title on the log's index (phones 3, 4, 12 and 12b, redrawn after review). "Every tier here is a proposal." stands under each. "About this tool" has the same second line on all three |
 | 94 | The index row for the sheet reads "What you logged, set out for your prescriber to read." |
 | 85 | The carried date's year rule is written into 3.5 |
 | 72 | No tab is current under Me and the Me pill is; "Back" on the pages one level under Me (phones 2 to 4, 12 and 12b) |
@@ -439,8 +442,7 @@ Settled with no change to a drawing: 68, 69, 70, 80, 83, 84, 86, 87, 88 and 89. 
 - **Chart colours on screen** for the log's own charts. The first build's were sage and terracotta; Lantern keeps terracotta for a running clock, so they need new tokens. That belongs with the sheet.
 - **Exercise and Mindfulness,** the other Day logs. The shape of 3.8 is meant to serve them.
 - **The board at 320.** Forcing a 390 phone to 320 reflows the page correctly, but the frame's parts keep their 390 places. That is a limit of the board; phone 13 draws the compact frame by hand.
-- **How strong the dim behind a sheet is.** The page dims under any sheet (answer 71) and the board draws it at 45% black, leaving the header row as it is. The number, and whether the header row dims too, are SPEC 9.9's to give.
-- **How the Me pill looks when current.** Drawn as a white pill with a charcoal label at 700 (section 3). SPEC 9.10 has the last word.
+- **How strong the dim behind a sheet is.** SPEC 9.9 says the page behind any sheet dims and gives no strength. The board draws it at 45% black and leaves the header row as it is, since SPEC 5.5 keeps Me working above a sheet. The number is a stand-in.
 
 Draft 2 also listed the second direction's sheets for the optional questions. They are no longer owed, because that direction was set aside (answer 79).
 
@@ -486,8 +488,8 @@ Everything not listed below is the first build's, unchanged. All of it is read b
 | Words | Where |
 |---|---|
 | "About this tool" | Row on 3.2, 3.3 and Sleep |
-| "What it is, what the evidence says, and what it will not do" | Second line of that row on 3.2 and in Sleep |
-| "Every tier here is a proposal." | Under each tier drawn: 3.2, the last row of 3.3, and Sleep. The first sentence of the first build's notice, used alone (answer 104) |
+| "What it is, what the evidence says, and what it will not do" | Second line of that row on 3.2, 3.3 and in Sleep |
+| "Every tier here is a proposal." | Under each tier drawn: 3.2, 3.3 and Sleep. The first sentence of the first build's notice, used alone (answer 104) |
 | "What you logged, set out for your prescriber to read." | Second line of "Daily record" on 3.3, replacing "A single page your prescriber can read in under a minute." (answer 94) |
 | "Last night" | Label over the log's own sleep fields, in the entry |
 | "For this log's own chart. It is kept apart from Sleep in the Library, so a night written there is not copied here." | Under that label |
