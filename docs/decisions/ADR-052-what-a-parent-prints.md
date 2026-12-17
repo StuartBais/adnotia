@@ -93,8 +93,11 @@ tally.
 
 ## Consequences
 
-- `04-family-space.md` is edited in three places, each marked with this
-  record.
+- `04-family-space.md` is edited in four places: the observation log's footer
+  sentence, the note on the sleep routine, exclusion 7 and the architecture
+  note on the schedule. The coverage example quoted beside the footer
+  sentence is reworded to the form of answer 165's line, "14 entries across 6
+  weeks: at home and at school".
 - `07-design-system.md`'s print rule names the schedule as the one thing that
   prints without being a report.
 - When Family is rebuilt, the observations report gets its own header and
