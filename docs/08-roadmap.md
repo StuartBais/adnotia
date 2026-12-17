@@ -7,7 +7,7 @@ Status: draft 0.1 · September 2026 · Milestones are sequential. Each has a def
 **Superseded in direction, 14 November 2026.** ADR-043 and ADR-044 record the
 owner's decision to rebuild as a phone app around shared domains, and what the
 research settled. Everything below describes the first build and stays as its
-record. Where things stand now, refreshed 16 December 2026:
+record. Where things stand now, refreshed 17 December 2026:
 
 - Done: the decisions (ADR-043, ADR-044), the research report and its notes,
   the full licence text, and two corrections to the evidence documents.
@@ -18,10 +18,10 @@ record. Where things stand now, refreshed 16 December 2026:
   routine and options models in `src/domains/`, schema version 2 holding them
   (ADR-046), and the review packet in `docs/review/`. The prototype below is
   the only interface that uses the domains so far.
-- The design is now Lantern, with the Now capsule. `design/lantern/` holds its
+- The design is Lantern, with the Now capsule. `design/lantern/` holds its
   specification (`SPEC.md`), the board of phones and the Lock Screen
-  (`board.html`) and their renders (`shots/`). ADR-047 records it and is still
-  proposed: the owner chose the direction and has not yet confirmed the board.
+  (`board.html`) and their renders (`shots/`). ADR-047 records it, and is
+  accepted by the owner's delegation (ADR-049, 17 December 2026).
 - The benchmark prototype is rebuilt in that design (brief, order of work item
   3), from `design/lantern/PROTOTYPE-PLAN.md`. The code is in `src/bench/`, its
   tests in `tests/bench/`, and it is served at `/bench/` on the site, merged
@@ -44,23 +44,37 @@ record. Where things stand now, refreshed 16 December 2026:
   `design/lantern/app/` holds a specification, a board and a picture of every
   phone for each, and `index.html` there shows them all with the
   recommendation for each choice. `BUILD-PLAN.md` beside them compares the
-  three ways to build the phone apps and decides none. ADR-048 records it as
-  proposed. It is drawings only: nothing in `src/` changed, and it adds
+  three ways to build the phone apps and decides none. ADR-048 records it, accepted
+  by the owner's delegation (ADR-049). It is drawings only: nothing in `src/` changed, and it adds
   questions 65 to 170 to `QUESTIONS.md`, with what a clinician is handed and
   what a child sees under "Wording to approve".
-- Waiting on the owner: trying it, and the questions it leaves, gathered in
-  `design/lantern/QUESTIONS.md`. They are grouped as behaviour, words, the
-  look, checks only the phone can make, and the defaults the build took so it
-  would not wait. Questions 56 to 64 came from the round of fixes. Confirming ADR-047, charcoal or white places and the typeface
-  are among them.
-- Next: the owner tries `/bench/` on the iPhone, in Safari and from the home
-  screen. Then the owner decides how the phone apps are built (item 2).
-  Feeling good in Safari argues for wrapping the web code; feeling not quite
-  like an app argues for React Native or native. What a web page cannot show
-  at all is listed in About this prototype and in section 20 of the plan, and
-  counts in that choice.
+- The questions are answered, 17 December 2026. Asked to answer the 170
+  questions in `design/lantern/QUESTIONS.md`, the owner said "Just answer them
+  with what you think is best". Each now carries an answer and a reason, taken
+  by best judgement, and ADR-049 records the ones that matter most. ADR-047
+  and ADR-048 are confirmed on those terms. Every answer stands until the
+  owner overturns it. Nothing has been built or redrawn from them:
+  `design/lantern/app/CHANGES-FROM-ANSWERS.md` lists what they change, and
+  that list is the next round's work.
+- Waiting on the owner, and much shorter than it was: reading the answers
+  listed under "Look at these first" at the top of `QUESTIONS.md`, which
+  change what a clinician is handed, what a child sees, a privacy claim or
+  the reading of a hard rule; trying `/bench/` on the iPhone, in Safari and
+  from the home screen, for the eighteen answers only a phone can settle;
+  and three facts or permissions only the owner has: whether an Android phone
+  is to hand (54), whether there is a Mac (152), and a yes or no on installing
+  Capacitor on a branch that is never merged (149).
+- The build route is provisional: wrap the web code (item 2, question 147).
+  It holds if the home-screen copy feels like an app and the text follows the
+  phone's text size (148); otherwise React Native. What a web page cannot show
+  at all is listed in About this prototype and in section 20 of the plan.
+- Next: the changes in `CHANGES-FROM-ANSWERS.md`, in its order: the
+  specifications and boards, the prototype, the documents and their decision
+  records, then the code that is the same on every route (`BUILD-PLAN.md`
+  section 10, steps A to F).
 - Waiting on a person: a second reader for evidence tiers, who now has
-  `docs/review/claims.md` to work through; someone to confirm the crisis
+  `docs/review/claims.md` to work through, and for the tier Family's routines
+  entry prints (125) and the fourth tier's first entries (105); someone to confirm the crisis
   numbers in `docs/review/crisis-numbers.md`; and the regulatory and
   store-policy review for an app with a child's surface.
 
