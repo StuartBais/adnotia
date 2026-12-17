@@ -264,6 +264,23 @@ export function focusScreen(
   };
 }
 
+/**
+ * Fits Focus's step to its space, once it is laid out (answer 27). A step
+ * that runs past three lines at Focus's size is set at 32/38 (`small`); if it
+ * is still too long for the space above the pinned clock it scrolls there,
+ * and `long` draws the edge it scrolls under. Measured, since only the
+ * browser knows where the words wrap; with nothing laid out it changes
+ * nothing.
+ */
+export function fitStep(step: HTMLElement, lineHeight: number): void {
+  step.classList.remove('small', 'long');
+  if (lineHeight <= 0 || step.scrollHeight === 0) return;
+  if (step.scrollHeight > 3 * lineHeight + 1) step.classList.add('small');
+  // Past half a line, so the ink of a last line that hangs a little below its
+  // box does not count as more to scroll to.
+  if (step.scrollHeight > step.clientHeight + lineHeight / 2) step.classList.add('long');
+}
+
 // ---------------------------------------------------------------- the foot
 
 export interface FootProps {

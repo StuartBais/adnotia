@@ -251,8 +251,10 @@ describe('under 600 pt high', () => {
       (at('.fafter', 'margin-top') + 22) +
       (at('.fbody > .bar', 'margin-top') + 12) +
       (at('.frow', 'margin-top') + 50);
-    // And the 8 pt at the foot where what scrolls under fades out.
+    // With 8 pt to spare above the drawn edge the content ends on: no fade
+    // lies over it (answer 68).
     expect(top + content).toBeLessThanOrEqual(foot - 8);
-    expect(declared('.fbody', 'mask-image', SHORT)).toContain('calc(100% - 8px)');
+    expect(declared('.fbody', 'box-shadow', SHORT)).toBe('0 1px 0 var(--hair-dark)');
+    expect(declared('.fbody', 'mask-image', SHORT)).toBeUndefined();
   });
 });

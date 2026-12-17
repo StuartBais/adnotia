@@ -132,7 +132,7 @@ import { loggingDayStart } from './day';
 import { duration } from './format';
 import type { When } from '../domains/tasks';
 import { settingsScreen, type SettingsView } from './screens/settings';
-import { focusFoot, focusKey, focusScreen, type FocusActions } from './screens/focus';
+import { fitStep, focusFoot, focusKey, focusScreen, type FocusActions } from './screens/focus';
 import { captureSheet, type CaptureTo } from './screens/capture';
 import { ANNOUNCE, T, say } from './strings';
 import { h, icon, injectSprite } from './ui';
@@ -1074,6 +1074,12 @@ export function mountBench(options: BenchOptions): Bench {
         focusScreen(presentNow, live, back, focusActions(presentNow)),
       );
       paint(layer.focusFoot, footKey(state, t), () => footOf(state, t));
+      // A long step gives way to the pinned clock (answer 27).
+      const step = layer.focus.querySelector<HTMLElement>('#f-step');
+      if (step) {
+        step.classList.remove('small', 'long');
+        fitStep(step, Number.parseFloat(getComputedStyle(step).lineHeight) || 0);
+      }
     } else if (wasFocus) {
       startLeaving();
     }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CRISIS_STRINGS, crisisPage } from '../../src/kernel/shell/crisis';
+import { fitStep } from '../../src/bench/screens/focus';
 import { CRISIS_LINK } from '../../src/bench/screens/places';
 import * as model from '../../src/domains/tasks';
 import * as act from '../../src/bench/actions';
@@ -489,5 +490,54 @@ describe('type that follows the phone’s text size (answer 148)', () => {
       )?.[1] ?? '';
     expect(block).toMatch(/html\s*\{\s*font:\s*-apple-system-body;/);
     expect(block).toMatch(/:root\s*\{\s*--pt:\s*calc\(1rem \/ 17\);/);
+  });
+});
+
+describe('Focus with a long step (answer 27)', () => {
+  const laidOut = (scrollHeight: number, clientHeight: number) => {
+    const step = document.createElement('h2');
+    Object.defineProperty(step, 'scrollHeight', { value: scrollHeight });
+    Object.defineProperty(step, 'clientHeight', { value: clientHeight });
+    return step;
+  };
+
+  it('leaves a step of up to three lines at Focus’s size', () => {
+    // A last line's ink may hang a point or two below the box: not more to scroll.
+    const step = laidOut(102, 100);
+    fitStep(step, 50);
+    expect(step.className).toBe('');
+    const three = laidOut(150, 150);
+    fitStep(three, 50);
+    expect(three.className).toBe('');
+  });
+
+  it('sets a step past three lines at 32/38', () => {
+    const step = laidOut(200, 200);
+    fitStep(step, 50);
+    expect([...step.classList]).toEqual(['small']);
+    expect(SHEET).toMatch(
+      /\.fstep\.small\s*\{\s*font-size:\s*calc\(32 \* var\(--pt\)\);\s*line-height:\s*calc\(38 \* var\(--pt\)\);/,
+    );
+  });
+
+  it('draws an edge under a step still too long for its space, where it scrolls', () => {
+    const step = laidOut(400, 190);
+    fitStep(step, 50);
+    expect([...step.classList]).toEqual(['small', 'long']);
+    expect(SHEET).toMatch(/\.fstep\.long\s*\{\s*box-shadow:\s*0 1px 0 var\(--hair-dark\);/);
+  });
+
+  it('pins the bar, the minutes and +5 min: only the step gives way and scrolls', () => {
+    const block = /@media \(min-height: 600px\)\s*\{([\s\S]*?\})\s*\}/.exec(SHEET)?.[1] ?? '';
+    expect(block).toMatch(/\.fbody\s*\{[^}]*display:\s*flex;[^}]*overflow:\s*hidden;/);
+    expect(block).toMatch(/\.fbody > \*\s*\{\s*flex:\s*none;/);
+    expect(block).toMatch(/\.fbody > \.fstep\s*\{[^}]*flex:\s*0 1 auto;[^}]*overflow-y:\s*auto;/);
+  });
+
+  it('is fitted when Focus is drawn, and does nothing where nothing is laid out', async () => {
+    const m = await mount(TUE_1005);
+    press(m.container, /^Now: Write the question\. Step 2 of 3/);
+    expect(id(m, 'f-step')!.classList.contains('small')).toBe(false);
+    expect(id(m, 'f-step')!.classList.contains('long')).toBe(false);
   });
 });
