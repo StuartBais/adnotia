@@ -412,9 +412,10 @@ describe('a row’s second line (answer 76)', () => {
     const rule = [...SHEET.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
       (match) => match[1]!.trim() === selector,
     )?.[2];
+    // Type is set in points, which follow the phone's text size (answer 148).
     return [
-      /font-size:\s*([\d.]+)px/.exec(rule ?? '')?.[1],
-      /line-height:\s*([\d.]+)px/.exec(rule ?? '')?.[1],
+      /font-size:\s*calc\(([\d.]+) \* var\(--pt\)\)/.exec(rule ?? '')?.[1],
+      /line-height:\s*calc\(([\d.]+) \* var\(--pt\)\)/.exec(rule ?? '')?.[1],
     ].join('/');
   };
 
@@ -470,5 +471,23 @@ describe('where a place or a page ends (answer 68)', () => {
 
   it('leaves a list 96 pt at its foot, so its last line rises clear of the edge', () => {
     expect(rule('.body')).toMatch(/padding:\s*4px 24px 96px/);
+  });
+});
+
+describe('type that follows the phone’s text size (answer 148)', () => {
+  it('sets no size or line height of type in bare pixels', () => {
+    expect(SHEET).not.toMatch(/font-size:\s*[\d.]+px/);
+    expect(SHEET).not.toMatch(/line-height:\s*[\d.]+px/);
+    expect(SHEET.match(/font-size:\s*calc\([\d.]+ \* var\(--pt\)\)/g)!.length).toBeGreaterThan(50);
+  });
+
+  it('makes a point one pixel, and a seventeenth of Apple’s body text size on an iPhone', () => {
+    expect(SHEET).toMatch(/:root\s*\{\s*--pt:\s*1px;/);
+    const block =
+      /@supports \(font: -apple-system-body\) and \(-webkit-touch-callout: none\)\s*\{([\s\S]*?\})\s*\}/.exec(
+        SHEET,
+      )?.[1] ?? '';
+    expect(block).toMatch(/html\s*\{\s*font:\s*-apple-system-body;/);
+    expect(block).toMatch(/:root\s*\{\s*--pt:\s*calc\(1rem \/ 17\);/);
   });
 });
