@@ -198,6 +198,14 @@ version 2 backup is migrated before it is merged.
 - An older build that meets a version 3 document hands it back untouched.
 - The record-quality lines of the clinician's report are counted from the
   medication day's own `createdAt`. The words do not change.
+- One point for the owner to see. The first build stamps
+  `kernel.days[date].createdAt` on any save from Today, so the migration as
+  written gives the log a day on a date where only another tool was saved,
+  holding nothing but that time. Such a day does not count toward coverage,
+  and this is what the first build's record-quality lines already count from.
+  The alternative is to carry `createdAt` only onto dates that have a
+  medication day, a win, a miss or a note. Nobody has data yet, so it can be
+  settled when the migration is written.
 - The migration needs tests from version 1 and from version 2, with and
   without a medication slice, with a child's profile, run twice, and with
   unknown keys at every level it touches.
