@@ -167,15 +167,22 @@ describe('src/bench', () => {
   const files = filesUnder(benchDir);
   const code = files.filter((path) => /\.(?:ts|js|mjs|css|html)$/.test(path));
 
-  it('names no address anywhere in its code', () => {
+  it('names one address in its code: the crisis page’s link out (answer 15)', () => {
     // Stricter than the no-network audit, which allows a link a person chooses
-    // to follow. The prototype has no reason to name any address at all.
+    // to follow. The prototype names the one address the app's own crisis page
+    // links, for someone outside the five regions, and nothing loads it: it is
+    // an <a> the person taps. No other address is named anywhere.
     expect(code.length).toBeGreaterThan(0);
+    const named: string[] = [];
     for (const path of code) {
-      expect(readFileSync(path, 'utf8'), relative(root, path)).not.toMatch(
-        /https?:|\/\/[a-z0-9-]+\./i,
-      );
+      const text = readFileSync(path, 'utf8');
+      const without = text.replaceAll("'https://findahelpline.com'", "''");
+      if (without !== text) named.push(relative(root, path));
+      expect(without, relative(root, path)).not.toMatch(/https?:|\/\/[a-z0-9-]+\./i);
     }
+    expect(named).toEqual(['src/bench/screens/places.ts']);
+    const places = readFileSync(join(benchDir, 'screens', 'places.ts'), 'utf8');
+    expect(places.split("'https://findahelpline.com'")).toHaveLength(2);
   });
 
   it('holds nothing but code and the typeface with its licence and provenance', () => {

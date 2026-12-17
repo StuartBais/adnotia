@@ -1561,8 +1561,19 @@ export function mountBench(options: BenchOptions): Bench {
     }
     // "in N min" follows the clock and is moved in place; whether it is there is not.
     const held = lineUndo();
-    const next = nextLine(state, t, held?.undo.lines);
+    const next = handleLine(state, t, held?.undo.lines);
     return JSON.stringify(['folded', lineShape(next), held?.undo.name]);
+  }
+
+  /**
+   * The Next line as the handle shows it. On the crisis page and any page
+   * under it, it carries no "in 25 min": the page shows no timer of any kind
+   * (SPEC 12), and a figure that counts down is one (answers 15 and 109).
+   */
+  function handleLine(state: BenchDomains, t: Date, lines?: act.Undo['lines']) {
+    const next = nextLine(state, t, lines);
+    const calm = nav.stack.some((page) => page.kind === 'crisis');
+    return calm && next.kind === 'line' ? { ...next, inMinutes: undefined } : next;
   }
 
   /** A Next line or foot as built: whether "in N min" is there, not its figure. */
@@ -1634,7 +1645,7 @@ export function mountBench(options: BenchOptions): Bench {
     }
     const held = lineUndo();
     const lines = held?.undo.lines;
-    const next = nextLine(state, t, lines);
+    const next = handleLine(state, t, lines);
     if (next.kind === 'lip') return { nodes: [] };
     const folded = foldedDrawer({
       ...handleWords(next),
@@ -1645,7 +1656,7 @@ export function mountBench(options: BenchOptions): Bench {
       nodes: folded.nodes,
       // The ticker's minute: "in 25 min" becomes "in 24 min" where it stands.
       patch() {
-        const again = nextLine(read(), now(), lines);
+        const again = handleLine(read(), now(), lines);
         if (again.kind === 'line') folded.set(handleWords(again));
       },
     };

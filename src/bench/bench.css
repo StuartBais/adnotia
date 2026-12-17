@@ -2262,6 +2262,25 @@ svg.i28 {
   margin-top: 16px;
   color: var(--ash);
 }
+/* The reading role, 17/26 at 450 in white (design/lantern/app/library.md): the
+   note with the emergency numbers, and "Adnotia cannot help in a crisis", set
+   as strongly as anything on the page (answers 15 and 108). */
+.prose .reading {
+  color: var(--white);
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 450;
+}
+/* The disclaimer follows the link out, 32 under it. */
+.prose .reading.cannot {
+  margin-top: 20px;
+}
+.prose .out {
+  display: flex;
+}
+.prose .out a {
+  text-decoration: none;
+}
 .prose .lines {
   display: grid;
   gap: 16px;
@@ -2319,7 +2338,7 @@ svg.i28 {
 }
 .app[data-places='white'][data-ground='place']
   .screen
-  :is(.prose .lead, .prose h3, .prose a, .prose .line b) {
+  :is(.prose .lead, .prose h3, .prose a, .prose .line b, .prose .reading) {
   color: var(--charcoal);
 }
 .scenarios,

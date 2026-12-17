@@ -79,11 +79,25 @@ export function meScreen(actions: PlaceActions): Built {
 }
 
 /**
+ * What the app's page calls its link out, and where it goes. The app's page
+ * (src/kernel/shell/crisis.ts) writes both inline; tests/bench holds these to
+ * it word for word.
+ */
+export const CRISIS_LINK = {
+  text: 'Open findahelpline.com',
+  href: 'https://findahelpline.com',
+} as const;
+
+/**
  * "If things are bad right now", in the Lantern style. The same lines and
- * words as the app's page, which still wait on a person to confirm them. No
- * capsule and no timer of any kind; capture stays. The app's page also links
- * a directory of lines elsewhere; the prototype names no address, so that
- * paragraph is left out here.
+ * words as the app's page, which still wait on a person to confirm them, in
+ * the order answers 15 and 108 set: the emergency sentence, its note, the
+ * lines, "Somewhere else, or none of these fit" with its link, and then
+ * "Adnotia cannot help in a crisis", every word unchanged. A person in danger
+ * meets a number before a disclaimer. The note with the emergency numbers
+ * and the disclaimer are set as strongly as anything on the page. The link
+ * takes the person to another site when they tap it; the prototype itself
+ * still fetches nothing. No capsule and no timer of any kind; capture stays.
  */
 export function crisisScreen(actions: PlaceActions): Built {
   return {
@@ -97,8 +111,7 @@ export function crisisScreen(actions: PlaceActions): Built {
           'div',
           { class: 'prose' },
           h('p', { class: 'lead', text: CRISIS_STRINGS.emergency }),
-          h('p', { class: 't-meta', text: CRISIS_STRINGS.emergencyNote }),
-          h('p', { class: 't-meta', text: CRISIS_STRINGS.cannotHelp }),
+          h('p', { class: 'reading', text: CRISIS_STRINGS.emergencyNote }),
           h('h2', { class: 't-label', text: CRISIS_STRINGS.linesTitle }),
           h('p', { class: 't-meta', text: CRISIS_STRINGS.linesSub }),
           // The dial links are one list, so they count as one choice (SPEC 3).
@@ -122,6 +135,21 @@ export function crisisScreen(actions: PlaceActions): Built {
               ),
             ),
           ),
+          h('h2', { class: 't-label', text: CRISIS_STRINGS.elsewhere }),
+          h('p', { class: 't-meta', text: CRISIS_STRINGS.elsewhereBody }),
+          h(
+            'p',
+            { class: 'out' },
+            h('a', {
+              class: 'pill ash p44',
+              id: 'm-elsewhere',
+              href: CRISIS_LINK.href,
+              rel: 'noreferrer noopener',
+              target: '_blank',
+              text: CRISIS_LINK.text,
+            }),
+          ),
+          h('p', { class: 'reading cannot', text: CRISIS_STRINGS.cannotHelp }),
           h('p', { class: 't-meta', text: CRISIS_STRINGS.reviewed(CRISIS_REVIEWED) }),
           h('p', { class: 't-meta', text: CRISIS_STRINGS.unchecked }),
         ),
