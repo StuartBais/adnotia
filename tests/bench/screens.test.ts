@@ -1734,13 +1734,38 @@ describe('the frame (SPEC 3)', () => {
     expect(text).not.toMatch(/45|away|ago/);
   });
 
-  it('turns the day at 04:00 in the hand, and leaves a watched clock running', async () => {
+  it('holds the screen as it is when the day turns at 04:00 in the hand, until the next touch (answer 4)', async () => {
     const m = await mount('2026-11-25T03:58:00', 'example');
+    press(m.container, /^Next|^Anytime/);
+    expect(m.container.dataset['drawer']).toBe('open');
     expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
-    advance(m, 3); // 04:01
+    advance(m, 1); // 03:59, the last minute drawn before the day turns
+    const before = m.container.innerHTML;
+    advance(m, 1); // 04:00
+    advance(m, 1);
+    // Nothing folds, nothing re-sorts, no figure changes: the screen is as it was.
+    expect(m.container.innerHTML).toBe(before);
+    expect(stateOf(m).bench.day).toBe('2026-11-24');
+    expect(m.container.dataset['drawer']).toBe('open');
+    // The next touch lets the day turn, and a watched clock runs on into it.
+    m.container.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     expect(stateOf(m).bench.day).toBe('2026-11-25');
     expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
-    expect(id(m, 'b-lit')).not.toBeNull();
+    expect(model.running(stateOf(m).tasks)?.when).toEqual({ kind: 'anytime', date: '2026-11-25' });
+    expect(m.container.innerHTML).not.toBe(before);
+  });
+
+  it('a paused Focus does not fade by itself at 04:00, and the day turns when the app is next opened', async () => {
+    const m = await mount('2026-11-25T03:58:00', 'pauseLeft');
+    press(m.container, /^Paused: Write the question\./);
+    expect(m.container.dataset['focus']).toBe('open');
+    advance(m, 3); // 04:01
+    expect(m.container.dataset['focus']).toBe('open');
+    expect(stateOf(m).bench.day).toBe('2026-11-24');
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pageshow'));
+    expect(stateOf(m).bench.day).toBe('2026-11-25');
+    expect(m.container.dataset['focus']).toBeUndefined();
   });
 });
 
@@ -4186,6 +4211,9 @@ describe('9 · Routines (SPEC 5.9)', () => {
     expect(rowsOf(m)[2]).toBe('Evening wind-down · 5 steps');
     m.clock.now = at('2026-11-25T04:01:00');
     vi.advanceTimersByTime(60_000);
+    // Held as it stood until the next touch (answer 4), then let go.
+    expect(rowsOf(m)[0]).toBe('Morning · 6 steps · Ran today');
+    m.container.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     expect(m.container.querySelector('.screen h1')?.textContent).toBe('Routines');
     expect(m.container.querySelectorAll('.screen .ran')).toHaveLength(0);
     expect(rowsOf(m)[0]).toBe('Morning · 6 steps');

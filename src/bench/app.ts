@@ -127,6 +127,7 @@ import { taskScreen } from './screens/task';
 import { deleteSheet, fieldSheet, moreSheet, whenSheet, type WhenChoice } from './screens/sheets';
 import type { CloseWay } from './screens/capture';
 import { addDays, fromMinutes, loggingDay } from '../kernel/dates';
+import { loggingDayStart } from './day';
 import { duration } from './format';
 import type { When } from '../domains/tasks';
 import { settingsScreen, type SettingsView } from './screens/settings';
@@ -375,7 +376,35 @@ function placed(stored: Readonly<DomainsState>, place: BenchPlace | undefined, t
 
 export function mountBench(options: BenchOptions): Bench {
   const { store, container } = options;
-  const now = options.now ?? (() => new Date());
+  const clock = options.now ?? (() => new Date());
+  /**
+   * The day turned at 04:00 with the app open and nobody touching it: the
+   * moment the screen is held at, the last drawn before the boundary (answer
+   * 4). While it is set, everything is drawn as of then, so the screen stays
+   * exactly as it is: no list re-sorts, no drawer folds, no paused Focus
+   * fades by itself. The next touch or the next open lets the day turn.
+   */
+  let heldDay: Date | undefined;
+  /** The moment the clock was last read for a drawing or a change. */
+  let seen: Date | undefined;
+  /** The app is open and in the hand: past its boot, not hidden, not waking. */
+  let inHand = false;
+  const now = (): Date => {
+    if (heldDay) return heldDay;
+    const t = clock();
+    if (inHand) {
+      const today = loggingDay(t);
+      const day = read().bench.day;
+      if (day !== undefined && day < today) {
+        // Held at the moment it was last drawn, or the last one of its day.
+        const end = loggingDayStart(today).getTime() - 1;
+        heldDay = new Date(Math.min(seen?.getTime() ?? end, end));
+        return heldDay;
+      }
+    }
+    seen = t;
+    return t;
+  };
   const confirm = options.confirm ?? ((question: string) => window.confirm(question));
   const monotonic = options.monotonic ?? (() => performance.now());
 
@@ -3560,8 +3589,9 @@ export function mountBench(options: BenchOptions): Bench {
     keepTyped();
     dropUndo();
     away = true;
+    inHand = false;
     holdAwake(false);
-    const t = now();
+    const t = clock();
     const state = read();
     commit({
       ...state,
@@ -3573,6 +3603,8 @@ export function mountBench(options: BenchOptions): Bench {
   /** Coming back: a forgotten clock, the day, passed slots, then where to open. */
   function wakeUp(): void {
     away = false;
+    inHand = false;
+    turnHeldDay();
     const state = read();
     const woken = wake(state, now());
     if (woken.restore === 'today') {
@@ -3592,6 +3624,7 @@ export function mountBench(options: BenchOptions): Bench {
     };
     if (woken.restore === 'today') moves.quietly(show);
     else show();
+    inHand = true;
   }
 
   /**
@@ -3606,13 +3639,36 @@ export function mountBench(options: BenchOptions): Bench {
     return t.getTime() + (MINUTE_MS - (worked % MINUTE_MS));
   }
 
-  /** A new minute in the hand: the day may turn at 04:00, and slots may pass. */
+  /**
+   * A new minute in the hand: slots may pass. The day turning at 04:00 is not
+   * shown by itself: reading the clock holds the screen as it stood, until
+   * the person's next touch or the app's next opening (answer 4).
+   */
   function minute(): void {
-    const state = read();
     const t = now();
+    if (heldDay) return;
+    const state = read();
     const next = passSlots(dayBoundary(state, t, { holding: true }), t);
     if (next !== state) commit(next);
     else render();
+  }
+
+  /**
+   * The held day turns, at a touch or as the app opens again: a clock the
+   * person was watching keeps running into the new day, everything else turns
+   * as usual, and the screen changes without moving (answer 4).
+   */
+  function turnHeldDay(): void {
+    if (!heldDay) return;
+    heldDay = undefined;
+    const state = read();
+    const t = clock();
+    seen = t;
+    const next = passSlots(dayBoundary(state, t, { holding: true }), t);
+    moves.quietly(() => {
+      if (next !== state) commit(next);
+      else render();
+    });
   }
 
   // ---------------------------------------------------------------- go
@@ -3636,6 +3692,10 @@ export function mountBench(options: BenchOptions): Bench {
   // going, so the tap acts on the screen as it will be: a tab tapped as the
   // drawer opens folds it and goes, as it would once it had opened. A tap on
   // the drawer itself only lands it (answer 3).
+  // A day held at 04:00 turns at the next touch, before the touch acts.
+  container.addEventListener('pointerdown', turnHeldDay, true);
+  container.addEventListener('keydown', turnHeldDay, true);
+  container.addEventListener('click', turnHeldDay, true);
   container.addEventListener('pointerdown', noteFlightTap, true);
   container.addEventListener('click', landDrawer, true);
   // Scroll events do not bubble: caught on the way down, from every list.
@@ -3664,13 +3724,21 @@ export function mountBench(options: BenchOptions): Bench {
     throw error;
   }
   ticker = createTicker({
-    onTick: ({ minute: turned }) => (turned ? minute() : patchLive()),
+    onTick: ({ minute: turned }) => {
+      // Reading the clock first holds a day that has turned (answer 4).
+      now();
+      if (heldDay) return;
+      if (turned) minute();
+      else patchLive();
+    },
     onWake: wakeUp,
     onHide: hide,
     perSecond: () => barRunning && motion(read()) === 'full',
     nextChange: sessionMinute,
-    now: () => now().getTime(),
+    // The ticker keeps the real time while a day is held, so it ticks on.
+    now: () => clock().getTime(),
   });
+  inHand = true;
   window.addEventListener('resize', onResize);
   void document.fonts?.ready.then(() => {
     if (!destroyed) onResize();
@@ -3704,6 +3772,9 @@ export function mountBench(options: BenchOptions): Bench {
     container.removeEventListener('touchstart', onTouchStart);
     container.removeEventListener('keydown', spendArrival, true);
     container.removeEventListener('click', spendArrival, true);
+    container.removeEventListener('pointerdown', turnHeldDay, true);
+    container.removeEventListener('keydown', turnHeldDay, true);
+    container.removeEventListener('click', turnHeldDay, true);
     container.removeEventListener('pointerdown', noteFlightTap, true);
     container.removeEventListener('click', landDrawer, true);
     container.removeEventListener('scroll', onScroll, true);
