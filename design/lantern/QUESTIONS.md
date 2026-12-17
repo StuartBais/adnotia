@@ -22,11 +22,11 @@ Three things no answer does. None assigns or changes an evidence tier, which nee
 
 **Still needing a person.** Each has a provisional answer to build on:
 
-- 54: the owner, on whether an Android phone is to hand.
+- 54: answered for the owner: work as though no Android phone is to hand.
 - 105: the owner and a second reader, for the fourth tier's first entries.
 - 125: a second reader, for the tier Family's routines entry prints.
-- 149: the owner, for one yes or no on installing Capacitor on a branch that is never merged.
-- 152: the owner, on whether there is a Mac.
+- 149: answered for the owner: not now, and nothing is installed.
+- 152: answered for the owner: work as though there is no Mac.
 
 The people the project was already waiting on are still owed, and no answer here stands in for them: a second reader for every tier and for the tier notice's sentence (78, 104); someone to confirm the crisis numbers, texting included (15, 110); a clinician for the guidance pages and the words in 126; and a qualified reviewer for the questions in `docs/03-scope.md` (90, 96).
 
@@ -572,9 +572,9 @@ Why: The route turns on how the drawer, Focus and capture feel, which the protot
 
 **54. Android.** Not this round. Will you also try it on an Android phone? It would need a manifest of its own.
 
-**Answer, 17 December 2026:** Needs a person: the owner, who alone knows whether an Android phone is to hand. Provisional: `/bench/` gets a manifest of its own so it can be tried the moment a phone is to hand (answer 153), and the iPhone trial is not held for it. With no Android phone, choose on the iPhone and borrow one before any store work.
+**Answer, 17 December 2026:** Answered for the owner at their request ("Answer for me"): work as though no Android phone is to hand. `/bench/` gets a manifest of its own so it can be tried the moment one is (answer 153), the iPhone trial is not held for it, and one is borrowed before any store work. If you do have one, say so and this changes.
 
-Why: The brief is for iOS and Android and the routes differ most on Android, so a look there before choosing is worth a small manifest but not a wait.
+Why: The owner has spoken only of an iPhone and an iPad, and assuming no phone costs nothing if it turns out there is one.
 
 **55. The design's own decisions.** SPEC section 14 lists the rest, each with a proposed answer: how long Undo stays, where a booked item goes when its time passes, whether starting a routine stops the running task, and whether the time box belongs to the task or the step. The prototype follows those proposals.
 
@@ -1124,9 +1124,9 @@ Why: The brief says "the app's text follows the phone's text size", and the one 
 
 **149. A throwaway trial.** May a branch that is never merged add Capacitor and wrap `/bench/`, so the recommendation can be tested on your phone? It adds dependencies, so it needs your say.
 
-**Answer, 17 December 2026:** Needs a person: the owner, for one yes or no on installing Capacitor's core, command line and two platform packages. Provisional plan: an unmerged branch with a separate folder and its own package file, the main `package.json` untouched, Android first. Nothing is installed until you say yes, and it is not started before the iPhone trial of 147 unless you want both at once.
+**Answer, 17 December 2026:** Answered for the owner at their request ("Answer for me"): not now. Nothing is installed. A wrapped copy cannot reach an iPhone without a Mac (answer 152), and an Android trial has no phone to run on (answer 54), so the trial would add dependencies and show nothing. It is asked again when a Mac or an Android phone is to hand.
 
-Why: `CLAUDE.md` lists adding a dependency under "stop and ask the human", and a general instruction to answer questions is not a clear yes to installing packages.
+Why: A dependency that cannot yet be tested on a phone buys nothing, and `CLAUDE.md` asks for the fewest.
 
 **150. Plugins.** For printing, the Lock Screen bridge and biometrics: small plugins written in this repository, or community packages?
 
@@ -1142,7 +1142,7 @@ Why: ADR-043 does not keep the module contract, ADR-046 already put the shared d
 
 **152. A Mac.** Is there a Mac to build on, and may the checks run on it? Nothing for iOS can be compiled where this work was done.
 
-**Answer, 17 December 2026:** Needs a person: the owner, who alone knows whether there is a Mac. Provisional: plan as though there is none. Do the route-neutral work and the Android trial on Linux now, and leave the iOS shell and the Lock Screen activity until a Mac exists. When one does, the checks may run on it.
+**Answer, 17 December 2026:** Answered for the owner at their request ("Answer for me"): work as though there is no Mac. Do the route-neutral work on Linux now, and leave the iOS shell and the Lock Screen activity until a Mac, or a hosted Mac build, exists. If you do have one, say so and this changes; the checks may then run on it.
 
 Why: Nothing for iOS compiles off a Mac on any route, and everything before the fork needs none.
 
