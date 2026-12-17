@@ -1109,36 +1109,28 @@
         box-shadow: var(--sh-thumb);
       }
 
-      /* fades behind the dock line */
-      .fade {
+      /* the drawn edge (SPEC 7): where a place or a page ends, at y 602, 4 above the dock line. A
+         hairline, and solid ground below it down to the drawer, so nothing shows behind or round the
+         capsule and no text rests in a fade. Drafts 2 to 6 drew a fade from 582 to 606 here */
+      .edge {
         position: absolute;
         left: 0;
         right: 0;
+        top: 602px;
+        height: 82px;
         z-index: 7;
         pointer-events: none;
       }
-      .fade.white {
-        top: 582px;
-        height: 102px;
-        background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0) 0,
-          rgba(255, 255, 255, 0.94) 24px,
-          rgba(255, 255, 255, 0.94) 100%
-        );
+      .edge.dark {
+        background: var(--charcoal);
+        box-shadow: inset 0 1px 0 var(--hair-dark);
       }
-      .fade.stone {
-        background: linear-gradient(180deg, rgba(238, 240, 236, 0), rgba(238, 240, 236, 0.94));
-      }
-      .fade.dark {
-        top: 582px;
-        height: 102px;
-        background: linear-gradient(
-          180deg,
-          rgba(34, 38, 36, 0) 0,
-          rgba(34, 38, 36, 0.94) 24px,
-          rgba(34, 38, 36, 0.94) 100%
-        );
+      /* on a light ground the edge also carries the cover's shadow, as the open drawer's does */
+      .edge.white {
+        background: var(--white);
+        box-shadow:
+          inset 0 1px 0 var(--hair-light),
+          0 -6px 10px -6px rgba(34, 38, 36, 0.16);
       }
 
       /* ═════════════ Rows (SPEC 9.7) ═════════════ */
@@ -1202,10 +1194,10 @@
         white-space: nowrap;
       }
       /* one row metric everywhere a list is drawn (the rest of today, the half drawer, Tasks,
-         Routines): 11 pt above and below the text, so one line is 44 and two lines are 62, and the
-         space between any two rows is the same */
+         Routines): 11 pt above and below the text, so one line is 44 and a title over a second line
+         of words at 15/20 is 64, and the space between any two rows is the same */
       .rrow.two {
-        height: 62px;
+        height: 64px;
         align-items: flex-start;
         padding-top: 11px;
       }
@@ -1226,12 +1218,14 @@
       .rrow.lane .rt {
         max-width: 222px;
       }
+      /* a second line that is words is 15/20 (SPEC 9.7); 13/18 is kept for a short value beside a
+         time, such as "in 25 min" on a timed row */
       .rrow .rt small {
         display: flex;
         align-items: center;
         gap: 5px;
-        font-size: 13px;
-        line-height: 18px;
+        font-size: 15px;
+        line-height: 20px;
         font-weight: 500;
         color: var(--muted);
       }
@@ -1245,9 +1239,9 @@
         color: var(--ash);
       }
       .rrow .rt small .dur {
-        font-size: 13px;
-        line-height: 18px;
-        gap: 6px;
+        font-size: 15px;
+        line-height: 20px;
+        gap: 7px;
         color: inherit;
       }
       .rrow .rt small .sep {
@@ -1455,6 +1449,23 @@
         line-height: 22px;
         font-weight: 500;
         color: var(--muted);
+      }
+      /* on the running task's page: at the foot of the rail, the plus centred on the rail's line
+         (x 37) and the words where the steps' words start (x 67) */
+      .addstep.rail {
+        gap: 20px;
+        padding-left: 3px;
+        color: var(--ash);
+      }
+      /* an unopened task's note: plain text under its steps, not a control (SPEC 5.3) */
+      .tnote {
+        font-size: 17px;
+        line-height: 22px;
+        font-weight: 500;
+        color: var(--charcoal);
+      }
+      .tnote.on-dark {
+        color: var(--white);
       }
 
       /* ═════════════ Screen 4 · Focus ═════════════ */
@@ -2347,7 +2358,7 @@
       }
       /* Routines: a row opens the routine; Morning says only that it ran today */
       .rrow.routine {
-        height: 62px;
+        height: 64px;
         gap: 12px;
       }
       .rrow.routine .rt {
@@ -2605,7 +2616,7 @@
         margin-top: 16px;
         max-width: 1000px;
       }
-      /* squares beside 13/18 text keep their size and sit on that line's x-height */
+      /* a track beside a second line keeps its size and sits on that line's x-height */
       .rrow .rt small .dur .m {
         top: 0.5px;
       }
@@ -2649,14 +2660,16 @@
         color: var(--muted);
       }
       /* a page's content: one column, x 24 to 366, that scrolls under the header row and the dock line */
-      /* a pushed page stops at the top of the dock line, 606: its text fades out between 582 and 606 and
-   nothing is ever behind the capsule or the disc. The Library place itself keeps SPEC's own reach */
+      /* SPEC 7: a place or a pushed page ends on the drawn edge at 602, 4 above the capsule and capture,
+   with solid ground below it down to the drawer. The edge is board.html's own .edge. Nothing is
+   faded, and nothing is behind the capsule or the disc. A page ends with 40 pt of padding, so its
+   last line clears the edge */
       .scroll {
         position: absolute;
         left: 0;
         top: 104px;
         width: 100%;
-        bottom: 238px;
+        bottom: 242px;
         overflow: hidden;
         z-index: 4;
         container-type: inline-size;
@@ -2667,44 +2680,38 @@
         display: flex;
         flex-direction: column;
       }
-      .scroll.place {
-        bottom: 160px;
+      /* the same hairline under the header row, only once the page has moved */
+      .topline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 104px;
+        height: 1px;
+        z-index: 5;
+        pointer-events: none;
+        background: var(--hair-dark);
       }
-      .scroll.place .pg {
-        padding-bottom: 112px;
+      .light .topline {
+        background: var(--hair-light);
       }
-      .fade.dark.solid {
-        background: linear-gradient(
-          180deg,
-          rgba(34, 38, 36, 0) 0,
-          var(--charcoal) 24px,
-          var(--charcoal) 100%
-        );
-      }
-      .fade.white.solid {
-        background: linear-gradient(
-          180deg,
-          rgba(255, 255, 255, 0) 0,
-          var(--white) 24px,
-          var(--white) 100%
-        );
-      }
-      /* before unlocking and on first run: no frame, so the page runs to the foot of the screen */
+      /* before unlocking and on first run: no frame, so the page runs to an edge above the home indicator */
       .scroll.bare {
         bottom: 34px;
       }
-      .fade.bare {
-        top: 786px;
-        height: 58px;
+      .edge.bare {
+        top: 810px;
+        height: 34px;
       }
-      /* SPEC 7 as written, drawn as the alternative: no fade without a capsule, and the column keeps
-   capture's lane clear by ending at x 286 */
-      .scroll.lane {
-        bottom: 160px;
+      /* no tab is current on Me or under it; the Me pill shows as current instead (answer 72) */
+      .me[aria-current='page'] {
+        background: var(--white);
+        color: var(--charcoal);
+        font-weight: 700;
       }
-      .scroll.lane .pg {
-        padding-right: 104px;
-        padding-bottom: 96px;
+      .light .me[aria-current='page'] {
+        box-shadow:
+          inset 0 0 0 1px var(--hair-light),
+          0 1px 3px rgba(34, 38, 36, 0.12);
       }
       .dark .pg .ptitle {
         color: var(--white);
@@ -2718,19 +2725,6 @@
       .pg .ptitle {
         text-wrap: balance;
       }
-      .topfade {
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 104px;
-        height: 18px;
-        z-index: 5;
-        pointer-events: none;
-        background: linear-gradient(180deg, var(--charcoal), rgba(34, 38, 36, 0));
-      }
-      .light .topfade {
-        background: linear-gradient(180deg, var(--white), rgba(255, 255, 255, 0));
-      }
       .mt12 {
         margin-top: 12px !important;
       }
@@ -2739,6 +2733,9 @@
       }
       .mt20 {
         margin-top: 20px !important;
+      }
+      .mt32 {
+        margin-top: 32px !important;
       }
       .rel {
         position: relative !important;
@@ -2761,7 +2758,7 @@
       .pg .rrow:not(:has(small)) {
         min-height: 44px;
       }
-      /* a row's second line here is a plain line of words, so it is SPEC 12's 15/20, not 9.7's 13/18 */
+      /* a row's second line that is words is 15/20, on every place and pushed page (answer 76) */
       .pg .rrow .rt small {
         display: block;
         font-size: 15px;
@@ -2777,8 +2774,8 @@
       .light .pg .rrow.routine > svg {
         color: var(--muted);
       }
-      /* the reading page: one role for long text, 17/26 at 450, and the notes around it in meta.
-   White on charcoal, charcoal on white; ash and muted are kept for notes */
+      /* the reading page: one role for long text, 17/26 at 450, white on charcoal only (answers 74, 75),
+   and the notes around it in meta, in ash. The .light rules below draw the alternative not taken */
       .read {
         font-size: 17px;
         line-height: 26px;
@@ -2999,14 +2996,14 @@
       }
       .device.small .scroll {
         top: 72px;
-        bottom: 184px;
+        bottom: 188px;
       }
-      .device.small .topfade {
+      .device.small .topline {
         top: 72px;
       }
-      .device.small .fade.dark {
-        top: 360px;
-        height: 102px;
+      .device.small .edge {
+        top: 380px;
+        height: 82px;
       }
       .device.small .capsule.slot {
         top: 384px;
@@ -3130,10 +3127,15 @@
         line-height: 26px;
         width: 63px;
       }
+      /* one line, narrowed no further than width 90, and then an ellipsis (answer 77) */
       .big .capsule .c1 .cstep {
         font-size: 23px;
         line-height: 28px;
-        font-stretch: 87.5%;
+        font-stretch: 90%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
       }
       .big .capsule > .bar {
         top: 45px;
@@ -3144,19 +3146,19 @@
         font-size: 20px;
         line-height: 26px;
       }
-      .big .fade {
-        top: 546px;
-        height: 126px;
+      .big .edge {
+        top: 566px;
+        height: 106px;
       }
       .big .scroll {
-        bottom: 274px;
+        bottom: 278px;
       }
-      .big:not(:has(.capsule)) .fade {
-        top: 570px;
-        height: 102px;
+      .big:not(:has(.capsule)) .edge {
+        top: 590px;
+        height: 82px;
       }
       .big:not(:has(.capsule)) .scroll {
-        bottom: 250px;
+        bottom: 254px;
       }
       .big .pill.out {
         height: 64px;
@@ -3619,11 +3621,14 @@
         </p>
         <h1>The Library and its evidence</h1>
         <p>
-          Thirty-five phones for one area of the real app: the Library, How we know, the four tier
-          phrases, a tool's entry in two directions (A, recommended, and B), what is not here, the
-          assessment page, parent guidance, the page for when things are bad, and About. The words
-          of every entry, exclusion, guidance page and crisis line are the first build's, read from
-          its source. Wording that is new is listed in library.md as proposed, for the owner.
+          Thirty-two phones for one area of the real app: the Library, How we know, the four tier
+          phrases, a tool's entry, what is not here, the assessment page, parent guidance, the page
+          for when things are bad, and About. They are drawn to the answers of 17 December 2026
+          (ADR-049). The words of every entry, exclusion, guidance page and crisis line are the
+          first build's, read from its source, except where an answer changed them. Wording that is
+          new or changed is listed in library.md. Five directions were drawn and set aside (phones
+          5, 6, 12, 25 and 34); git history holds them. Phones 2, 11 and 35 are the white look, kept
+          as the alternative not taken.
         </p>
       </header>
       <div class="row">
@@ -3664,13 +3669,18 @@
                     ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                   ><a class="rrow routine" href="#"
                     ><span class="rt"
+                      ><span>Preparing for an assessment</span
+                      ><small>Examples to take to a first appointment</small></span
+                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                  ><a class="rrow routine" href="#"
+                    ><span class="rt"
                       ><span>How we know</span
-                      ><small>The evidence, and how strong it is</small></span
+                      ><small>Why each tool is here, and how sure we are</small></span
                     ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
                   ></a>
                 </div>
               </div>
-              <span class="fade dark"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -3721,13 +3731,14 @@
           </div>
           <div class="caption" id="c1">
             <p class="n">1 <span class="sep">·</span> Library</p>
-            <h2>Five rows, and no tier on any of them</h2>
+            <h2>Six rows, and no tier on any of them</h2>
             <p class="t">
-              SPEC 12: a place, five rows, the capsule and capture. Each second line is at 15/20, as
-              SPEC 12 says, where SPEC 9.7 gives lists 13/18; library.md asks which. The words of
-              the second lines are the prototype's (QUESTIONS 21). No row carries a tier, a letter
-              or a mark, so nothing in the list ranks one tool above another. Three choices: the
-              list, the capsule and capture.
+              SPEC 12: a place, six rows, the capsule and capture. Each row is a name over one plain
+              line at 15/20, 64 tall. "Preparing for an assessment" is the sixth row, open with no
+              question first, and its second line is proposed. "How we know" no longer borrows the
+              word evidence. No row carries a tier, a letter or a mark, so nothing in the list ranks
+              one tool above another. The whole list shows, so the edge at 602 is only its hairline.
+              Three choices: the list, the capsule and capture.
             </p>
           </div>
         </section>
@@ -3768,13 +3779,18 @@
                     ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                   ><a class="rrow routine" href="#"
                     ><span class="rt"
+                      ><span>Preparing for an assessment</span
+                      ><small>Examples to take to a first appointment</small></span
+                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                  ><a class="rrow routine" href="#"
+                    ><span class="rt"
                       ><span>How we know</span
-                      ><small>The evidence, and how strong it is</small></span
+                      ><small>Why each tool is here, and how sure we are</small></span
                     ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
                   ></a>
                 </div>
               </div>
-              <span class="fade white"></span>
+              <span class="edge white" aria-hidden="true"></span>
               <a
                 class="capsule slot"
                 href="#focus"
@@ -3824,11 +3840,15 @@
             </div>
           </div>
           <div class="caption" id="c2">
-            <p class="n">2 <span class="sep">·</span> Library, white places</p>
-            <h2>The same place if the places are white</h2>
+            <p class="n">
+              2 <span class="sep">·</span> Library, white places <span class="sep">·</span> not
+              taken
+            </p>
+            <h2>The alternative not taken: white places</h2>
             <p class="t">
-              QUESTIONS 46. Only the ground changes: charcoal titles, muted second lines, the
-              capsule in charcoal on the white fade. Sheets and the drawer stay stone either way.
+              Answer 46 chose charcoal, so there is no places setting in the app. Kept as the record
+              of the other look, with the same six rows: charcoal titles, muted second lines, and
+              the edge carrying the cover's shadow.
             </p>
           </div>
         </section>
@@ -3853,8 +3873,7 @@
                   <h2 class="ptitle">How we know</h2>
                   <p class="meta rm mt12">
                     Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
+                    someone other than the person who wrote the tool, and that has not happened yet.
                   </p>
                   <div class="list mt12">
                     <a class="rrow routine" href="#"
@@ -3872,13 +3891,13 @@
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
                         ><span>Is a formal assessment worth seeking?</span
-                        ><small>The screening questions are being checked</small></span
+                        ><small>What seeking an assessment involves</small></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
                     ></a>
                   </div>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -3928,15 +3947,14 @@
             </div>
           </div>
           <div class="caption" id="c3">
-            <p class="n">
-              3 <span class="sep">·</span> How we know <span class="sep">·</span> direction A
-            </p>
+            <p class="n">3 <span class="sep">·</span> How we know</p>
             <h2>Three doors, and each tool keeps its own entry</h2>
             <p class="t">
-              Recommended. The page says first that every tier is still a proposal, in the first
-              build's words. Then one list: what the four phrases mean, what was left out, and the
-              assessment question. A tool's entry is reached from the tool, by About this tool.
-              Three choices.
+              The page says first that every tier is still a proposal, in the first build's words
+              with "module" now "tool". Then one list: what the four phrases mean, what was left
+              out, and the assessment question, whose second line is now its page's own first
+              heading. A tool's entry is reached from the tool, by About this tool, and is listed
+              nowhere here. Three choices.
             </p>
           </div>
         </section>
@@ -3988,12 +4006,11 @@
                   <span class="rule"></span>
                   <p class="meta rm">
                     Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
+                    someone other than the person who wrote the tool, and that has not happened yet.
                   </p>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -4046,18 +4063,19 @@
             <p class="n">4 <span class="sep">·</span> What the words mean</p>
             <h2>Four phrases, each a whole sentence</h2>
             <p class="t">
-              The three wordings of the rubric, word for word, and the fourth as ADR-044 drafts it.
-              The lead, which is proposed, keeps the fourth apart: it is about what people report
-              and never borrows the word evidence. The opening word is a little heavier and never
-              stands alone. They are set as prose, with no letters, no colours and no scale, in the
-              rubric's own order. Two choices: the capsule and capture.
+              The three wordings of the rubric, word for word, and the fourth as ADR-044 drafts it,
+              which is provisional and given to no tool. The lead keeps the fourth apart: it is
+              about what people report and never borrows the word evidence. The opening word is a
+              little heavier and never stands alone. They are set as prose, with no letters, no
+              colours and no scale, in the rubric's own order. The page ends on the drawn edge. Two
+              choices: the capsule and capture.
             </p>
           </div>
         </section>
       </div>
       <div class="row">
         <section class="device" aria-labelledby="c5">
-          <div class="frame" data-shot="library-05-how-we-know-b">
+          <div class="frame" data-shot="library-07-tool-first-page">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -4074,43 +4092,35 @@
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">How we know</h2>
+                  <h2 class="ptitle">Mindfulness</h2>
                   <p class="meta rm mt12">
-                    Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
+                    Three short practices, as words and a timer. No audio, no voice, no
+                    subscription.
                   </p>
+                  <p class="meta rm tierline">
+                    <b>Promising.</b> There is trial evidence for this in adults with ADHD, but the
+                    studies are small or have methodological weaknesses. Treat it as worth trying,
+                    not as proven.
+                  </p>
+                  <p class="meta rm tight">Every tier here is a proposal.</p>
                   <div class="list mt12">
                     <a class="rrow routine" href="#"
                       ><span class="rt"
-                        ><span>What the words mean</span
-                        ><small>The four phrases a tool can carry</small></span
+                        ><span>Sit for a few minutes</span
+                        ><small>Pick one, read the steps, start the timer.</small></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"
-                        ><span>About each tool</span
+                        ><span>About this tool</span
                         ><small
-                          >What each tool is for, what the evidence says, and what it will not
-                          do.</small
+                          >What it is, what the evidence says, and what it will not do</small
                         ></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>What is not here</span
-                        ><small
-                          >Things people ask about that this app does not include, and why.</small
-                        ></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>Is a formal assessment worth seeking?</span
-                        ><small>The screening questions are being checked</small></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
                     ></a>
                   </div>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -4160,20 +4170,19 @@
             </div>
           </div>
           <div class="caption" id="c5">
-            <p class="n">
-              5 <span class="sep">·</span> How we know <span class="sep">·</span> direction B
-            </p>
-            <h2>The same page with a list of every entry</h2>
+            <p class="n">7 <span class="sep">·</span> A tool's first page, for position</p>
+            <h2>The tier, where a person decides to use the tool</h2>
             <p class="t">
-              Not recommended. A fourth row opens a list of the tools' entries, so there are two
-              ways to each. The list has to leave Medication and Family out, since they stay behind
-              their doors, and a list of tools beside a page about tiers invites reading it as a
-              ranking.
+              The tool belongs to its own area; only the two evidence lines are this area's. The
+              tier is the whole sentence, as text of its own at 15/20 under the summary, before
+              anything can be started, and the first sentence of the notice follows it: every tier
+              is still a proposal. About this tool opens the entry. The summary is the first
+              build's.
             </p>
           </div>
         </section>
         <section class="device" aria-labelledby="c6">
-          <div class="frame" data-shot="library-06-about-each-tool-b">
+          <div class="frame" data-shot="library-08-entry-a-top">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -4184,37 +4193,68 @@
                 ></span>
               </div>
               <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to How we know"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>How we know</a
+                <a class="hpill on-dark" href="#" aria-label="Back to Sleep"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Sleep</a
                 ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">About each tool</h2>
-                  <p class="meta rm mt12">
-                    What each tool is for, what the evidence says, and what it will not do.
+                  <h2 class="ptitle" aria-label="About this tool: Sleep">About this tool</h2>
+                  <p class="meta rm strong ctx" aria-hidden="true">Sleep</p>
+                  <p class="read tier mt20">
+                    <b>Promising.</b> There is trial evidence for this in adults with ADHD, but the
+                    studies are small or have methodological weaknesses. Treat it as worth trying,
+                    not as proven.
                   </p>
-                  <div class="list mt12">
-                    <a class="rrow routine" href="#"
-                      ><span class="rt"><span>Planning and getting started</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>Sleep</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>Exercise</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>Mindfulness</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>Preparing for an assessment</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
+                  <p class="meta rm">
+                    Every tier here is a proposal. The rubric requires that a tier is assigned by
+                    someone other than the person who wrote the tool, and that has not happened yet.
+                  </p>
+                  <h3 class="rh">What it is</h3>
+                  <p class="read">
+                    A short record of when you went to bed, when you got up, and what the night was
+                    like. It is a record, not a sleep tracker: nothing is measured, and everything
+                    here is what you noticed yourself.
+                  </p>
+                  <h3 class="rh">What the evidence says</h3>
+                  <p class="read">
+                    Sleep problems are common in adults with ADHD and are well documented. Cognitive
+                    behavioural therapy for insomnia has strong evidence in the general adult
+                    population, and the techniques it uses start from exactly this kind of record.
+                    Direct trials in adults with ADHD are fewer and smaller, which is why this is
+                    marked promising rather than established. Keeping the record is a first step
+                    that the evidenced approaches begin with; it is not itself the treatment.
+                  </p>
+                  <h3 class="rh">What it will not do</h3>
+                  <p class="read">
+                    It will not diagnose insomnia, sleep apnoea or any other sleep disorder, and it
+                    cannot tell you whether your sleep is caused by ADHD, by medication, or by
+                    something else. It measures nothing while you sleep. It will not tell you when
+                    to go to bed. If you snore heavily, stop breathing in the night, or fall asleep
+                    during the day without meaning to, those are worth raising with a doctor rather
+                    than logging here.
+                  </p>
+                  <h3 class="rh">References</h3>
+                  <ol class="refs">
+                    <li>
+                      Yang X, Zhang L, Yu J, Wang M (2025). Short-term and long-term effect of
+                      non-pharmacotherapy for adults with ADHD: a systematic review and network
+                      meta-analysis. Frontiers in Psychiatry.
+                      <span class="id">10.3389/fpsyt.2025.1516878</span>
+                    </li>
+                    <li>
+                      Nimmo-Smith V, et al. (2020). Non-pharmacological interventions for adult
+                      ADHD: a systematic review. Psychological Medicine.
+                      <span class="id">PMID 32036811</span>
+                    </li>
+                  </ol>
+                  <p class="meta rm">
+                    These references have not been checked against the originals.
+                  </p>
+                  <p class="meta rm">Reviewed September 2026. Next review March 2027.</p>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -4264,19 +4304,19 @@
             </div>
           </div>
           <div class="caption" id="c6">
-            <p class="n">
-              6 <span class="sep">·</span> About each tool <span class="sep">·</span> direction B
-            </p>
-            <h2>What that list would hold</h2>
+            <p class="n">8 <span class="sep">·</span> An entry</p>
+            <h2>One page, read from top to bottom</h2>
             <p class="t">
-              The first build's adult entries by name, in build order, never in tier order, with no
-              tier on the row. Each opens the same entry page the tool itself opens. Drawn so the
-              cost can be seen: one more page that holds nothing of its own.
+              The tier sentence leads, with the notice that it is a proposal directly under it. Then
+              the four parts the rubric fixes, under their own headings, as one column at 17/26 in
+              white. Nothing is behind a tap, so "What it will not do" cannot be missed by not
+              opening it. The page goes under a drawn edge at 602, with solid ground below it. Two
+              choices.
             </p>
           </div>
         </section>
         <section class="device" aria-labelledby="c7">
-          <div class="frame" data-shot="library-07-tool-first-page">
+          <div class="frame" data-shot="library-09-entry-a-middle">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -4287,41 +4327,69 @@
                 ></span>
               </div>
               <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Library"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Library</a
+                <a class="hpill on-dark" href="#" aria-label="Back to Sleep"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Sleep</a
                 ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
               </header>
-              <div class="scroll">
-                <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">Mindfulness</h2>
-                  <p class="meta rm mt12">
-                    Three short practices, as words and a timer. No audio, no voice, no
-                    subscription.
-                  </p>
-                  <p class="meta rm tierline">
+              <div class="scroll moved">
+                <div class="pg" style="transform: translateY(-560px)">
+                  <h2 class="ptitle" aria-label="About this tool: Sleep">About this tool</h2>
+                  <p class="meta rm strong ctx" aria-hidden="true">Sleep</p>
+                  <p class="read tier mt20">
                     <b>Promising.</b> There is trial evidence for this in adults with ADHD, but the
                     studies are small or have methodological weaknesses. Treat it as worth trying,
                     not as proven.
                   </p>
-                  <p class="meta rm tight">Every tier here is a proposal.</p>
-                  <div class="list mt12">
-                    <a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>Sit for a few minutes</span
-                        ><small>Pick one, read the steps, start the timer.</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>About this tool</span
-                        ><small
-                          >What it is, what the evidence says, and what it will not do</small
-                        ></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
+                  <p class="meta rm">
+                    Every tier here is a proposal. The rubric requires that a tier is assigned by
+                    someone other than the person who wrote the tool, and that has not happened yet.
+                  </p>
+                  <h3 class="rh">What it is</h3>
+                  <p class="read">
+                    A short record of when you went to bed, when you got up, and what the night was
+                    like. It is a record, not a sleep tracker: nothing is measured, and everything
+                    here is what you noticed yourself.
+                  </p>
+                  <h3 class="rh">What the evidence says</h3>
+                  <p class="read">
+                    Sleep problems are common in adults with ADHD and are well documented. Cognitive
+                    behavioural therapy for insomnia has strong evidence in the general adult
+                    population, and the techniques it uses start from exactly this kind of record.
+                    Direct trials in adults with ADHD are fewer and smaller, which is why this is
+                    marked promising rather than established. Keeping the record is a first step
+                    that the evidenced approaches begin with; it is not itself the treatment.
+                  </p>
+                  <h3 class="rh">What it will not do</h3>
+                  <p class="read">
+                    It will not diagnose insomnia, sleep apnoea or any other sleep disorder, and it
+                    cannot tell you whether your sleep is caused by ADHD, by medication, or by
+                    something else. It measures nothing while you sleep. It will not tell you when
+                    to go to bed. If you snore heavily, stop breathing in the night, or fall asleep
+                    during the day without meaning to, those are worth raising with a doctor rather
+                    than logging here.
+                  </p>
+                  <h3 class="rh">References</h3>
+                  <ol class="refs">
+                    <li>
+                      Yang X, Zhang L, Yu J, Wang M (2025). Short-term and long-term effect of
+                      non-pharmacotherapy for adults with ADHD: a systematic review and network
+                      meta-analysis. Frontiers in Psychiatry.
+                      <span class="id">10.3389/fpsyt.2025.1516878</span>
+                    </li>
+                    <li>
+                      Nimmo-Smith V, et al. (2020). Non-pharmacological interventions for adult
+                      ADHD: a systematic review. Psychological Medicine.
+                      <span class="id">PMID 32036811</span>
+                    </li>
+                  </ol>
+                  <p class="meta rm">
+                    These references have not been checked against the originals.
+                  </p>
+                  <p class="meta rm">Reviewed September 2026. Next review March 2027.</p>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="topline" aria-hidden="true"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -4371,19 +4439,18 @@
             </div>
           </div>
           <div class="caption" id="c7">
-            <p class="n">7 <span class="sep">·</span> A tool's first page, for position</p>
-            <h2>The tier, where a person decides to use the tool</h2>
+            <p class="n">9 <span class="sep">·</span> An entry, further down</p>
+            <h2>Long text: headings are the landmarks</h2>
             <p class="t">
-              The tool belongs to its own area; only the two evidence lines are this area's. The
-              tier is the whole sentence, as text of its own at 15/20 under the summary, before
-              anything can be started, and the first sentence of the first build's notice follows
-              it: every tier is still a proposal. About this tool opens the entry. The summary is
-              the first build's.
+              The page under the header row, 560 pt on. Each part opens with a 22/28 heading, 32
+              above and 8 below, so a thumb scrolling fast still lands on "What it will not do". The
+              page stops where the finger leaves it: a line part-way under either edge is cut clean
+              at full strength, and nothing is faded, behind the capsule or behind the disc.
             </p>
           </div>
         </section>
         <section class="device" aria-labelledby="c8">
-          <div class="frame" data-shot="library-08-entry-a-top">
+          <div class="frame" data-shot="library-10-entry-a-end">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -4398,8 +4465,8 @@
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Sleep</a
                 ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
               </header>
-              <div class="scroll">
-                <div class="pg" style="transform: translateY(0px)">
+              <div class="scroll moved end">
+                <div class="pg">
                   <h2 class="ptitle" aria-label="About this tool: Sleep">About this tool</h2>
                   <p class="meta rm strong ctx" aria-hidden="true">Sleep</p>
                   <p class="read tier mt20">
@@ -4409,8 +4476,7 @@
                   </p>
                   <p class="meta rm">
                     Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
+                    someone other than the person who wrote the tool, and that has not happened yet.
                   </p>
                   <h3 class="rh">What it is</h3>
                   <p class="read">
@@ -4453,10 +4519,11 @@
                   <p class="meta rm">
                     These references have not been checked against the originals.
                   </p>
-                  <p class="meta rm">Reviewed 2026-09. Next review 2027-03.</p>
+                  <p class="meta rm">Reviewed September 2026. Next review March 2027.</p>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="topline" aria-hidden="true"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -4506,290 +4573,19 @@
             </div>
           </div>
           <div class="caption" id="c8">
-            <p class="n">
-              8 <span class="sep">·</span> An entry <span class="sep">·</span> direction A
-            </p>
-            <h2>One page, read from top to bottom</h2>
+            <p class="n">10 <span class="sep">·</span> An entry, the end</p>
+            <h2>References, and that nobody has checked them yet</h2>
             <p class="t">
-              Recommended. The tier sentence leads, with the notice that it is a proposal directly
-              under it. Then the four parts the rubric fixes, under their own headings, as one
-              column at 17/26. Nothing is behind a tap, so "What it will not do" cannot be missed by
-              not opening it. Two choices.
+              Two references here; a list of many runs on the same way. A reference is text to read
+              and copy, not a link, so it adds no choice and never leaves the app. Then the first
+              build's plain line that the references are unchecked, and the review dates in words.
+              The last line clears the edge.
             </p>
           </div>
         </section>
       </div>
       <div class="row">
         <section class="device" aria-labelledby="c9">
-          <div class="frame" data-shot="library-09-entry-a-middle">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Sleep"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Sleep</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll moved">
-                <div class="pg" style="transform: translateY(-560px)">
-                  <h2 class="ptitle" aria-label="About this tool: Sleep">About this tool</h2>
-                  <p class="meta rm strong ctx" aria-hidden="true">Sleep</p>
-                  <p class="read tier mt20">
-                    <b>Promising.</b> There is trial evidence for this in adults with ADHD, but the
-                    studies are small or have methodological weaknesses. Treat it as worth trying,
-                    not as proven.
-                  </p>
-                  <p class="meta rm">
-                    Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
-                  </p>
-                  <h3 class="rh">What it is</h3>
-                  <p class="read">
-                    A short record of when you went to bed, when you got up, and what the night was
-                    like. It is a record, not a sleep tracker: nothing is measured, and everything
-                    here is what you noticed yourself.
-                  </p>
-                  <h3 class="rh">What the evidence says</h3>
-                  <p class="read">
-                    Sleep problems are common in adults with ADHD and are well documented. Cognitive
-                    behavioural therapy for insomnia has strong evidence in the general adult
-                    population, and the techniques it uses start from exactly this kind of record.
-                    Direct trials in adults with ADHD are fewer and smaller, which is why this is
-                    marked promising rather than established. Keeping the record is a first step
-                    that the evidenced approaches begin with; it is not itself the treatment.
-                  </p>
-                  <h3 class="rh">What it will not do</h3>
-                  <p class="read">
-                    It will not diagnose insomnia, sleep apnoea or any other sleep disorder, and it
-                    cannot tell you whether your sleep is caused by ADHD, by medication, or by
-                    something else. It measures nothing while you sleep. It will not tell you when
-                    to go to bed. If you snore heavily, stop breathing in the night, or fall asleep
-                    during the day without meaning to, those are worth raising with a doctor rather
-                    than logging here.
-                  </p>
-                  <h3 class="rh">References</h3>
-                  <ol class="refs">
-                    <li>
-                      Yang X, Zhang L, Yu J, Wang M (2025). Short-term and long-term effect of
-                      non-pharmacotherapy for adults with ADHD: a systematic review and network
-                      meta-analysis. Frontiers in Psychiatry.
-                      <span class="id">10.3389/fpsyt.2025.1516878</span>
-                    </li>
-                    <li>
-                      Nimmo-Smith V, et al. (2020). Non-pharmacological interventions for adult
-                      ADHD: a systematic review. Psychological Medicine.
-                      <span class="id">PMID 32036811</span>
-                    </li>
-                  </ol>
-                  <p class="meta rm">
-                    These references have not been checked against the originals.
-                  </p>
-                  <p class="meta rm">Reviewed 2026-09. Next review 2027-03.</p>
-                </div>
-              </div>
-              <span class="topfade"></span>
-              <span class="fade dark solid"></span>
-              <a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library-f" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c9">
-            <p class="n">9 <span class="sep">·</span> An entry, further down</p>
-            <h2>Long text: headings are the landmarks</h2>
-            <p class="t">
-              The page under the header row, 560 pt on. Each part opens with a 22/28 heading, 32
-              above and 8 below, so a thumb scrolling fast still lands on "What it will not do". The
-              page stops at the top of the dock line: text fades out between 582 and 606, and
-              nothing is behind the capsule or the disc.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c10">
-          <div class="frame" data-shot="library-10-entry-a-end">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Sleep"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Sleep</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll moved end">
-                <div class="pg">
-                  <h2 class="ptitle" aria-label="About this tool: Sleep">About this tool</h2>
-                  <p class="meta rm strong ctx" aria-hidden="true">Sleep</p>
-                  <p class="read tier mt20">
-                    <b>Promising.</b> There is trial evidence for this in adults with ADHD, but the
-                    studies are small or have methodological weaknesses. Treat it as worth trying,
-                    not as proven.
-                  </p>
-                  <p class="meta rm">
-                    Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
-                  </p>
-                  <h3 class="rh">What it is</h3>
-                  <p class="read">
-                    A short record of when you went to bed, when you got up, and what the night was
-                    like. It is a record, not a sleep tracker: nothing is measured, and everything
-                    here is what you noticed yourself.
-                  </p>
-                  <h3 class="rh">What the evidence says</h3>
-                  <p class="read">
-                    Sleep problems are common in adults with ADHD and are well documented. Cognitive
-                    behavioural therapy for insomnia has strong evidence in the general adult
-                    population, and the techniques it uses start from exactly this kind of record.
-                    Direct trials in adults with ADHD are fewer and smaller, which is why this is
-                    marked promising rather than established. Keeping the record is a first step
-                    that the evidenced approaches begin with; it is not itself the treatment.
-                  </p>
-                  <h3 class="rh">What it will not do</h3>
-                  <p class="read">
-                    It will not diagnose insomnia, sleep apnoea or any other sleep disorder, and it
-                    cannot tell you whether your sleep is caused by ADHD, by medication, or by
-                    something else. It measures nothing while you sleep. It will not tell you when
-                    to go to bed. If you snore heavily, stop breathing in the night, or fall asleep
-                    during the day without meaning to, those are worth raising with a doctor rather
-                    than logging here.
-                  </p>
-                  <h3 class="rh">References</h3>
-                  <ol class="refs">
-                    <li>
-                      Yang X, Zhang L, Yu J, Wang M (2025). Short-term and long-term effect of
-                      non-pharmacotherapy for adults with ADHD: a systematic review and network
-                      meta-analysis. Frontiers in Psychiatry.
-                      <span class="id">10.3389/fpsyt.2025.1516878</span>
-                    </li>
-                    <li>
-                      Nimmo-Smith V, et al. (2020). Non-pharmacological interventions for adult
-                      ADHD: a systematic review. Psychological Medicine.
-                      <span class="id">PMID 32036811</span>
-                    </li>
-                  </ol>
-                  <p class="meta rm">
-                    These references have not been checked against the originals.
-                  </p>
-                  <p class="meta rm">Reviewed 2026-09. Next review 2027-03.</p>
-                </div>
-              </div>
-              <span class="topfade"></span>
-              <span class="fade dark solid"></span>
-              <a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library-f" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c10">
-            <p class="n">10 <span class="sep">·</span> An entry, the end</p>
-            <h2>References, and that nobody has checked them yet</h2>
-            <p class="t">
-              Two references here; a list of many runs on the same way. A reference is text to read
-              and copy, not a link, so it adds no choice and never leaves the app. Then the first
-              build's plain line that the references are unchecked, and the review dates.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c11">
           <div class="frame" data-shot="library-11-entry-white">
             <div class="screen light">
               <div class="status" aria-hidden="true">
@@ -4816,8 +4612,7 @@
                   </p>
                   <p class="meta rm">
                     Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
+                    someone other than the person who wrote the tool, and that has not happened yet.
                   </p>
                   <h3 class="rh">What it is</h3>
                   <p class="read">
@@ -4860,10 +4655,10 @@
                   <p class="meta rm">
                     These references have not been checked against the originals.
                   </p>
-                  <p class="meta rm">Reviewed 2026-09. Next review 2027-03.</p>
+                  <p class="meta rm">Reviewed September 2026. Next review March 2027.</p>
                 </div>
               </div>
-              <span class="fade white solid"></span>
+              <span class="edge white" aria-hidden="true"></span>
               <a
                 class="capsule slot"
                 href="#focus"
@@ -4912,18 +4707,21 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c11">
-            <p class="n">11 <span class="sep">·</span> An entry, white places</p>
-            <h2>The same reading in charcoal on white</h2>
+          <div class="caption" id="c9">
+            <p class="n">
+              11 <span class="sep">·</span> An entry, white places <span class="sep">·</span> not
+              taken
+            </p>
+            <h2>The alternative not taken: charcoal on white</h2>
             <p class="t">
-              QUESTIONS 46, where it matters most: this is the only long reading in the app. Same
-              measure, same sizes; charcoal text, muted notes. The page follows the places setting.
-              It is not a third setting of its own.
+              Answers 46 and 74: reading pages are charcoal like every other place and have no
+              setting of their own. Kept as the record of the other look. Same measure and sizes;
+              charcoal text, muted notes. Nothing in the app says either ground helps attention.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c12">
-          <div class="frame" data-shot="library-12-entry-b">
+        <section class="device" aria-labelledby="c10">
+          <div class="frame" data-shot="library-13-entry-family">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -4934,48 +4732,74 @@
                 ></span>
               </div>
               <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Sleep"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Sleep</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                <a class="hpill on-dark" href="#" aria-label="Back to Family"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Family</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div class="scroll moved end">
-                <div class="pg">
-                  <h2 class="ptitle" aria-label="About this tool: Sleep">About this tool</h2>
-                  <p class="meta rm strong ctx" aria-hidden="true">Sleep</p>
+              <div class="scroll">
+                <div class="pg" style="transform: translateY(0px)">
+                  <h2 class="ptitle" aria-label="About this tool: What we have noticed">
+                    About this tool
+                  </h2>
+                  <p class="meta rm strong ctx" aria-hidden="true">What we have noticed</p>
                   <p class="read tier mt20">
-                    <b>Promising.</b> There is trial evidence for this in adults with ADHD, but the
-                    studies are small or have methodological weaknesses. Treat it as worth trying,
-                    not as proven.
+                    <b>Established.</b> This is based on treatments with repeated trial evidence in
+                    children with ADHD and their parents.
                   </p>
                   <p class="meta rm">
                     Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
+                    someone other than the person who wrote the tool, and that has not happened yet.
                   </p>
                   <h3 class="rh">What it is</h3>
                   <p class="read">
-                    A short record of when you went to bed, when you got up, and what the night was
-                    like. It is a record, not a sleep tracker: nothing is measured, and everything
-                    here is what you noticed yourself.
+                    Somewhere to write down specific things as they happen, with when, where, what
+                    was going on beforehand and whether anything helped. It prints as a dated list
+                    to take to an appointment, with a line saying how many entries there are and
+                    which settings they came from.
                   </p>
-                  <div class="list mt12">
-                    <a class="rrow routine" href="#"
-                      ><span class="rt"><span>What the evidence says</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>What it will not do</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>References</span
-                        ><small>Reviewed 2026-09. Next review 2027-03.</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
+                  <h3 class="rh">What the evidence says</h3>
+                  <p class="read">
+                    The evidence is for assessment, not for this. A diagnosis in a child rests on
+                    evidence of difficulty in more than one setting, over months, with information
+                    from more than one adult — which is why clinicians ask for examples and why
+                    guidelines describe the process as taking time rather than an appointment.
+                    Parents arrive with impressions because impressions are what a month leaves
+                    behind. A dated record of specific things is what turns that into something a
+                    clinician can work with. Writing one down has not been trialled as an
+                    intervention and is not claimed as one.
+                  </p>
+                  <h3 class="rh">What it will not do</h3>
+                  <p class="read">
+                    It cannot tell you whether your child has ADHD, whether to seek an assessment,
+                    or whether what you have written down is a lot. There is no score here and no
+                    total that means anything — fifteen entries does not indicate more than three,
+                    and the app has no view on which you should have. It does not label anything:
+                    nothing you write becomes a category, a subscale or a suspected condition. It
+                    will not shorten a waiting list, and it is not a screening questionnaire — those
+                    exist, and they are filled in with a clinician.
+                  </p>
+                  <h3 class="rh">References</h3>
+                  <ol class="refs">
+                    <li>
+                      National Institute for Health and Care Excellence (2019). Attention deficit
+                      hyperactivity disorder: diagnosis and management (NG87). NICE guideline.
+                      <span class="id">https://www.nice.org.uk/guidance/ng87</span>
+                    </li>
+                    <li>
+                      Wolraich ML, Lambert W, Doffing MA, Bickman L, Simmons T, Worley K (2003).
+                      Psychometric properties of the Vanderbilt ADHD Diagnostic Parent Rating Scale
+                      in a referred population. Journal of Pediatric Psychology.
+                      <span class="id">doi:10.1093/jpepsy/jsg046</span>
+                    </li>
+                  </ol>
+                  <p class="meta rm">
+                    These references have not been checked against the originals.
+                  </p>
+                  <p class="meta rm">Reviewed September 2026. Next review September 2027.</p>
                 </div>
               </div>
-              <span class="topfade"></span>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -5017,151 +4841,6 @@
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
                   ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library-f" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c12">
-            <p class="n">
-              12 <span class="sep">·</span> An entry <span class="sep">·</span> direction B
-            </p>
-            <h2>The parts folded into rows</h2>
-            <p class="t">
-              Not recommended. Less text at once: the tier, what the tool is, then three rows that
-              each open a part. It costs three more pages and a fourth tap to the limits, and it
-              puts "What it will not do" behind a tap, which is the part the rubric says an entry
-              must never be without.
-            </p>
-          </div>
-        </section>
-      </div>
-      <div class="row">
-        <section class="device" aria-labelledby="c13">
-          <div class="frame" data-shot="library-13-entry-family">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Family"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Family</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll">
-                <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle" aria-label="About this tool: What we have noticed">
-                    About this tool
-                  </h2>
-                  <p class="meta rm strong ctx" aria-hidden="true">What we have noticed</p>
-                  <p class="read tier mt20">
-                    <b>Established.</b> This is based on treatments with repeated trial evidence in
-                    children with ADHD and their parents.
-                  </p>
-                  <p class="meta rm">
-                    Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
-                  </p>
-                  <h3 class="rh">What it is</h3>
-                  <p class="read">
-                    Somewhere to write down specific things as they happen, with when, where, what
-                    was going on beforehand and whether anything helped. It prints as a dated list
-                    to take to an appointment, with a line saying how many entries there are and
-                    which settings they came from.
-                  </p>
-                  <h3 class="rh">What the evidence says</h3>
-                  <p class="read">
-                    The evidence is for assessment, not for this. A diagnosis in a child rests on
-                    evidence of difficulty in more than one setting, over months, with information
-                    from more than one adult — which is why clinicians ask for examples and why
-                    guidelines describe the process as taking time rather than an appointment.
-                    Parents arrive with impressions because impressions are what a month leaves
-                    behind. A dated record of specific things is what turns that into something a
-                    clinician can work with, and it is the same idea as the daily log this app
-                    offers adults. Writing one down has not been trialled as an intervention and is
-                    not claimed as one.
-                  </p>
-                  <h3 class="rh">What it will not do</h3>
-                  <p class="read">
-                    It cannot tell you whether your child has ADHD, whether to seek an assessment,
-                    or whether what you have written down is a lot. There is no score here and no
-                    total that means anything — fifteen entries does not indicate more than three,
-                    and the app has no view on which you should have. It does not label anything:
-                    nothing you write becomes a category, a subscale or a suspected condition. It
-                    will not shorten a waiting list, and it is not a screening questionnaire — those
-                    exist, they are filled in with a clinician, and the Library says which one is
-                    usually used.
-                  </p>
-                  <h3 class="rh">References</h3>
-                  <ol class="refs">
-                    <li>
-                      National Institute for Health and Care Excellence (2019). Attention deficit
-                      hyperactivity disorder: diagnosis and management (NG87). NICE guideline.
-                      <span class="id">https://www.nice.org.uk/guidance/ng87</span>
-                    </li>
-                    <li>
-                      Wolraich ML, Lambert W, Doffing MA, Bickman L, Simmons T, Worley K (2003).
-                      Psychometric properties of the Vanderbilt ADHD Diagnostic Parent Rating Scale
-                      in a referred population. Journal of Pediatric Psychology.
-                      <span class="id">doi:10.1093/jpepsy/jsg046</span>
-                    </li>
-                  </ol>
-                  <p class="meta rm">
-                    These references have not been checked against the originals.
-                  </p>
-                  <p class="meta rm">Reviewed 2026-09. Next review 2027-09.</p>
-                </div>
-              </div>
-              <span class="fade dark solid"></span>
-              <a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
                 ><a class="tab" href="#library"
                   ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
                 >
@@ -5169,18 +4848,20 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c13">
+          <div class="caption" id="c10">
             <p class="n">13 <span class="sep">·</span> An entry behind the Family door</p>
             <h2>The same page, in the words for children and parents</h2>
             <p class="t">
               Read by the parent, never on the child's surface. The page is the same component; the
               tier sentence names children with ADHD and their parents, as the first build's does.
               It is reached from the tool inside Family and appears nowhere in the Library tab.
-              Medication takes no part.
+              Family is under Me, so no tab is lit and the Me pill shows as current. Two of the
+              first build's clauses pointed at the adult log and at a Library statement that does
+              not exist; both are taken out, as library.md lists.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c14">
+        <section class="device" aria-labelledby="c11">
           <div class="frame" data-shot="library-14-what-is-not-here">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -5223,12 +4904,15 @@
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
                     ><a class="rrow routine" href="#"
                       ><span class="rt"><span>Anything that works out a dose</span></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"><span>A record of a child’s medication</span></span
                       ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
                     ></a>
                   </div>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -5277,17 +4961,18 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c14">
+          <div class="caption" id="c11">
             <p class="n">14 <span class="sep">·</span> What is not here</p>
-            <h2>Why this is not here: six entries</h2>
+            <h2>Why this is not here: seven entries</h2>
             <p class="t">
-              The exclusion list, with the first build's titles and its one line above them. The
-              titles are long and wrap to two lines; none is cut. One list, so three choices with
-              the capsule and capture.
+              The exclusion list, with the first build's six titles and its one line above them, and
+              a seventh entry for why a child's medication is not recorded, whose title is proposed.
+              The titles are long and wrap to two lines; none is cut. One list, so three choices
+              with the capsule and capture.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c15">
+        <section class="device" aria-labelledby="c12">
           <div class="frame" data-shot="library-15-exclusion">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -5348,7 +5033,319 @@
                   </p>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
+              <a
+                class="capsule slot lift"
+                href="#focus"
+                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
+                ><p class="c1">
+                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
+                </p>
+                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
+                  ><i class="fill"></i><i class="end"></i
+                ></span>
+                <p class="c2">
+                  <b>18 min left</b><span class="sep">·</span
+                  ><span class="tn">Write the school email</span>
+                </p></a
+              >
+              <button class="capture on-dark" aria-label="Capture">
+                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+              <div class="drawer flat" style="top: 684px"></div>
+              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
+              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
+              <a
+                class="handle"
+                href="#rest"
+                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
+                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
+                <span class="more" aria-hidden="true"
+                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
+                ></span>
+                <p class="l2">
+                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
+                </p></a
+              >
+              <span class="hair" style="top: 754px"></span>
+              <nav class="tabs" aria-label="Main">
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
+                ><a class="tab" href="#tasks"
+                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
+                ><a class="tab" href="#routines"
+                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
+                ><a class="tab" href="#library" aria-current="page"
+                  ><svg class="i" aria-hidden="true"><use href="#i-library-f" /></svg>Library</a
+                >
+              </nav>
+              <span class="homebar k"></span>
+            </div>
+          </div>
+          <div class="caption" id="c12">
+            <p class="n">15 <span class="sep">·</span> An exclusion</p>
+            <h2>What it is, what the evidence says, what would change this</h2>
+            <p class="t">
+              The entry page again with the exclusion's three parts. It has no tier, because nothing
+              was built. The title takes two lines at 32/38. References follow further down, as on
+              an entry.
+            </p>
+          </div>
+        </section>
+      </div>
+      <div class="row">
+        <section class="device" aria-labelledby="c13">
+          <div class="frame" data-shot="library-16-exclusion-no-reference">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock">10:05</span><span class="cam"></span
+                ><span class="sys"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark" href="#" aria-label="Back to What is not here"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>What is not
+                  here</a
+                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+              </header>
+              <div class="scroll moved end">
+                <div class="pg">
+                  <h2 class="ptitle">Anything that works out a dose</h2>
+                  <h3 class="rh">What it is</h3>
+                  <p class="read">
+                    Calculators, schedules and prompts that suggest how much to take, or when, or
+                    whether to take it today.
+                  </p>
+                  <h3 class="rh">What the evidence says</h3>
+                  <p class="read">
+                    This one is not about evidence. It is the first of the hard exclusions in the
+                    scope document, and it is what keeps this a record of what you reported rather
+                    than something that influences treatment. Nothing here stands in for the person
+                    who prescribes.
+                  </p>
+                  <h3 class="rh">What would change this</h3>
+                  <p class="read">
+                    Nothing. Removing this would need a change to the scope document and a very good
+                    reason, written down.
+                  </p>
+                  <h3 class="rh">References</h3>
+                  <p class="meta rm">
+                    No reference is claimed for this. It is a scope decision, not an evidence one.
+                  </p>
+                </div>
+              </div>
+              <span class="topline" aria-hidden="true"></span>
+              <span class="edge dark" aria-hidden="true"></span>
+              <a
+                class="capsule slot lift"
+                href="#focus"
+                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
+                ><p class="c1">
+                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
+                </p>
+                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
+                  ><i class="fill"></i><i class="end"></i
+                ></span>
+                <p class="c2">
+                  <b>18 min left</b><span class="sep">·</span
+                  ><span class="tn">Write the school email</span>
+                </p></a
+              >
+              <button class="capture on-dark" aria-label="Capture">
+                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+              <div class="drawer flat" style="top: 684px"></div>
+              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
+              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
+              <a
+                class="handle"
+                href="#rest"
+                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
+                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
+                <span class="more" aria-hidden="true"
+                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
+                ></span>
+                <p class="l2">
+                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
+                </p></a
+              >
+              <span class="hair" style="top: 754px"></span>
+              <nav class="tabs" aria-label="Main">
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
+                ><a class="tab" href="#tasks"
+                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
+                ><a class="tab" href="#routines"
+                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
+                ><a class="tab" href="#library" aria-current="page"
+                  ><svg class="i" aria-hidden="true"><use href="#i-library-f" /></svg>Library</a
+                >
+              </nav>
+              <span class="homebar k"></span>
+            </div>
+          </div>
+          <div class="caption" id="c13">
+            <p class="n">16 <span class="sep">·</span> An exclusion with no reference</p>
+            <h2>The empty state of References</h2>
+            <p class="t">
+              Where nothing is cited the page says so in the first build's words instead of showing
+              an empty list. Answer 106: the sentence that named the medication log in the open
+              Library is gone, and the part now ends "Nothing here stands in for the person who
+              prescribes."
+            </p>
+          </div>
+        </section>
+        <section class="device" aria-labelledby="c14">
+          <div class="frame" data-shot="library-36-not-here-childs-medication">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock">10:05</span><span class="cam"></span
+                ><span class="sys"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark" href="#" aria-label="Back to What is not here"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>What is not
+                  here</a
+                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+              </header>
+              <div class="scroll">
+                <div class="pg" style="transform: translateY(0px)">
+                  <h2 class="ptitle">A record of a child’s medication</h2>
+                  <p class="read mt16">
+                    Adnotia does not keep a record of a child’s medication. That is on purpose. A
+                    child’s medication is adjusted by their clinic, with reports from school and
+                    checks on growth, heart rate and blood pressure. A log kept by a parent without
+                    those is the wrong tool. If you want one, ask the clinic for its own forms.
+                  </p>
+                </div>
+              </div>
+              <span class="edge dark" aria-hidden="true"></span>
+              <a
+                class="capsule slot lift"
+                href="#focus"
+                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
+                ><p class="c1">
+                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
+                </p>
+                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
+                  ><i class="fill"></i><i class="end"></i
+                ></span>
+                <p class="c2">
+                  <b>18 min left</b><span class="sep">·</span
+                  ><span class="tn">Write the school email</span>
+                </p></a
+              >
+              <button class="capture on-dark" aria-label="Capture">
+                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+              <div class="drawer flat" style="top: 684px"></div>
+              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
+              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
+              <a
+                class="handle"
+                href="#rest"
+                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
+                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
+                <span class="more" aria-hidden="true"
+                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
+                ></span>
+                <p class="l2">
+                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
+                </p></a
+              >
+              <span class="hair" style="top: 754px"></span>
+              <nav class="tabs" aria-label="Main">
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
+                ><a class="tab" href="#tasks"
+                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
+                ><a class="tab" href="#routines"
+                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
+                ><a class="tab" href="#library" aria-current="page"
+                  ><svg class="i" aria-hidden="true"><use href="#i-library-f" /></svg>Library</a
+                >
+              </nav>
+              <span class="homebar k"></span>
+            </div>
+          </div>
+          <div class="caption" id="c14">
+            <p class="n">36 <span class="sep">·</span> Why a child's medication is not recorded</p>
+            <h2>The absence, said as a choice</h2>
+            <p class="t">
+              New, from answer 126. docs/04-family-space.md asks the Library to say this in plain
+              words. The paragraph is the answer's provisional wording and the title is proposed; a
+              clinician reads both with the guidance pages. It has no parts and claims no reference.
+              "About these tools" in Family links here; it is never a row on a child's page. Two
+              choices.
+            </p>
+          </div>
+        </section>
+        <section class="device" aria-labelledby="c15">
+          <div class="frame" data-shot="library-17-assessment">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock">10:05</span><span class="cam"></span
+                ><span class="sys"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark" href="#" aria-label="Back to How we know"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>How we know</a
+                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+              </header>
+              <div class="scroll">
+                <div class="pg" style="transform: translateY(0px)">
+                  <h2 class="ptitle">Is a formal assessment worth seeking?</h2>
+                  <h3 class="rh">What seeking an assessment involves</h3>
+                  <ul class="rlist">
+                    <li>
+                      Routes differ by country, and differ again between public and private care. In
+                      most places the first step is a GP or family doctor, who refers on.
+                    </li>
+                    <li>
+                      A diagnosis is made over time and across settings, usually with information
+                      from someone who has known you a long while. One conversation is rarely the
+                      end of it.
+                    </li>
+                    <li>
+                      Waiting lists in public systems can be long. It is worth asking what the wait
+                      is when you ask for the referral, so you can decide knowing it.
+                    </li>
+                    <li>
+                      Taking a written account of specific examples — what happens, when, and what
+                      it costs you — makes the first appointment go further than trying to recall it
+                      in the room.
+                    </li>
+                  </ul>
+                  <h3 class="rh">The screening questions are being checked</h3>
+                  <p class="read">
+                    A screening instrument is only worth anything in its own published wording, with
+                    its own scoring. Both of the ones this app could use are copyrighted, and
+                    reproducing either needs written permission from the people who hold the rights.
+                    That has not been obtained, so there is nothing here yet. Something that looks
+                    official and is not would be worse than this page.
+                  </p>
+                  <div class="list mt20">
+                    <a class="rrow routine" href="#"
+                      ><span class="rt"
+                        ><span>Preparing for an assessment</span
+                        ><small>Examples to take to a first appointment</small></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </div>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -5398,17 +5395,19 @@
             </div>
           </div>
           <div class="caption" id="c15">
-            <p class="n">15 <span class="sep">·</span> An exclusion</p>
-            <h2>What it is, what the evidence says, what would change this</h2>
+            <p class="n">17 <span class="sep">·</span> Is a formal assessment worth seeking?</p>
+            <h2>What helps comes first</h2>
             <p class="t">
-              The entry page again with the exclusion's three parts. It has no tier, because nothing
-              was built. The title takes two lines at 32/38. References follow further down, as on
-              an entry.
+              Answer 107: the page opens with the first build's plain list of what seeking an
+              assessment involves, and the note that the screening questions are being checked
+              follows it (ADR-023). At its end one row points to Preparing for an assessment, the
+              Library's sixth row, in that row's own words. Nothing is asked, scored or stored.
+              Three choices: the row, the capsule and capture.
             </p>
           </div>
         </section>
         <section class="device" aria-labelledby="c16">
-          <div class="frame" data-shot="library-16-exclusion-no-reference">
+          <div class="frame" data-shot="library-37-assessment-end">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -5419,39 +5418,54 @@
                 ></span>
               </div>
               <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to What is not here"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>What is not
-                  here</a
+                <a class="hpill on-dark" href="#" aria-label="Back to How we know"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>How we know</a
                 ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
               </header>
               <div class="scroll moved end">
                 <div class="pg">
-                  <h2 class="ptitle">Anything that works out a dose</h2>
-                  <h3 class="rh">What it is</h3>
+                  <h2 class="ptitle">Is a formal assessment worth seeking?</h2>
+                  <h3 class="rh">What seeking an assessment involves</h3>
+                  <ul class="rlist">
+                    <li>
+                      Routes differ by country, and differ again between public and private care. In
+                      most places the first step is a GP or family doctor, who refers on.
+                    </li>
+                    <li>
+                      A diagnosis is made over time and across settings, usually with information
+                      from someone who has known you a long while. One conversation is rarely the
+                      end of it.
+                    </li>
+                    <li>
+                      Waiting lists in public systems can be long. It is worth asking what the wait
+                      is when you ask for the referral, so you can decide knowing it.
+                    </li>
+                    <li>
+                      Taking a written account of specific examples — what happens, when, and what
+                      it costs you — makes the first appointment go further than trying to recall it
+                      in the room.
+                    </li>
+                  </ul>
+                  <h3 class="rh">The screening questions are being checked</h3>
                   <p class="read">
-                    Calculators, schedules and prompts that suggest how much to take, or when, or
-                    whether to take it today.
+                    A screening instrument is only worth anything in its own published wording, with
+                    its own scoring. Both of the ones this app could use are copyrighted, and
+                    reproducing either needs written permission from the people who hold the rights.
+                    That has not been obtained, so there is nothing here yet. Something that looks
+                    official and is not would be worse than this page.
                   </p>
-                  <h3 class="rh">What the evidence says</h3>
-                  <p class="read">
-                    This one is not about evidence. It is the first of the hard exclusions in the
-                    scope document, and it is what keeps this a record of what you reported rather
-                    than something that influences treatment. The medication log exists to bring
-                    your own record to the person who prescribes; it never stands in for them.
-                  </p>
-                  <h3 class="rh">What would change this</h3>
-                  <p class="read">
-                    Nothing. Removing this would need a change to the scope document and a very good
-                    reason, written down.
-                  </p>
-                  <h3 class="rh">References</h3>
-                  <p class="meta rm">
-                    No reference is claimed for this. It is a scope decision, not an evidence one.
-                  </p>
+                  <div class="list mt20">
+                    <a class="rrow routine" href="#"
+                      ><span class="rt"
+                        ><span>Preparing for an assessment</span
+                        ><small>Examples to take to a first appointment</small></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
+                    ></a>
+                  </div>
                 </div>
               </div>
-              <span class="topfade"></span>
-              <span class="fade dark solid"></span>
+              <span class="topline" aria-hidden="true"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -5501,19 +5515,18 @@
             </div>
           </div>
           <div class="caption" id="c16">
-            <p class="n">16 <span class="sep">·</span> An exclusion with no reference</p>
-            <h2>The empty state of References</h2>
+            <p class="n">37 <span class="sep">·</span> The assessment page, the end</p>
+            <h2>Why there are no questions, and where to go next</h2>
             <p class="t">
-              Where nothing is cited the page says so in the first build's words instead of showing
-              an empty list. This entry names the medication log, which SPEC keeps behind its door:
-              a question for the owner, listed in library.md.
+              The first build's own statement of why no instrument is here, unchanged, then the row
+              to the notebook. The row is a list of one, so it is 64 tall with its line at 15/20.
             </p>
           </div>
         </section>
       </div>
       <div class="row">
         <section class="device" aria-labelledby="c17">
-          <div class="frame" data-shot="library-17-assessment">
+          <div class="frame" data-shot="library-18-guidance-list">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -5524,45 +5537,36 @@
                 ></span>
               </div>
               <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to How we know"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>How we know</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                <a class="hpill on-dark" href="#" aria-label="Back to Family"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Family</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">Is a formal assessment worth seeking?</h2>
-                  <h3 class="rh">The screening questions are being checked</h3>
-                  <p class="read">
-                    A screening instrument is only worth anything in its own published wording, with
-                    its own scoring. Both of the ones this app could use are copyrighted, and
-                    reproducing either needs written permission from the people who hold the rights.
-                    That has not been obtained, so there is nothing here yet. Something that looks
-                    official and is not would be worse than this page.
+                  <h2 class="ptitle">Before a form, or instead of one</h2>
+                  <p class="meta rm mt12">
+                    What an assessment actually involves, and what to do at the ages no validated
+                    form covers.
                   </p>
-                  <h3 class="rh">What seeking an assessment involves</h3>
-                  <ul class="rlist">
-                    <li>
-                      Routes differ by country, and differ again between public and private care. In
-                      most places the first step is a GP or family doctor, who refers on.
-                    </li>
-                    <li>
-                      A diagnosis is made over time and across settings, usually with information
-                      from someone who has known you a long while. One conversation is rarely the
-                      end of it.
-                    </li>
-                    <li>
-                      Waiting lists in public systems can be long. It is worth asking what the wait
-                      is when you ask for the referral, so you can decide knowing it.
-                    </li>
-                    <li>
-                      Taking a written account of specific examples — what happens, when, and what
-                      it costs you — makes the first appointment go further than trying to recall it
-                      in the room.
-                    </li>
-                  </ul>
+                  <div class="list mt12">
+                    <a class="rrow routine" href="#"
+                      ><span class="rt"><span>What an assessment involves</span></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"><span>If they are under six</span></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"><span>If they are thirteen or older</span></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"><span>Talking to the school</span></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
+                    ></a>
+                  </div>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -5604,105 +5608,6 @@
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
                   ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library-f" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c17">
-            <p class="n">17 <span class="sep">·</span> Is a formal assessment worth seeking?</p>
-            <h2>No questions yet, and the page says why</h2>
-            <p class="t">
-              ADR-023: no instrument ships until permission is held in writing. The page carries the
-              first build's own statement of that and its plain list of what seeking an assessment
-              involves. Nothing is asked, scored or stored. Two choices.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c18">
-          <div class="frame" data-shot="library-18-guidance-list">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Family"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Family</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll">
-                <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">Before a form, or instead of one</h2>
-                  <p class="meta rm mt12">
-                    What an assessment actually involves, and what to do at the ages no validated
-                    form covers.
-                  </p>
-                  <div class="list mt12">
-                    <a class="rrow routine" href="#"
-                      ><span class="rt"><span>What an assessment involves</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>If they are under six</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>If they are thirteen or older</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>Talking to the school</span></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
-                </div>
-              </div>
-              <span class="fade dark solid"></span>
-              <a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
                 ><a class="tab" href="#library"
                   ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
                 >
@@ -5710,17 +5615,18 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c18">
+          <div class="caption" id="c17">
             <p class="n">18 <span class="sep">·</span> Parent guidance, inside Family</p>
             <h2>Before a form, or instead of one</h2>
             <p class="t">
               Four pages a parent picks from, with the first build's heading and line. Nothing
               routes by a child's age and nothing reads the log. The list sits behind the Family
-              door, one step from Family's own page, which belongs to the Family area.
+              door, one step from Family's own page, which belongs to the Family area. No tab is lit
+              under Me.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c19">
+        <section class="device" aria-labelledby="c18">
           <div class="frame" data-shot="library-19-guidance-page">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -5735,7 +5641,8 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Before a form"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Before a
                   form</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -5807,8 +5714,7 @@
                   </p>
                   <p class="meta rm">
                     Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
+                    someone other than the person who wrote the tool, and that has not happened yet.
                   </p>
                   <h3 class="rh">References</h3>
                   <ol class="refs">
@@ -5823,7 +5729,7 @@
                   </p>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -5859,8 +5765,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -5872,7 +5778,7 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c19">
+          <div class="caption" id="c18">
             <p class="n">19 <span class="sep">·</span> A guidance page</p>
             <h2>Prose and plain lists, at the reading size</h2>
             <p class="t">
@@ -5882,7 +5788,7 @@
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c20">
+        <section class="device" aria-labelledby="c19">
           <div class="frame" data-shot="library-20-guidance-end">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -5897,7 +5803,8 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Before a form"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Before a
                   form</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll moved end">
                 <div class="pg">
@@ -5969,8 +5876,7 @@
                   </p>
                   <p class="meta rm">
                     Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
+                    someone other than the person who wrote the tool, and that has not happened yet.
                   </p>
                   <h3 class="rh">References</h3>
                   <ol class="refs">
@@ -5985,8 +5891,8 @@
                   </p>
                 </div>
               </div>
-              <span class="topfade"></span>
-              <span class="fade dark solid"></span>
+              <span class="topline" aria-hidden="true"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -6022,8 +5928,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6035,7 +5941,7 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c20">
+          <div class="caption" id="c19">
             <p class="n">20 <span class="sep">·</span> A guidance page, the end</p>
             <h2>One reference: the tier and the reference it rests on</h2>
             <p class="t">
@@ -6045,9 +5951,7 @@
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
-        <section class="device" aria-labelledby="c21">
+        <section class="device" aria-labelledby="c20">
           <div class="frame" data-shot="library-21-crisis-top">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -6060,20 +5964,17 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
                   <h2 class="ptitle">If things are bad right now</h2>
-                  <p class="read mt16">
-                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
-                    anyone and nobody is reading what you write in it.
-                  </p>
-                  <p class="read strong">
+                  <p class="read strong mt16">
                     If you are in immediate danger, call your local emergency number.
                   </p>
-                  <p class="meta rm">
+                  <p class="read">
                     If you do not know it, it is worth looking up now rather than later. In much of
                     Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000.
                   </p>
@@ -6132,15 +6033,20 @@
                     href="https://findahelpline.com"
                     rel="noreferrer"
                     >Open findahelpline.com</a
-                  ><span class="rule"></span>
-                  <p class="meta rm">This list was last checked in 2026-09.</p>
+                  >
+                  <p class="read mt32">
+                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
+                    anyone and nobody is reading what you write in it.
+                  </p>
+                  <span class="rule"></span>
+                  <p class="meta rm">This list was last checked in September 2026.</p>
                   <p class="meta rm">
                     These numbers have not yet been confirmed against each organisation’s own site.
                     Treat your local emergency number as the reliable one.
                   </p>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
 
               <button class="capture on-dark" aria-label="Capture">
                 <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
@@ -6162,8 +6068,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6175,19 +6081,21 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c21">
+          <div class="caption" id="c20">
             <p class="n">21 <span class="sep">·</span> If things are bad right now</p>
-            <h2>Two taps from anywhere, and no clock on it</h2>
+            <h2>A number before anything about the app</h2>
             <p class="t">
-              Me, then Me's first row. No capsule, no minutes, and the Next line names what is next
-              without counting down. Capture stays. The first build's order: what the app cannot do,
-              the emergency number, then the lines. The page stops at the dock line, so no line of
-              text rests half hidden beside capture. The first line starts at the fold at this text
-              size.
+              Me, then Me's first row. Answer 108's order: the emergency sentence, then its note
+              with the emergency numbers in white at 17/26, then the lines. The first line and its
+              whole number rest on the first screen at this text size. No capsule, no minutes, and
+              the Next line names what is next without counting down. Capture stays. No tab is lit;
+              the Me pill shows as current and the back pill reads Back.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c22">
+      </div>
+      <div class="row">
+        <section class="device" aria-labelledby="c21">
           <div class="frame" data-shot="library-22-crisis-lines">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -6200,20 +6108,17 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll moved">
-                <div class="pg" style="transform: translateY(-440px)">
+                <div class="pg" style="transform: translateY(-242px)">
                   <h2 class="ptitle">If things are bad right now</h2>
-                  <p class="read mt16">
-                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
-                    anyone and nobody is reading what you write in it.
-                  </p>
-                  <p class="read strong">
+                  <p class="read strong mt16">
                     If you are in immediate danger, call your local emergency number.
                   </p>
-                  <p class="meta rm">
+                  <p class="read">
                     If you do not know it, it is worth looking up now rather than later. In much of
                     Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000.
                   </p>
@@ -6272,16 +6177,21 @@
                     href="https://findahelpline.com"
                     rel="noreferrer"
                     >Open findahelpline.com</a
-                  ><span class="rule"></span>
-                  <p class="meta rm">This list was last checked in 2026-09.</p>
+                  >
+                  <p class="read mt32">
+                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
+                    anyone and nobody is reading what you write in it.
+                  </p>
+                  <span class="rule"></span>
+                  <p class="meta rm">This list was last checked in September 2026.</p>
                   <p class="meta rm">
                     These numbers have not yet been confirmed against each organisation’s own site.
                     Treat your local emergency number as the reliable one.
                   </p>
                 </div>
               </div>
-              <span class="topfade"></span>
-              <span class="fade dark solid"></span>
+              <span class="topline" aria-hidden="true"></span>
+              <span class="edge dark" aria-hidden="true"></span>
 
               <button class="capture on-dark" aria-label="Capture">
                 <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
@@ -6303,8 +6213,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6316,18 +6226,18 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c22">
+          <div class="caption" id="c21">
             <p class="n">22 <span class="sep">·</span> The lines</p>
             <h2>A row is a line; the number is the button</h2>
             <p class="t">
               Each row is one link that hands the number to the phone's own dialler. Who answers
               leads, where and the note follow, and the number sits in a pill so it reads as
-              pressable without colour. One list of links, the outside link and capture: three
-              choices.
+              pressable without colour. "Call or text." stays, because it is true of the line; the
+              row calls. One list of links, the outside link and capture: three choices.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c23">
+        <section class="device" aria-labelledby="c22">
           <div class="frame" data-shot="library-23-crisis-end">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -6340,20 +6250,17 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll moved end">
                 <div class="pg">
                   <h2 class="ptitle">If things are bad right now</h2>
-                  <p class="read mt16">
-                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
-                    anyone and nobody is reading what you write in it.
-                  </p>
-                  <p class="read strong">
+                  <p class="read strong mt16">
                     If you are in immediate danger, call your local emergency number.
                   </p>
-                  <p class="meta rm">
+                  <p class="read">
                     If you do not know it, it is worth looking up now rather than later. In much of
                     Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000.
                   </p>
@@ -6412,16 +6319,21 @@
                     href="https://findahelpline.com"
                     rel="noreferrer"
                     >Open findahelpline.com</a
-                  ><span class="rule"></span>
-                  <p class="meta rm">This list was last checked in 2026-09.</p>
+                  >
+                  <p class="read mt32">
+                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
+                    anyone and nobody is reading what you write in it.
+                  </p>
+                  <span class="rule"></span>
+                  <p class="meta rm">This list was last checked in September 2026.</p>
                   <p class="meta rm">
                     These numbers have not yet been confirmed against each organisation’s own site.
                     Treat your local emergency number as the reliable one.
                   </p>
                 </div>
               </div>
-              <span class="topfade"></span>
-              <span class="fade dark solid"></span>
+              <span class="topline" aria-hidden="true"></span>
+              <span class="edge dark" aria-hidden="true"></span>
 
               <button class="capture on-dark" aria-label="Capture">
                 <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
@@ -6443,8 +6355,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6456,17 +6368,18 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c23">
+          <div class="caption" id="c22">
             <p class="n">23 <span class="sep">·</span> The end of the page</p>
-            <h2>Somewhere else, and when the list was checked</h2>
+            <h2>Somewhere else, then what the app cannot do</h2>
             <p class="t">
-              The paragraph the prototype left out (QUESTIONS 15), with its one link out and the
-              sentence that it leaves Adnotia. Then the date the list was checked and the first
-              build's line that the numbers are not yet confirmed.
+              The paragraph for anyone outside the five regions, with its one link out and the
+              sentence that it leaves Adnotia. Then scope's plain statement that Adnotia cannot help
+              in a crisis, word for word, in the same white 17/26. Then the month the list was
+              checked and the first build's line that the numbers are not yet confirmed.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c24">
+        <section class="device" aria-labelledby="c23">
           <div class="frame" data-shot="library-24-crisis-family-a">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -6479,20 +6392,17 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll moved">
-                <div class="pg" style="transform: translateY(-950px)">
+                <div class="pg" style="transform: translateY(-882px)">
                   <h2 class="ptitle">If things are bad right now</h2>
-                  <p class="read mt16">
-                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
-                    anyone and nobody is reading what you write in it.
-                  </p>
-                  <p class="read strong">
+                  <p class="read strong mt16">
                     If you are in immediate danger, call your local emergency number.
                   </p>
-                  <p class="meta rm">
+                  <p class="read">
                     If you do not know it, it is worth looking up now rather than later. In much of
                     Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000.
                   </p>
@@ -6648,21 +6558,26 @@
                     href="https://findahelpline.com"
                     rel="noreferrer"
                     >Open findahelpline.com</a
-                  ><span class="rule"></span>
+                  >
+                  <p class="read mt32">
+                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
+                    anyone and nobody is reading what you write in it.
+                  </p>
+                  <span class="rule"></span>
                   <p class="meta rm">
                     Nothing in this app reads what you have written and decides whether a child is
                     at risk. No entry sets anything off, and this page is the same page for every
                     family whatever is in the log. It is here because it is always here.
                   </p>
-                  <p class="meta rm">This list was last checked in 2026-09.</p>
+                  <p class="meta rm">This list was last checked in September 2026.</p>
                   <p class="meta rm">
                     These numbers have not yet been confirmed against each organisation’s own site.
                     Treat your local emergency number as the reliable one.
                   </p>
                 </div>
               </div>
-              <span class="topfade"></span>
-              <span class="fade dark solid"></span>
+              <span class="topline" aria-hidden="true"></span>
+              <span class="edge dark" aria-hidden="true"></span>
 
               <button class="capture on-dark" aria-label="Capture">
                 <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
@@ -6684,8 +6599,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6697,172 +6612,19 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c24">
-            <p class="n">
-              24 <span class="sep">·</span> With Family on <span class="sep">·</span> direction A
-            </p>
+          <div class="caption" id="c23">
+            <p class="n">24 <span class="sep">·</span> When a child has been added</p>
             <h2>The parent's lines follow on the same page</h2>
             <p class="t">
-              Recommended. Once Family is in use and the app is unlocked, the three groups the first
-              build wrote for parents follow the general lines, in its order and words, and the link
-              out comes after them all, so the lines are one run. The top of the page is the same
-              for everyone. Nothing here ever reaches the child's surface.
+              Answer 111: once a child profile exists and the app is unlocked, the three groups the
+              first build wrote for parents follow the general lines, in its order and words, and
+              the link out comes after them all, so the lines are one run. They go again if the last
+              child is removed, and never show before unlocking. The top of the page is the same for
+              everyone. Rows under several headings count once: three choices.
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
-        <section class="device" aria-labelledby="c25">
-          <div class="frame" data-shot="library-25-crisis-family-b">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll moved end">
-                <div class="pg">
-                  <h2 class="ptitle">If things are bad right now</h2>
-                  <p class="read mt16">
-                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
-                    anyone and nobody is reading what you write in it.
-                  </p>
-                  <p class="read strong">
-                    If you are in immediate danger, call your local emergency number.
-                  </p>
-                  <p class="meta rm">
-                    If you do not know it, it is worth looking up now rather than later. In much of
-                    Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000.
-                  </p>
-                  <h3 class="rh">Somewhere to talk</h3>
-                  <p class="meta rm tight">A few lines that are free and answered by a person.</p>
-                  <div class="clines" role="list" aria-label="Somewhere to talk">
-                    <a
-                      class="cline"
-                      href="tel:116123"
-                      aria-label="Samaritans, 116 123. United Kingdom and Ireland. Free, day or night. You do not have to be suicidal to call."
-                      ><span class="ct"
-                        ><b>Samaritans</b><small>United Kingdom and Ireland</small
-                        ><small
-                          >Free, day or night. You do not have to be suicidal to call.</small
-                        ></span
-                      ><span class="num">116 123</span></a
-                    ><a
-                      class="cline"
-                      href="tel:988"
-                      aria-label="Suicide and Crisis Lifeline, 988. United States and Canada. Call or text."
-                      ><span class="ct"
-                        ><b>Suicide and Crisis Lifeline</b><small>United States and Canada</small
-                        ><small>Call or text.</small></span
-                      ><span class="num">988</span></a
-                    ><a class="cline" href="tel:131114" aria-label="Lifeline, 13 11 14. Australia."
-                      ><span class="ct"><b>Lifeline</b><small>Australia</small></span
-                      ><span class="num">13 11 14</span></a
-                    ><a
-                      class="cline"
-                      href="tel:1737"
-                      aria-label="Need to talk?, 1737. New Zealand. Call or text."
-                      ><span class="ct"
-                        ><b>Need to talk?</b><small>New Zealand</small
-                        ><small>Call or text.</small></span
-                      ><span class="num">1737</span></a
-                    ><a
-                      class="cline"
-                      href="tel:116123"
-                      aria-label="Emotional support helplines, 116 123. Much of Europe. A number set aside for this across the EU. Not every country has switched it on."
-                      ><span class="ct"
-                        ><b>Emotional support helplines</b><small>Much of Europe</small
-                        ><small
-                          >A number set aside for this across the EU. Not every country has switched
-                          it on.</small
-                        ></span
-                      ><span class="num">116 123</span></a
-                    >
-                  </div>
-                  <h3 class="rh">Somewhere else, or none of these fit</h3>
-                  <p class="read">
-                    findahelpline.com lists free lines by country. Opening it leaves Adnotia and
-                    uses the internet; nothing about you goes with you.
-                  </p>
-                  <a
-                    class="pill ash pad rel out mt16"
-                    href="https://findahelpline.com"
-                    rel="noreferrer"
-                    >Open findahelpline.com</a
-                  >
-                  <div class="list mt20">
-                    <a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>If this is about a child</span
-                        ><small>Lines for you, and for a child's safety</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
-                  <span class="rule"></span>
-                  <p class="meta rm">This list was last checked in 2026-09.</p>
-                  <p class="meta rm">
-                    These numbers have not yet been confirmed against each organisation’s own site.
-                    Treat your local emergency number as the reliable one.
-                  </p>
-                </div>
-              </div>
-              <span class="topfade"></span>
-              <span class="fade dark solid"></span>
-
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c25">
-            <p class="n">
-              25 <span class="sep">·</span> With Family on <span class="sep">·</span> direction B
-            </p>
-            <h2>The parent's lines on a page of their own</h2>
-            <p class="t">
-              Not recommended. One row after the general lines opens a second page. The first page
-              stays short, but the row needs words nobody has written, and it puts a parent who is
-              worried about a child one more tap from the number.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c26">
+        <section class="device" aria-labelledby="c24">
           <div class="frame" data-shot="library-26-about">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -6875,8 +6637,9 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6906,9 +6669,9 @@
                   <h3 class="rh">What happens to what you write</h3>
                   <ul class="rlist">
                     <li>
-                      There is no server and no account. Nothing you enter leaves this device,
-                      including anonymised or aggregated versions of it, because there is nothing in
-                      the app that could send it.
+                      There is no server and no account. The app sends nothing you enter anywhere,
+                      including anonymised or aggregated versions of it. A backup leaves this phone
+                      only when you save one yourself.
                     </li>
                     <li>
                       There is no analytics of any kind and no advertising. The app's own code makes
@@ -6943,12 +6706,13 @@
                   >
                   <p class="meta rm mt12">Opening this leaves Adnotia and uses the internet.</p>
                   <span class="rule"></span>
+                  <p class="meta rm">Version 0.0.0</p>
                   <p class="meta rm">
                     In development. This is an unreleased version. Breaking changes are possible.
                   </p>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -6984,8 +6748,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6997,18 +6761,21 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c26">
+          <div class="caption" id="c24">
             <p class="n">26 <span class="sep">·</span> About</p>
             <h2>What it is, and what it is not</h2>
             <p class="t">
               Me's last row. The reading page once more. The five lines under "What it is not" are
-              the first build's. The opening paragraph is proposed: the first build's said "free"
-              and left parents out. Three choices further down: the source link, the capsule and
-              capture.
+              the first build's. The opening paragraph is the accepted one. It names neither
+              Medication nor Family, and says nothing about anything paid. No tab is lit; the Me
+              pill shows as current and the back pill reads Back. Three choices further down: the
+              source link, the capsule and capture.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c27">
+      </div>
+      <div class="row">
+        <section class="device" aria-labelledby="c25">
           <div class="frame" data-shot="library-27-about-end">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -7021,8 +6788,9 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll moved end">
                 <div class="pg">
@@ -7052,9 +6820,9 @@
                   <h3 class="rh">What happens to what you write</h3>
                   <ul class="rlist">
                     <li>
-                      There is no server and no account. Nothing you enter leaves this device,
-                      including anonymised or aggregated versions of it, because there is nothing in
-                      the app that could send it.
+                      There is no server and no account. The app sends nothing you enter anywhere,
+                      including anonymised or aggregated versions of it. A backup leaves this phone
+                      only when you save one yourself.
                     </li>
                     <li>
                       There is no analytics of any kind and no advertising. The app's own code makes
@@ -7089,13 +6857,14 @@
                   >
                   <p class="meta rm mt12">Opening this leaves Adnotia and uses the internet.</p>
                   <span class="rule"></span>
+                  <p class="meta rm">Version 0.0.0</p>
                   <p class="meta rm">
                     In development. This is an unreleased version. Breaking changes are possible.
                   </p>
                 </div>
               </div>
-              <span class="topfade"></span>
-              <span class="fade dark solid"></span>
+              <span class="topline" aria-hidden="true"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -7131,8 +6900,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -7144,18 +6913,18 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c27">
+          <div class="caption" id="c25">
             <p class="n">27 <span class="sep">·</span> About, the end</p>
-            <h2>What happens to what you write, and how to check</h2>
+            <h2>What the app does with what you write, and how to check</h2>
             <p class="t">
-              The browser-only sections of the first build are gone. Two lines are proposed for the
-              phone: that the app's own code makes no request, and that a lost phone without a
-              backup loses everything. The link out says it leaves Adnotia. The last line is the
-              first build's development notice.
+              Answer 113. The first point now says what the app does and no more: it sends nothing,
+              and a backup leaves the phone only when the person saves one. One link out, which says
+              it leaves Adnotia. The version is a plain line at the foot, read from the build, above
+              the first build's development notice.
             </p>
           </div>
         </section>
-        <section class="device small" aria-labelledby="c28">
+        <section class="device small" aria-labelledby="c26">
           <div class="frame" data-shot="library-28-entry-320">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -7182,8 +6951,7 @@
                   </p>
                   <p class="meta rm">
                     Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
+                    someone other than the person who wrote the tool, and that has not happened yet.
                   </p>
                   <h3 class="rh">What it is</h3>
                   <p class="read">
@@ -7226,10 +6994,10 @@
                   <p class="meta rm">
                     These references have not been checked against the originals.
                   </p>
-                  <p class="meta rm">Reviewed 2026-09. Next review 2027-03.</p>
+                  <p class="meta rm">Reviewed September 2026. Next review March 2027.</p>
                 </div>
               </div>
-              <span class="fade dark"></span
+              <span class="edge dark" aria-hidden="true"></span
               ><a
                 class="capsule slot lift"
                 href="#focus"
@@ -7268,19 +7036,17 @@
               </nav>
             </div>
           </div>
-          <div class="caption" id="c28">
+          <div class="caption" id="c26">
             <p class="n">28 <span class="sep">·</span> An entry at 320 wide</p>
             <h2>A small phone, 320 by 568</h2>
             <p class="t">
               The compact frame. The column is 272 wide and holds about 34 characters a line at the
               same 17/26; nothing shrinks. The title and the tier sentence take more lines, and the
-              page is longer.
+              page is longer. The edge sits 4 above the capsule here too.
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
-        <section class="device small" aria-labelledby="c29">
+        <section class="device small" aria-labelledby="c27">
           <div class="frame" data-shot="library-29-crisis-320">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -7293,20 +7059,17 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll moved">
-                <div class="pg" style="transform: translateY(-490px)">
+                <div class="pg" style="transform: translateY(-442px)">
                   <h2 class="ptitle">If things are bad right now</h2>
-                  <p class="read mt16">
-                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
-                    anyone and nobody is reading what you write in it.
-                  </p>
-                  <p class="read strong">
+                  <p class="read strong mt16">
                     If you are in immediate danger, call your local emergency number.
                   </p>
-                  <p class="meta rm">
+                  <p class="read">
                     If you do not know it, it is worth looking up now rather than later. In much of
                     Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000.
                   </p>
@@ -7365,15 +7128,21 @@
                     href="https://findahelpline.com"
                     rel="noreferrer"
                     >Open findahelpline.com</a
-                  ><span class="rule"></span>
-                  <p class="meta rm">This list was last checked in 2026-09.</p>
+                  >
+                  <p class="read mt32">
+                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
+                    anyone and nobody is reading what you write in it.
+                  </p>
+                  <span class="rule"></span>
+                  <p class="meta rm">This list was last checked in September 2026.</p>
                   <p class="meta rm">
                     These numbers have not yet been confirmed against each organisation’s own site.
                     Treat your local emergency number as the reliable one.
                   </p>
                 </div>
               </div>
-              <span class="topfade"></span><span class="fade dark"></span>
+              <span class="topline" aria-hidden="true"></span
+              ><span class="edge dark" aria-hidden="true"></span>
               <button class="capture on-dark" aria-label="Capture">
                 <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
               </button>
@@ -7390,8 +7159,8 @@
               ></a>
               <span class="hair"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -7402,17 +7171,17 @@
               </nav>
             </div>
           </div>
-          <div class="caption" id="c29">
+          <div class="caption" id="c27">
             <p class="n">29 <span class="sep">·</span> The lines at 320 wide</p>
             <h2>A number is never cut or wrapped</h2>
             <p class="t">
               Under 360 wide, by the width itself, the number's pill sits under the words at the
               left edge on every row, so the words keep the whole column. It keeps its 44 pt height
-              and its whole number on one line.
+              and its whole number on one line. The page is in answer 108's order.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c30">
+        <section class="device" aria-labelledby="c28">
           <div class="frame" data-shot="library-30-entry-larger-text">
             <div class="screen dark on-dark big">
               <div class="status" aria-hidden="true">
@@ -7439,8 +7208,7 @@
                   </p>
                   <p class="meta rm">
                     Every tier here is a proposal. The rubric requires that a tier is assigned by
-                    someone other than the person who wrote the module, and that has not happened
-                    yet.
+                    someone other than the person who wrote the tool, and that has not happened yet.
                   </p>
                   <h3 class="rh">What it is</h3>
                   <p class="read">
@@ -7483,10 +7251,10 @@
                   <p class="meta rm">
                     These references have not been checked against the originals.
                   </p>
-                  <p class="meta rm">Reviewed 2026-09. Next review 2027-03.</p>
+                  <p class="meta rm">Reviewed September 2026. Next review March 2027.</p>
                 </div>
               </div>
-              <span class="fade dark solid"></span>
+              <span class="edge dark" aria-hidden="true"></span>
               <a
                 class="capsule slot lift"
                 href="#focus"
@@ -7532,19 +7300,22 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c30">
+          <div class="caption" id="c28">
             <p class="n">30 <span class="sep">·</span> An entry, larger text</p>
             <h2>The phone's text size at about 135%</h2>
             <p class="t">
               The page and the frame both follow the phone's setting: 23/34 for the text, 30/36 for
               headings, 20/26 for notes, 43/50 for the title. The pills in the header grow with
-              their words. The capsule grows upward to 88 and drops the task's name; the Next line
-              drops "Rest of today", keeps its chevron and lifts the dock line by 12. Tab labels
-              stay at 12, as SPEC says.
+              their words. The capsule grows upward to 88 and drops the task's name; its step stays
+              on one line, narrowed to width 90 and no further, and then ends in an ellipsis (answer
+              77). The Next line drops "Rest of today", keeps its chevron and lifts the dock line by
+              12. Tab labels stay at 12, as SPEC says.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c31">
+      </div>
+      <div class="row">
+        <section class="device" aria-labelledby="c29">
           <div class="frame" data-shot="library-31-crisis-larger-text">
             <div class="screen dark on-dark big">
               <div class="status" aria-hidden="true">
@@ -7557,20 +7328,17 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll moved">
-                <div class="pg" style="transform: translateY(-670px)">
+                <div class="pg" style="transform: translateY(-430px)">
                   <h2 class="ptitle">If things are bad right now</h2>
-                  <p class="read mt16">
-                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
-                    anyone and nobody is reading what you write in it.
-                  </p>
-                  <p class="read strong">
+                  <p class="read strong mt16">
                     If you are in immediate danger, call your local emergency number.
                   </p>
-                  <p class="meta rm">
+                  <p class="read">
                     If you do not know it, it is worth looking up now rather than later. In much of
                     Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000.
                   </p>
@@ -7629,16 +7397,21 @@
                     href="https://findahelpline.com"
                     rel="noreferrer"
                     >Open findahelpline.com</a
-                  ><span class="rule"></span>
-                  <p class="meta rm">This list was last checked in 2026-09.</p>
+                  >
+                  <p class="read mt32">
+                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
+                    anyone and nobody is reading what you write in it.
+                  </p>
+                  <span class="rule"></span>
+                  <p class="meta rm">This list was last checked in September 2026.</p>
                   <p class="meta rm">
                     These numbers have not yet been confirmed against each organisation’s own site.
                     Treat your local emergency number as the reliable one.
                   </p>
                 </div>
               </div>
-              <span class="topfade"></span>
-              <span class="fade dark solid"></span>
+              <span class="topline" aria-hidden="true"></span>
+              <span class="edge dark" aria-hidden="true"></span>
 
               <button class="capture on-dark" aria-label="Capture">
                 <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
@@ -7660,8 +7433,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -7673,7 +7446,7 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c31">
+          <div class="caption" id="c29">
             <p class="n">31 <span class="sep">·</span> The lines, larger text</p>
             <h2>The same rule at 135%</h2>
             <p class="t">
@@ -7683,7 +7456,7 @@
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c32">
+        <section class="device" aria-labelledby="c30">
           <div class="frame" data-shot="library-32-crisis-before-unlock">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -7702,14 +7475,10 @@
               <div class="scroll bare">
                 <div class="pg" style="transform: translateY(0px)">
                   <h2 class="ptitle">If things are bad right now</h2>
-                  <p class="read mt16">
-                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
-                    anyone and nobody is reading what you write in it.
-                  </p>
-                  <p class="read strong">
+                  <p class="read strong mt16">
                     If you are in immediate danger, call your local emergency number.
                   </p>
-                  <p class="meta rm">
+                  <p class="read">
                     If you do not know it, it is worth looking up now rather than later. In much of
                     Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000.
                   </p>
@@ -7768,32 +7537,35 @@
                     href="https://findahelpline.com"
                     rel="noreferrer"
                     >Open findahelpline.com</a
-                  ><span class="rule"></span>
-                  <p class="meta rm">This list was last checked in 2026-09.</p>
+                  >
+                  <p class="read mt32">
+                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
+                    anyone and nobody is reading what you write in it.
+                  </p>
+                  <span class="rule"></span>
+                  <p class="meta rm">This list was last checked in September 2026.</p>
                   <p class="meta rm">
                     These numbers have not yet been confirmed against each organisation’s own site.
                     Treat your local emergency number as the reliable one.
                   </p>
                 </div>
               </div>
-              <span class="fade dark solid bare"></span><span class="homebar w"></span>
+              <span class="edge dark bare" aria-hidden="true"></span><span class="homebar w"></span>
             </div>
           </div>
-          <div class="caption" id="c32">
+          <div class="caption" id="c30">
             <p class="n">32 <span class="sep">·</span> Opened from the lock or first run</p>
             <h2>Before unlocking: the page and nothing of the person's</h2>
             <p class="t">
-              One tap from the help pill on the lock and on first run. No tabs, no Me, no capture,
-              no capsule and no Next line, because each would show or reach what is locked. One pill
-              goes back to where the person was. The general lines only: the parent's lines never
-              show here, so the page cannot tell anyone that Family is in use. With no frame, the
-              first numbers are on the first screen.
+              One tap from the help pill on the lock and on first run, with no passcode. No tabs, no
+              Me, no capture, no capsule and no Next line, because each would show or reach what is
+              locked. One pill goes back to where the person was. The general lines only: the
+              parent's lines never show here, so the page cannot tell anyone that a child has been
+              added. The page runs to an edge above the home indicator.
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
-        <section class="device" aria-labelledby="c33">
+        <section class="device" aria-labelledby="c31">
           <div class="frame" data-shot="library-33-crisis-before-unlock-end">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
@@ -7812,14 +7584,10 @@
               <div class="scroll moved end bare">
                 <div class="pg">
                   <h2 class="ptitle">If things are bad right now</h2>
-                  <p class="read mt16">
-                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
-                    anyone and nobody is reading what you write in it.
-                  </p>
-                  <p class="read strong">
+                  <p class="read strong mt16">
                     If you are in immediate danger, call your local emergency number.
                   </p>
-                  <p class="meta rm">
+                  <p class="read">
                     If you do not know it, it is worth looking up now rather than later. In much of
                     Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000.
                   </p>
@@ -7878,167 +7646,35 @@
                     href="https://findahelpline.com"
                     rel="noreferrer"
                     >Open findahelpline.com</a
-                  ><span class="rule"></span>
-                  <p class="meta rm">This list was last checked in 2026-09.</p>
+                  >
+                  <p class="read mt32">
+                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
+                    anyone and nobody is reading what you write in it.
+                  </p>
+                  <span class="rule"></span>
+                  <p class="meta rm">This list was last checked in September 2026.</p>
                   <p class="meta rm">
                     These numbers have not yet been confirmed against each organisation’s own site.
                     Treat your local emergency number as the reliable one.
                   </p>
                 </div>
               </div>
-              <span class="topfade"></span><span class="fade dark solid bare"></span
+              <span class="topline" aria-hidden="true"></span
+              ><span class="edge dark bare" aria-hidden="true"></span
               ><span class="homebar w"></span>
             </div>
           </div>
-          <div class="caption" id="c33">
+          <div class="caption" id="c31">
             <p class="n">33 <span class="sep">·</span> Before unlocking, the end</p>
             <h2>The same words to the last line</h2>
             <p class="t">
-              The link out and the two closing notes, as on phone 23. The link holds nothing of the
-              person's, so it stays. Always charcoal, as the lock is: the places setting is the
-              person's and is not read before unlocking. Two choices: the lines and the link out.
+              The link out, what the app cannot do, and the two closing notes, as on phone 23. The
+              link holds nothing of the person's, so it stays. Always charcoal, as the lock is. Two
+              choices: the lines and the link out.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c34">
-          <div class="frame" data-shot="library-34-crisis-lane">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll lane">
-                <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">If things are bad right now</h2>
-                  <p class="read mt16">
-                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
-                    anyone and nobody is reading what you write in it.
-                  </p>
-                  <p class="read strong">
-                    If you are in immediate danger, call your local emergency number.
-                  </p>
-                  <p class="meta rm">
-                    If you do not know it, it is worth looking up now rather than later. In much of
-                    Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000.
-                  </p>
-                  <h3 class="rh">Somewhere to talk</h3>
-                  <p class="meta rm tight">A few lines that are free and answered by a person.</p>
-                  <div class="clines" role="list" aria-label="Somewhere to talk">
-                    <a
-                      class="cline"
-                      href="tel:116123"
-                      aria-label="Samaritans, 116 123. United Kingdom and Ireland. Free, day or night. You do not have to be suicidal to call."
-                      ><span class="ct"
-                        ><b>Samaritans</b><small>United Kingdom and Ireland</small
-                        ><small
-                          >Free, day or night. You do not have to be suicidal to call.</small
-                        ></span
-                      ><span class="num">116 123</span></a
-                    ><a
-                      class="cline"
-                      href="tel:988"
-                      aria-label="Suicide and Crisis Lifeline, 988. United States and Canada. Call or text."
-                      ><span class="ct"
-                        ><b>Suicide and Crisis Lifeline</b><small>United States and Canada</small
-                        ><small>Call or text.</small></span
-                      ><span class="num">988</span></a
-                    ><a class="cline" href="tel:131114" aria-label="Lifeline, 13 11 14. Australia."
-                      ><span class="ct"><b>Lifeline</b><small>Australia</small></span
-                      ><span class="num">13 11 14</span></a
-                    ><a
-                      class="cline"
-                      href="tel:1737"
-                      aria-label="Need to talk?, 1737. New Zealand. Call or text."
-                      ><span class="ct"
-                        ><b>Need to talk?</b><small>New Zealand</small
-                        ><small>Call or text.</small></span
-                      ><span class="num">1737</span></a
-                    ><a
-                      class="cline"
-                      href="tel:116123"
-                      aria-label="Emotional support helplines, 116 123. Much of Europe. A number set aside for this across the EU. Not every country has switched it on."
-                      ><span class="ct"
-                        ><b>Emotional support helplines</b><small>Much of Europe</small
-                        ><small
-                          >A number set aside for this across the EU. Not every country has switched
-                          it on.</small
-                        ></span
-                      ><span class="num">116 123</span></a
-                    >
-                  </div>
-                  <h3 class="rh">Somewhere else, or none of these fit</h3>
-                  <p class="read">
-                    findahelpline.com lists free lines by country. Opening it leaves Adnotia and
-                    uses the internet; nothing about you goes with you.
-                  </p>
-                  <a
-                    class="pill ash pad rel out mt16"
-                    href="https://findahelpline.com"
-                    rel="noreferrer"
-                    >Open findahelpline.com</a
-                  ><span class="rule"></span>
-                  <p class="meta rm">This list was last checked in 2026-09.</p>
-                  <p class="meta rm">
-                    These numbers have not yet been confirmed against each organisation’s own site.
-                    Treat your local emergency number as the reliable one.
-                  </p>
-                </div>
-              </div>
-
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c34">
-            <p class="n">34 <span class="sep">·</span> The alternative foot: capture's lane</p>
-            <h2>SPEC 7 as written: no fade, and a narrower column</h2>
-            <p class="t">
-              Not recommended. SPEC 7 draws no fade without a capsule and keeps capture's lane clear
-              instead. For prose that means the whole column ends at x 286, so nothing passes beside
-              or under the disc. The page reaches the drawer, 78 pt further, but holds about 30
-              characters a line and is longer. Compare phone 21.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c35">
+        <section class="device" aria-labelledby="c32">
           <div class="frame" data-shot="library-35-crisis-white">
             <div class="screen light">
               <div class="status" aria-hidden="true">
@@ -8051,20 +7687,17 @@
               </div>
               <header class="hdr">
                 <a class="hpill on-white" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Me</a
-                ><span class="grow"></span><a class="me on-white" href="#me">Me</a>
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg>Back</a
+                ><span class="grow"></span
+                ><a class="me on-white" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll moved">
-                <div class="pg" style="transform: translateY(-440px)">
+                <div class="pg" style="transform: translateY(-242px)">
                   <h2 class="ptitle">If things are bad right now</h2>
-                  <p class="read mt16">
-                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
-                    anyone and nobody is reading what you write in it.
-                  </p>
-                  <p class="read strong">
+                  <p class="read strong mt16">
                     If you are in immediate danger, call your local emergency number.
                   </p>
-                  <p class="meta rm">
+                  <p class="read">
                     If you do not know it, it is worth looking up now rather than later. In much of
                     Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000.
                   </p>
@@ -8123,16 +7756,21 @@
                     href="https://findahelpline.com"
                     rel="noreferrer"
                     >Open findahelpline.com</a
-                  ><span class="rule"></span>
-                  <p class="meta rm">This list was last checked in 2026-09.</p>
+                  >
+                  <p class="read mt32">
+                    Adnotia cannot help in a crisis. It is a notebook. It has no connection to
+                    anyone and nobody is reading what you write in it.
+                  </p>
+                  <span class="rule"></span>
+                  <p class="meta rm">This list was last checked in September 2026.</p>
                   <p class="meta rm">
                     These numbers have not yet been confirmed against each organisation’s own site.
                     Treat your local emergency number as the reliable one.
                   </p>
                 </div>
               </div>
-              <span class="topfade"></span>
-              <span class="fade white solid"></span>
+              <span class="topline" aria-hidden="true"></span>
+              <span class="edge white" aria-hidden="true"></span>
 
               <button class="capture on-light" aria-label="Capture">
                 <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
@@ -8154,8 +7792,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -8167,13 +7805,16 @@
               <span class="homebar k"></span>
             </div>
           </div>
-          <div class="caption" id="c35">
-            <p class="n">35 <span class="sep">·</span> The lines, white places</p>
-            <h2>The dial row in charcoal on white</h2>
+          <div class="caption" id="c32">
+            <p class="n">
+              35 <span class="sep">·</span> The lines, white places <span class="sep">·</span> not
+              taken
+            </p>
+            <h2>The alternative not taken: the dial row on white</h2>
             <p class="t">
-              The same page if the places are white (QUESTIONS 46), once unlocked. The number's pill
-              is tint-white with charcoal figures, 13.2:1; the place and the note are muted. Nothing
-              else changes.
+              Answer 46 chose charcoal. Kept as the record of the other look, once unlocked: the
+              number's pill is tint-white with charcoal figures, 13.2:1; the place and the note are
+              muted.
             </p>
           </div>
         </section>
