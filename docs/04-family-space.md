@@ -51,7 +51,7 @@ Each entry is short and concrete:
 - what was going on beforehand (tired, hungry, transition, screen time ending),
 - what helped, if anything.
 
-Nothing is scored. Nothing is rated on a scale. The log prints as a dated list for the appointment, with a coverage line ("14 entries across 6 weeks, from home and school") and the same record-quality footer the adult report uses. It is the antidote to both over-referral driven by one terrible week and under-referral driven by a parent who has normalised a great deal.
+Nothing is scored. Nothing is rated on a scale. The log prints as a dated list for the appointment, with a coverage line ("14 entries across 6 weeks: at home and at school") and a footer of its own, which says that nothing in it is scored or rated and that the parent chose the entries. It does not carry the adult report's record-quality footer, and neither the sheet nor the app counts the days without an entry. Amended December 2026, see `decisions/ADR-052-what-a-parent-prints.md`. It is the antidote to both over-referral driven by one terrible week and under-referral driven by a parent who has normalised a great deal.
 
 ## Parent tools
 
@@ -65,7 +65,7 @@ The tools are the components the evidence identifies as active ingredients, chie
 - **First / then.** The simplest antecedent tool. "First shoes, then tablet."
 - **Specific praise prompts.** Reminders and worked examples of labelled praise, because reinforcement of desired behaviour is one of the two components most associated with reductions in negative parenting.
 - **A positive reward chart.** Parent-configured, positive-only. Points are earned, never lost. The app never runs it autonomously, never nags, never adds a streak. This is a behavioural technique with an evidence base, which is why it is permitted here while engagement mechanics are banned everywhere else. The distinction is written into the contract.
-- **A sleep routine.** Sleep problems are common in children with ADHD and a brief behavioural sleep intervention has trial evidence for improving sleep. In the first trial parents also reported fewer ADHD symptoms, and teachers reported less difficult behaviour but no change in ADHD symptoms; a larger follow-on trial improved sleep and found no benefit in other domains. Corrected November 2026, see `decisions/ADR-044`. Bedtime routine builder plus the child sleep observations in the log.
+- **A sleep routine.** Sleep problems are common in children with ADHD and a brief behavioural sleep intervention has trial evidence for improving sleep. In the first trial parents also reported fewer ADHD symptoms, and teachers reported less difficult behaviour but no change in ADHD symptoms; a larger follow-on trial improved sleep and found no benefit in other domains. Corrected November 2026, see `decisions/ADR-044`. Bedtime routine builder plus the child sleep observations in the log. Note, 17 December 2026: the sleep routine is a routine named Bedtime, with no builder of its own, and an observation is not marked as being about sleep. A parent pairs the two in their own words, by writing "at bedtime" in an entry. See `decisions/ADR-052-what-a-parent-prints.md`.
 - **School.** Plain guidance on talking to the school, what a daily report card is and why it has evidence, and how to ask for one. The app does not manage the report card; the school does.
 
 Psychoeducation for parents lives in the Library, tiered like everything else.
@@ -93,7 +93,7 @@ Everything in `03-scope.md` applies. In addition, the Family space never:
 4. Compares one child with another, or with norms, in the interface.
 5. Attempts to detect risk, abuse, neglect or mood disorder from anything recorded. Guidance may list circumstances guidelines say warrant urgent advice; the app never applies that list to the data.
 6. Lets a child enter free text or reach anything outside child mode.
-7. Exports or shares a child's data except by the parent printing a form or the observation log.
+7. Exports or shares a child's data except by the parent printing a form, the observation log or the child's schedule. The schedule was added in December 2026: it carries the nickname, the routines' names and their steps, all in the parent's words, and nothing of the app's. See `decisions/ADR-052-what-a-parent-prints.md`.
 8. Uses engagement mechanics on the child surface beyond the parent-configured reward chart described above.
 
 ## Safety
@@ -109,7 +109,7 @@ Everything in `03-scope.md` applies. In addition, the Family space never:
 - Modules gain an `audience` field: `"adult"`, `"parent"` or `"child"`. A `"child"` module may contribute only to the handed-over surface and may declare no `today` fields, no `reports` and no free-text inputs. The contract enforces this.
 - Family state lives under `family.children[<profileId>].modules.<id>`, one slice per child per module, so two children's data never mix and a profile can be deleted cleanly.
 - The kernel gains a `parentGate` primitive: a view that requires the passcode to enter and to leave. Child mode is built on it.
-- The `clinical` report is adult-only. The Family space has its own named reports: `screening` (the completed Vanderbilt, parent and blank teacher form) and `observations` (the dated log with its coverage footer).
+- The `clinical` report is adult-only. The Family space has its own named reports: `screening` (the completed Vanderbilt, parent and blank teacher form) and `observations` (the dated log with its coverage footer). A child's schedule also prints, as a plain page and not a report.
 
 ## Evidence tiers for the first Family modules
 
