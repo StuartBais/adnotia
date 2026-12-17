@@ -155,6 +155,67 @@ so deleting a profile still removes everything about the child. Backups merge
 these by `id`; completions are unioned; reward settings on the device stand.
 See `decisions/ADR-046-schema-version-2-adds-the-shared-domains.md`.
 
+## Version 3: the rebuilt parts
+
+Decided December 2026, and not yet written: `SCHEMA_VERSION` is still 2, and
+it moves when the code that reads these places does. See
+`decisions/ADR-051-schema-version-3-moves-the-rebuilt-parts-into-domains.md`,
+which sets out the other way first.
+
+From `schemaVersion` 3 the parts of the app rebuilt after ADR-043 are domains
+too, and `modules` is no longer where anything new is written.
+
+```json
+"domains": {
+  "medication": {
+    "days": {
+      "2026-09-04": {
+        "createdAt": "2026-09-04T21:30:00.000Z",
+        "med": "Elvanse",
+        "dose": "50",
+        "bed": "23:40",
+        "wake": "07:00",
+        "hours": "7.25",
+        "win": "…",
+        "miss": "…",
+        "notes": "…"
+      }
+    },
+    "baseline": { "focus": 2, "mood": 2, "sleep": "6", "note": "" },
+    "overall": "mi",
+    "questions": [],
+    "lastAppointment": "2026-08-14"
+  },
+  "sleep": { "days": {} },
+  "exercise": { "days": {} },
+  "mindfulness": { "days": {} },
+  "preparation": { "days": {}, "childhood": "" }
+}
+```
+
+- **The medication log holds everything its report reads**, and nothing else
+  reads it. A day keeps the first build's fields under their own names and
+  gains the log's own night (`bed`, `wake`, `hours`), the three free-text
+  fields that were the kernel's (`win`, `miss`, `notes`), and its own
+  `createdAt`. The baseline, the overall answer, the questions and the
+  appointment date move out of `kernel` to sit with it.
+- **A night is never copied** between `domains.sleep` and the medication log,
+  in either direction, at migration or afterwards (ADR-044, decision 4).
+- **The day logs** keep the shape their slices had, less `version`.
+- **Everything about a child is directly in the child's profile:**
+  `family.children[<id>].observations`, `.firstThen` and `.chart`, beside
+  `.routines`. Deleting the profile still removes all of it.
+- Each is absent until something is written in it, and deleting a tool's data
+  removes its key.
+- **The 2 to 3 migration** moves what exists to these places, lets anything
+  already there stand, and leaves every key it does not recognise where it
+  found it. `kernel`, `kernel.days`, `modules` and a profile's `modules` stay
+  in the document. The first build's planning slice and the routines list in
+  its family-routines slice are not converted; they stay where they are, read
+  by nothing.
+- Backups merge these as they merged the slices: day records by date,
+  questions by text, the more recent baseline and appointment date.
+
 ## Migration rules
 
 - `schemaVersion` migrations are pure functions `(doc) => doc`, applied in order, tested pairwise from every historical version. Version 1 is the shape above.
