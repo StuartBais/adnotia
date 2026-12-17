@@ -1,17 +1,20 @@
 # Lantern: the Library and its evidence
 
-Status: draft 2 · 16 December 2026 · Extends `design/lantern/SPEC.md` (draft 6). Proposed, like ADR-047 itself.
+Status: draft 3 · 17 December 2026 · Extends `design/lantern/SPEC.md` (draft 7). Proposed, like ADR-047 itself.
 
-The board is `library.html`, and its renders are `shots/library-*.png`. Units are points on a 390 × 844 screen, as in SPEC. Nothing here assumes how the phone apps are built.
+Draft 3 applies the answers of 17 December 2026, which the owner delegated (ADR-049). Each change names its answer by its number in `design/lantern/QUESTIONS.md`. An answer the owner overturns takes its change with it.
+
+The board is `library.html`, and its renders are `shots/library-*.png`, one pixel to a point. Units are points on a 390 × 844 screen, as in SPEC. Nothing here assumes how the phone apps are built.
 
 This area covers the Library tab, "How we know" and the pages under it, a tool's evidence entry, the tier sentence where a person decides to use a tool, the exclusion entries, the parent guidance pages, About, and "If things are bad right now".
 
 ## 1. What is settled elsewhere and only followed here
 
 - **The frame, tokens, type and components** are SPEC's. The board uses `board.html`'s stylesheet unchanged and adds to it.
-- **The words** of every entry, exclusion, guidance page, crisis line and tier are the first build's. The board reads them out of `src/` at build time, so none is retyped. New wording is listed in section 12 and marked **proposed** where it appears below.
+- **The words** of every entry, exclusion, guidance page, crisis line and tier are the first build's. The board reads them out of `src/` at build time, so none is retyped. Where an answer changed a first-build sentence, the board makes that one change on the way through and `src/` is untouched. New and changed wording is listed in section 12.
 - **No tier is assigned or changed here.** Each tier drawn is the one in `src/`. Every one is still a proposal awaiting a second reader, and the pages say so.
-- **Medication and Family stay behind their doors.** Their entries and the parent guidance are reached from inside them and are not in the Library tab.
+- **Medication and Family stay behind their doors.** Their entries and the parent guidance are reached from inside them and are not in the Library tab. The Medication tool is named nowhere in the open Library (answer 106). One entry under "What is not here" says why a child's medication is not recorded (answer 126); it names no tool.
+- **Reading pages are charcoal,** like every other place, and have no setting of their own (answers 46 and 74). Phones 2, 11 and 35 keep the white look as the alternative not taken.
 - **Nothing here is shown to a child or printed for a clinician.**
 
 ## 2. The map
@@ -19,13 +22,14 @@ This area covers the Library tab, "How we know" and the pages under it, a tool's
 | Page | Reached from | Taps from anywhere |
 |---|---|---|
 | Library | The Library tab | 1 |
-| How we know | Library, fifth row | 2 |
+| How we know | Library, sixth row | 2 |
 | What the words mean | How we know | 3 |
 | What is not here | How we know | 3 |
 | An exclusion | What is not here | 4 |
 | Is a formal assessment worth seeking? | How we know | 3 |
 | A tool's first page | Library | 2 |
 | A tool's entry ("About this tool") | The tool's first page | 3 |
+| Preparing for an assessment | Library, fifth row; the row at the end of the assessment page | 2 |
 | If things are bad right now | Me, first row; the help pill on the lock and on first run (`first-run-lock-backup.md`) | 2; 1 from the lock and first run |
 | About | Me, last row | 2 |
 | Parent guidance list | Family's own page (the Family area's) | 3 or more |
@@ -38,13 +42,17 @@ This area covers the Library tab, "How we know" and the pages under it, a tool's
 
 **Before unlocking, and on first run,** the page is one tap from the help pill and is drawn without the frame (section 6, phones 32 and 33). Nothing of the person's is on it or reachable from it.
 
-Every page below is pushed from a place. It has a back pill naming where it returns to, Me, and a page title at 32/38 (SPEC 9.10). The tab stays that of the place it was pushed from: Library for pages under the Library, Today for pages under Me.
+Every page below is pushed from a place. It has a back pill, Me, and a page title at 32/38 (SPEC 9.10).
+
+- **Under the Library** the back pill names where it returns to, and the Library tab stays current.
+- **Under Me no tab is current** (answer 72). The Me pill shows as current instead: a white fill with charcoal text at weight 700, carrying `aria-current`. Tapping a tab leaves Me for that place.
+- **One level under Me the back pill reads "Back",** spoken "Back to Me": the crisis page and About. A pill reading "Me" beside the Me pill gave Voice Control two controls with one name. Deeper pages keep naming where they return to: "Family", "Before a form".
 
 ## 3. One new component: the reading page
 
 Every long page in this area is the same page. That is the main design decision, and there is no second direction for it: entries, exclusions, guidance, the assessment page, the crisis page and About differ only in their words.
 
-**Parts, top to bottom:**
+**Parts, top to bottom.** The app is charcoal; the "On white" column describes only the alternative not taken, as phones 2, 11 and 35 draw it.
 
 | Part | Type | On charcoal | On white |
 |---|---|---|---|
@@ -53,7 +61,7 @@ Every long page in this area is the same page. That is the main design decision,
 | Tier sentence (entries, guidance) | reading role; its opening word at 650 | white | charcoal |
 | Notes: the proposal notice, the unchecked line, review dates | meta 15/20 at 500, 12 above | ash | muted |
 | Part heading | Heading 22/28 at 700, 32 above and 8 below | white | charcoal |
-| Text | **reading role, new: 17/26 at 450**, 12 between paragraphs | white | charcoal |
+| Text | **reading role: 17/26 at 450**, 12 between paragraphs | white | charcoal |
 | A list item | reading role, 20 in from the edge behind a 6 pt dot, 12 between items | white, ash dot | charcoal, muted dot |
 | A reference | 15/22 at 500, 12 between; its identifier in the note colour | white, ash | charcoal, muted |
 | Rule | one hairline, 32 above and 20 below, before the closing notes | hair-dark | hair-light |
@@ -63,99 +71,101 @@ Every long page in this area is the same page. That is the main design decision,
 
 **Line height.** 26 on 17, a ratio of 1.53. SPEC's roles stop at 1.33 because they are labels. Prose of six to twelve lines a paragraph needs more.
 
-**Length.** The Sleep entry is 1,628 pt, about three and a half screens of the 472 pt that show between the header row and the fade. The longest page drawn is the crisis page with the parent's lines, at 2,977. The page scrolls; nothing is paged, folded or truncated.
+**The reading role is provisional** (answer 75): 17/26 at weight 450, white on charcoal only, and never ash, which turns the whole page into a footnote. SPEC 8 now lists it. The pair measures 15.3:1, and `docs/07-design-system.md` held long text near 13:1 because of pattern glare. So it waits on a phone: read a Library entry for two minutes in a dark room, and if the white lines shimmer or glare, the reading ink drops to about 13:1 on reading pages only.
 
-**The foot of a reading page.**
+**Length.** The Sleep entry is 1,648 pt, about three and a third screens of the 498 pt that show between the header row and the edge. The longest page drawn is the crisis page with the parent's lines, at 3,021. The page scrolls; nothing is paged, folded or truncated.
 
-- **A pushed page in this area stops at the top of the dock line, y 606.** Its text fades out between 582 and 606, and from 606 down to the drawer the ground is solid. Nothing is behind the capsule, behind the disc, or in the gaps around them. This holds for the list pages under How we know and inside Family as well as for the reading pages.
-- **This differs from SPEC 7 in two ways, and both are put to the owner (section 13, question 15).** SPEC's fade is 94% from 606 down, so a list passes faintly behind the dock line; draft 1 drew that, and prose showed through at about 1.2:1 in the gaps beside the capsule. And SPEC draws no fade when there is no capsule, keeping capture's lane clear instead; on the crisis page, which never has a capsule, that would mean either unreadable lines resting beside capture or a narrower column. Phone 34 draws SPEC's way for comparison.
-- The cost is 78 pt of height on the crisis page, where the slot beside capture stays empty.
-- A page ends with 40 pt of padding, so its last line stops 16 above the fade.
-- The Library place itself (phones 1 and 2) is SPEC's place and keeps SPEC's own fade. Its five rows end well above it.
+**The foot of a reading page: a drawn edge, never a fade** (answer 68, SPEC 7).
+
+- **Every place and pushed page in this area ends on the drawn edge at y 602,** 4 above the capsule and capture. It is a 1 pt hairline of hair-dark across the screen, with solid charcoal below it down to the drawer. Nothing is behind the capsule, behind the disc, or in the gaps around them, and no text rests in a fade.
+- **Drafts 1 and 2 ended a page in a fade** from 582 to 606. Text resting in it measured as low as 1.2:1. Draft 2 also drew SPEC 7's older alternative, a column that kept capture's lane clear (phone 34). Both are set aside; git history holds them.
+- **A page does not settle between lines.** It stops where the finger leaves it, and a line part-way under the edge is cut clean at full strength (phones 9 and 19). This holds for a dial row on the crisis page as well (phone 32).
+- **Once a page has moved,** the same hairline sits under the header row at 104, so what has scrolled up goes under an edge there too.
+- **A page ends with 40 pt of padding,** so its last line always clears the edge (phones 10, 20, 23 and 27).
+- **The Library place** (phones 1 and 2) ends on the same edge. Its six rows end at 506, so the whole list shows and the edge is only its hairline.
+- **With no capsule the edge does not move.** On the crisis page the slot beside capture stays empty.
 
 **What is on it.** No cards, no dividers between parts, no icons, no colour beyond the tokens above. Nothing is collapsed. Nothing is italic: the first build set a journal's name in italics, and SPEC has none, so a reference is one upright sentence.
 
 **References are text, not links.** A reference can be selected and copied. It cannot be tapped. So a reference list adds no choice, and reading the evidence never leaves the app.
 
-**Same as Lantern:** the frame, title, back pill, meta, Heading, pills, rows. The reading role is shared with `first-run-lock-backup.md`. **New:** the list item, the reference, the rule, the solid foot above, and the dial row in section 6.
+**Same as Lantern:** the frame, title, back pill, meta, Heading, pills, rows, the reading role (SPEC 8) and the drawn edge (SPEC 7). The reading role is shared with `first-run-lock-backup.md`. **New:** the list item, the reference, the rule, and the dial row in section 6.
 
 **States that apply to every reading page:**
 
 | State | What happens |
 |---|---|
-| Nothing running | The capsule is absent and capture stands alone. The page still stops at 606. Phones 21 to 25 show this frame |
-| White places | Phones 11 and 35. Ground and text colours change; sizes and measure do not |
+| Nothing running | The capsule is absent and capture stands alone. The page still stops at 602. Phones 21 to 24 show this frame |
+| White places | Not taken (answers 46 and 74). Phones 2, 11 and 35 are kept as the record: ground and text colours change; sizes and measure do not |
 | 320 wide | Phone 28. Same sizes. More lines |
-| Larger text | Phone 30 at about 135%, which is the largest size before the accessibility sizes. The page: text 23/34, headings 30/36, notes 20/26, title 43/50. SPEC 8 caps only the step sizes, so the title is not capped. The frame, as SPEC 8 and 11 say in words: the back pill and Me at 20/26, growing with their words; the capsule 88 tall, grown upward, its step at 23/28 narrowed to width 87.5 so it stays on one line, the task's name dropped; the Next line at 18/24 over 23/28, without "Rest of today" and with its chevron, 82 tall; the dock line 12 higher; tab labels still 12. The page then stops at 570. Sizes beyond this one are not drawn |
+| Larger text | Phone 30 at about 135%, which is the largest size before the accessibility sizes. The page: text 23/34, headings 30/36, notes 20/26, title 43/50. SPEC 8 caps only the step sizes, so the title is not capped. The frame, as SPEC 8 and 11 say in words: the back pill and Me at 20/26, growing with their words; the capsule 88 tall, grown upward, its step at 23/28 on one line, narrowed no further than width 90 and then ended with an ellipsis (answer 77), the task's name dropped; the Next line at 18/24 over 23/28, without "Rest of today" and with its chevron, 82 tall; the dock line 12 higher; tab labels still 12. The edge is then at 566, 4 above the grown capsule, or at 590 when there is no capsule (phone 31). On phone 30 the step reads "Write the questi…"; the whole step is in the capsule's spoken label. Sizes beyond this one are not drawn |
 | A long title | Wraps, balanced, to two or three lines at 32/38. Never cut. Phone 15 has three lines |
 
 ## 4. The Library and "How we know"
 
 ### 4.1 Library (phones 1 and 2)
 
-SPEC 12. Each row's second line is at 15/20, as SPEC 12 says and as the prototype draws it. SPEC 9.7 gives a list row's second line 13/18. Draft 1 drew 13/18 and called it SPEC 12 as written, which it was not. On this board every row's second line is a plain line of words, so every one is at 15/20 and a two-line row is 64 tall. Which size holds across the app is question 17.
+SPEC 12. Six rows (answers 21, 73 and 105). Each row's second line is a plain line of words at 15/20, and a two-line row is 64 tall, which answer 76 makes the one size for the whole app.
 
 | Part | Words | Notes |
 |---|---|---|
 | Place title | "Library" | 28/34 |
-| Row 1 | "Sleep" over "Bedtimes, waking and winding down" | second lines are the prototype's, **proposed** (QUESTIONS 21) |
+| Row 1 | "Sleep" over "Bedtimes, waking and winding down" | the prototype's lines, kept (answer 21) |
 | Row 2 | "Exercise" over "Moving more, in small ways" | |
 | Row 3 | "Mindfulness" over "Short practices, a few minutes each" | |
 | Row 4 | "Thinking tools" over "If-then phrases and problem-solving" | |
-| Row 5 | "How we know" over "The evidence, and how strong it is" | |
+| Row 5 | "Preparing for an assessment" over "Examples to take to a first appointment" | the row is answer 73's; its second line is **proposed** here, as SPEC 12 asks, from the first build's own description of the tool |
+| Row 6 | "How we know" over "Why each tool is here, and how sure we are" | answer 105: the line no longer borrows the word "evidence" |
 
-- **Choices: 3.** The list, the capsule, capture.
+- **"Preparing for an assessment" is open with no question first** (answer 73). Its own page belongs to the tool and is not drawn here.
+- **"Planning and getting started" has no row.** Its tools are Tasks, Routines, Focus and Thinking tools, and its evidence entry sits behind "About this tool" in Thinking tools.
+- **Choices: 3.** The list, the capsule, capture. A sixth row costs nothing, because a list counts once.
 - **No row carries a tier,** a letter, a mark or a count. Rows are in SPEC's order and are never sorted by evidence.
-- **States.** The list is fixed at five; there is no empty or single state. When domains are added (the brief sends growth here), it stays one list and scrolls under the fade.
-- **Reading order:** "Library" (a heading), Me, the five rows, the capsule, Capture, the handle, tabs.
-- **Same as Lantern:** everything but the second line's size, above. It is the Routines place without "Ran today" and without an add row.
+- **States.** The list is fixed at six; there is no empty or single state. When domains are added (the brief sends growth here), it stays one list and goes under the edge on a covered row (SPEC 9.7).
+- **Reading order:** "Library" (a heading), Me, the six rows, the capsule, Capture, the handle, tabs.
+- **Same as Lantern:** everything. It is the Routines place without "Ran today" and without an add row.
 
-### 4.2 How we know: two directions (phones 3, 5 and 6)
+### 4.2 How we know (phone 3)
 
-The real choice is where a tool's entry lives.
-
-**Direction A, recommended (phone 3).** Each entry lives with its tool and is reached by "About this tool". How we know holds only what belongs to no single tool.
+**A tool's entry lives with its tool** (answer 100). It is reached by "About this tool". How we know holds only what belongs to no single tool.
 
 | Part | Words |
 |---|---|
 | Back pill | "Library" |
 | Title | "How we know" |
-| Notice | "Every tier here is a proposal. The rubric requires that a tier is assigned by someone other than the person who wrote the module, and that has not happened yet." (first build) |
-| Row 1 | "What the words mean" over "The four phrases a tool can carry" (**both proposed**) |
+| Notice | "Every tier here is a proposal. The rubric requires that a tier is assigned by someone other than the person who wrote the tool, and that has not happened yet." (first build, with "module" now "tool"; answer 104) |
+| Row 1 | "What the words mean" over "The four phrases a tool can carry" |
 | Row 2 | "What is not here" over "Things people ask about that this app does not include, and why." (first build, its last sentence left off the row) |
-| Row 3 | "Is a formal assessment worth seeking?" over "The screening questions are being checked" (both first build) |
+| Row 3 | "Is a formal assessment worth seeking?" over "What seeking an assessment involves" (both first build; the second line is the page's own first heading, answer 107) |
 
 - **Choices: 3.** The list, the capsule, capture.
 - **Cost:** there is no one page listing every entry. A person reads about a tool at the tool.
+- **Drawn and set aside:** a fourth row, "About each tool", opening a list of every entry (phones 5 and 6 of draft 2). It put a list of tools one tap from the tiers, which is where a ranking would grow. Git history holds it.
 
-**Direction B (phones 5 and 6).** The same page with a fourth row, "About each tool" (**proposed**) over "What each tool is for, what the evidence says, and what it will not do." (first build). It opens a list of the adult entries by name, in build order.
-
-- **Cost:** two routes to every entry and one more page that holds nothing of its own. The list must leave out Medication and Family, or name them outside their doors. A list of tools one tap from a page about tiers is the place a ranking would grow.
-
-**Recommendation: A.** The brief asks for the tier "where a person decides to use it". That place is the tool.
-
-**Reading order (A):** Back to Library, Me, "How we know" (a heading), the notice, the three rows, the capsule, Capture, the handle, tabs.
+**Reading order:** Back to Library, Me, "How we know" (a heading), the notice, the three rows, the capsule, Capture, the handle, tabs.
 
 ### 4.3 What the words mean (phone 4)
 
 | Part | Words |
 |---|---|
 | Back pill | "How we know" |
-| Title | "What the words mean" (**proposed**) |
-| Lead | "Every tool carries one of four phrases. Three of them say how far trials support it. The fourth says that people report it helps, and that no trial has tested it. None is a mark out of anything, and a tool is not better for you because of its phrase." (**proposed**) |
+| Title | "What the words mean" |
+| Lead | "Every tool carries one of four phrases. Three of them say how far trials support it. The fourth says that people report it helps, and that no trial has tested it. None is a mark out of anything, and a tool is not better for you because of its phrase." (accepted provisionally, answer 105) |
 | 1 | "Established. This is based on treatments with repeated trial evidence in adults with ADHD." |
 | 2 | "Promising. There is trial evidence for this in adults with ADHD, but the studies are small or have methodological weaknesses. Treat it as worth trying, not as proven." |
 | 3 | "Plausible. This tool comes from techniques used in evidence-based treatment, but this specific tool has not itself been tested in trials. Some people find it useful." |
-| 4 | "Widely used. Many people with ADHD say this helps them. It has not been tested in trials." (ADR-044's draft, not yet confirmed) |
+| 4 | "Widely used. Many people with ADHD say this helps them. It has not been tested in trials." (ADR-044's draft; provisional, answer 105) |
 | Rule, then notice | The proposal notice, as on How we know |
+
+**The fourth phrase is provisional and belongs to no tool** (answer 105). It needs the owner and a second reader, who assign tiers and must gather real first-person sources. No tool is given this tier here and none is named as its first entry.
 
 - **How a tier is drawn, everywhere.** It is the whole sentence, set as prose. Its opening word is at weight 650 and the rest at the weight of the text around it. The word never appears without its sentence. There is no letter, badge, colour, icon, scale, or order of merit, in any list or on any row.
 - The four are in the rubric's order because that is the order of the sentences' own claims. No tool is listed under them.
-- **"Widely used" never borrows the word "evidence"** (the brief, and ADR-043 decision 5). Draft 1's lead said every phrase "is about the evidence", and its row listed the four words under "how strong it is", which did borrow it. The lead and the row are reworded. One borrowing is left and is the owner's: the Library row "How we know" over "The evidence, and how strong it is" is the prototype's, and a fourth-tier tool will sit behind it (question 13).
+- **"Widely used" never borrows the word "evidence"** (the brief, and ADR-043 decision 5). Draft 1's lead said every phrase "is about the evidence", and its row listed the four words under "how strong it is", which did borrow it. The lead and the row were reworded in draft 2. The last borrowing, the Library row's "The evidence, and how strong it is", is gone: the row now reads "Why each tool is here, and how sure we are" (answer 105).
 - **Choices: 2.** The capsule and capture.
 - **Reading order:** Back to How we know, Me, the title (a heading), the lead, the four sentences, the notice, the capsule, Capture, the handle, tabs.
 
-### 4.4 What is not here (phones 14, 15 and 16)
+### 4.4 What is not here (phones 14, 15, 16 and 36)
 
 **The list (phone 14).**
 
@@ -164,9 +174,9 @@ The real choice is where a tool's entry lives.
 | Back pill | "How we know" |
 | Title | "What is not here" |
 | Line | "Things people ask about that this app does not include, and why. Each was considered." |
-| Rows | "Brain training and working-memory games"; "Neurofeedback"; "Elimination diets and supplements"; "\"Which ADHD type are you\" quizzes"; "Anything that says it rewires, retrains or cures"; "Anything that works out a dose" |
+| Rows | "Brain training and working-memory games"; "Neurofeedback"; "Elimination diets and supplements"; "\"Which ADHD type are you\" quizzes"; "Anything that says it rewires, retrains or cures"; "Anything that works out a dose"; "A record of a child's medication" |
 
-- All first build. Titles wrap to two lines; a wrapped row is 66 tall.
+- The first six and the line above them are the first build's. The seventh is new (answer 126) and its title is **proposed**. Titles wrap to two lines; a wrapped row is 66 tall. All seven show above the edge.
 - **Choices: 3.** The list, the capsule, capture.
 
 **An exclusion (phones 15 and 16).** The reading page with the exclusion's name as its title and four parts: "What it is", "What the evidence says", "What would change this", "References". It has no tier and no context line, because nothing was built.
@@ -176,181 +186,220 @@ The real choice is where a tool's entry lives.
 - **Choices: 2.**
 - **Reading order:** Back to What is not here, Me, the title (a heading), each part's heading and text in order, References, the capsule, Capture, the handle, tabs.
 
-### 4.5 Is a formal assessment worth seeking? (phone 17)
+**Two exclusions are reworded** (answer 106). Each change is one sentence, and nothing else in either entry moves.
 
-No instrument ships (ADR-023), so the page is its unavailable state and nothing else.
+| Entry | Was | Is |
+|---|---|---|
+| "Anything that works out a dose", under "What the evidence says" (phone 16) | "… The medication log exists to bring your own record to the person who prescribes; it never stands in for them." | "… Nothing here stands in for the person who prescribes." |
+| "\"Which ADHD type are you\" quizzes", under "What the evidence says" (not drawn) | "They also compete for attention with the one instrument here that is validated, the ASRS, which is why they are named rather than ignored." | "They also compete for attention with validated screening instruments such as the ASRS, which this app does not include. That is why they are named rather than ignored." |
+
+The first now ends exactly as answer 106 words it. The second follows the answer's sense; its exact sentence is this draft's and is **proposed**.
+
+**Why a child's medication is not recorded (phone 36, new; answer 126).** `docs/04-family-space.md` asks the Library to say this in plain words, so that the absence reads as a choice.
+
+| Part | Words |
+|---|---|
+| Back pill | "What is not here" |
+| Title | "A record of a child's medication" (**proposed**; the answer gives no title) |
+| Text | "Adnotia does not keep a record of a child's medication. That is on purpose. A child's medication is adjusted by their clinic, with reports from school and checks on growth, heart rate and blood pressure. A log kept by a parent without those is the wrong tool. If you want one, ask the clinic for its own forms." (answer 126's provisional words, unchanged) |
+
+- **It has no parts and no references.** The answer gives one paragraph, and nothing is added to it: no "What the evidence says", no "What would change this", and no claim that would need a citation.
+- **Where it sits.** In the Library under "What is not here", and "About these tools" in Family links to it. It is never a row on a child's page and never on the child's surface.
+- **It names no tool.** It says what Adnotia does not keep. The Medication tool behind its door is not mentioned.
+- **Who reads it first.** The clinician who reads the guidance pages reads this too, before it ships.
+- **Choices: 2.**
+
+### 4.5 Is a formal assessment worth seeking? (phones 17 and 37)
+
+No instrument ships (ADR-023). The page leads with what helps (answer 107).
 
 | Part | Words |
 |---|---|
 | Back pill | "How we know" |
 | Title | "Is a formal assessment worth seeking?" |
-| Heading, text | "The screening questions are being checked", then the first build's paragraph beginning "A screening instrument is only worth anything in its own published wording" |
 | Heading, list | "What seeking an assessment involves", then the first build's four points |
+| Heading, text | "The screening questions are being checked", then the first build's paragraph beginning "A screening instrument is only worth anything in its own published wording" |
+| Row | "Preparing for an assessment" over "Examples to take to a first appointment": the Library's fifth row, in its own words |
 
-- Nothing is asked, scored or stored. **Choices: 2.**
+- **The order is answer 107's.** With no instrument offered, the plain information on how to seek an assessment is the only thing on the page that helps a person. No word of either part changes.
+- **The row is how the page "points to" the notebook** (answer 73). The answer does not say how; a row in the Library row's own words adds no wording beyond that row's. It sits at the end of the page (phone 37), as a list of one, 64 tall.
+- Nothing is asked, scored or stored. **Choices: 3.** The row, the capsule, capture.
 - If an instrument is ever offered, its screens are a new piece of work under `03-scope.md`'s presentation rules. They are not designed here.
 
 ## 5. A tool's evidence
 
 ### 5.1 The tier where a person decides (phone 7, drawn for position)
 
-The tool's page belongs to its own area. Three lines on it belong to this one. The page is titled as its Library row is, "Mindfulness"; the first build's name was "Mindfulness practice" (question 14).
+The tool's page belongs to its own area. Three lines on it belong to this one. The page is titled as its Library row is, "Mindfulness"; the first build's name, "Mindfulness practice", is retired (answer 73).
 
 | Part | Rule |
 |---|---|
 | The tier sentence | In full, as text of its own, at meta 15/20 directly under the tool's summary. Its opening word at 650 in the title colour. It comes before anything on the page can be started, switched on or answered |
 | The proposal line | "Every tier here is a proposal.", the first sentence of the first build's notice, at meta 15/20, 4 under the tier sentence. The whole notice is on the entry, one tap away |
-| "About this tool" | A row with a chevron. Second line: "What it is, what the evidence says, and what it will not do" (**both proposed**, the words the medication-sleep board already uses) |
+| "About this tool" | A row with a chevron. Second line: "What it is, what the evidence says, and what it will not do" (the words the medication-sleep board already uses) |
 
 - This holds for a tool with a door and a question (Medication, the Family tools) and for one with none (Sleep, Mindfulness).
-- **One difference to settle.** The medication-sleep board draws the tier at a door as text, which matches this, and inside Sleep as the second line of "About this tool" at 13/18, which does not. A four-line sentence at 13/18 is the least readable form of the most important sentence on the page. The recommendation is the rule above for every tool.
+- **This is the rule for every tool** (answers 103 and 104). The tier is never a row's second line. The notice stands under the tier wherever one is assigned, until a second reader has confirmed the tiers.
 - A tool that carries a lower tier than its group says so on itself in the same way (first build, ADR-025).
 
-### 5.2 The entry: two directions (phones 8 to 13)
+### 5.2 The entry (phones 8 to 11 and 13)
 
-**Direction A, recommended (phones 8, 9, 10, 11, 13).** One reading page.
+**One reading page, top to bottom, nothing folded** (answer 101).
 
 | Part | Words (Sleep) |
 |---|---|
 | Back pill | The tool's name: "Sleep" |
-| Title | "About this tool" (**proposed**) |
+| Title | "About this tool" |
 | Context line | "Sleep" |
 | Tier | "Promising. There is trial evidence for this in adults with ADHD, but the studies are small or have methodological weaknesses. Treat it as worth trying, not as proven." |
-| Notice | "Every tier here is a proposal. …" |
+| Notice | "Every tier here is a proposal. …", in full, with "tool" for "module" |
 | Heading, text | "What it is" |
 | Heading, text | "What the evidence says" |
 | Heading, text | "What it will not do" |
 | Heading, list (some entries) | "Tools here that carry less than the module does": each tool's name at 650, then its tier sentence. Described, not drawn |
 | Heading, list | "References": authors (year). Title. Venue. Identifier |
 | Note | "These references have not been checked against the originals.", or "References checked against the originals in {when}." once someone has |
-| Note | "Reviewed 2026-09. Next review 2027-03." |
+| Note | "Reviewed September 2026. Next review March 2027." (dates in words, answer 78) |
 
 - **Order of honesty.** The tier leads and the proposal notice sits directly under it, so nobody reads the sentence without also reading that it is unconfirmed. This holds wherever a tier is assigned to something: in full on an entry and on a guidance page, and as its first sentence on a tool's first page (5.1). The other boards that draw a tier at a door should carry the same line. "What the words mean" defines the phrases and assigns none; it carries the notice at its foot. The unchecked line follows the references, where the first build put it.
-- **The heading says which tool.** Every entry is titled "About this tool", with the tool's name as the quiet line under it. So that the headings differ for a screen reader's rotor, the title is spoken with the name, "About this tool: Sleep", and the context line is not read a second time. Whether the tool's name should be the visible title instead is question 18.
+- **The heading says which tool.** Every entry is titled "About this tool", with the tool's name as the quiet line under it. So that the headings differ for a screen reader's rotor, the title is spoken with the name, "About this tool: Sleep", and the context line is not read a second time. Answer 102 keeps it so: a second page titled "Sleep" would look like the tool itself.
 - **Choices: 2.** The capsule and capture. The page has no control of its own.
-- **Cost:** length. About three and a half screens for Sleep, four for the longest entry drawn (1,884 pt).
+- **Cost:** length. About three and a third screens for Sleep, and a little under four for the longest entry drawn (1,826 pt).
 - **Reading order:** Back to Sleep, Me, "About this tool" (a heading), "Sleep", the tier sentence, the notice, then each part as a heading and its text, the references as a list, the two closing notes, the capsule, Capture, the handle, tabs. Each part heading is a heading, so the rotor steps part to part.
 
-**Direction B (phone 12).** The tier, the notice and "What it is", then three rows: "What the evidence says", "What it will not do", "References" over the review dates. Each opens its own page.
+**Drawn and set aside:** the parts folded into three rows (phone 12 of draft 2). It put "What it will not do" behind a tap, so a person could leave with the tier and the description and no limits. Git history holds it.
 
-- **Gain:** less text at once; the first page is about a screen and a half.
-- **Choices: 3.** The three rows as one list, the capsule, capture.
-- **Cost:** three more pages and a fourth tap to the limits. "What it will not do" goes behind a row, and the module contract says an entry is never without it. A person can come away with the tier and the description and nothing else.
+**The entry behind a door (phone 13).** The same page for "What we have noticed", reached inside Family. The tier sentence is the Family one: "Established. This is based on treatments with repeated trial evidence in children with ADHD and their parents." The parent reads it. It is not in the Library tab and not on the child's surface. Family is under Me, so no tab is lit, the Me pill shows as current, and the back pill names "Family". The medication log's entry is the same page behind the Medication door, with `src/modules/medication/library.ts` unchanged.
 
-**Recommendation: A.** The headings already do the folding's job without hiding anything.
+**Two clauses of that entry are taken out** (answer 78: the lines that point at Medication from outside its door). Nothing is added.
 
-**The entry behind a door (phone 13).** The same page for "What we have noticed", reached inside Family. The tier sentence is the Family one: "Established. This is based on treatments with repeated trial evidence in children with ADHD and their parents." The parent reads it. It is not in the Library tab and not on the child's surface. The medication log's entry is the same page behind the Medication door, with `src/modules/medication/library.ts` unchanged.
+| Part | Was | Is |
+|---|---|---|
+| What the evidence says | "… something a clinician can work with, and it is the same idea as the daily log this app offers adults." | "… something a clinician can work with." |
+| What it will not do | "… those exist, they are filled in with a clinician, and the Library says which one is usually used." | "… those exist, and they are filled in with a clinician." |
 
-**The fourth tier's entry.** None exists yet. The brief requires such an entry to name the independent first-person sources it rests on. That needs one more part, between "What the evidence says" and "What it will not do", headed "Who says so" (**proposed**). It is not drawn, because no sources have been gathered and none may be invented.
+The answer says to reword these lines and gives no words, so each is reworded by deletion only. A parent reads both, and both are **proposed**.
 
-## 6. If things are bad right now (phones 21 to 25, 29, 31 to 35)
+**The fourth tier's entry.** None exists yet. The brief requires such an entry to name the independent first-person sources it rests on. That needs one more part, between "What the evidence says" and "What it will not do", headed "Who says so" (accepted provisionally, answer 105). It stays undrawn, because no sources have been gathered and none may be invented.
+
+## 6. If things are bad right now (phones 21 to 24, 29, 31 to 33 and 35)
 
 Me's first row, and the help pill on the lock and on first run. The reading page, with one new row.
 
+**The order is answer 108's, and answer 15's, for the prototype and the app alike.** A person in danger needs a number before a disclaimer. No word changes.
+
 | Part | Words |
 |---|---|
-| Back pill | "Me" |
+| Back pill | "Back", spoken "Back to Me" (answer 72) |
 | Title | "If things are bad right now" |
-| Text | "Adnotia cannot help in a crisis. It is a notebook. It has no connection to anyone and nobody is reading what you write in it." |
 | Text at 650 | "If you are in immediate danger, call your local emergency number." |
-| Note | "If you do not know it, it is worth looking up now rather than later. In much of Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000." |
+| Text | "If you do not know it, it is worth looking up now rather than later. In much of Europe it is 112, in the UK 999, in the US and Canada 911, in Australia 000." |
 | Heading, note | "Somewhere to talk"; "A few lines that are free and answered by a person." |
 | Five dial rows | Samaritans, 116 123; Suicide and Crisis Lifeline, 988; Lifeline, 13 11 14; Need to talk?, 1737; Emotional support helplines, 116 123. Each with its place and note |
 | Heading, text | "Somewhere else, or none of these fit"; "findahelpline.com lists free lines by country. Opening it leaves Adnotia and uses the internet; nothing about you goes with you." |
 | Link out | "Open findahelpline.com" |
-| Rule, notes | "This list was last checked in 2026-09."; "These numbers have not yet been confirmed against each organisation's own site. Treat your local emergency number as the reliable one." |
+| Text | "Adnotia cannot help in a crisis. It is a notebook. It has no connection to anyone and nobody is reading what you write in it." |
+| Rule, notes | "This list was last checked in September 2026."; "These numbers have not yet been confirmed against each organisation's own site. Treat your local emergency number as the reliable one." |
 
-All first build, in the first build's order. The emphasis is this design's: "Adnotia cannot help in a crisis" is white at 17/26 and the emergency numbers are ash at 15/20, the quietest text on the first screen (question 7). QUESTIONS 15 asks whether the prototype's order should stand instead; that stays the owner's.
+All first build. Two things differ from it:
+
+- **The order.** The first build opened with "Adnotia cannot help in a crisis". That paragraph now follows the link out, 32 under it, and is still on the page in full, as scope requires. This reorders reviewed safety wording, so it is among the first things for the owner to look at.
+- **The date is in words** (answer 78): "September 2026" for the stored "2026-09".
+
+**Emphasis.** The emergency sentence is white at 17/26 and weight 650. The note with the emergency numbers is in the reading role, white at 17/26, as strongly as anything on the page; draft 2 set it in ash at 15/20, the quietest text on the first screen. "Adnotia cannot help in a crisis" is in the same reading role.
+
+**A dial number rests on the first screen** at the default text size (phone 21, measured). "Samaritans" and its whole row end at 602, on the edge, and its number's pill is at 526 to 570. Draft 2 needed one scroll to reach any number. Before unlocking there is no frame, and three whole numbers are on the first screen (phone 32).
 
 **The dial row (new).**
 
 - Who answers, at 17/22 and 600. Under it the place, then the note, each at 15/20.
-- The number in a pill at the right: 44 tall, ash-20 on charcoal (tint-white on white), figures at 17/22 and 650, never wrapped or cut.
+- The number in a pill at the right: 44 tall, ash-20 on charcoal, figures at 17/22 and 650, never wrapped or cut.
 - The whole row is one link. It hands the number to the phone's own dialler. What the phone does next is the phone's.
 - Spoken as "Samaritans, 116 123. United Kingdom and Ireland. Free, day or night. You do not have to be suicidal to call.", a link.
+- **"Call or text." stays** on the two lines that carry it, because it is true of the line, and the row stays one link that calls (answer 110). A second link on a row adds a choice and a chance of a wrong tap on the one page where that matters most. A separate way to text is looked at again once each number has been confirmed against its organisation's own site, texting included.
 - **Under 360 wide, or at larger text,** the pill sits under the words at the left edge (phones 29 and 31), and grows to 52 tall at 135%. The board switches this by the width itself.
-- **On white places** the pill is tint-white with charcoal figures, and the place and the note are muted (phone 35).
 - A line with no number ("Your local child protection or social services line", "Varies") is the same row with no pill, and is not a link.
 - The emergency numbers in the note are text, not links: the app does not know which country it is in, and a mistaken tap there rings an emergency service.
 
 **What the page never shows.**
 
 - No capsule, no minutes, no bar, even while something runs (SPEC 4 and 12). Capture stays.
-- **The Next line reads "Next" without "· in 25 min"** on this page and any page under it (**proposed**; QUESTIONS 15 asks whether the countdown counts as a timer, and this is the cautious reading).
+- **The Next line reads "Next" without "· in 25 min"** on this page and any page under it (answers 15 and 109; SPEC 12). A figure that counts down is a clock running beside a person in distress.
+- No tab is lit, and the Me pill shows as current (answer 72).
 - It asks nothing, records nothing and reacts to nothing. It is the same page whatever the person has written.
 
 **Choices: 3.** The dial rows as one list, the link out, capture.
 
-**The foot.** The page stops at 606 like every pushed page here (section 3), though it never has a capsule. Draft 1 drew SPEC's 94% fade across the full width, which left Samaritans' place, note and number resting beside capture at about 1.2:1. Phone 34 draws SPEC 7 as written instead: no fade, the page reaching the drawer at 684, and the whole column ending at x 286 so nothing passes beside or under the disc. That gives 78 pt more height and costs about 30 characters a line and a page 324 pt longer. Not recommended; question 15.
-
-**One thing the render shows and no order fixes.** Inside the frame, at the default text size, the first line's name is on the first screen and its number is not: the name is at 571 to 593 and the pill at 592 to 636, under the fade that starts at 582 (phone 21). The page needs one small scroll to reach a number. Question 7 puts this to the owner. Before unlocking there is no frame, and three numbers are on the first screen (phone 32).
+**The foot.** The page ends on the drawn edge at 602 like every pushed page here (section 3), though it never has a capsule. A dial row part-way under the edge is cut clean at full strength, as a line of text is.
 
 ### Before unlocking, and on first run (phones 32 and 33)
 
-`first-run-lock-backup.md` puts this page one tap from the lock and from first run, without the passcode, and says it holds nothing of the person's. Draft 1 drew it only as a page under Me, where it carried Me, the tabs, capture and the Next line with the person's own task. This is the state that was missing.
+Confirmed by answer 112: one tap from the lock and from first run, no passcode, nothing of the person's on it, the general lines only, always charcoal, and the link out kept.
 
 | Part | Before unlocking or setting up |
 |---|---|
 | Frame | None: no tabs, no Me, no capture, no capsule, no drawer and no Next line. Each would show or reach what is locked |
-| Header row | One back pill at x 24, reading "Back" (**proposed**). It returns to the lock or to first run. It does not name the lock: "Unlock" on a pill would read as the action |
+| Header row | One back pill at x 24, reading "Back". It returns to the lock or to first run. It does not name the lock: "Unlock" on a pill would read as the action |
 | Words | The page of the table above, unchanged, to its last note |
-| Lines | The general five only. **The parent's lines never show here, under either direction below,** because they would tell anyone holding the phone that Family is in use |
-| Ground | Charcoal, as the lock is. The places setting is the person's and is not read before unlocking |
-| Foot | The page runs to the foot of the screen, 810, and fades out over its last 24 pt above the home indicator |
+| Lines | The general five only. **The parent's lines never show here,** because they would tell anyone holding the phone that a child has been added |
+| Ground | Charcoal, as the lock is |
+| Foot | The page runs to a drawn edge at 810, above the home indicator, with solid charcoal below it. Draft 2 faded its last 24 pt |
 | The link out and the dial rows | Unchanged. Neither holds anything of the person's |
 
 - **Choices: 2.** The dial rows as one list, and the link out. Back is the frame's.
 - **Android's back** returns to the lock or to first run, as the pill does.
-- **Reading order:** Back, the title (a heading), then the page as below, without Capture, the handle or the tabs.
+- **Reading order on this page:** Back, the title (a heading), then the page as below, without Capture, the handle or the tabs.
+- **Reading order on the lock** (answer 112): the help pill comes last, after the title and the passcode field. Putting help first would make every unlock begin by hearing "If things are bad right now". The lock is drawn in `first-run-lock-backup.md`.
 - Nothing is recorded: not that the page was opened, and not from where.
+- **A check for a real phone:** whether a dial link works before unlocking, on both platforms.
 
-**Reading order, inside the frame:** Back to Me, Me, the title (a heading), the three opening paragraphs, "Somewhere to talk" (a heading), its note, the five lines, "Somewhere else, or none of these fit" (a heading), its text, Open findahelpline.com, the two closing notes, Capture, the handle, tabs.
+**Reading order, inside the frame:** Back to Me, Me (current), the title (a heading), the emergency sentence and its note, "Somewhere to talk" (a heading), its note, the five lines, "Somewhere else, or none of these fit" (a heading), its text, Open findahelpline.com, "Adnotia cannot help in a crisis", the two closing notes, Capture, the handle, tabs.
 
-### The parent's lines: two directions (phones 24 and 25)
+### The parent's lines (phone 24)
 
 The first build showed three more groups when the space was Family. There are no spaces now.
 
-**Direction A, recommended (phone 24).** Once Family is in use and the app is unlocked, the three groups follow the general lines on the same page, in the first build's order and words: "Lines for you", "If you are worried about a child's safety", "Lines a child can ring themselves". "Somewhere else, or none of these fit" and its link out come after all four groups, where the first build had them; draft 1 set the link out between the general lines and the parent's. The closing notes gain "Nothing in this app reads what you have written and decides whether a child is at risk. No entry sets anything off, and this page is the same page for every family whatever is in the log. It is here because it is always here."
+**They show on the same page once a child has been added** (answer 111). When a child profile exists and the app is unlocked, the three groups follow the general lines, in the first build's order and words: "Lines for you", "If you are worried about a child's safety", "Lines a child can ring themselves". "Somewhere else, or none of these fit" and its link out come after all four groups, then "Adnotia cannot help in a crisis". The closing notes gain "Nothing in this app reads what you have written and decides whether a child is at risk. No entry sets anything off, and this page is the same page for every family whatever is in the log. It is here because it is always here."
 
-- **Cost:** length, 2,977 pt. The top of the page is the same for everyone, so the emergency number and the general lines do not move.
-- **Choices: 3:** the dial rows, the link out, capture. The rows are one uninterrupted run in four headed groups, with each group's sentence under its heading, and SPEC 3 counts the sections of one list once. Counted group by group it is six: four lists, the link out and capture. Which reading holds is question 10.
-- No new words.
-
-**Direction B (phone 25).** One row after the link out, "If this is about a child" over "Lines for you, and for a child's safety" (**both proposed**), opens a second page with the three groups.
-
-- **Cost:** new wording nobody has written, a fourth choice, and one more tap between a parent worried about a child and the number. The row would also have to be absent before unlocking.
-
-**Recommendation: A.** What switches the groups on (Family opened once, or a child profile existing) is the Family area's to say. Nothing from this page appears on the child's surface under either direction.
+- **What switches them on is a child profile,** a fact the app already holds. "Family opened once" would mean recording that a door was looked behind. The groups go again if the last child is removed.
+- **They never show before unlocking.**
+- **Cost:** length, 3,021 pt. The top of the page is the same for everyone, so the emergency number and the general lines do not move.
+- **Choices: 3:** the dial rows, the link out, capture. The rows are one run in four headed groups, and rows under several headings count once (answer 65).
+- No new words. Nothing from this page appears on the child's surface.
+- **Drawn and set aside:** a row, "If this is about a child", opening the three groups on a page of their own (phone 25 of draft 2). It needed wording nobody had written and put one more tap between a worried parent and a number. Git history holds it.
 
 ## 7. About (phones 26 and 27)
 
-Me's last row. The reading page.
+Me's last row. The reading page. Answer 113 settles it.
 
 | Part | Words | Source |
 |---|---|---|
-| Back pill | "Me" | |
+| Back pill | "Back", spoken "Back to Me" | answer 72 |
 | Title | "About Adnotia" | first build |
-| Text | "Tools for adults with ADHD, and for parents of children who may have it, built on treatments with published evidence and honest about how strong that evidence is. It records what you tell it about your own days and makes that easier to use — by you, and where you choose, by the people who treat you." | **proposed**: the first build's sentence without "Free, open-source" and with parents added |
+| Text | "Tools for adults with ADHD, and for parents of children who may have it, built on treatments with published evidence and honest about how strong that evidence is. It records what you tell it about your own days and makes that easier to use — by you, and where you choose, by the people who treat you." | accepted (answer 113): the first build's sentence without "Free, open-source" and with parents added |
 | Heading, five points | "What it is not"; "It does not diagnose. …" to "It is not a substitute for a clinician, a therapist or a coach." | first build |
 | Heading | "What happens to what you write" | first build |
-| Point 1 | "There is no server and no account. Nothing you enter leaves this device, including anonymised or aggregated versions of it, because there is nothing in the app that could send it." | first build |
-| Point 2 | "There is no analytics of any kind and no advertising. The app's own code makes no request to anything." | **proposed**: the first build said "no third-party request of any kind", which a store purchase would make untrue |
+| Point 1 | "There is no server and no account. The app sends nothing you enter anywhere, including anonymised or aggregated versions of it. A backup leaves this phone only when you save one yourself." | answer 113, word for word. The first build's "because there is nothing in the app that could send it" is no longer exactly true with an export, dial links and links out |
+| Point 2 | "There is no analytics of any kind and no advertising. The app's own code makes no request to anything." | accepted (answers 67 and 113) |
 | Point 3 | "A passcode, if you set one, encrypts everything on this device with a key worked out from the code you chose. It cannot be recovered." | first build |
 | Point 4 | "Backups are yours to make, encrypted with a passphrase you choose, and restorable onto any copy of the app." | first build |
-| Point 5 | "The app asks the phone to leave it out of the phone's own cloud backup, so the only copy is the one on this phone. Deleting the app deletes all of it, and so does losing the phone without a backup you made." | **proposed**: replaces "Clearing your browser data deletes all of it." |
+| Point 5 | "The app asks the phone to leave it out of the phone's own cloud backup, so the only copy is the one on this phone. Deleting the app deletes all of it, and so does losing the phone without a backup you made." | accepted (answer 113): replaces "Clearing your browser data deletes all of it." |
 | Heading, text | "Checking any of this"; "The source is public, so none of the promises above has to be taken on trust. …" | first build |
-| Link out | "Read the source" | first build |
-| Note | "Opening this leaves Adnotia and uses the internet." | **proposed**: the first build's line said "either of these" for two links |
-| Rule, note | "In development. This is an unreleased version. Breaking changes are possible." | first build's notice, without its changelog link |
+| Link out | "Read the source" | first build. The one link out |
+| Note | "Opening this leaves Adnotia and uses the internet." | accepted (answer 113) |
+| Rule, note | "Version 0.0.0" | answer 113: a plain line at the foot, above the notice. The word "Version" is **proposed**; the number is the build's own, read from `package.json` |
+| Note | "In development. This is an unreleased version. Breaking changes are possible." | first build's notice, without its changelog link |
 
+- **Privacy wording says only what the app does** (answer 67), and stays that way after the build has been checked on both platforms, because the next system update can change what the phone does.
+- **About names neither Medication nor Family** (answer 113; SPEC 12). "Parents of children who may have it" names who the app is for, not a door. "It does not prescribe. It never says to start, stop, raise, lower, skip or time a medication." is what the app is not, and names no tool.
+- **About says nothing about anything paid.** It says what is paid and what never is only once something paid exists.
 - **Left off, as browser-only:** "What a browser extension can see", "The website is a different thing from the app", "Your data belongs to the address, not to the app", "The one-file version", and "Releases and downloads".
 - **Choices: 3.** The link out, the capsule, capture.
-- **Reading order:** Back to Me, Me, the title (a heading), the text, each heading with its points, Read the source, its note, the closing note, the capsule, Capture, the handle, tabs.
-- **Not drawn:** what is paid and what never is, and a version number. Neither has words or facts yet.
+- **Reading order:** Back to Me, Me (current), the title (a heading), the text, each heading with its points, Read the source, its note, the version, the closing note, the capsule, Capture, the handle, tabs.
 
 ## 8. Parent guidance, inside Family (phones 18, 19 and 20)
 
-These pages are the parent's, behind the Family door. Where the list hangs on Family's own page is the Family area's.
+These pages are the parent's, behind the Family door. Where the list hangs on Family's own page is the Family area's. Family is under Me, so no tab is lit and the Me pill shows as current on all three.
 
 **The list (phone 18).**
 
@@ -364,71 +413,77 @@ These pages are the parent's, behind the Family door. Where the list hangs on Fa
 - All first build. The first build's "Read" at the end of each row is replaced by the chevron every Lantern row has.
 - **Choices: 3.** Nothing routes by the child's age band, and nothing reads the log.
 
-**A page (phones 19 and 20).** The reading page: title, the first build's opening line as text, its points and sections, then a rule, the tier sentence for children and parents, the proposal notice in full, "References" and the unchecked line.
+**A page (phones 19 and 20).** The reading page: title, the first build's opening line as text, its points and sections, then a rule, the tier sentence for children and parents, the proposal notice in full with "tool" for "module", "References" and the unchecked line.
 
-- The back pill reads "Before a form" (**proposed**): the list's full title does not fit a pill.
+- The back pill reads "Before a form": the list's full title does not fit a pill.
 - **Choices: 2.**
-- The words are unchanged and no clinician has read them.
+- The words of the page drawn are unchanged, and no clinician has read them.
+- **One sentence on a page not drawn loses "in this space"** (answer 78): on "If they are under six", "The log in this space is for collecting exactly that." becomes "The log is for collecting exactly that." There are no spaces now.
 - Medication takes no part in any of them.
 
 ## 9. Left out
 
-- **The fourth-tier entry.** No entry and no sources exist.
-- **"Tools here that carry less than the module does".** Described in 5.2 and never drawn or measured. The one entry that has it, planning, has an evidence paragraph ADR-044 records as wrong.
+- **The fourth-tier entry.** No entry and no sources exist, and answer 105 keeps it undrawn.
+- **"Tools here that carry less than the module does".** Described in 5.2 and never drawn or measured. The one entry that has it, planning, has an evidence paragraph ADR-044 records as wrong, and its two wrong sentences stay out (answer 78). The heading still says "module"; answer 104 changed that word in the notice only, so the heading is listed in section 12 for the owner.
 - **The medication log's entry behind its door.** `medication-sleep.md` hands it to this area. It is the page of phone 8 with `src/modules/medication/library.ts` unchanged; it is not drawn here, so its length and its "Tools here" part are unmeasured.
-- **The other entries, exclusions and guidance pages.** Each is the same page with other words: five more exclusions, three more guidance pages, and the entries for exercise, mindfulness, planning, preparation, routines and the child's tools.
-- **The second page of crisis direction B.** It is the three groups of phone 24 on a page of their own.
-- **Larger text beyond about 135%,** on every page; and the frame at larger text on white places.
+- **The other entries, exclusions and guidance pages.** Each is the same page with other words: four more first-build exclusions, three more guidance pages, and the entries for exercise, mindfulness, planning, preparation, routines and the child's tools.
+- **The page behind "Preparing for an assessment".** The row is this area's; the tool is its own.
+- **Larger text beyond about 135%,** on every page.
 - **Me.** Drawn on the medication-sleep board. Settings, Medication and Family belong to other areas.
-- **White variants** beyond phones 2, 11 and 35. Every page follows the same swaps.
-- **Search in the Library.** Five rows do not need it. If the Library grows past a screen, that is a new question.
+- **The white look** beyond phones 2, 11 and 35, which are kept only as the alternative not taken.
+- **Search in the Library.** Six rows do not need it. If the Library grows past a screen, that is a new question.
 - **Printing an entry,** a left-handed dock, landscape and right-to-left text.
-- **Checks only a phone can make:** VoiceOver and TalkBack on real devices, what each platform does when a dial link is tapped, whether a dial link works before unlocking on both platforms, and Dynamic Type beyond the one size drawn.
+- **Checks only a phone can make:** a Library entry read for two minutes in a dark room (answer 75); the capsule at 320 and at the largest ordinary text size (answer 77); what each platform does when a dial link is tapped, and whether one works before unlocking on both (answer 112); Voice Control under Me (answer 72); VoiceOver and TalkBack on real devices; and Dynamic Type beyond the one size drawn.
+- **Drawn in earlier drafts and set aside,** with their shots deleted; git history holds them: phones 5 and 6 (a list of every entry under How we know), 12 (the entry folded into rows), 25 (the parent's lines behind a row) and 34 (SPEC 7's older foot, a column that kept capture's lane clear, which answer 68 replaced with the drawn edge everywhere). The numbers of the phones that remain are unchanged, so 5, 6, 12, 25 and 34 are gaps.
 
 ## 10. Measured in the render
 
-Measured in Chromium at device scale 2 from `library.html`, across all 35 phones. The script is kept outside the repository. Since draft 1 it also checks targets in the header row and the contrast of text hidden from screen readers, which it used to skip.
+Measured in Chromium at one pixel to a point from `library.html`, across all 32 phones. The script is kept outside the repository. It checks targets in the header row and the contrast of text hidden from screen readers as well.
 
 | Check | Result |
 |---|---|
 | Requests other than local files | 0. Instrument Sans loaded from `src/bench/fonts` |
 | Text under 12 px | None. The smallest text is the tab label at 12; the smallest on a page is 15/20 |
 | Targets under 44 pt | None, the header row included. Rows are 44 or more, dial rows 62 or more, link pills 56 |
-| Contrast under 4.5:1 | None. Pairs used: white on charcoal 15.3; ash on charcoal 6.9; white on ash-20 10.4; charcoal on white 15.3; muted on white 6.8; charcoal on tint-white 13.2 |
-| Text resting behind the dock line | None on a pushed page: the page stops at 606. Text between 582 and 606 is fading out as it scrolls, as on every Lantern place |
-| Choices | 2 on 15 phones, 3 on 19, 4 on one (crisis direction B, phone 25). Never more. The count takes a run of rows as one list |
-| Characters a line, reading role | Line by line, last lines left out. 390 wide: 33 to 48, mean 42. 320 wide: 22 to 40, mean 32 to 35. 135% text: 22 to 36, mean 29 to 30. The lane alternative (phone 34): 25 to 36, mean 31 |
+| Contrast under 4.5:1 | None. Pairs used: white on charcoal 15.3; ash on charcoal 6.9; white on ash-20 10.4; charcoal on white 15.3, which is also the current Me pill; and, on the three white phones only, muted on white 6.8 and charcoal on tint-white 13.2 |
+| Text resting in a fade | None. There is no fade on the board. Every place and page ends on the drawn edge at 602 (810 before unlocking, 380 at 320 by 568, 566 or 590 at larger text) |
+| A list row cut by an edge at rest | None on a list page. On reading pages a line or a dial row part-way under the edge is cut clean (phone 32's fourth line, 756 to 844 against the edge at 810) |
+| A page's last line | Clears the edge by 40 on every page drawn at its end (phones 10, 16, 20, 23, 27, 33 and 37) |
+| A dial number on the first screen | Yes. Phone 21: the first number's pill is at 526 to 570, above the edge at 602. Phone 32: three whole numbers |
+| Choices | 2 on 15 phones, 3 on 17. Never more. Counted by answer 65: a list counts once, and so does a run of dial rows under several headings |
+| Characters a line, reading role | Line by line, last lines left out. 390 wide: 33 to 48, mean 41 to 46. 320 wide: 22 to 40, mean 32 to 35. 135% text: 22 to 36, mean 30 |
+| Page lengths | Sleep entry 1,648; "What we have noticed" 1,826; About 1,883; a guidance page 2,267; the crisis page 1,409, and 3,021 with the parent's lines |
 | Child's surface | None in this area |
 
 ## 11. Shots
 
+Phone numbers are draft 2's, so that references elsewhere still point at the same pictures. 5, 6, 12, 25 and 34 were set aside and their shots deleted. 36 and 37 are new.
+
 | File | Phone |
 |---|---|
-| `library-01-library` | Library |
-| `library-02-library-white` | Library, white places |
-| `library-03-how-we-know-a` | How we know, direction A |
+| `library-01-library` | Library, six rows |
+| `library-02-library-white` | Library, white places: the alternative not taken |
+| `library-03-how-we-know-a` | How we know |
 | `library-04-the-words` | What the words mean |
-| `library-05-how-we-know-b` | How we know, direction B |
-| `library-06-about-each-tool-b` | About each tool, direction B |
 | `library-07-tool-first-page` | A tool's first page, for position |
-| `library-08-entry-a-top` | An entry, direction A |
+| `library-08-entry-a-top` | An entry |
 | `library-09-entry-a-middle` | An entry, further down |
 | `library-10-entry-a-end` | An entry, the end |
-| `library-11-entry-white` | An entry, white places |
-| `library-12-entry-b` | An entry, direction B |
+| `library-11-entry-white` | An entry, white places: the alternative not taken |
 | `library-13-entry-family` | An entry behind the Family door |
-| `library-14-what-is-not-here` | What is not here |
+| `library-14-what-is-not-here` | What is not here, seven rows |
 | `library-15-exclusion` | An exclusion |
-| `library-16-exclusion-no-reference` | An exclusion with no reference |
+| `library-16-exclusion-no-reference` | An exclusion with no reference, reworded |
+| `library-36-not-here-childs-medication` | Why a child's medication is not recorded |
 | `library-17-assessment` | Is a formal assessment worth seeking? |
+| `library-37-assessment-end` | The same, the end, with the row to Preparing for an assessment |
 | `library-18-guidance-list` | Parent guidance, inside Family |
 | `library-19-guidance-page` | A guidance page |
 | `library-20-guidance-end` | A guidance page, the end |
 | `library-21-crisis-top` | If things are bad right now |
 | `library-22-crisis-lines` | The lines |
 | `library-23-crisis-end` | The end of the page |
-| `library-24-crisis-family-a` | With Family on, direction A |
-| `library-25-crisis-family-b` | With Family on, direction B |
+| `library-24-crisis-family-a` | With a child added: the parent's lines |
 | `library-26-about` | About |
 | `library-27-about-end` | About, the end |
 | `library-28-entry-320` | An entry at 320 wide |
@@ -437,75 +492,102 @@ Measured in Chromium at device scale 2 from `library.html`, across all 35 phones
 | `library-31-crisis-larger-text` | The lines, larger text, with the frame scaled |
 | `library-32-crisis-before-unlock` | The crisis page opened from the lock or first run |
 | `library-33-crisis-before-unlock-end` | The same, the end |
-| `library-34-crisis-lane` | The alternative foot: capture's lane, SPEC 7 as written |
-| `library-35-crisis-white` | The lines, white places |
+| `library-35-crisis-white` | The lines, white places: the alternative not taken |
 | `library-board` | The whole board |
 
-## 12. Proposed wording, for the owner
+## 12. Wording: what the answers settled, and what is still proposed
 
-**Nothing in this area is shown to a child or printed for a clinician,** so no new word here is one a child or a clinician would read. Three groups of wording are read by a parent, inside Family or on the crisis page; they are marked. Everything below is proposed and none of it is settled.
+**Nothing in this area is shown to a child or printed for a clinician,** so no word here is one a child or a clinician would read. Some is read by a parent, inside Family or on the crisis page; it is marked.
+
+Answer 78 approves this area's wording to build on, with the changes the tables below record. Approved is not final: an answer the owner overturns takes its words with it.
+
+**Changed by an answer, word for word.**
+
+| Words | Where | Answer |
+|---|---|---|
+| "… someone other than the person who wrote the tool …" | The proposal notice, on How we know, every entry and every guidance page. One word changed. Read by the person and by a parent. The sentence goes to the second reader with `docs/review/claims.md`, since it sits beside a tier | 104, 78 |
+| "… Nothing here stands in for the person who prescribes." | Exclusion "Anything that works out a dose" (phone 16) | 106 |
+| "There is no server and no account. The app sends nothing you enter anywhere, including anonymised or aggregated versions of it. A backup leaves this phone only when you save one yourself." | About, point 1 | 113, 67 |
+| "Why each tool is here, and how sure we are" | Library, the How we know row | 105 |
+| "What seeking an assessment involves" | How we know, the assessment row's second line. The first build's heading, reused | 107 |
+| "Adnotia does not keep a record of a child's medication. That is on purpose. A child's medication is adjusted by their clinic, with reports from school and checks on growth, heart rate and blood pressure. A log kept by a parent without those is the wrong tool. If you want one, ask the clinic for its own forms." | The new entry under What is not here (phone 36). Provisional in the answer itself. Read by a parent, and by a clinician before it ships | 126 |
+| "Reviewed September 2026. Next review March 2027."; "This list was last checked in September 2026." | Every entry; the crisis page. Dates in words | 78 |
+| "Back", spoken "Back to Me" | The back pill on the crisis page and About | 72 |
+| The crisis page's order | No word changed; "Adnotia cannot help in a crisis" moved from first to after the link out. Read by anyone, a parent included | 108, 15 |
+
+**Accepted as drawn** (answers 21, 78, 102, 103, 104, 105, 109, 112 and 113).
 
 | Words | Where | Read by |
 |---|---|---|
-| "Bedtimes, waking and winding down"; "Moving more, in small ways"; "Short practices, a few minutes each"; "If-then phrases and problem-solving"; "The evidence, and how strong it is" | Library rows (the prototype's; QUESTIONS 21). The last one says "evidence" over a place that will also hold "Widely used" tools | The person |
-| "What the words mean" | Row and page title | The person |
-| "The four phrases a tool can carry" | Second line of that row. New in draft 2 | The person |
-| "Every tool carries one of four phrases. Three of them say how far trials support it. The fourth says that people report it helps, and that no trial has tested it. None is a mark out of anything, and a tool is not better for you because of its phrase." | What the words mean. New in draft 2, so that "Widely used" does not borrow "evidence" | The person |
-| "Widely used. Many people with ADHD say this helps them. It has not been tested in trials." | What the words mean (ADR-044's draft) | The person |
+| "Bedtimes, waking and winding down"; "Moving more, in small ways"; "Short practices, a few minutes each"; "If-then phrases and problem-solving" | Library rows | The person |
+| "What the words mean"; "The four phrases a tool can carry" | Row and page title | The person |
+| "Every tool carries one of four phrases. Three of them say how far trials support it. The fourth says that people report it helps, and that no trial has tested it. None is a mark out of anything, and a tool is not better for you because of its phrase." | What the words mean. Provisional with the fourth tier | The person |
+| "Widely used. Many people with ADHD say this helps them. It has not been tested in trials." | What the words mean (ADR-044's draft). Provisional; given to no tool | The person |
+| "Who says so" | Part heading for a fourth-tier entry; not drawn. Provisional | The person |
 | "Things people ask about that this app does not include, and why." | How we know, row 2 (the first build's line, shortened) | The person |
-| "About this tool" | Row on a tool; the entry's title | The person; a parent in Family |
-| "What it is, what the evidence says, and what it will not do" | Second line of that row | The person; a parent |
-| "Every tier here is a proposal." | A tool's first page, under the tier sentence. The first build's sentence; using it alone there is new in draft 2 | The person; a parent in Family |
-| "About each tool" | Direction B only | The person |
-| "Who says so" | Part heading for a fourth-tier entry; not drawn | The person |
+| "About this tool"; "What it is, what the evidence says, and what it will not do" | Row on a tool; the entry's title | The person; a parent in Family |
+| "Every tier here is a proposal." | A tool's first page, under the tier sentence | The person; a parent in Family |
 | "Before a form" | Back pill on a guidance page | A parent |
-| "Back" | The pill on the crisis page before unlocking and on first run. New in draft 2 | Anyone holding the phone |
+| "Back" | The pill on the crisis page before unlocking and on first run | Anyone holding the phone |
 | "Next" (without "· in 25 min") | The handle on the crisis page | The person |
-| "If this is about a child"; "Lines for you, and for a child's safety" | Crisis page, direction B only | A parent |
-| "Tools for adults with ADHD, and for parents of children who may have it, built on treatments with published evidence and honest about how strong that evidence is. It records what you tell it about your own days and makes that easier to use — by you, and where you choose, by the people who treat you." | About | The person |
-| "There is no analytics of any kind and no advertising. The app's own code makes no request to anything." | About | The person |
-| "The app asks the phone to leave it out of the phone's own cloud backup, so the only copy is the one on this phone. Deleting the app deletes all of it, and so does losing the phone without a backup you made." | About | The person |
-| "Opening this leaves Adnotia and uses the internet." | About, under the link | The person |
+| The About paragraph; "There is no analytics of any kind and no advertising. The app's own code makes no request to anything."; "The app asks the phone to leave it out of the phone's own cloud backup, so the only copy is the one on this phone. Deleting the app deletes all of it, and so does losing the phone without a backup you made."; "Opening this leaves Adnotia and uses the internet." | About | The person |
 | "Back to Library" and the like; "About this tool: Sleep" as the entry's spoken heading | Spoken labels | Screen reader users |
 | "Sit for a few minutes" over "Pick one, read the steps, start the timer."; the page title "Mindfulness" | Phone 7, for position only; the tool is another area's | The person |
 
-**First-build wording drawn unchanged that no longer fits.** None was altered. Each needs the owner.
+**Still proposed: words this draft had to choose because an answer asked for a change and gave no wording.** Each needs the owner.
+
+| Words | Where | Why it had to be chosen | Read by |
+|---|---|---|---|
+| "Examples to take to a first appointment" | Library, second line of "Preparing for an assessment"; the same row at the end of the assessment page | Answers 21 and 73 ask for a proposed line and SPEC 12 leaves its wording to this document. Taken from the first build's description of the tool | The person |
+| "A record of a child's medication" | Title of the new entry and its row (phones 14 and 36) | Answer 126 gives the paragraph and no title | The person; a parent |
+| "They also compete for attention with validated screening instruments such as the ASRS, which this app does not include. That is why they are named rather than ignored." | Exclusion on "type" quizzes (not drawn) | Answer 106 gives the sense and not the sentence | The person |
+| "… something a clinician can work with." and "… those exist, and they are filled in with a clinician." | Entry for "What we have noticed" (phone 13). Two clauses taken out, nothing added | Answer 78 says to reword the lines that point at Medication from outside its door, and gives no words | A parent |
+| "The log is for collecting exactly that." | Guidance, "If they are under six" (not drawn) | Answer 78: the sentence loses "in this space" | A parent |
+| "Version" | About, before the build's number | Answer 113 asks for a plain line and gives no words | The person |
+
+**First-build wording that still does not fit, and no answer changed.** None was altered.
 
 | Words | Where | Why |
 |---|---|---|
-| "… the person who wrote the module …" | The proposal notice, on How we know, every entry and every guidance page | "Module" is the build's word, not the person's |
-| "The medication log exists to bring your own record to the person who prescribes …" | Exclusion "Anything that works out a dose", in the open Library (phone 16) | Names Medication outside its door. It is the one drawn screen that breaks SPEC 12 (QUESTIONS 19) |
-| "… the one instrument here that is validated, the ASRS …" | Exclusion on "type" quizzes | No instrument is here (ADR-023) |
-| "… a 2025 network meta-analysis of 37 trials found it the most effective non-pharmacological approach …" and "there is no sound and no notification anywhere in this app" | The planning entry | ADR-044 records the first as wrong; alerts a person sets make the second untrue. Not drawn for that reason |
-| "… the same idea as the daily log this app offers adults" and "the Library says which one is usually used" | Entry for "What we have noticed" (phone 13) | Points at Medication from inside Family, and at a Library statement that does not exist |
-| "The log in this space is for collecting exactly that." | Guidance, "If they are under six" | There are no spaces now |
-| "Nothing you enter leaves this device, including anonymised or aggregated versions of it, because there is nothing in the app that could send it." | About, point 1 (phone 27) | The phone app has an encrypted export through the share sheet, dial links and two links out, and the owner may choose cloud backup (ADR-043, ADR-044). "Nothing that could send it" is no longer exactly true |
-| "Call or text." | Two crisis lines | The row offers a call only |
-| "Reviewed 2026-09. Next review 2027-03." and "This list was last checked in 2026-09." | Every entry; the crisis page | Dates as the build stores them, not as a person says them |
-| "Moving" and "Mindfulness practice" | The first build's names for two entries | Lantern's rows say "Exercise" and "Mindfulness", and the board now draws those, so a row opens a page of the same name |
+| "Tools here that carry less than the module does" | A part heading on some entries (not drawn) | "Module" is the build's word. Answer 104 changed it in the notice and nothing else |
+| "… a 2025 network meta-analysis of 37 trials found it the most effective non-pharmacological approach …" and "there is no sound and no notification anywhere in this app" | The planning entry | ADR-044 records the first as wrong; alerts a person sets make the second untrue. Answer 78 keeps both out, so the entry is not drawn and needs rewriting before it is |
+| "These questions are for adults. If you are asking about a child, the Family space has a form made for that and this one would not mean anything." | The assessment page's instrument state (not shown while no instrument ships) | Says "space", and names a form that does not ship (ADR-023) |
 
-## 13. Questions for the owner
+"Call or text." is no longer on this list: answer 110 keeps the note, because it is true of the line. The names "Moving" and "Mindfulness practice" are retired by answer 73.
 
-1. **Where entries live.** With each tool (A), or also in a list under How we know (B)?
-2. **The entry.** One page read top to bottom (A), or its parts folded into rows (B)?
-3. **Charcoal or white, for reading (QUESTIONS 46).** This area is the only long reading in the app, so it is where the answer shows most. Phones 8 and 11 are the same page both ways. The recommendation is that reading pages follow the places setting and never get a setting of their own. Nothing in the app may say either ground helps attention, and nothing here does.
-4. **The reading role.** Is 17/26 at 450, white on charcoal and charcoal on white, accepted as a type role? The alternative on charcoal is ash for the text, which is softer and makes the whole page read as a footnote. Lines run from 33 to 48 characters at 390 wide.
-5. **The tier on a tool's first page.** Text of its own at 15/20 under the summary, on every tool, as section 5.1 recommends?
-6. **The proposal notice.** Should it stand under the tier wherever a tier is assigned, until a second reader exists: in full on an entry and a guidance page, and as "Every tier here is a proposal." on a tool's first page? And may "module" be reworded?
-7. **The crisis page's order and emphasis (QUESTIONS 15).** Drawn in the first build's order. Inside the frame no number is on the first screen at the default text size. Should "Somewhere to talk" move above the emergency note, or is one short scroll acceptable? And should the emergency numbers, now the quietest text on the first screen, be set as strongly as "Adnotia cannot help in a crisis"?
-8. **The Next line on the crisis page.** "Next" without the countdown, as drawn?
-9. **"Call or text."** Should a line that takes texts offer a second link, or should the note change?
-10. **The parent's lines.** On the same page once Family is in use (A), or behind a row (B)? What counts as Family being in use? And does a run of dial rows in four headed groups count as one list under SPEC 3, which makes three choices, or as four, which makes six and would rule direction A out?
-11. **Exclusions that name Medication and the ASRS.** Reword, or accept the names in the open Library?
-12. **About.** The three proposed sentences; the first build's "nothing in the app that could send it", now that there is an export and links out; whether About says what is paid and what never is; whether it names Medication and Family; one link out or two; how the version is shown.
-13. **The fourth tier.** Confirm its sentence, the lead on "What the words mean" and the heading "Who says so", and say what its first entries are. Should the Library row "How we know" keep "The evidence, and how strong it is", or lose the word "evidence", since "Widely used" may never borrow it?
-14. **Names.** "Exercise" or "Moving"; "Mindfulness" or "Mindfulness practice"; and where "Planning and getting started" and "Preparing for an assessment" live under Lantern's five rows.
-15. **The foot of a pushed page.** Stopped at 606 with a solid ground below, on every pushed page here, the crisis page included, as drawn? Or SPEC 7 as written: a 94% fade behind a capsule, and with no capsule no fade and a column that ends at x 286 (phone 34)? If the solid foot is accepted, should SPEC 7 take it for every pushed page in the app?
-16. **The assessment page.** Keep "What seeking an assessment involves" on it while no questions are offered?
-17. **A row's second line.** SPEC 12 says 15/20 for the Library and SPEC 9.7 says 13/18 for lists. This board uses 15/20 wherever the line is words. One size for the app, or the two as they stand?
-18. **The entry's title.** "About this tool" over the tool's name in ash, as SPEC 9.10 has it, or the tool's name as the title?
-19. **Two controls reading "Me".** On a page under Me, the back pill and the Me pill both say "Me" (phones 21 to 27, and the same on the other boards). Voice Control names match visible words, so "Me" is ambiguous there. Should the back pill read something else on those pages?
-20. **Before unlocking.** Is "Back" right for the pill? Confirm that the page before unlocking is always charcoal, shows the general lines only, and keeps the link out. This goes with question 10 of `first-run-lock-backup.md`.
-21. **Larger text.** The frame at about 135% is drawn from SPEC 8 and 11's words: the capsule at 88 with its step narrowed to width 87.5 to stay on one line. A longer step would have to wrap or be cut inside 88. Is one line, narrowed, the rule?
+## 13. The questions, and how they were answered
 
-For a qualified person, not the owner: the crisis numbers are still unconfirmed, no clinician has read the guidance pages, and no tier has a second reader. The pages say the first and third in the first build's words.
+Draft 2 put 21 questions to the owner. On 17 December 2026 the owner delegated the answers (ADR-049). Each is answered in `design/lantern/QUESTIONS.md` under the number given here, with one sentence of why.
+
+| Draft 2's question | Answer | In short |
+|---|---|---|
+| 1. Where entries live | 100 | With each tool |
+| 2. The entry | 101 | One reading page, nothing folded |
+| 3. Charcoal or white, for reading | 46, 74 | Charcoal; no setting |
+| 4. The reading role | 75 | Provisional: white 17/26 at 450. Needs a phone |
+| 5. The tier on a tool's first page | 103 | Text of its own at 15/20, on every tool |
+| 6. The proposal notice | 104 | Stands under every tier; "module" becomes "tool" |
+| 7. The crisis page's order and emphasis | 108, 15 | A number first; the emergency numbers in white |
+| 8. The Next line on the crisis page | 109 | "Next", no countdown |
+| 9. "Call or text." | 110 | Nothing changes for now |
+| 10. The parent's lines | 111, 65 | On the same page once a child is added; three choices |
+| 11. Exclusions that name Medication and the ASRS | 106 | Both reworded |
+| 12. About | 113, 67 | New point 1; a version line; nothing paid, neither door named |
+| 13. The fourth tier | 105 | Provisional; needs the owner and a second reader. The row's line changed |
+| 14. Names | 73 | "Exercise", "Mindfulness"; a sixth row for Preparing for an assessment |
+| 15. The foot of a pushed page | 68 | A drawn edge everywhere; SPEC 7 takes it |
+| 16. The assessment page | 107 | Keeps the list, and leads with it |
+| 17. A row's second line | 76 | 15/20 wherever it is words |
+| 18. The entry's title | 102 | "About this tool" over the tool's name |
+| 19. Two controls reading "Me" | 72 | "Back" one level under Me; no tab lit; Me current |
+| 20. Before unlocking | 112 | Confirmed; help last in the lock's spoken order |
+| 21. Larger text | 77 | One line, narrowed no further than width 90, then an ellipsis |
+
+**Still open after the answers:**
+
+- the six pieces of wording in section 12 that this draft had to choose;
+- the fourth tier, which waits on the owner and a second reader (answer 105);
+- the reading role, which waits on a phone in a dark room (answer 75);
+- the phone checks listed in section 9.
+
+For a qualified person, not the owner: the crisis numbers are still unconfirmed, texting included; no clinician has read the guidance pages or the new entry on a child's medication; and no tier has a second reader. The pages say the first and third in the first build's words.
