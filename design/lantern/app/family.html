@@ -3314,9 +3314,16 @@
         color: #000;
         border-radius: 6px;
         padding: 20px 18px;
-        font-family: Charter, 'Bitstream Charter', Cambria, 'Noto Serif', Georgia, serif;
+        /* the body in the system's sans, as the first build prints it; the serif is the headings'
+           (answer 159). The schedule is not a clinician's page and keeps Lantern's face */
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
         font-size: 14px;
         line-height: 1.5;
+      }
+      .psheet h2,
+      .psheet h3 {
+        font-family: Charter, 'Bitstream Charter', Cambria, 'Noto Serif', Georgia, serif;
       }
       .psheet .sheet-brand {
         display: flex;
@@ -3324,12 +3331,11 @@
         gap: 6px;
       }
       .psheet .sheet-mark {
+        /* the mark prints in its own colours: it carries no information (answer 160) */
         width: 22px;
         height: 19px;
-        filter: grayscale(1) contrast(1.4);
       }
       .psheet .sheet-app {
-        font-family: 'Instrument Sans', sans-serif;
         font-size: 12px;
         font-weight: 600;
         letter-spacing: 0.02em;
@@ -3386,6 +3392,7 @@
         border: 0;
         padding: 0;
         font-weight: 700;
+        font-family: inherit;
       }
       /* paper at A4, one point to one pixel */
       .paperrow {
@@ -3836,69 +3843,6 @@
         box-shadow: none;
         color: #3f4341;
       }
-      /* direction B: the child's own bar of four */
-      .ktabs {
-        position: absolute;
-        left: 12px;
-        right: 12px;
-        bottom: 30px;
-        height: 84px;
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 4px;
-        padding: 6px;
-        border-radius: 32px;
-        background: var(--ash-8);
-      }
-      .ktab {
-        display: grid;
-        place-items: center;
-        text-align: center;
-        border-radius: 26px;
-        font-size: 16px;
-        line-height: 20px;
-        font-weight: 600;
-        color: var(--ash);
-        padding: 0 4px;
-      }
-      .ktab[aria-current] {
-        background: var(--ash-20);
-        color: var(--white);
-        font-weight: 700;
-      }
-      /* the alternative: a capsule of the child's own */
-      .kcap {
-        position: absolute;
-        left: 24px;
-        right: 24px;
-        top: 728px;
-        height: 72px;
-        border-radius: 36px;
-        background: var(--ash-15);
-        box-shadow:
-          inset 0 0 0 1px var(--ash-edge),
-          0 6px 14px -6px rgba(0, 0, 0, 0.7),
-          0 2px 5px rgba(0, 0, 0, 0.4);
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        padding: 0 24px;
-        z-index: 9;
-      }
-      .kcap .kc1 {
-        font-size: 20px;
-        line-height: 26px;
-        font-weight: 650;
-        color: var(--white);
-      }
-      .kcap b {
-        margin-left: auto;
-        font-size: 20px;
-        line-height: 26px;
-        font-weight: 650;
-        color: var(--terra);
-        font-variant-numeric: tabular-nums;
-      }
       /* 320 wide and larger text, on the child's surface */
       .device.small .kid .khdr {
         top: 28px;
@@ -4015,12 +3959,6 @@
         background: var(--charcoal);
         box-shadow: inset 0 1px 0 var(--hair-dark);
       }
-      .cover.white {
-        background: var(--white);
-        box-shadow:
-          inset 0 1px 0 var(--hair-light),
-          0 -6px 10px -6px rgba(34, 38, 36, 0.16);
-      }
       .device.small .scroll {
         bottom: 188px;
       }
@@ -4046,6 +3984,49 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      /* a row's second line that is words: 15/20, so a two-line row is 64 tall (answer 76). The small
+   label over an answer on an entry's page stays a label, 13/18 */
+      :is(.pg, .sheetpg) .rrow:not(.ans) .rt small {
+        font-size: 15px;
+        line-height: 20px;
+      }
+      :is(.pg, .sheetpg) .rrow:not(.ans):has(small) {
+        min-height: 64px;
+      }
+      :is(.pg, .sheetpg) .rrow:not(.ans) .rt small .dur {
+        font-size: 15px;
+        line-height: 20px;
+        gap: 7px;
+      }
+      /* at the phone's larger text, about 135%: the second line grows with the rest */
+      .big .pg .rrow:not(.ans) .rt small {
+        font-size: 20px;
+        line-height: 26px;
+      }
+      /* the tier as text of its own: its opening word at 650 in the title colour */
+      .tier b {
+        font-weight: 650;
+        color: var(--white);
+      }
+      /* no tab is current on Me or under it; the Me pill shows as current instead (answer 72) */
+      .me[aria-current='page'] {
+        background: var(--white);
+        color: var(--charcoal);
+        font-weight: 700;
+      }
+      /* the page behind any sheet dims (answer 71), so the capsule on the sheet's edge reads as part of
+   the sheet. The header row is left as it is, since Me stays a working button above a sheet (SPEC
+   5.5). The strength is SPEC 9.9's to give; 45% black is this board's stand-in */
+      .dim {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 104px;
+        bottom: 0;
+        z-index: 9;
+        background: rgba(0, 0, 0, 0.45);
+        pointer-events: none;
       }
     </style>
   </head>
@@ -4466,14 +4447,17 @@
         </p>
         <h1>Family and the child's surface</h1>
         <p>
-          Draft 2. Forty-eight phones and three sheets of paper for one area of the real app: the
-          Family door in Me, child profiles, the parent's tools, the hand-over, and the screen a
-          child holds. Two directions are drawn where there is a real choice: how a child is chosen
-          (3 and 4), how an observation is written (11 and 12, with the entry's own page at 12a),
-          the shape of the child's screen (24 and 26), and what the observations sheet prints (P1
-          and P2). The Now capsule is answered at 5 and 25, with the alternatives at 7 and 31. Words
-          are the first build's wherever it had them; what is new is listed in family.md as
-          proposed, for the owner. There is no medication anywhere on this board.
+          Draft 3, after the answers of 17 December 2026. Forty-three phones and two sheets of paper
+          for one area of the real app: the Family door in Me, child profiles, the parent's tools,
+          the hand-over, and the screen a child holds. One direction is drawn for each choice the
+          answers settled: a page for each child (3), an observation written in a sheet (11, with
+          the entry's own page at 12a), four rows for the child (24) with no capsule (25), and the
+          observations sheet with its lines taken out (P2). The other direction of each, Family as a
+          quiet room and the child's page on white places were drawn and set aside; git history
+          holds them, and their numbers (4, 7, 12, 26, 31, 37 and P1) are not used. A row's second
+          line is 15/20, no tab is lit under Me, and the page dims behind a sheet. Words are the
+          first build's wherever it had them; what is new is listed in family.md. No medication is
+          recorded anywhere on this board; one row on 14a opens the Library's words on why.
         </p>
       </header>
       <div class="row">
@@ -4490,7 +4474,7 @@
               </div>
               <header class="hdr">
                 <h2 class="place on-dark">Me</h2>
-                <a class="me on-dark" href="#me">Me</a>
+                <a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg list">
@@ -4548,8 +4532,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4566,13 +4550,15 @@
             <h2>The one door</h2>
             <p class="t">
               SPEC 12 as written: five rows, Family the fourth. There is no Adult or Family switch
-              and no first-run question; the door is the choice. Me belongs to its own area and is
-              drawn here only to show where the door is.
+              and no first-run question; the door is the choice. The row reads the same whether a
+              child has been added or not. No tab is lit on Me or on any page under it; the Me pill
+              shows as current instead. Me belongs to its own area and is drawn here only to show
+              where the door is.
             </p>
           </div>
         </section>
         <section class="device" aria-labelledby="c2">
-          <div class="frame" data-shot="family-02-family-empty" data-choices="5">
+          <div class="frame" data-shot="family-02-family-empty" data-choices="4">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -4585,8 +4571,9 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
-                  ><span class="hl">Me</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><span class="hl">Back</span></a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -4657,8 +4644,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4676,8 +4663,8 @@
             <p class="t">
               The door opens on the first build's own words and two questions: a nickname and an age
               band, the first band chosen as it was. Nothing else is asked, and nothing else exists
-              in Family until a child does. Five choices: the name, the band, Add, the capsule and
-              capture.
+              in Family until a child does. One level under Me, so the back pill reads Back. Four
+              choices: the two questions answered in place as one, Add, the capsule and capture.
             </p>
           </div>
         </section>
@@ -4695,10 +4682,11 @@
               <header class="hdr">
                 <a class="hpill on-dark" href="#" aria-label="Back to Me"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
-                  ><span class="hl">Me</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                  ><span class="hl">Back</span></a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div style="bottom: 262px" class="scroll">
+              <div style="bottom: 259px" class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
                   <h2 class="ptitle">Family</h2>
                   <p class="lbl on-dark mt16">Children</p>
@@ -4784,8 +4772,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -4798,189 +4786,17 @@
             </div>
           </div>
           <div class="caption" id="c3">
-            <p class="n">
-              3 <span class="sep">·</span> Family <span class="sep">·</span> direction B,
-              recommended
-            </p>
+            <p class="n">3 <span class="sep">·</span> Family</p>
             <h2>A page for each child</h2>
             <p class="t">
-              Children are rows; each opens that child's own page. What is read once for the whole
-              family sits below. There is no "showing" child and no switch, so no tool can be opened
-              for the wrong one. Five choices: the children, Add a child, the pages to read, the
-              capsule and capture.
+              The chosen direction. Children are rows; each opens that child's own page, and a
+              family with one child still passes through a list of one. What is read once for the
+              whole family sits below, its second lines at 15/20. There is no "showing" child and no
+              switch, so no tool can be opened for the wrong one. Five choices: the children, Add a
+              child, the pages to read, the capsule and capture.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c4">
-          <div class="frame" data-shot="family-04-family-a" data-choices="6">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Me"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
-                  ><span class="hl">Me</span></a
-                ><span class="grow"></span
-                ><button class="circ on-dark" aria-label="More">
-                  <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div style="bottom: 244px" class="scroll">
-                <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">Family</h2>
-                  <div
-                    class="switch on-dark rel mt16"
-                    style="grid-template-columns: auto auto; width: max-content"
-                    role="radiogroup"
-                    aria-label="Child"
-                  >
-                    <span
-                      role="radio"
-                      aria-checked="true"
-                      aria-selected="true"
-                      style="padding: 0 26px"
-                      ><b>Sam</b></span
-                    ><span role="radio" aria-checked="false" style="padding: 0 26px"
-                      ><b>Maya</b></span
-                    >
-                  </div>
-                  <div class="pillrow mt16">
-                    <button class="pill white pad rel">Hand to Sam</button>
-                  </div>
-                  <p class="meta on-dark mt12">
-                    Getting back out needs your code. Adnotia cannot lock the phone itself. Handing
-                    over pauses the timer on Write the school email. It keeps its place at step 2.
-                  </p>
-                  <div class="list mt12">
-                    <a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>What we have noticed</span
-                        ><small
-                          >Dated, specific notes about your child, for an appointment.</small
-                        ></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>Routines</span
-                        ><small
-                          >Getting out in the morning <span class="sep">·</span> Bedtime</small
-                        ></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>First and then</span
-                        ><small>Showing: first Shoes, then Tablet.</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>Star chart</span><small>2 of 5 so far.</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
-                  <p class="lbl on-dark mt20">To read</p>
-                  <a class="rrow routine" href="#"
-                    ><span class="rt"
-                      ><span>Before a form, or instead of one</span
-                      ><small
-                        >What an assessment actually involves, and what to do at the ages no
-                        validated form covers.</small
-                      ></span
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                  ></a>
-                  <a class="rrow routine" href="#"
-                    ><span class="rt"
-                      ><span>Talking to the school</span
-                      ><small
-                        >What to ask for, in the words schools use for it, and the one classroom
-                        tool with a decent amount of evidence behind it.</small
-                      ></span
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                  ></a>
-                  <a class="rrow routine" href="#"
-                    ><span class="rt"><span>Saying what you noticed</span></span
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                  ></a>
-                  <a class="rrow routine" href="#"
-                    ><span class="rt"
-                      ><span>About these tools</span
-                      ><small
-                        >What each tool is for, what the evidence says, and what it will not
-                        do.</small
-                      ></span
-                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                  ></a>
-                </div>
-              </div>
-              <span class="cover dark" aria-hidden="true"></span
-              ><a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c4">
-            <p class="n">
-              4 <span class="sep">·</span> Family <span class="sep">·</span> direction A
-            </p>
-            <h2>One page, the child in a switch</h2>
-            <p class="t">
-              The first build's shape: one child is showing, and a switch changes which. Every tool
-              is one tap nearer. The cost is a mode: each page under this one must say whose it is,
-              and a note can be written in the wrong log. Six things to tap as SPEC 3 counts, one
-              over five: the switch, Hand to Sam, the tools, the pages to read, the capsule and
-              capture.
-            </p>
-          </div>
-        </section>
-      </div>
-      <div class="row">
         <section class="device" aria-labelledby="c5">
           <div class="frame" data-shot="family-05-child-page" data-choices="4">
             <div class="screen dark on-dark">
@@ -4999,7 +4815,7 @@
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -5008,9 +4824,10 @@
                     <button class="pill white pad rel" aria-label="Hand to Sam">Hand to Sam</button>
                   </div>
                   <p class="meta on-dark mt12">
-                    Getting back out needs your code. Adnotia cannot lock the phone itself. Handing
-                    over pauses the timer on Write the school email. It keeps its place at step 2.
+                    Getting back out needs your code. Adnotia cannot lock the phone itself. Giving
+                    it back needs your passcode, typed.
                   </p>
+                  <p class="meta on-dark mt4">Your timer pauses while they have it.</p>
                   <div class="list mt8">
                     <a class="rrow routine" href="#"
                       ><span class="rt"
@@ -5074,8 +4891,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -5092,11 +4909,15 @@
             <h2>One child, four tools and the hand-over</h2>
             <p class="t">
               The page is laid out as a task's page is: the name, the one action, the sentence that
-              says what the action will do, then the list. Each row says where its tool stands, in
-              the tool's own words. Rename, the age band and Remove sit under ⋯. Four choices.
+              says what the action will do, then the list. The sentence says that giving the phone
+              back needs the passcode, typed, and, only while a task is running, that the timer
+              pauses while the child has it. Each row says where its tool stands, in the tool's own
+              words, at 15/20. Rename, the age band and Remove sit under ⋯. Four choices.
             </p>
           </div>
         </section>
+      </div>
+      <div class="row">
         <section class="device" aria-labelledby="c6">
           <div class="frame" data-shot="family-06-child-page-no-passcode" data-choices="4">
             <div class="screen dark on-dark">
@@ -5115,7 +4936,7 @@
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -5185,8 +5006,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -5208,108 +5029,6 @@
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c7">
-          <div class="frame" data-shot="family-07-child-page-no-capsule" data-choices="3">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to Family"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
-                  ><span class="hl">Family</span></a
-                ><span class="grow"></span
-                ><button class="circ on-dark" aria-label="More">
-                  <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div class="scroll nocap">
-                <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">Sam</h2>
-                  <div class="pillrow mt16">
-                    <button class="pill white pad rel" aria-label="Hand to Sam">Hand to Sam</button>
-                  </div>
-                  <p class="meta on-dark mt12">
-                    Getting back out needs your code. Adnotia cannot lock the phone itself.
-                  </p>
-                  <div class="list mt8">
-                    <a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>What we have noticed</span
-                        ><small
-                          >Dated, specific notes about your child, for an appointment.</small
-                        ></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>Routines</span
-                        ><small
-                          >Getting out in the morning <span class="sep">·</span> Bedtime</small
-                        ></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>First and then</span
-                        ><small>Showing: first Shoes, then Tablet.</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>Star chart</span><small>2 of 5 so far.</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
-                </div>
-              </div>
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c7">
-            <p class="n">
-              7 <span class="sep">·</span> The capsule <span class="sep">·</span> the alternative
-            </p>
-            <h2>Family as a quiet room, with no capsule</h2>
-            <p class="t">
-              The alternative to 5: Family treated as the crisis page is, with no timer in sight. It
-              gives a choice back and keeps a parent's work out of a page about a child. It costs
-              the one-tap way back to the step, and makes "is anything running?" unanswerable here.
-              Not recommended.
-            </p>
-          </div>
-        </section>
         <section class="device" aria-labelledby="c8">
           <div class="frame" data-shot="family-08-remove" data-choices="2">
             <div class="screen dark on-dark">
@@ -5328,7 +5047,7 @@
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -5340,10 +5059,10 @@
                       </button>
                     </div>
                     <p class="meta on-dark mt12">
-                      Getting back out needs your code. Adnotia cannot lock the phone itself.
-                      Handing over pauses the timer on Write the school email. It keeps its place at
-                      step 2.
+                      Getting back out needs your code. Adnotia cannot lock the phone itself. Giving
+                      it back needs your passcode, typed.
                     </p>
+                    <p class="meta on-dark mt4">Your timer pauses while they have it.</p>
                     <div class="list mt8">
                       <a class="rrow routine" href="#"
                         ><span class="rt"
@@ -5384,6 +5103,7 @@
                   ><span class="tn">Write the school email</span>
                 </p>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="sheet" style="top: 558px"></div>
               <div class="sheet-in" role="dialog" aria-modal="true" aria-label="Sam">
                 <span class="grab" style="top: 566px; z-index: 14"></span>
@@ -5407,13 +5127,11 @@
             <p class="t">
               The first build's confirmation, word for word, in a sheet. Remove is a quiet text
               button, as SPEC 9.5 has destructive actions, and is never coloured. The sheet is the
-              confirm step, and closing it changes nothing. The capsule rides its top edge as a
-              picture. Two choices: Remove and Close.
+              confirm step, and closing it changes nothing. The page behind dims, and the capsule
+              rides the sheet's top edge as a picture. Two choices: Remove and Close.
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
         <section class="device" aria-labelledby="c9">
           <div class="frame" data-shot="family-09-observations" data-choices="5">
             <div class="screen dark on-dark">
@@ -5429,9 +5147,10 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Sam"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">Sam</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div style="bottom: 254px" class="scroll">
+              <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
                   <h2 class="ptitle">What we have noticed</h2>
 
@@ -5528,8 +5247,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -5566,7 +5285,8 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Sam"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">Sam</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -5623,8 +5343,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -5646,8 +5366,10 @@
             </p>
           </div>
         </section>
+      </div>
+      <div class="row">
         <section class="device" aria-labelledby="c11">
-          <div class="frame" data-shot="family-11-observation-write-a" data-choices="5">
+          <div class="frame" data-shot="family-11-observation-write-a" data-choices="3">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -5661,7 +5383,8 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Sam"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">Sam</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -5728,18 +5451,7 @@
                   </div>
                 </div>
               </div>
-              <div class="capsule slot lift ride" aria-hidden="true" style="top: 106px">
-                <p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p>
-              </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="sheet" style="top: 184px"></div>
               <div
                 class="sheet-in"
@@ -5816,145 +5528,18 @@
             </div>
           </div>
           <div class="caption" id="c11">
-            <p class="n">
-              11 <span class="sep">·</span> Write one down <span class="sep">·</span> direction A,
-              recommended
-            </p>
+            <p class="n">11 <span class="sep">·</span> Write one down</p>
             <h2>The capture sheet's shape</h2>
             <p class="t">
               The keyboard is up at once and the question that matters comes first. When and where
               are two pills, set to today and at home as the first build set them; here the place
               has been changed. The two optional questions wait on the entry's own page (12a). The
-              capsule rides the sheet's top edge as a picture. Five choices: Close, the field, when,
-              where and Save this one.
+              sheet rises above y 188 to clear the keyboard, so it carries no capsule, and the page
+              behind dims. Three choices: the question with its when and where, answered in place,
+              as one; Save this one; and Close.
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c12">
-          <div class="frame" data-shot="family-12-observation-write-b" data-choices="8">
-            <div class="screen dark on-dark">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-dark" href="#" aria-label="Back to What we have noticed"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
-                  ><span class="hl">What we have noticed</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
-              </header>
-              <div style="bottom: 265px" class="scroll">
-                <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">Write down what happened</h2>
-                  <div class="frow mt16">
-                    <p class="lbl on-dark">When did it happen?</p>
-                    <button class="when on-dark">
-                      <svg class="i i18" aria-hidden="true"><use href="#i-cal" /></svg>Today
-                    </button>
-                  </div>
-                  <div class="frow">
-                    <p class="lbl on-dark">Where?</p>
-                    <button class="when on-dark">
-                      At home<svg class="i i18" aria-hidden="true"><use href="#i-down" /></svg>
-                    </button>
-                  </div>
-                  <p class="lbl on-dark mt16">What happened?</p>
-                  <div class="tfield mt6 ph" role="textbox" aria-label="What happened?">&nbsp;</div>
-                  <p class="meta on-dark sm mt6">
-                    In your own words, the way you would tell someone who was not there.
-                  </p>
-                  <p class="lbl on-dark mt16">What was going on beforehand?</p>
-                  <div
-                    class="tfield mt6 ph"
-                    role="textbox"
-                    aria-label="What was going on beforehand?"
-                  >
-                    &nbsp;
-                  </div>
-                  <p class="meta on-dark sm mt6">
-                    Tired, hungry, just come off a screen, a change of plan, or nothing in
-                    particular.
-                  </p>
-                  <p class="lbl on-dark mt16">Did anything help?</p>
-                  <div class="tfield mt6 ph" role="textbox" aria-label="Did anything help?">
-                    &nbsp;
-                  </div>
-                  <p class="meta on-dark sm mt6">
-                    Including "nothing did". That is worth knowing too.
-                  </p>
-                  <div class="pillrow mt20">
-                    <button class="pill white pad rel">Save this one</button>
-                  </div>
-                </div>
-              </div>
-              <span class="cover dark" aria-hidden="true"></span
-              ><a
-                class="capsule slot lift"
-                href="#focus"
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              >
-              <button class="capture on-dark" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c12">
-            <p class="n">
-              12 <span class="sep">·</span> Write one down <span class="sep">·</span> direction B
-            </p>
-            <h2>All five questions on one page</h2>
-            <p class="t">
-              The first build's form, in its order and words, with the keyboard down and today and
-              at home already set. Eight things to tap as SPEC 3 counts, three over five: when,
-              where, three fields, Save this one, the capsule and capture. Save this one is below
-              the edge. Not recommended.
-            </p>
-          </div>
-        </section>
-      </div>
-      <div class="row">
         <section class="device" aria-labelledby="c13">
           <div class="frame" data-shot="family-12a-observation-entry" data-choices="3">
             <div class="screen dark on-dark">
@@ -5973,7 +5558,7 @@
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6051,8 +5636,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6093,7 +5678,7 @@
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -6155,6 +5740,7 @@
                   ><span class="tn">Write the school email</span>
                 </p>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="sheet" style="top: 456px"></div>
               <div class="sheet-in" role="dialog" aria-modal="true" aria-label="Where?">
                 <span class="grab" style="top: 464px; z-index: 14"></span>
@@ -6186,8 +5772,9 @@
             <p class="t">
               A row on 12a opens its question alone. Where offers the first build's five places,
               word for word, and the chosen one carries a check. The three text questions open a
-              field with the keyboard up and their hint beneath; what is typed is kept. The capsule
-              rides the edge as a picture. Two choices: the places and Close.
+              field with the keyboard up and their hint beneath; what is typed is kept. The page
+              behind dims, and the capsule rides the edge as a picture. Two choices: the places and
+              Close.
             </p>
           </div>
         </section>
@@ -6209,9 +5796,9 @@
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div style="bottom: 270px" class="scroll">
+              <div style="bottom: 196px" class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
                   <h2 class="ptitle">Wednesday 28 October</h2>
                   <div class="list mt8">
@@ -6280,8 +5867,8 @@
               ></a>
               <span class="hair"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6302,6 +5889,8 @@
             </p>
           </div>
         </section>
+      </div>
+      <div class="row">
         <section class="device" aria-labelledby="c16">
           <div class="frame" data-shot="family-13-observations-sheet" data-choices="5">
             <div class="screen dark on-dark">
@@ -6317,9 +5906,10 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to What we have noticed"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">What we have noticed</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div style="bottom: 249px" class="scroll">
+              <div style="bottom: 256px" class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
                   <h2 class="ptitle">For the appointment</h2>
                   <div class="srow mt16">
@@ -6340,15 +5930,15 @@
                         ><span class="sheet-app">Adnotia</span>
                       </div>
                       <h2>What we have noticed</h2>
-                      <p class="meta">Wednesday, October 28 to Monday, November 23</p>
+                      <p class="meta">Wednesday, October 28, 2026 to Monday, November 23, 2026</p>
                       <p class="sheet-provenance">
-                        Generated Tuesday, November 24 from a self-kept daily log.
+                        Generated Tuesday, November 24, 2026 from a self-kept log.
                       </p>
                     </header>
                     <h3>What we have noticed</h3>
                     <p class="meta">
-                      6 entries across 4 weeks, from at home, at school, out and about and with
-                      family or friends.
+                      6 entries across 4 weeks: at home, at school, out and about and with family or
+                      friends.
                     </p>
                     <h4>At home</h4>
                     <p class="noteline">
@@ -6378,9 +5968,8 @@
                       tipped it over.<br />Beforehand: A long car journey.
                     </p>
                     <p class="legend">
-                      Written by a parent at the time or shortly after. Nothing here is scored or
-                      rated, and the entries are chosen by the parent rather than prompted by the
-                      app.
+                      Nothing here is scored or rated, and the entries are chosen by the parent
+                      rather than prompted by the app.
                     </p>
                   </div>
                 </div>
@@ -6421,8 +6010,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6439,15 +6028,133 @@
             <h2>The sheet, read before it is printed</h2>
             <p class="t">
               Printing is offered only on the page that shows the sheet, so nothing reaches a
-              clinician that the parent has not read first. The sheet drawn is the recommended one
-              (P2), which carries no count of days. The page ends at a drawn edge above the capsule,
-              and the sheet goes on under it. Five choices: the range, Print or save as PDF, Copy as
-              text, the capsule and capture.
+              clinician that the parent has not read first. The sheet drawn is P2, which carries no
+              count of days, with the year in its dates and its body in the system's sans. The page
+              ends at a drawn edge above the capsule, and the sheet goes on under it. Five choices:
+              the range, Print or save as PDF, Copy as text, the capsule and capture.
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
+        <section class="device" aria-labelledby="c17a">
+          <div class="frame" data-shot="family-14a-about-these-tools" data-choices="3">
+            <div class="screen dark on-dark">
+              <div class="status" aria-hidden="true">
+                <span class="clock">10:05</span><span class="cam"></span
+                ><span class="sys"
+                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
+                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
+                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
+                ></span>
+              </div>
+              <header class="hdr">
+                <a class="hpill on-dark" href="#" aria-label="Back to Family"
+                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
+                  ><span class="hl">Family</span></a
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
+              </header>
+              <div class="scroll">
+                <div class="pg" style="transform: translateY(0px)">
+                  <h2 class="ptitle">About these tools</h2>
+                  <p class="meta on-dark mt12">
+                    What each tool is for, what the evidence says, and what it will not do.
+                  </p>
+                  <div class="list mt12">
+                    <a class="rrow routine" href="#"
+                      ><span class="rt"
+                        ><span>What we have noticed</span
+                        ><small
+                          >A dated note of specific things, from home and from school, to take to an
+                          appointment.</small
+                        ></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"
+                        ><span>Routines and the chart</span
+                        ><small
+                          >Set up what happens in a morning, what comes first and next, and a star
+                          chart you run yourself.</small
+                        ></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
+                    ><a class="rrow routine" href="#"
+                      ><span class="rt"
+                        ><span>For your child</span
+                        ><small
+                          >The screen you hand over: a timer, today’s list, first and then, and
+                          their stars.</small
+                        ></span
+                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
+                    ></a>
+                  </div>
+                  <p class="lbl on-dark mt20">What is not here</p>
+                  <a class="rrow routine" href="#"
+                    ><span class="rt"><span>A record of a child’s medication</span></span
+                    ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
+                  ></a>
+                </div>
+              </div>
+              <span class="cover dark" aria-hidden="true"></span
+              ><a
+                class="capsule slot lift"
+                href="#focus"
+                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
+                ><p class="c1">
+                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
+                </p>
+                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
+                  ><i class="fill"></i><i class="end"></i
+                ></span>
+                <p class="c2">
+                  <b>18 min left</b><span class="sep">·</span
+                  ><span class="tn">Write the school email</span>
+                </p></a
+              >
+              <button class="capture on-dark" aria-label="Capture">
+                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
+              </button>
+              <div class="drawer flat" style="top: 684px"></div>
+              <span class="dshadow" style="top: 684px" aria-hidden="true"></span
+              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
+              <a
+                class="handle"
+                href="#rest"
+                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
+                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
+                <span class="more" aria-hidden="true"
+                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
+                ></span>
+                <p class="l2">
+                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
+                </p></a
+              >
+              <span class="hair" style="top: 754px"></span>
+              <nav class="tabs" aria-label="Main">
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
+                ><a class="tab" href="#tasks"
+                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
+                ><a class="tab" href="#routines"
+                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
+                ><a class="tab" href="#library"
+                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
+                >
+              </nav>
+              <span class="homebar k"></span>
+            </div>
+          </div>
+          <div class="caption" id="c17a">
+            <p class="n">14a <span class="sep">·</span> About these tools</p>
+            <h2>The entries, and one row for what is absent</h2>
+            <p class="t">
+              The three Family entries by the first build's names, each with its own summary. Under
+              them, one row opens the Library's entry under "What is not here" that says why a
+              child's medication is not recorded. It is the only place Family names it: there is no
+              row for it on a child's page and nothing on the child's surface. The row's words are
+              the Library entry's title, which is proposed. Three choices: the list, the capsule and
+              capture.
+            </p>
+          </div>
+        </section>
         <section class="device" aria-labelledby="c17">
           <div class="frame" data-shot="family-14-about-entry" data-choices="2">
             <div class="screen dark on-dark">
@@ -6463,34 +6170,57 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to About these tools"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">About these tools</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div style="bottom: 254px" class="scroll">
+              <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">What we have noticed</h2>
+                  <h2 class="ptitle">Routines and the chart</h2>
                   <div class="prose2">
-                    <p class="lead">
-                      Established. This is based on treatments with repeated trial evidence in
-                      children with ADHD and their parents.
+                    <h3 class="lbl on-dark">
+                      Visual schedule, first / then board, visual timer and reward chart, as aids on
+                      their own
+                    </h3>
+                    <p class="lead tier">
+                      Plausible. This tool comes from techniques used in evidence-based treatment,
+                      but this specific tool has not itself been tested in trials. Some people find
+                      it useful.
                     </p>
                     <p>
                       Every tier here is a proposal. The rubric requires that a tier is assigned by
-                      someone other than the person who wrote the module, and that has not happened
+                      someone other than the person who wrote the tool, and that has not happened
                       yet.
                     </p>
+                    <h3 class="lbl on-dark">Sleep routine</h3>
+                    <p class="lead tier">
+                      Promising. There is trial evidence for this in children with ADHD and their
+                      parents, but the studies are small or have methodological weaknesses. Treat it
+                      as worth trying, not as proven.
+                    </p>
+                    <p>Every tier here is a proposal.</p>
+                    <h3 class="lbl on-dark">
+                      Routines, clear instructions, praise and rewards, as parent-training
+                      techniques
+                    </h3>
+                    <p class="lead tier">
+                      Established for parenting and conduct outcomes. Blinded effects on core
+                      symptoms are small.
+                    </p>
+                    <p>Every tier here is a proposal.</p>
                     <h3 class="lbl on-dark">What it is</h3>
                     <p>
-                      Somewhere to write down specific things as they happen, with when, where, what
-                      was going on beforehand and whether anything helped. It prints as a dated list
-                      to take to an appointment, with a line saying how many entries there are and
-                      which settings they came from.
+                      Routines you build for a part of the day, a first/then pair for a difficult
+                      moment, a star chart you run yourself, and worked examples of saying what you
+                      noticed. The routines, the pair and the chart all appear on the screen you
+                      hand to your child.
                     </p>
                     <h3 class="lbl on-dark">What the evidence says</h3>
                     <p>
-                      The evidence is for assessment, not for this. A diagnosis in a child rests on
-                      evidence of difficulty in more than one setting, over months, with information
-                      from more than one adult — which is why clinicians ask for examples and why
-                      guidelines describe the process as taking time rather than an appointment.
+                      Parent training reliably improves parenting and reduces children’s conduct
+                      problems, including when the people rating the outcome do not know which
+                      families had the training. Its effect on core ADHD symptoms is smaller, and in
+                      the short term largely disappears when only blinded ratings are counted,
+                      though modest effects appear at longer follow-up.
                     </p>
                   </div>
                 </div>
@@ -6531,8 +6261,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6548,12 +6278,15 @@
             <p class="n">
               14 <span class="sep">·</span> About these tools <span class="sep">·</span> one entry
             </p>
-            <h2>The tier in words, inside Family</h2>
+            <h2>The proposed tiers in words, inside Family</h2>
             <p class="t">
               Each Family tool's Library entry sits behind the Family door, not in the adult
-              Library. The tier is the first build's sentence, with the notice that every tier is
-              still a proposal. The entry goes on to what it will not do and its references. Two
-              choices: the capsule and capture.
+              Library. This one follows the documents' standing proposals and not the first build's
+              manifest: the aids on their own, the sleep routine, and the parent-training techniques
+              they come from, each with the line that every tier is a proposal under it. A second
+              reader settles them; nothing here assigns a tier. The entry goes on to what the
+              evidence says, what it will not do and its references. Two choices: the capsule and
+              capture.
             </p>
           </div>
         </section>
@@ -6572,9 +6305,10 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Sam"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">Sam</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div class="scroll">
+              <div style="bottom: 247px" class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
                   <h2 class="ptitle">Routines</h2>
                   <p class="meta on-dark mt12">
@@ -6582,6 +6316,12 @@
                     better than eight — the point is that it is the same every time, not that it is
                     complete.
                   </p>
+                  <p class="meta on-dark mt12 tier">
+                    <b>Plausible.</b> This tool comes from techniques used in evidence-based
+                    treatment, but this specific tool has not itself been tested in trials. Some
+                    people find it useful.
+                  </p>
+                  <p class="meta on-dark mt4">Every tier here is a proposal.</p>
                   <div class="list mt12">
                     <a class="rrow routine" href="#"
                       ><span class="rt"
@@ -6644,8 +6384,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6662,12 +6402,15 @@
             <h2>The same routine object, owned by Sam</h2>
             <p class="t">
               Screen 9's list, for a child: a row opens the routine, and the second line gives its
-              steps and when it happens. A bedtime routine is a routine like any other. The printed
-              schedule has a row of its own. Five choices: the list, New routine, Print the
-              schedule, the capsule and capture.
+              steps and when it happens. The tier is text of its own under the summary, in the
+              rubric's words, with the line that every tier is a proposal. A bedtime routine is a
+              routine like any other. The printed schedule has a row of its own. Five choices: the
+              list, New routine, Print the schedule, the capsule and capture.
             </p>
           </div>
         </section>
+      </div>
+      <div class="row">
         <section class="device" aria-labelledby="c19">
           <div class="frame" data-shot="family-16-routine-bedtime" data-choices="5">
             <div class="screen dark on-dark">
@@ -6686,7 +6429,7 @@
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6762,8 +6505,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6779,10 +6522,10 @@
             <p class="n">16 <span class="sep">·</span> A routine: Bedtime</p>
             <h2>Steps, and an anchor that can be an event</h2>
             <p class="t">
-              A routine's own page as SPEC 12 describes it, without Start: whether a child's routine
-              is run and ticked is an open question. The when pill holds a time or the parent's own
-              words. Each step may carry minutes. Five choices: the when, the steps, Add a step, the
-              capsule and capture.
+              A routine's own page as SPEC 12 describes it, without Start: in the first version a
+              child's routine is a list to look at, and nobody runs or ticks it in the app. The when
+              pill holds a time or the parent's own words. Each step may carry minutes. Five
+              choices: the when, the steps, Add a step, the capsule and capture.
             </p>
           </div>
         </section>
@@ -6801,7 +6544,8 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Routines"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">Routines</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6864,8 +6608,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6882,14 +6626,12 @@
             <h2>Paper first, for the fridge</h2>
             <p class="t">
               The page shows the sheet before it prints. The paper carries the nickname, each
-              routine's name and its steps: what the first build showed a child, and no more.
-              Minutes, a time and a ring to tick are not drawn; they are questions for the owner.
-              Three choices: Print or save as PDF, the capsule and capture.
+              routine's name and its steps: what the first build showed a child, and no more. No
+              minutes, no time and no ring to tick; a family that wants ticks can draw them. Three
+              choices: Print or save as PDF, the capsule and capture.
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
         <section class="device" aria-labelledby="c21">
           <div class="frame" data-shot="family-18-first-then" data-choices="4">
             <div class="screen dark on-dark">
@@ -6905,7 +6647,8 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Sam"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">Sam</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -6960,8 +6703,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -6984,7 +6727,7 @@
           </div>
         </section>
         <section class="device" aria-labelledby="c22">
-          <div class="frame" data-shot="family-19-first-then-sheet" data-choices="4">
+          <div class="frame" data-shot="family-19-first-then-sheet" data-choices="3">
             <div class="screen dark on-dark">
               <div class="status" aria-hidden="true">
                 <span class="clock">10:05</span><span class="cam"></span
@@ -6998,7 +6741,8 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Sam"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">Sam</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div aria-hidden="true">
                 <div class="scroll">
@@ -7019,6 +6763,7 @@
                   ><span class="tn">Write the school email</span>
                 </p>
               </div>
+              <span class="dim" aria-hidden="true"></span>
               <div class="sheet" style="top: 238px"></div>
               <div class="sheet-in" role="dialog" aria-modal="true" aria-label="First and then">
                 <span class="grab" style="top: 246px; z-index: 14"></span>
@@ -7086,10 +6831,14 @@
             <p class="t">
               A sheet in the capture sheet's shape, with the first build's labels. The button is a
               charcoal pill, because terracotta stays with capture's Save. The keyboard's key is
-              return. Four choices: Close, First, Then and Set it.
+              return. The sheet's edge is at 238, so the capsule rides it, just under the page's
+              title, and the page behind dims. Three choices: the two fields, answered in place, as
+              one; Set it; and Close.
             </p>
           </div>
         </section>
+      </div>
+      <div class="row">
         <section class="device" aria-labelledby="c23">
           <div class="frame" data-shot="family-20-star-chart" data-choices="5">
             <div class="screen dark on-dark">
@@ -7105,7 +6854,8 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Sam"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">Sam</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -7176,8 +6926,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -7195,7 +6945,8 @@
             <p class="t">
               Give a star is the page's one white pill. The row under the stars opens what earns
               one, the goal and the reward. Start again at zero asks first, in the first build's
-              words. Nothing here removes a star and nothing reminds. Five choices.
+              words. Nothing here removes a star and nothing reminds, and no Undo line follows Give
+              a star: it would be a control that removes one. Five choices.
             </p>
           </div>
         </section>
@@ -7214,7 +6965,8 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Family"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">Family</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div style="bottom: 258px" class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -7288,8 +7040,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -7311,8 +7063,6 @@
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
         <section class="device" aria-labelledby="c25">
           <div class="frame" data-shot="family-22-before-a-form" data-choices="3">
             <div class="screen dark on-dark">
@@ -7328,7 +7078,8 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Family"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">Family</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -7395,8 +7146,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -7433,7 +7184,8 @@
                 <a class="hpill on-dark" href="#" aria-label="Back to Before a form"
                   ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
                   ><span class="hl">Before a form</span></a
-                ><span class="grow"></span><a class="me on-dark" href="#me">Me</a>
+                ><span class="grow"></span
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div style="bottom: 260px" class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -7501,8 +7253,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -7524,6 +7276,8 @@
             </p>
           </div>
         </section>
+      </div>
+      <div class="row">
         <section class="device" aria-labelledby="c27">
           <div class="frame" data-shot="family-24-child-home" data-choices="2">
             <div class="screen dark on-dark kid">
@@ -7558,10 +7312,7 @@
             </div>
           </div>
           <div class="caption" id="c27">
-            <p class="n">
-              24 <span class="sep">·</span> Sam's screen <span class="sep">·</span> direction A,
-              recommended
-            </p>
+            <p class="n">24 <span class="sep">·</span> Sam's screen</p>
             <h2>Four things, one at a time</h2>
             <p class="t">
               The handed-over screen: Sam's name, four rows 120 tall in the first build's words and
@@ -7614,67 +7365,10 @@
             <p class="n">25 <span class="sep">·</span> Sam's screen, a timer running</p>
             <h2>The timer is carried on its own row</h2>
             <p class="t">
-              The answer for the child's surface: no Now capsule. A timer Sam started shows on the
-              Timer row, its bar and its time, when Sam goes back to the four rows. Nothing of the
-              parent's is here; the email was paused at the hand-over.
-            </p>
-          </div>
-        </section>
-      </div>
-      <div class="row">
-        <section class="device" aria-labelledby="c29">
-          <div class="frame" data-shot="family-26-child-home-b" data-choices="5 or 8">
-            <div class="screen dark on-dark kid">
-              <div class="status" aria-hidden="true">
-                <span class="clock">16:10</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="khdr">
-                <h2 class="kname">Sam</h2>
-                <button class="kpill">Give it back</button>
-              </header>
-              <h2 class="a ptitle w" style="top: 126px">Timer</h2>
-              <p class="klbl" style="top: 188px">How long?</p>
-              <div class="kswitch" style="top: 218px" role="radiogroup" aria-label="How long?">
-                <span role="radio" aria-checked="false"><b>1 min</b></span
-                ><span role="radio" aria-checked="false"><b>2 min</b></span
-                ><span role="radio" aria-checked="true"><b>5 min</b></span
-                ><span role="radio" aria-checked="false"><b>10 min</b></span
-                ><span role="radio" aria-checked="false"><b>20 min</b></span>
-              </div>
-              <p class="a kface" style="top: 300px" role="timer" aria-label="3:48 remaining">
-                3:48
-              </p>
-              <span class="a bar glow" style="top: 424px; --w: 342px; --h: 20px; --p: 76%"
-                ><i class="fill"></i><i class="end"></i
-              ></span>
-              <button class="pill ash dock kbtn" style="top: 560px; left: 24px; width: 196px">
-                <svg class="i i20" aria-hidden="true"><use href="#i-pause" /></svg>Pause</button
-              ><button class="pill ash dock kbtn" style="top: 560px; left: 232px; width: 134px">
-                Reset
-              </button>
-              <nav class="ktabs" aria-label="Sam's screen">
-                <a class="ktab" href="#" aria-current="page">Timer</a
-                ><a class="ktab" href="#">What is happening</a
-                ><a class="ktab" href="#">First and then</a><a class="ktab" href="#">Your stars</a>
-              </nav>
-              <span class="homebar w"></span>
-            </div>
-          </div>
-          <div class="caption" id="c29">
-            <p class="n">
-              26 <span class="sep">·</span> Sam's screen <span class="sep">·</span> direction B
-            </p>
-            <h2>The four as a bar at the foot</h2>
-            <p class="t">
-              The alternative: Sam's own bar of four, one tap between any two. At 16 px the first
-              build's names need two lines each, and a bar of words asks a young child to read. Five
-              choices if the bar counts once, as a list does: how long, Pause, Reset, Give it back
-              and the bar. Eight if each of its four is counted.
+              The child's surface has no Now capsule. A timer Sam started shows on the Timer row,
+              its bar and its time, when Sam goes back to the four rows. Under Reduce Motion the bar
+              changes in steps. Nothing of the parent's is here; the email was paused at the
+              hand-over.
             </p>
           </div>
         </section>
@@ -7768,12 +7462,15 @@
             <h2>Terracotta means a clock is running</h2>
             <p class="t">
               The bar burns down in terracotta with the app's white tick, and the face counts in
-              minutes and seconds as the first build's did. It runs only because Sam pressed Start.
-              There is no sound and nothing flashes. Four choices: how long, Pause, Reset and Give
-              it back.
+              minutes and seconds as the first build's did. It runs only because Sam pressed Start,
+              and stops by itself only at zero. Under Reduce Motion the numbers still change each
+              second and the bar moves in plain steps. There is no sound and nothing flashes. Four
+              choices: how long, Pause, Reset and Give it back.
             </p>
           </div>
         </section>
+      </div>
+      <div class="row">
         <section class="device" aria-labelledby="c32">
           <div class="frame" data-shot="family-29-child-timer-done" data-choices="4">
             <div class="screen dark on-dark kid">
@@ -7820,8 +7517,6 @@
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
         <section class="device small" aria-labelledby="c33">
           <div class="frame" data-shot="family-27a-child-timer-320" data-choices="4">
             <div class="screen dark on-dark kid">
@@ -7974,74 +7669,10 @@
             <p class="n">30 <span class="sep">·</span> What is happening</p>
             <h2>The routines, to look at</h2>
             <p class="t">
-              Each routine the parent built for Sam: its name and its steps, which is all the first
-              build showed a child. No numbers, times or minutes are added, and nothing is ticked;
-              each of those is a question for the owner. The page scrolls. One choice: Give it back.
-            </p>
-          </div>
-        </section>
-        <section class="device" aria-labelledby="c36">
-          <div class="frame" data-shot="family-31-child-schedule-capsule" data-choices="2">
-            <div class="screen dark on-dark kid">
-              <div class="status" aria-hidden="true">
-                <span class="clock">16:10</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="khdr">
-                <a class="kpill kback" href="#" aria-label="Back to Sam"
-                  ><svg class="i" aria-hidden="true"><use href="#i-back" /></svg>Sam</a
-                ><span class="grow"></span><button class="kpill">Give it back</button>
-              </header>
-              <h2 class="a ptitle w" style="top: 126px">What is happening</h2>
-              <div class="ksched" style="top: 186px">
-                <h3>Getting out in the morning</h3>
-                <ol class="krail">
-                  <li>
-                    <span class="kdot" aria-hidden="true"></span><span class="kst">Breakfast</span>
-                  </li>
-                  <li>
-                    <span class="kdot" aria-hidden="true"></span><span class="kst">Teeth</span>
-                  </li>
-                  <li>
-                    <span class="kdot" aria-hidden="true"></span><span class="kst">Shoes on</span>
-                  </li>
-                </ol>
-                <h3 class="second">Bedtime</h3>
-                <ol class="krail">
-                  <li>
-                    <span class="kdot" aria-hidden="true"></span><span class="kst">Bath</span>
-                  </li>
-                  <li>
-                    <span class="kdot" aria-hidden="true"></span><span class="kst">Story</span>
-                  </li>
-                  <li>
-                    <span class="kdot" aria-hidden="true"></span><span class="kst">Lights out</span>
-                  </li>
-                </ol>
-              </div>
-              <a class="kcap" href="#" aria-label="Timer, 3 minutes 48 seconds remaining"
-                ><span class="kc1">Timer</span
-                ><span class="bar cap" style="--w: 150px; --h: 8px; --p: 76%"
-                  ><i class="fill"></i><i class="end"></i></span
-                ><b>3:48</b></a
-              ><span class="homebar w"></span>
-            </div>
-          </div>
-          <div class="caption" id="c36">
-            <p class="n">
-              31 <span class="sep">·</span> The capsule <span class="sep">·</span> the alternative
-              for a child
-            </p>
-            <h2>A capsule of Sam's own, carrying the timer</h2>
-            <p class="t">
-              The alternative to 25: the running timer rests at the foot of every one of Sam's
-              screens, 72 tall, and a tap returns to it. Sam sees the time below the list. It also
-              puts something burning on the first and then board, and adds a control to screens that
-              had only Give it back. Not recommended for a first version.
+              Every routine the parent built for Sam, in the parent's order: its name and its steps,
+              which is all the first build showed a child. The dots only hold the list together. A
+              child sees no step numbers, no minutes and no time of day, and nothing is ticked. The
+              page scrolls. One choice: Give it back.
             </p>
           </div>
         </section>
@@ -8206,8 +7837,9 @@
             <p class="t">
               The first build's message, field and Continue. The phone's own number pad, drawn here
               as a stand-in, is the one input on Sam's side and it is the parent's. New here: the
-              back pill, so a child who taps Give it back is not left at a locked door. Two choices:
-              the code and Continue.
+              back pill, so a child who taps Give it back is not left at a locked door. The code is
+              the app's passcode, typed; Face ID or a fingerprint never opens this gate, and no word
+              here says so. Two choices: the code and Continue.
             </p>
           </div>
         </section>
@@ -8331,124 +7963,6 @@
             </p>
           </div>
         </section>
-        <section class="device" aria-labelledby="c43">
-          <div class="frame" data-shot="family-37-child-page-white" data-choices="4">
-            <div class="screen light">
-              <div class="status" aria-hidden="true">
-                <span class="clock">10:05</span><span class="cam"></span
-                ><span class="sys"
-                  ><svg style="width: 18px; height: 12px"><use href="#s-signal" /></svg
-                  ><svg style="width: 16px; height: 12px"><use href="#s-wifi" /></svg
-                  ><svg style="width: 27px; height: 13px"><use href="#s-batt" /></svg
-                ></span>
-              </div>
-              <header class="hdr">
-                <a class="hpill on-white" href="#" aria-label="Back to Family"
-                  ><svg class="i i20" aria-hidden="true"><use href="#i-back" /></svg
-                  ><span class="hl">Family</span></a
-                ><span class="grow"></span
-                ><button class="circ on-white" aria-label="More">
-                  <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-white" href="#me">Me</a>
-              </header>
-              <div class="scroll">
-                <div class="pg" style="transform: translateY(0px)">
-                  <h2 class="ptitle">Sam</h2>
-                  <div class="pillrow mt16">
-                    <button class="pill present pad rel" aria-label="Hand to Sam">
-                      Hand to Sam
-                    </button>
-                  </div>
-                  <p class="meta mt12">
-                    Getting back out needs your code. Adnotia cannot lock the phone itself. Handing
-                    over pauses the timer on Write the school email. It keeps its place at step 2.
-                  </p>
-                  <div class="list mt8">
-                    <a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>What we have noticed</span
-                        ><small
-                          >Dated, specific notes about your child, for an appointment.</small
-                        ></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>Routines</span
-                        ><small
-                          >Getting out in the morning <span class="sep">·</span> Bedtime</small
-                        ></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"
-                        ><span>First and then</span
-                        ><small>Showing: first Shoes, then Tablet.</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg></a
-                    ><a class="rrow routine" href="#"
-                      ><span class="rt"><span>Star chart</span><small>2 of 5 so far.</small></span
-                      ><svg class="i i20" aria-hidden="true"><use href="#i-right" /></svg
-                    ></a>
-                  </div>
-                </div>
-              </div>
-              <span class="cover white" aria-hidden="true"></span
-              ><a
-                class="capsule slot"
-                href="#focus"
-                aria-label="Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23."
-                ><p class="c1">
-                  <span class="nowtag">Now</span><span class="cstep">Write the question</span>
-                </p>
-                <span class="bar cap" style="--w: 238px; --h: 4px; --p: 72%"
-                  ><i class="fill"></i><i class="end"></i
-                ></span>
-                <p class="c2">
-                  <b>18 min left</b><span class="sep">·</span
-                  ><span class="tn">Write the school email</span>
-                </p></a
-              >
-              <button class="capture on-light" aria-label="Capture">
-                <svg class="i i28" aria-hidden="true"><use href="#i-plus" /></svg>
-              </button>
-              <div class="drawer flat" style="top: 684px"></div>
-              <span class="dshadow on-light" style="top: 684px" aria-hidden="true"></span
-              ><span class="grab" style="top: 692px" aria-hidden="true"></span>
-              <a
-                class="handle"
-                href="#rest"
-                aria-label="Next, in 25 minutes: 10:30, Call the dentist. Rest of today."
-                ><p class="l1 lbl">Next <span class="sep">·</span> in 25 min</p>
-                <span class="more" aria-hidden="true"
-                  >Rest of today<svg class="i i20" aria-hidden="true"><use href="#i-up" /></svg
-                ></span>
-                <p class="l2">
-                  <span class="t">10:30</span><span class="ti">Call the dentist</span>
-                </p></a
-              >
-              <span class="hair" style="top: 754px"></span>
-              <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
-                ><a class="tab" href="#tasks"
-                  ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
-                ><a class="tab" href="#routines"
-                  ><svg class="i" aria-hidden="true"><use href="#i-routines" /></svg>Routines</a
-                ><a class="tab" href="#library"
-                  ><svg class="i" aria-hidden="true"><use href="#i-library" /></svg>Library</a
-                >
-              </nav>
-              <span class="homebar k"></span>
-            </div>
-          </div>
-          <div class="caption" id="c43">
-            <p class="n">37 <span class="sep">·</span> Sam's page, white</p>
-            <h2>If the places are white</h2>
-            <p class="t">
-              Pages under Me follow the owner's choice of charcoal or white places. Hand to Sam is
-              the charcoal pill a plain Start is on a white page. The handed-over screen stays
-              charcoal either way, as Today and Focus do.
-            </p>
-          </div>
-        </section>
         <section class="device" aria-labelledby="c44">
           <div class="frame" data-shot="family-38-child-page-returned" data-choices="4">
             <div class="screen dark on-dark">
@@ -8467,7 +7981,7 @@
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
               <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
@@ -8476,7 +7990,8 @@
                     <button class="pill white pad rel" aria-label="Hand to Sam">Hand to Sam</button>
                   </div>
                   <p class="meta on-dark mt12">
-                    Getting back out needs your code. Adnotia cannot lock the phone itself.
+                    Getting back out needs your code. Adnotia cannot lock the phone itself. Giving
+                    it back needs your passcode, typed.
                   </p>
                   <div class="list mt8">
                     <a class="rrow routine" href="#"
@@ -8539,8 +8054,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -8557,13 +8072,12 @@
             <h2>Back where the parent was, the email paused</h2>
             <p class="t">
               The right code returns to the page the phone was handed over from. The capsule says
-              Paused in words, with its bar still and ash, as SPEC 4 draws it; Resume is one tap
-              away in Focus. Nothing says how long Sam had the phone.
+              Paused in words, with its bar still and ash, as SPEC 4 draws it. It stays paused until
+              the parent taps Resume, one tap away in Focus; nothing restarts by itself. Nothing
+              says how long Sam had the phone.
             </p>
           </div>
         </section>
-      </div>
-      <div class="row">
         <section class="device small" aria-labelledby="c45">
           <div class="frame" data-shot="family-39-child-page-320" data-choices="4">
             <div class="screen dark on-dark">
@@ -8582,18 +8096,19 @@
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div style="bottom: 248px" class="scroll">
+              <div style="bottom: 191px" class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
                   <h2 class="ptitle">Sam</h2>
                   <div class="pillrow mt16">
                     <button class="pill white pad rel" aria-label="Hand to Sam">Hand to Sam</button>
                   </div>
                   <p class="meta on-dark mt12">
-                    Getting back out needs your code. Adnotia cannot lock the phone itself. Handing
-                    over pauses the timer on Write the school email. It keeps its place at step 2.
+                    Getting back out needs your code. Adnotia cannot lock the phone itself. Giving
+                    it back needs your passcode, typed.
                   </p>
+                  <p class="meta on-dark mt4">Your timer pauses while they have it.</p>
                   <div class="list mt8">
                     <a class="rrow routine" href="#"
                       ><span class="rt"
@@ -8650,8 +8165,8 @@
               ></a>
               <span class="hair"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -8667,12 +8182,14 @@
             <h2>A small phone, 320 by 568</h2>
             <p class="t">
               The compact frame of SPEC 3: the handle is one line and the capsule drops the task's
-              name whole. The sentence under the pill takes five lines, so the list starts below the
-              edge and is reached by scrolling. No text shrinks. The capsule's step is cut with an
-              ellipsis, as SPEC 4 allows.
+              name whole. The sentence under the pill takes four lines and the timer's line one, so
+              the first tool's name is above the edge and the rest are reached by scrolling. No text
+              shrinks. The capsule's step is cut with an ellipsis, as SPEC 4 allows.
             </p>
           </div>
         </section>
+      </div>
+      <div class="row">
         <section class="device small" aria-labelledby="c46">
           <div class="frame" data-shot="family-40-child-home-320" data-choices="2">
             <div class="screen dark on-dark kid">
@@ -8734,18 +8251,19 @@
                 ><span class="grow"></span
                 ><button class="circ on-dark" aria-label="More">
                   <svg class="i" aria-hidden="true"><use href="#i-more" /></svg></button
-                ><a class="me on-dark" href="#me">Me</a>
+                ><a class="me on-dark" href="#me" aria-current="page">Me</a>
               </header>
-              <div style="bottom: 276px" class="scroll">
+              <div class="scroll">
                 <div class="pg" style="transform: translateY(0px)">
                   <h2 class="ptitle">Sam</h2>
                   <div class="pillrow mt16">
                     <button class="pill white pad rel" aria-label="Hand to Sam">Hand to Sam</button>
                   </div>
                   <p class="meta on-dark mt12">
-                    Getting back out needs your code. Adnotia cannot lock the phone itself. Handing
-                    over pauses the timer on Write the school email. It keeps its place at step 2.
+                    Getting back out needs your code. Adnotia cannot lock the phone itself. Giving
+                    it back needs your passcode, typed.
                   </p>
+                  <p class="meta on-dark mt4">Your timer pauses while they have it.</p>
                   <div class="list mt8">
                     <a class="rrow routine" href="#"
                       ><span class="rt"
@@ -8809,8 +8327,8 @@
               >
               <span class="hair" style="top: 754px"></span>
               <nav class="tabs" aria-label="Main">
-                <a class="tab" href="#today" aria-current="page"
-                  ><svg class="i" aria-hidden="true"><use href="#i-today-f" /></svg>Today</a
+                <a class="tab" href="#today"
+                  ><svg class="i" aria-hidden="true"><use href="#i-today" /></svg>Today</a
                 ><a class="tab" href="#tasks"
                   ><svg class="i" aria-hidden="true"><use href="#i-tasks" /></svg>Tasks</a
                 ><a class="tab" href="#routines"
@@ -8873,88 +8391,6 @@
       </div>
       <div class="paperrow">
         <section class="device paperdev">
-          <div class="paper" data-shot="family-p1-observations-as-printed">
-            <div class="psheet full">
-              <header class="sheet-head">
-                <div class="sheet-brand">
-                  <svg class="sheet-mark" viewBox="0 0 464 416" aria-hidden="true">
-                    <use href="#app-mark" /></svg
-                  ><span class="sheet-app">Adnotia</span>
-                </div>
-                <h2>What we have noticed</h2>
-                <p class="meta">
-                  Wednesday, October 28 to Monday, November 23 · 6 of 27 days logged (22%)
-                </p>
-                <p class="sheet-provenance">
-                  Generated Tuesday, November 24 from a self-kept daily log.
-                </p>
-                <p class="meta warn-note">
-                  Note: 21 days in this range have no entry, so the figures below rest on a partial
-                  record.
-                </p>
-              </header>
-              <h3>What we have noticed</h3>
-              <p class="meta">
-                6 entries across 4 weeks, from at home, at school, out and about and with family or
-                friends.
-              </p>
-              <h4>At home</h4>
-              <p class="noteline">
-                <b>Nov 9</b> Homework took an hour and a half for one worksheet. Up from the table
-                eleven times.<br />Beforehand: Tired, straight after swimming.<br />What helped:
-                Nothing did.
-              </p>
-              <p class="noteline">
-                <b>Nov 23</b> Asked three times to put shoes on. Still barefoot twenty minutes
-                later, then upset that we were late.<br />Beforehand: Straight off the tablet.<br />What
-                helped: Doing it with him rather than asking again.
-              </p>
-              <h4>At school</h4>
-              <p class="noteline">
-                <b>Nov 4</b> Teacher said he was out of his seat for most of the afternoon.
-              </p>
-              <p class="noteline">
-                <b>Nov 19</b> Note home: did not finish any of the written work again.
-              </p>
-              <h4>Out and about</h4>
-              <p class="noteline">
-                <b>Nov 14</b> Ran off in the supermarket. Third time this month.
-              </p>
-              <h4>With family or friends</h4>
-              <p class="noteline">
-                <b>Oct 28</b> At Gran’s, could not wait for his turn in the board game and tipped it
-                over.<br />Beforehand: A long car journey.
-              </p>
-              <p class="legend">
-                Written by a parent at the time or shortly after. Nothing here is scored or rated,
-                and the entries are chosen by the parent rather than prompted by the app.
-              </p>
-              <h3>About this record</h3>
-              <p class="meta">
-                These entries pre-date this version of the log, so their timing was not recorded.
-              </p>
-              <p class="legend">
-                Kept in Adnotia, a self-managed daily log on the patient&#39;s phone, unverified.
-                Ratings are self-reported and recalled at the end of each day. This section is shown
-                to the patient too.
-              </p>
-            </div>
-          </div>
-          <div class="caption" style="width: 595px">
-            <p class="n">
-              P1 <span class="sep">·</span> The observations sheet
-              <span class="sep">·</span> direction 1
-            </p>
-            <h2>As the first build prints it today</h2>
-            <p class="t">
-              Every word is the first build's engine's own output for these six entries, at A4. Four
-              lines in it do not fit a parent's log about a child: the days-logged figure, the note
-              that counts days with no entry, the line that says the entries pre-date this version,
-              and the legend that speaks of a patient and of ratings. Not the recommended sheet.
-            </p>
-          </div>
-        </section>
-        <section class="device paperdev">
           <div class="paper" data-shot="family-p2-observations-recommended">
             <div class="psheet full">
               <header class="sheet-head">
@@ -8964,14 +8400,14 @@
                   ><span class="sheet-app">Adnotia</span>
                 </div>
                 <h2>What we have noticed</h2>
-                <p class="meta">Wednesday, October 28 to Monday, November 23</p>
+                <p class="meta">Wednesday, October 28, 2026 to Monday, November 23, 2026</p>
                 <p class="sheet-provenance">
-                  Generated Tuesday, November 24 from a self-kept daily log.
+                  Generated Tuesday, November 24, 2026 from a self-kept log.
                 </p>
               </header>
               <h3>What we have noticed</h3>
               <p class="meta">
-                6 entries across 4 weeks, from at home, at school, out and about and with family or
+                6 entries across 4 weeks: at home, at school, out and about and with family or
                 friends.
               </p>
               <h4>At home</h4>
@@ -9002,22 +8438,22 @@
                 over.<br />Beforehand: A long car journey.
               </p>
               <p class="legend">
-                Written by a parent at the time or shortly after. Nothing here is scored or rated,
-                and the entries are chosen by the parent rather than prompted by the app.
+                Nothing here is scored or rated, and the entries are chosen by the parent rather
+                than prompted by the app.
               </p>
             </div>
           </div>
           <div class="caption" style="width: 595px">
-            <p class="n">
-              P2 <span class="sep">·</span> The observations sheet
-              <span class="sep">·</span> direction 2, recommended
-            </p>
-            <h2>The same sheet with those four lines taken out</h2>
+            <p class="n">P2 <span class="sep">·</span> The observations sheet</p>
+            <h2>The first build's sheet with lines taken out and nothing added</h2>
             <p class="t">
-              Nothing is added and no word is changed: the days-logged figure, the note, and "About
-              this record" with its legend are removed, because none of them is true of this log.
-              What is left is the log's own coverage line, the entries and the log's own legend. The
-              owner decides.
+              The chosen sheet. Against what the first build prints: the days-logged figure, the
+              note that counts days with no entry, and "About this record" with its legend are
+              removed, because none of them is true of this log; so are "daily" before "log", "from"
+              before the places, and the sentence "Written by a parent at the time or shortly
+              after." The dates gain the year. No word is added. The body is in the system's sans
+              and the mark keeps its colours, as the first build prints. The first build's sheet as
+              it prints today was drawn as P1 and set aside; git history holds it.
             </p>
           </div>
         </section>
@@ -9045,7 +8481,8 @@
             <p class="t">
               A4, for a fridge or a bedroom door. The nickname, each routine's name and its steps,
               set large: only what the parent wrote, and only what the first build showed a child.
-              No minutes, no time, no ring to tick, no mark, no date and no footer.
+              No minutes, no time, no ring to tick, no mark, no date and no footer. It keeps
+              Lantern's face, since it is not a clinician's page.
             </p>
           </div>
         </section>
