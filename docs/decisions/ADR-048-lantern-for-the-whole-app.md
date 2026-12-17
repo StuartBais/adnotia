@@ -1,9 +1,10 @@
 # ADR-048: Lantern for the whole app
 
-Status: proposed · December 2026 · Extends ADR-047, which is itself still
-proposed. Nothing here is accepted until the owner has looked at the boards and
-answered the questions they leave. When accepted, it supersedes the parts of
-the first build's design listed under "What it would supersede".
+Status: accepted by the owner's delegation, 17 December 2026 (ADR-049) ·
+proposed December 2026 · Extends ADR-047. The owner delegated the answers to
+the questions the boards leave; the directions taken are in the note of
+17 December 2026 at the foot. It supersedes the parts of the first build's
+design listed under "What it would supersede".
 
 ## Context
 
@@ -195,3 +196,38 @@ It does not supersede ADR-047, which it extends, or anything in
   tiers, a clinician for the guidance pages, confirmation of the crisis
   numbers, and the regulatory and store review for an app with a child's
   surface. Drawing the screens moved none of them.
+
+## Note, 17 December 2026: accepted by delegation, with these directions
+
+Asked to answer questions 65 to 170, the owner said "Just answer them with
+what you think is best". ADR-049 records the answers. The body above is left
+as written; where it says "proposed" or "recommended", these are the
+directions taken:
+
+- **Across areas.** Questions answered in place count as one choice (65). A
+  long page ends on a drawn edge (68). The capsule shows behind both doors
+  (70) and gives way to a tall sheet (71). No tab is current under Me (72).
+- **Medication log and sleep.** Entry A (79).
+- **The report.** Path A (91), preview A (92), and direction 2: the rolling
+  average and its legend sentence are removed (90, 157). The four layout
+  changes on paper are approved (158). The sheet stays in the system's sans
+  (159), not the Instrument Sans the board drew, and gains the year and page
+  numbers (161). The mark prints in colour, and `docs/07-design-system.md`
+  "Print" is to name that one exception (160).
+- **The Library.** Entry with its tool (100, A), one reading page (101, A),
+  the parent's crisis lines on the same page once a child is added (111, A).
+  The crisis page's order changes, with no word changed (108).
+- **Family.** A page for each child (114, B), the child's four rows (116, A),
+  the observation sheet (115, A), and the observations sheet as P2 (164).
+- **First run, the lock and backups.** First run A (132), lock A (133),
+  Settings A (134), the backup line on Me (135). The three new decisions are
+  taken: the phone's own unlock (136), when it locks, with "After five
+  minutes away" as the default and not the one drawn (137), and "Start again"
+  for a forgotten passcode (138).
+- **The build route** is provisional: wrap the web code, pending the phone
+  (147, 148). A throwaway Capacitor trial still needs the owner's own yes,
+  because it adds dependencies (149).
+
+Tiers are still not decided by anything here. The boards have not been
+redrawn; `design/lantern/app/CHANGES-FROM-ANSWERS.md` lists what the answers
+change in them.

@@ -1,8 +1,9 @@
 # ADR-047: Lantern, with the Now capsule
 
-Status: proposed · November 2026 · The owner chose this direction; the board
-that develops it is waiting for their confirmation. When accepted, it
-supersedes ADR-045's direction and type and keeps ADR-045's palette.
+Status: accepted by the owner's delegation, 17 December 2026 (ADR-049) ·
+proposed November 2026 · The owner chose this direction and, asked to confirm
+the board, delegated the answer. It supersedes ADR-045's direction and type and
+keeps ADR-045's palette. See the note of 17 December 2026 at the foot.
 
 ## Context
 
@@ -183,3 +184,22 @@ above is left as it was written.
 What it leaves for the owner is in `design/lantern/QUESTIONS.md`, questions
 56 to 64, and what is still rough is under "Known, and left for later" there.
 Not checked in WebKit, with VoiceOver or on a phone.
+
+## Note, 17 December 2026: confirmed by delegation
+
+Asked to answer the questions in `design/lantern/QUESTIONS.md`, the owner said
+"Just answer them with what you think is best". ADR-049 records the answers.
+For this record they mean:
+
+- **The direction is confirmed** (question 43), as the board draws it. The
+  word "proposed" in the body above is left as it was written.
+- **Charcoal for the other places, with no switch in the app** (46). The white
+  pages (3b, 6b) stay on the board as the alternative not taken, and the
+  prototype keeps its White setting for comparing.
+- **The typeface is Instrument Sans, bundled** (44), subject to the phone
+  check in question 42.
+- **How the app behaves** follows section 14's proposals (55), with one
+  wording for a clock the app closed and no setting for it (16, 48).
+
+The owner has still not tried it on a phone, and may overturn any of this with
+a dated note here and on ADR-049.
