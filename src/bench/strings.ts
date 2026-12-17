@@ -335,13 +335,17 @@ export function capsuleLabel(now: SpokenNow): string {
   return `${lead}: ${now.step}${where}. ${minutesSpoken(now.minutes)}.`;
 }
 
-/** Focus's context line, a heading: "Focus, Write the school email, step 2 of 3". */
+/**
+ * Focus's context line, a heading: "Focus, Write the school email, step 2 of
+ * 3". Paused, the lead stands where Focus does, as it is drawn (answer 17):
+ * "Paused, Write the school email, step 2 of 3".
+ */
 export function focusContextLabel(
   title: string,
   position: { number: number; count: number } | undefined,
   lead?: string,
 ) {
-  const head = lead === undefined ? 'Focus' : `Focus, ${lead}`;
+  const head = lead ?? T.focus;
   return position
     ? `${head}, ${title}, step ${position.number} of ${position.count}`
     : `${head}, ${title}`;
