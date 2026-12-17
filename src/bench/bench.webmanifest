@@ -1,0 +1,15 @@
+{
+  "id": "/bench/",
+  "name": "Adnotia prototype",
+  "short_name": "Adnotia test",
+  "description": "A prototype of the phone app, made to be held and tried. It is not the app.",
+  "start_url": "/bench/",
+  "scope": "/bench/",
+  "display": "standalone",
+  "background_color": "#222624",
+  "theme_color": "#222624",
+  "icons": [
+    { "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

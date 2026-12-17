@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { linkManifest } from '../../src/bench/install';
 
 // The prototype's page and what it loads (design/lantern/PROTOTYPE-PLAN.md
 // sections 9, 13 and 16). It is held on the owner's phone from the same origin
@@ -191,9 +192,46 @@ describe('src/bench', () => {
     // a file nobody has reviewed here.
     const other = files.filter((path) => !code.includes(path)).map((p) => relative(benchDir, p));
     expect(other.sort()).toEqual([
+      'bench.webmanifest',
       'fonts/InstrumentSans-latin.woff2',
       'fonts/OFL.txt',
       'fonts/README.md',
     ]);
+  });
+
+  it('has a manifest of its own, for /bench/ and nothing else (answers 54 and 153)', () => {
+    const manifest = JSON.parse(readFileSync(join(benchDir, 'bench.webmanifest'), 'utf8')) as {
+      start_url: string;
+      scope: string;
+      id: string;
+      display: string;
+      icons: { src: string }[];
+    };
+    expect(manifest.start_url).toBe('/bench/');
+    expect(manifest.scope).toBe('/bench/');
+    expect(manifest.id).toBe('/bench/');
+    expect(manifest.display).toBe('standalone');
+    // Its pictures are files the site already serves from its own origin.
+    for (const icon of manifest.icons) expect(icon.src).toMatch(/^\/[a-z0-9.-]+$/);
+    expect(JSON.stringify(manifest)).not.toMatch(/https?:|\/\/[a-z0-9-]+\./i);
+  });
+
+  it('links it when the prototype starts, once, and keeps it out of the app', () => {
+    const doc = document.implementation.createHTMLDocument('');
+    linkManifest(doc);
+    linkManifest(doc);
+    const links = doc.querySelectorAll('link[rel="manifest"]');
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute('href')).toMatch(/bench[^/]*\.webmanifest/);
+    // The page itself names no manifest, so the build's check that it took
+    // the app's own link off this page still holds, and nothing in the app
+    // names this one. Its built name starts "bench-", which the app's
+    // service worker leaves out of what it keeps.
+    expect(readFileSync(resolve(root, 'bench/index.html'), 'utf8')).not.toMatch(/rel="manifest"/);
+    const elsewhere = filesUnder(resolve(root, 'src'))
+      .filter((path) => !path.startsWith(benchDir))
+      .filter((path) => /bench\.webmanifest/.test(readFileSync(path, 'utf8')));
+    expect(elsewhere).toEqual([]);
+    expect(readFileSync(resolve(root, 'vite.config.ts'), 'utf8')).toContain("'assets/bench-*'");
   });
 });
