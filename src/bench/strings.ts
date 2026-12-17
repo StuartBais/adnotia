@@ -73,7 +73,9 @@ export const T = {
   comingUp: 'Coming up',
   inboxWaits: 'Anything with no date waits here.',
   routines: 'Routines',
-  openRoutine: 'Open a routine to start it.',
+  // For now, while running one is left out: SPEC's "Open a routine to start
+  // it." returns when routines run (answer 20).
+  openRoutine: 'Open a routine to see its steps.',
   newRoutine: 'New routine',
   ranToday: 'Ran today',
   library: 'Library',
@@ -236,20 +238,6 @@ export function startInsteadSentence(title: string, step: number | undefined): s
   return step === undefined
     ? `Starting this stops the timer on ${title}.`
     : `Starting this stops the timer on ${title}. It keeps its place at step ${step}.`;
-}
-
-/**
- * Where Start would stand on a routine's own page, while running routines are
- * out of the prototype (owner default 10): what SPEC 5.9 says starting one
- * does, said of the app, so nothing here promises a Start the prototype lacks.
- * Undrawn: a proposal.
- */
-export function routineInApp(instead?: { title: string; step: number | undefined }): string {
-  const where = 'In the app, a routine starts from its own page';
-  if (instead === undefined) return `${where}.`;
-  return instead.step === undefined
-    ? `${where}, and starting it stops the timer on ${instead.title}.`
-    : `${where}, and starting it stops the timer on ${instead.title}. It keeps its place at step ${instead.step}.`;
 }
 
 /** The six-second line after "Start this instead": "Write the school email at step 2". */
