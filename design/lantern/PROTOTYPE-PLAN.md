@@ -13,7 +13,7 @@ The aim is a prototype the owner can hold on an iPhone, in Safari and from the h
 
 ## Defaults taken for the owner's questions
 
-Section 21 lists eleven questions for the owner. So the build is not held up, it went ahead on these answers. All eleven were answered on the owner's behalf on 17 December 2026 (ADR-049; `QUESTIONS.md` holds each answer under the number given in section 21). Where an answer changed a default, the line below says so. Nothing in `src/bench/` has been changed from them yet.
+Section 21 lists eleven questions for the owner. So the build is not held up, it went ahead on these answers. All eleven were answered on the owner's behalf on 17 December 2026 (ADR-049; `QUESTIONS.md` holds each answer under the number given in section 21). Where an answer changed a default, the line below says so. `src/bench/` is being brought to the answers in the same round, one commit to a change, and `git log -- src/bench` says which have landed; this plan names only what was still unbuilt when it was last checked, on 17 December 2026.
 
 1. **The font.** Bundled as a trial, with its licence beside it. ADR-047 still calls the typeface proposed.
 2. **First open.** The example day loads relative to the current time. "Start empty" is in About this prototype.
@@ -234,7 +234,7 @@ These are facts read from the tree on 25 November 2026.
 | Waiting for the font | **Neither a preload nor an awaited load.** `font-display: block` | Nothing measures text, so nothing waits on it |
 | The dock line | **One fixed layer** holding the slot and capture, above the drawer and Focus. The capsule ignores a tap while the list under it is moving (a scroll event within the last 150 ms) | Capture never changes element, so it never moves, and the morphs have one target. The cost is named under risks |
 | Navigation | **One stack for the current tab.** Switching tabs resets it. Focus is a layer, not a page. Each level (a pushed page, Focus, a sheet, the open drawer) pushes one `history` entry, and `popstate` closes the top level | Gives Safari's edge swipe and Android back their spec behaviour (SPEC 11 "Android") without per-tab stacks |
-| Coming back | **Restore exactly** (tab, stack, Focus, list choice, scroll) if away under 15 minutes. **Otherwise open on Today.** A drawer the person left folded or at half keeps that place for the logging day either way. A drawer left open comes back at its default after 15 minutes or more away (folded while something runs or is paused, half when nothing does), so the screen opens on the lantern; the change is made while the person is away, so nothing moves in front of them | Resolves SPEC 5.7 "restores exactly" against 7c. Owner question 4; the drawer's default is answer 8 of 17 December 2026 and is not yet in `src/bench/`, which keeps an open drawer open |
+| Coming back | **Restore exactly** (tab, stack, Focus, list choice, scroll) if away under 15 minutes. **Otherwise open on Today.** A drawer the person left folded or at half keeps that place for the logging day either way. A drawer left open comes back at its default after 15 minutes or more away (folded while something runs or is paused, half when nothing does), so the screen opens on the lantern; the change is made while the person is away, so nothing moves in front of them | Resolves SPEC 5.7 "restores exactly" against 7c. Owner question 4; the drawer's default is answer 8 of 17 December 2026, and `wake` in `src/bench/state.ts` applies it |
 | Undo after Start | **Add `discardSession(tasks, id, start)`** to `src/domains/tasks`, with its own test and commit | "As if it had never begun". Otherwise a 6-second session makes the task read as paused. The real app needs it too |
 | "Top of Anytime today" for a passed slot | **A prototype-local list, `bench.passed`,** in slot order, sorted first. No model change | The real model will need top-level order (gap G3) |
 | Seeding scenes | **Scenario buttons** in About this prototype | They serve both the owner and the comparison harness, and no test hook ships |
@@ -935,7 +935,7 @@ Each screen gets its own `describe` in `screens.test.ts`, checking structure, ex
   - the foot line (section 7). For six seconds after an undoable tap it shows that tap's words and an Undo pill.
 - **"+5 min"** sets the estimate to `max(estimate, floor(worked)) + 5`. With no estimate it sets `floor(worked) + 5` (owner question 6).
 - **Paused Focus:** the bar frozen, the minutes white, "Set aside" in +5 min's place, Resume in Pause's place, and Step done in ash-20.
-- **The screen stays awake:** a Wake Lock is held while the clock runs, and only then. It is released on Pause and taken again on Resume, and released on hide and taken again on show if the clock is still running. Paused, the screen is left to the phone's own auto-lock: the person has stepped away, and a phone held awake on a desk shows their task to the room (answer 6 of 17 December 2026). The existing code holds it for as long as Focus is open, paused or not, and has yet to be changed.
+- **The screen stays awake:** a Wake Lock is held while the clock runs, and only then. It is released on Pause and taken again on Resume, and released on hide and taken again on show if the clock is still running. Paused, the screen is left to the phone's own auto-lock: the person has stepped away, and a phone held awake on a desk shows their task to the room (answer 6 of 17 December 2026). The prototype does this since 17 December 2026; before then it held the lock for as long as Focus was open, paused or not.
 
 ### 5. Capture (SPEC 5.5)
 
@@ -1313,7 +1313,7 @@ NODE_PATH=/opt/node-tools/node_modules node <scratchpad>/lantern/proto-compare/c
 
 - **Serve `dist/`** from a small Node `http` server in the same script, on 127.0.0.1. It sends `font/woff2` for `.woff2`.
 - **The browser context:**
-  - Chromium at 390 × 844 and device scale 2;
+  - Chromium at 390 × 844 and device scale 1, to match the committed shots;
   - `locale: 'en-GB'` and `timezoneId: 'Europe/London'`;
   - `reducedMotion: 'reduce'`, so the shots are deterministic.
 - **After load,** `page.addStyleTag` adds `:root{--sa-top:54px!important;--sa-bot:34px!important}`. The page's CSP allows inline styles. For screen 05 it also adds `--kb:336px!important`, standing in for the keyboard so the sheet sits where the board draws it.
@@ -1342,8 +1342,8 @@ NODE_PATH=/opt/node-tools/node_modules node <scratchpad>/lantern/proto-compare/c
 
 Everything goes to `<scratchpad>/lantern/proto-compare/out/`.
 
-- **`NN.png`:** the prototype at 780 × 1688.
-- **`NN-side.png`:** the board crop beside the prototype, made with `convert board.png -crop 780x1688+32+32 +repage crop.png` and `convert crop.png NN.png +append NN-side.png`.
+- **`NN.png`:** the prototype at 390 × 844, captured at `deviceScaleFactor` 1, one image pixel to a point, as the committed shots are.
+- **`NN-side.png`:** the board's phone beside the prototype. The screen is cut from that phone's own shot, where it sits at (16, 16), with `convert design/lantern/shots/NN-*.png -crop 390x844+16+16 +repage crop.png`, and joined with `convert crop.png NN.png +append NN-side.png`. Until 17 December 2026 both were made at twice the size (780 × 1688, cropped at +32+32).
 - **`NN-diff.png`:** from `compare -fuzz 8% -metric AE`. The pixel count is a trend, not a gate.
 - **`report.json`**, printed as a summary:
   - **Geometry,** measured with `getBoundingClientRect` on elements carrying `data-geo` and compared with the SPEC numbers below. A difference of more than 1 pt fails.
@@ -1610,7 +1610,7 @@ Each of these bears on the choice between Capacitor, React Native and native.
 10. **Routines.** Do you want running routines (chunk 8) before deciding how the phone apps are built? If so, what does Pause mean for a routine? The proposal is that it freezes the current step's minutes, with Resume and Set aside as for a task.
    - **Answered (53):** not before deciding how the apps are built. When routines are built, Pause freezes the current step's minutes, with Resume and Set aside as for a task, and starting a routine stops the running task, which keeps its place.
 11. **Android.** Will you also try it on an Android phone? Chrome installs a page full screen only with a manifest, which the build strips from `/bench/` today. The prototype would need a manifest of its own.
-    - **Answered (54, 153):** answered for the owner at their request: work as though no Android phone is to hand. `/bench/` gets a manifest of its own all the same, so it can be tried the moment one is. Android is tried before the route is final, looking at the same five things as on the iPhone plus the back gesture against the drawer. The iPhone trial is not held for it, and a phone is borrowed before any store work. The manifest is not yet built.
+    - **Answered (54, 153):** answered for the owner at their request: work as though no Android phone is to hand. `/bench/` gets a manifest of its own all the same, so it can be tried the moment one is. Android is tried before the route is final, looking at the same five things as on the iPhone plus the back gesture against the drawer. The iPhone trial is not held for it, and a phone is borrowed before any store work. The manifest is not yet built: `vite.config.ts` still strips the manifest link from `/bench/` (checked 17 December 2026).
 
 ---
 
