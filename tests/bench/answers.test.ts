@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CRISIS_STRINGS, crisisPage } from '../../src/kernel/shell/crisis';
 import { fitStep } from '../../src/bench/screens/focus';
 import { CRISIS_LINK } from '../../src/bench/screens/places';
@@ -539,5 +539,93 @@ describe('Focus with a long step (answer 27)', () => {
     press(m.container, /^Now: Write the question\. Step 2 of 3/);
     expect(id(m, 'f-step')!.classList.contains('small')).toBe(false);
     expect(id(m, 'f-step')!.classList.contains('long')).toBe(false);
+  });
+});
+
+describe('the half drawer on a smaller phone (answer 24)', () => {
+  /**
+   * The frame as a phone with a 20 pt status bar and no home indicator lays
+   * it out, which jsdom does not: the app `height` tall, the header from 24,
+   * the hairline over the tabs 70 above the foot, capture's disc 64 tall with
+   * its foot 136 above the screen's, and each timed row 44 tall from 28 down
+   * the list. Undone after each test (mount.ts restores every spy).
+   */
+  const laid = (height: number) => {
+    const real = Element.prototype.getBoundingClientRect;
+    const box = (top: number, bottom: number) =>
+      ({
+        x: 0,
+        y: top,
+        left: 0,
+        top,
+        width: 375,
+        height: bottom - top,
+        right: 375,
+        bottom,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (this.classList.contains('app')) return box(0, height);
+      if (this.classList.contains('hdr')) return box(24, 68);
+      if (this.classList.contains('dock')) return box(height - 200, height - 136);
+      if (this instanceof HTMLElement && this.dataset['probe'] === 'hair')
+        return box(height - 70, height - 70);
+      if (this.hasAttribute('data-half-anchor')) return box(260, 316);
+      return real.call(this);
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.classList.contains('viewport')) return 46;
+      if (!this.classList.contains('trow')) return 0;
+      const rows = [...(this.parentElement?.children ?? [])];
+      return 28 + 44 * rows.indexOf(this);
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('row') ? 44 : 0;
+    });
+  };
+  const TUE_0958 = '2026-11-24T09:58:00';
+
+  it('rests at half on an iPhone SE opened from the home screen', async () => {
+    // The half drawer from 332: its handle to 378, and 219 pt of list above the hairline at 597.
+    laid(667);
+    const m = await mount(TUE_0958, 'notStarted');
+    expect(m.container.dataset['drawer']).toBe('half');
+    expect(m.container.querySelector('.handle.half')).not.toBeNull();
+  });
+
+  it('rests folded in that phone’s Safari tab, where two rows do not fit', async () => {
+    // 553 high: the list has 105 pt above the hairline at 483, and two rows under a section's name need 116.
+    laid(553);
+    const m = await mount(TUE_0958, 'notStarted');
+    expect(m.container.dataset['drawer']).toBe('folded');
+    expect(m.container.querySelector('.handle.half')).toBeNull();
+  });
+
+  it('measures the room from the hairline over the tabs, not from the screen’s height', () => {
+    expect(SHEET).toMatch(/\.probes > \[data-probe='hair'\]\s*\{\s*bottom:\s*var\(--hair-b\);/);
+  });
+
+  it('keeps a timed row’s length clear of capture’s disc where the disc stands beside it', async () => {
+    // The disc from 467: its lane from 443. The rows rest at 406–450, 450–494 and 494–538.
+    laid(667);
+    const m = await mount(TUE_0958, 'notStarted');
+    const rows = [...m.container.querySelectorAll('.viewport .trow')];
+    expect(rows.length).toBeGreaterThan(1);
+    expect(rows.every((row) => row.classList.contains('lane'))).toBe(true);
+    expect(SHEET).toMatch(/\.trow\.lane \.rowbtn\s*\{\s*padding-right:\s*80px;/);
+    expect(SHEET).toMatch(/\.trow\.lane \.ti\s*\{\s*white-space:\s*normal;/);
+  });
+
+  it('leaves the timed rows as drawn at 844, where they end above the disc’s lane', async () => {
+    laid(844);
+    const m = await mount(TUE_0958, 'notStarted');
+    expect(m.container.dataset['drawer']).toBe('half');
+    expect(m.container.querySelectorAll('.viewport .trow.lane')).toHaveLength(0);
   });
 });

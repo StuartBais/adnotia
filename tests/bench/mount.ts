@@ -200,6 +200,7 @@ export const BOARD_STOPS: Readonly<Record<string, number>> = {
   half: 366,
   folded: 684,
   lip: 730,
+  hair: 754,
 };
 
 /**

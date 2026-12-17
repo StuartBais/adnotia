@@ -1877,6 +1877,9 @@ svg.i28 {
 .probes > [data-probe='lip'] {
   bottom: var(--lip-b);
 }
+.probes > [data-probe='hair'] {
+  bottom: var(--hair-b);
+}
 
 /* Pulled by a mouse in a desktop review, Hide must not select its word. */
 .foot {
@@ -2144,6 +2147,14 @@ svg.i28 {
 /* The half drawer: a title wraps to end by x 286, never cut or faded beside the disc. */
 .rrow.lane .rt {
   max-width: 222px;
+  white-space: normal;
+}
+/* A timed row beside the disc on a short screen (answer 24): its length ends
+   16 short of the disc, and its title wraps rather than being cut. */
+.trow.lane .rowbtn {
+  padding-right: 80px;
+}
+.trow.lane .ti {
   white-space: normal;
 }
 /* Under 360 pt wide: the same 16 short of the disc, which stands further

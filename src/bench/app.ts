@@ -482,6 +482,8 @@ export function mountBench(options: BenchOptions): Bench {
       ...(['open', 'half', 'folded', 'lip'] as const).map((position) =>
         h('span', { 'data-probe': position }),
       ),
+      // The hairline over the tabs, where the half drawer's list ends.
+      h('span', { 'data-probe': 'hair' }),
     ),
   };
   container.append(hints(), layer.probes);
@@ -654,10 +656,40 @@ export function mountBench(options: BenchOptions): Bench {
   /** The drawer under the finger (drawer.ts), from the moment the app is up. */
   let drag: DrawerDrag | undefined;
 
-  /** A screen shorter than 740 pt, where the handle is one line (SPEC 3). */
-  function compact(): boolean {
-    const height = container.getBoundingClientRect().height;
-    return height > 0 && height < 740;
+  /** The half drawer's top at least, below the safe area: y 366 on the board. */
+  const HALF_LEAST = 312;
+  /** The half drawer's handle row. */
+  const HALF_HANDLE = 46;
+  /** A section's name (6 above, 18, 4 below) and two 44 pt rows under it. */
+  const HALF_ROWS = 28 + 2 * 44;
+  /** How far above capture's disc its lane begins (SPEC 9.7: 582 for a disc at 606). */
+  const LANE_MARGIN = 24;
+  /** The half drawer's top as last laid out, from the frame's top (layout()). */
+  let halfTop: number | undefined;
+  /** What the last render took the fit test to say, for layout() to check. */
+  let fitted = true;
+  /** A second render is under way because the fit changed: never a third. */
+  let refitting = false;
+
+  /**
+   * Whether the half drawer fits (answer 24, SPEC 3): at least two rows whole
+   * under its handle and above the hairline over the tabs. Its top is the
+   * lantern's foot plus 16, or lower (layout()), so wherever the rows fit the
+   * lantern is whole above them. Measured, not read from the screen's height:
+   * an iPhone SE from the home screen has the room, and its Safari tab, with
+   * the toolbars showing, has not. Before layout there is nothing to measure,
+   * and the half drawer is allowed, as in a test.
+   */
+  function halfFits(): boolean {
+    const box = container.getBoundingClientRect();
+    if (box.height === 0) return true;
+    const hair = layer.probes.querySelector('[data-probe="hair"]');
+    const foot = (hair?.getBoundingClientRect().top ?? 0) - box.top;
+    if (foot <= 0) return true; // the hairline is not laid out: nothing to measure
+    const header = layer.screen.querySelector('.hdr');
+    const saTop = header ? header.getBoundingClientRect().top - box.top - 4 : 20;
+    const top = halfTop ?? saTop + HALF_LEAST;
+    return foot - (top + HALF_HANDLE) >= HALF_ROWS;
   }
 
   /** Full motion, in a browser that can play it: the animated path (moves.ts). */
@@ -912,10 +944,10 @@ export function mountBench(options: BenchOptions): Bench {
     const byMinute = motion(state) === 'reduced';
     const places = state.bench.settings.places;
 
-    // The drawer. Below 740 pt the half drawer would bring timed rows under
-    // capture's lane, so it rests folded there, as it does at large text sizes
-    // (SPEC 9.8); a proposal, since SPEC draws the half drawer at 844 only.
-    const rule = drawerPositions(state, t, { view, largeText: compact() });
+    // The drawer. Where two rows do not fit under the half drawer's handle it
+    // rests folded, as it does at large text sizes (SPEC 9.8, answer 24).
+    fitted = halfFits();
+    const rule = drawerPositions(state, t, { view, largeText: !fitted });
     // While an Undo shows, a folded drawer whose day has emptied keeps its
     // handle rather than dropping to the lip, which has no row to hold the
     // Undo. A drawer the rule sends to half goes there at once, as part of the
@@ -1301,7 +1333,20 @@ export function mountBench(options: BenchOptions): Bench {
       current.kind === 'running' &&
       (today?.kind === 'lit' || capsule !== undefined || showFocus || rides || ownPage);
     patchAll(live);
-    if (!travel) layout();
+    if (!travel) {
+      layout();
+      // The lantern's foot is known only once it is drawn, and it sets the
+      // half drawer's top: if that changes what fits, draw once more.
+      if (!refitting && halfFits() !== fitted) {
+        refitting = true;
+        try {
+          render();
+        } finally {
+          refitting = false;
+        }
+        return;
+      }
+    }
     fitSheet();
     fitRide();
     // Focus has closed and what had focus went with it: back where it was
@@ -2004,14 +2049,26 @@ export function mountBench(options: BenchOptions): Bench {
     if (box.height === 0) return; // not laid out: a test, or a hidden page
     const header = layer.screen.querySelector('.hdr');
     const saTop = header ? header.getBoundingClientRect().top - box.top - 4 : 20;
-    const least = saTop + 312;
+    const least = saTop + HALF_LEAST;
     const anchor = layer.screen.querySelector('[data-half-anchor]');
     const foot = anchor ? anchor.getBoundingClientRect().bottom - box.top + 16 : least;
-    container.style.setProperty('--half-t', `${Math.max(foot, least)}px`);
+    halfTop = Math.max(foot, least);
+    container.style.setProperty('--half-t', `${halfTop}px`);
     const viewport = layer.drawer.querySelector<HTMLElement>(':scope > .viewport');
     const list = viewport?.querySelector<HTMLElement>('.list');
     let more = false;
     if (viewport && list) {
+      // Capture's lane (SPEC 9.7): on a short screen the disc stands beside
+      // the timed rows, not only the anytime ones. A timed row that rests in
+      // its band, or below it, keeps its length clear of the disc, as an
+      // anytime title does, so nothing with a right-hand column rests there.
+      const disc = layer.dock.getBoundingClientRect();
+      const band = disc.height > 0 ? disc.top - box.top - LANE_MARGIN : Number.POSITIVE_INFINITY;
+      const half = container.dataset['drawer'] === 'half';
+      for (const row of list.querySelectorAll<HTMLElement>('.trow')) {
+        const bottom = halfTop + viewport.offsetTop + row.offsetTop + row.offsetHeight;
+        row.classList.toggle('lane', half && bottom > band);
+      }
       viewport.style.removeProperty('height');
       const room = viewport.clientHeight;
       let cut = 0;
@@ -2355,7 +2412,7 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** Which of the day's two remembered positions applies now: running or idle. */
   function drawerKeyNow(state: BenchDomains): 'running' | 'idle' | undefined {
-    const rule = drawerPositions(state, now(), { view: viewOf(), largeText: compact() });
+    const rule = drawerPositions(state, now(), { view: viewOf(), largeText: !halfFits() });
     if (rule.mode === 'lip') return undefined;
     return rule.mode === 'present' ? 'running' : 'idle';
   }
@@ -2448,7 +2505,7 @@ export function mountBench(options: BenchOptions): Bench {
     if (layer.drawer.hasAttribute('inert')) return undefined;
     const box = container.getBoundingClientRect();
     if (box.height === 0) return undefined;
-    const rule = drawerPositions(read(), now(), { view: viewOf(), largeText: compact() });
+    const rule = drawerPositions(read(), now(), { view: viewOf(), largeText: !halfFits() });
     // A drawer held folded for an Undo can go where the rule allows, and back.
     const allowed = [...new Set([...rule.allowed, at])].filter((position) => position !== 'lip');
     if (allowed.length < 2) return undefined;
