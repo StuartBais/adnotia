@@ -39,6 +39,12 @@ const TUE_1005 = '2026-11-24T10:05:00';
 
 afterEach(unmount);
 
+/** The stylesheet without its comments: jsdom lays nothing out, so rules are read as text. */
+const SHEET = readFileSync(resolve(process.cwd(), 'src/bench/bench.css'), 'utf8').replace(
+  /\/\*[\s\S]*?\*\//g,
+  '',
+);
+
 const id = (m: Mounted, key: string) => m.container.querySelector<HTMLElement>(`#${key}`);
 
 describe('the crisis page (answers 15, 108 and 109)', () => {
@@ -224,10 +230,7 @@ describe('Delete (answer 11)', () => {
 });
 
 describe('Undo beside a one-line handle (answer 63)', () => {
-  const sheet = readFileSync(resolve(process.cwd(), 'src/bench/bench.css'), 'utf8').replace(
-    /\/\*[\s\S]*?\*\//g,
-    '',
-  );
+  const sheet = SHEET;
 
   it('shows only the first part on the compact handle, and speaks the second', async () => {
     // jsdom lays nothing out: the rule is read from the stylesheet's compact block.
@@ -342,5 +345,42 @@ describe('booking a time late at night (answer 12)', () => {
       (row) => nameOf(row),
     );
     expect(rows).toEqual(['No date (inbox)', 'Today, anytime', 'Tomorrow', 'Pick a day']);
+  });
+});
+
+describe('Save with nothing typed (answer 9)', () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((at) => {
+      const part = parseInt(hex.slice(at, at + 2), 16) / 255;
+      return part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const token = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-f]{6})`).exec(SHEET)![1]!;
+
+  it('is announced as unavailable until something is typed, and is still the same button', async () => {
+    const m = await mount(TUE_1005);
+    press(m.container, 'Capture');
+    const save = id(m, 'c-save')!;
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    expect(save.hasAttribute('disabled')).toBe(false);
+    const field = id(m, 'c-field') as HTMLInputElement;
+    field.value = 'Ask Ana about Friday';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(save.hasAttribute('aria-disabled')).toBe(false);
+    field.value = '  ';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    // The sheet stays where it is, and nothing is saved.
+    save.click();
+    expect(m.container.dataset['sheet']).toBeDefined();
+  });
+
+  it('looks quieter, with its word still at 4.5:1 or more', () => {
+    const rule = /\.c-save\[aria-disabled='true'\]\s*\{([^}]*)\}/.exec(SHEET)?.[1] ?? '';
+    expect(rule).toContain('background: var(--tint-stone)');
+    expect(rule).toContain('color: var(--muted)');
+    const [ground, ink] = [luminance(token('--tint-stone')), luminance(token('--muted'))];
+    expect((ground + 0.05) / (ink + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 });

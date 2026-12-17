@@ -3423,6 +3423,12 @@ svg.i28 {
   font-weight: 600;
   letter-spacing: -0.005em;
 }
+/* Nothing typed yet: Save is quieter, muted on tint stone at 5.1:1, and comes
+   up in terracotta with the first letter (answer 9). */
+.c-save[aria-disabled='true'] {
+  background: var(--tint-stone);
+  color: var(--muted);
+}
 /* Me above the sheet: a clear target over the Me drawn under it, which still
    shows, so it looks as it does on the screen it was opened from. */
 .c-me {

@@ -125,6 +125,14 @@ export function captureSheet(props: CaptureProps): CaptureSheet {
     onclick: props.onSave,
   });
   save.addEventListener('mousedown', (event) => event.preventDefault());
+  // Until something is typed Save looks quieter and is announced as
+  // unavailable; it keeps its place, its size and its focus (answer 9).
+  const quieten = () => {
+    if (field.value.trim() === '') save.setAttribute('aria-disabled', 'true');
+    else save.removeAttribute('aria-disabled');
+  };
+  field.addEventListener('input', quieten);
+  quieten();
 
   const close = h('button', {
     class: 'textbtn quiet c-close',
