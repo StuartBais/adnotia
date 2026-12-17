@@ -3,25 +3,31 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Daily record · the sheet, without the rolling average</title>
+    <title>Daily record · the sheet</title>
     <!--
-  Direction 2: the same sheet with the rolling average and its legend sentence taken out. Nothing else differs.
+  The sheet a clinician is handed, as one printable document. Specification: report.md, beside this file.
   Made by the first build's report engine (src/kernel/reports, src/modules/medication, src/modules/sleep)
-  from the thirty-day fixtures, moved to end on 23 November 2026. Not a word of it was typed by hand.
-  The sizes and greys are src/styles/print.css. The headings keep the first build's serif.
-  The body is set in Instrument Sans, bundled, so the page is the same from every phone: proposed, for the owner.
-  No network: the one font is the file in src/bench/fonts.
+  from the thirty-day fixtures, moved to end on 23 November 2026. No word of it was typed by hand.
+  It differs from what that engine prints today in three ways, each an answer of 17 December 2026
+  (design/lantern/QUESTIONS.md), and in no other:
+    1. The 7-day rolling average and its one legend sentence are taken out (answers 90 and 157).
+    2. The year is added to the dates of the range and of the Generated line (answer 161).
+    3. "Page n of N" is printed at the foot of each page (answer 161).
+  The sizes and greys are src/styles/print.css, with the four layout changes of report.md section 5
+  (answer 158). The headings keep the first build's serif and the body is the system's sans, as the
+  first build prints it (answer 159). No font file and no network.
 -->
     <style>
-      @font-face {
-        font-family: 'Instrument Sans';
-        src: url('../../../src/bench/fonts/InstrumentSans-latin.woff2') format('woff2');
-        font-weight: 400 700;
-        font-stretch: 75% 100%;
-        font-display: block;
-      }
       @page {
         margin: 13mm;
+        @bottom-right {
+          content: 'Page ' counter(page) ' of ' counter(pages);
+          font-family:
+            -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+            sans-serif;
+          font-size: 8pt;
+          color: #000;
+        }
       }
       html,
       body {
@@ -41,11 +47,7 @@
 
       .sheet {
         font-family:
-          'Instrument Sans',
-          system-ui,
-          -apple-system,
-          'Segoe UI',
-          sans-serif;
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
         font-variant-numeric: tabular-nums;
         color: #000;
         line-height: 1.5;
@@ -266,17 +268,12 @@
       .sheet svg .tick {
         fill: #000;
         font-size: 9px;
-        font-family: 'Instrument Sans', system-ui, sans-serif;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
       }
       .sheet svg .rb,
       .sheet svg .rbmark {
         fill: #000;
-      }
-      .sheet svg .trend {
-        fill: none;
-        stroke: #000;
-        stroke-width: 1.6;
-        stroke-dasharray: 4 3;
       }
       .sheet svg .sleepband {
         fill: #c9c9c9;
@@ -346,9 +343,12 @@
         </div>
         <h2>Daily record</h2>
         <p class="meta">
-          <b>Elvanse</b> · Monday 26 October to Monday 23 November · 28 of 29 days logged (97%)
+          <b>Elvanse</b> · Monday 26 October 2026 to Monday 23 November 2026 · 28 of 29 days logged
+          (97%)
         </p>
-        <p class="sheet-provenance">Generated Tuesday 24 November from a self-kept daily log.</p>
+        <p class="sheet-provenance">
+          Generated Tuesday 24 November 2026 from a self-kept daily log.
+        </p>
       </header>
       <h3>Where things stand on Elvanse 50mg</h3>
       <table>
