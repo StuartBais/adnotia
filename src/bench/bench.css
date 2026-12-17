@@ -2955,6 +2955,34 @@ svg.i28 {
 .page.lit .rail {
   margin-top: 22px;
 }
+/* "+ Add a step" on the running task's page, at the rail's foot; with no
+   steps it stands where the rail would be (answer 10). */
+.page.lit .timerow + .addstep-wrap {
+  margin-top: 22px;
+}
+/* An unlit task's note, under its steps, as text (answer 22). */
+.page .pnote {
+  margin-top: 16px;
+  color: var(--ash);
+}
+.page .pnote .note-shown {
+  display: flex;
+  gap: 8px;
+}
+.page .pnote svg {
+  flex: none;
+  margin-top: 1px;
+}
+.page .pnote b {
+  font-weight: 650;
+  color: var(--white);
+}
+.app[data-places='white'][data-ground='place'] .screen .page .pnote {
+  color: var(--muted);
+}
+.app[data-places='white'][data-ground='place'] .screen .page .pnote b {
+  color: var(--charcoal);
+}
 .notecard {
   display: block;
   width: 100%;

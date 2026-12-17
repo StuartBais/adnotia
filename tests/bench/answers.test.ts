@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { CRISIS_STRINGS, crisisPage } from '../../src/kernel/shell/crisis';
 import { CRISIS_LINK } from '../../src/bench/screens/places';
-import { drawnText, mount, nameOf, press, unmount, type Mounted } from './mount';
+import * as model from '../../src/domains/tasks';
+import {
+  choices,
+  drawnText,
+  mount,
+  nameOf,
+  press,
+  readText,
+  stateOf,
+  unmount,
+  type Mounted,
+} from './mount';
 
 // What the answers of 17 December 2026 changed in the prototype
 // (design/lantern/QUESTIONS.md; ADR-049; design/lantern/app/CHANGES-FROM-ANSWERS.md,
@@ -81,5 +92,69 @@ describe('the crisis page (answers 15, 108 and 109)', () => {
     // Back on Me, the handle counts again.
     press(m.container, /^Back/);
     expect(drawnText(id(m, 'b-handle')!)).toContain('in 25 min');
+  });
+});
+
+describe('a task’s page (answers 10 and 22)', () => {
+  const BIKE = 'Fix the bike light';
+  const BOILER = 'Ask about the boiler quote';
+  const inboxPage = async (title: string | RegExp) => {
+    const m = await mount(TUE_1005);
+    press(m.container, 'Tasks');
+    press(m.container, title);
+    return m;
+  };
+
+  it('offers "+ Add a step" on the running task’s page, at the rail’s foot and above the note', async () => {
+    const m = await mount(TUE_1005);
+    press(m.container, 'Tasks');
+    id(m, 'l-today')!.click();
+    press(m.container, /^Now: Write the school email/);
+    const body = m.container.querySelector('.screen .body.page.lit')!;
+    const parts = [...body.children].map((node) => node.className.split(' ')[0]);
+    expect(parts.slice(-3)).toEqual(['rail', 'addstep-wrap', 'notecard']);
+    expect(id(m, 'p-addstep')).not.toBeNull();
+  });
+
+  it('adds a step to a running task that has none, where the rail would be', async () => {
+    const m = await inboxPage(BIKE);
+    press(m.container, 'Start this instead');
+    const body = m.container.querySelector('.screen .body.page.lit')!;
+    expect(body.querySelector('.rail')).toBeNull();
+    expect(body.querySelector('.timerow + .addstep-wrap')).not.toBeNull();
+    // The page holds five choices at most (SPEC 3).
+    expect(choices(m.container)).toBeLessThanOrEqual(5);
+    id(m, 'p-addstep')!.click();
+    const field = id(m, 'p-stepfield') as HTMLInputElement;
+    field.value = 'Find the spare bulb';
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const bike = stateOf(m).tasks.find((task) => task.title === BIKE)!;
+    expect(model.stepsOf(stateOf(m).tasks, bike.id).map((step) => step.title)).toEqual([
+      'Find the spare bulb',
+    ]);
+    // It is the running task's first step, so it is the one that is lit.
+    expect(drawnText(m.container.querySelector('.rail li.current .st')!)).toBe(
+      'Find the spare bulb',
+    );
+  });
+
+  it('shows an unopened task’s note under its steps as text, with no new choice', async () => {
+    const bare = await inboxPage(BIKE);
+    const before = choices(bare.container);
+    expect(id(bare, 'p-notetext')).toBeNull();
+    unmount();
+    const m = await inboxPage(/^Ask about the boiler quote/);
+    const note = id(m, 'p-notetext')!;
+    expect(drawnText(note)).toBe('Note Thursday or Friday morning, before eleven');
+    expect(readText(note)).toBe('Note: Thursday or Friday morning, before eleven');
+    expect(note.querySelector('button, a, input')).toBeNull();
+    expect(note.closest('button')).toBeNull();
+    // Under the steps and "+ Add a step".
+    const body = [...m.container.querySelector('.screen .body.page')!.children];
+    expect(body.indexOf(note)).toBeGreaterThan(
+      body.indexOf(m.container.querySelector('.addstep-wrap')!),
+    );
+    expect(choices(m.container)).toBe(before);
+    expect(stateOf(m).tasks.some((task) => task.title === BOILER)).toBe(true);
   });
 });

@@ -3371,9 +3371,9 @@ describe('8 · The running task’s own page (SPEC 5.8)', () => {
     expect(band.hasAttribute('hidden')).toBe(true);
   });
 
-  it('offers four choices, and reads them in SPEC 11’s order', async () => {
+  it('offers five choices with "+ Add a step" (answer 10), and reads them in SPEC 11’s order', async () => {
     const m = await own();
-    expect(choices(m.container)).toBe(4);
+    expect(choices(m.container)).toBe(5);
     expect(readingOrder(m.container)).toEqual([
       'Back to Tasks',
       'More',
@@ -3384,6 +3384,7 @@ describe('8 · The running task’s own page (SPEC 5.8)', () => {
       'Undo step done: Find the school address',
       'Now, step 2: Write the question',
       'Step 3: Read it once and send',
+      'Add a step',
       'Note: When is the permission slip due?',
       'Focus',
       'Capture',
