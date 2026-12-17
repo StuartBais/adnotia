@@ -1610,7 +1610,8 @@ describe('the Now capsule (SPEC 4)', () => {
     const idle = await mount(TUE_0958, 'notStarted');
     press(idle.container, 'Tasks');
     expect(capsuleOf(idle)).toBeNull();
-    expect(idle.container.querySelector('.fade')?.hasAttribute('hidden')).toBe(true);
+    // Without a capsule a place still ends on its drawn edge (answer 68).
+    expect(idle.container.querySelector('.fade')?.hasAttribute('hidden')).toBe(false);
   });
 });
 

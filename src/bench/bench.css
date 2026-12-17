@@ -346,22 +346,21 @@ svg.i28 {
   --ly: calc(100% - var(--lit-b) - 160px); /* (170, 390): nothing planned */
 }
 
-/* The fade behind the dock line: on a place while a capsule shows, and on
-   the running task's own page behind "⌃ Focus". */
+/* Where a place or a pushed page ends: a drawn edge 4 above the capsule and
+   capture, y 602, with solid ground below it down to the drawer, in the
+   surface's own colour. No fade lies over content, and no text rests in one:
+   a line above the edge is at full strength and a line below it is not there
+   (SPEC 7; answer 68). The layer keeps the name it had as a fade. */
 .fade {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: var(--fold-b);
-  height: 102px; /* 582 to the drawer */
+  bottom: 0;
+  height: calc(var(--fold-b) + 82px); /* from 602 */
   z-index: 5;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(34, 38, 36, 0) 0,
-    rgba(34, 38, 36, 0.94) 24px,
-    rgba(34, 38, 36, 0.94) 100%
-  );
+  background: var(--charcoal);
+  border-top: 1px solid var(--hair-dark);
 }
 .fade[hidden] {
   display: none;
@@ -371,22 +370,11 @@ svg.i28 {
 .fade.lighting {
   animation: bench-fade-in 150ms ease-out both;
 }
+/* On white: hair-light, with the cover's shadow along its top. */
 .app[data-places='white'][data-ground='place'] .fade {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0) 0,
-    rgba(255, 255, 255, 0.94) 24px,
-    rgba(255, 255, 255, 0.94) 100%
-  );
-}
-
-.live {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+  background: var(--white);
+  border-top-color: var(--hair-light);
+  box-shadow: 0 -6px 10px -6px rgba(34, 38, 36, 0.16);
 }
 
 /* ═════════════ Header row, 58–102, and Me (SPEC 9.10) ═════════════ */
@@ -3747,14 +3735,5 @@ svg.i28 {
   .drawer .me,
   .drawer .hpill {
     box-shadow: none;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .fade {
-    background: var(--charcoal) !important;
-  }
-  .app[data-places='white'][data-ground='place'] .fade {
-    background: var(--white) !important;
   }
 }

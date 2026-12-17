@@ -216,7 +216,7 @@ export const ABOUT = {
       title: 'With the phone’s own settings',
       items: [
         'Motion: with the phone’s Reduce Motion off, compare Settings › Motion at As the phone and at Reduced. With Reduce Motion on, only Reduced shows. Watch for stutter while the drawer is pulled.',
-        'Increase Contrast, on and off. Reduce Transparency: the fade under the capsule over Tasks should turn solid.',
+        'Increase Contrast, on and off. Reduce Transparency: nothing should change. Scroll Tasks under the capsule: the list ends on a drawn edge, and nothing shows through below it.',
         'VoiceOver across Today, Focus, capture and the rest of today: where it lands after each tap, what it says as it moves, done rows, the bar and the tabs.',
       ],
     },

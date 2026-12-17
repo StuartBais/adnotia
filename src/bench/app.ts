@@ -1137,7 +1137,9 @@ export function mountBench(options: BenchOptions): Bench {
     // running task's own page under "⌃ Focus", so what scrolls under either
     // greys out above it and is never sliced by its edge (SPEC 9.7's covered
     // row, for a page). It comes up with the page's colour as Start lights it.
-    layer.fade.hidden = !(((ground === 'place' && capsule !== undefined) || hasFocusPill) && !open);
+    // The drawn edge and the solid ground under it (SPEC 7; answer 68): on
+    // every place and pushed page, with a capsule or without one.
+    layer.fade.hidden = !((ground === 'place' || hasFocusPill) && !open);
     if (hasFocusPill && !hadFocusPill) fadeOnce(layer.fade, 'lighting', LIGHTING_MS);
     hadFocusPill = hasFocusPill;
 

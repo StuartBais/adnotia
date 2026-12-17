@@ -428,3 +428,47 @@ describe('a row’s second line (answer 76)', () => {
     expect(size('.trow .ti small')).toBe('13/18');
   });
 });
+
+describe('where a place or a page ends (answer 68)', () => {
+  const rule = (selector: string) =>
+    [...SHEET.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
+      (match) => match[1]!.trim() === selector,
+    )?.[2] ?? '';
+  const edge = (m: Mounted) => m.container.querySelector<HTMLElement>('.fade')!;
+
+  it('is a drawn edge with solid ground below it, and no fade over content', () => {
+    const dark = rule('.fade');
+    expect(dark).toContain('background: var(--charcoal)');
+    expect(dark).toContain('border-top: 1px solid var(--hair-dark)');
+    const light = rule(".app[data-places='white'][data-ground='place'] .fade");
+    expect(light).toContain('background: var(--white)');
+    expect(light).toContain('border-top-color: var(--hair-light)');
+    // No gradient anywhere on the layer, with Reduce Transparency on or off.
+    for (const [, selector, body] of SHEET.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (/\.fade\b/.test(selector!)) expect(body, selector).not.toMatch(/gradient|rgba\(.*, 0\)/);
+    }
+  });
+
+  it('ends every place and pushed page, with a capsule or without, and never Today', async () => {
+    const m = await mount(TUE_1005);
+    expect(edge(m).hidden).toBe(true);
+    for (const tab of ['Tasks', 'Routines', 'Library']) {
+      press(m.container, tab);
+      expect(edge(m).hidden, tab).toBe(false);
+    }
+    press(m.container, 'Me');
+    press(m.container, 'If things are bad right now');
+    // No capsule on the crisis page, and the edge all the same.
+    expect(id(m, 'b-capsule')).toBeNull();
+    expect(edge(m).hidden).toBe(false);
+    // The open drawer has its own edge: this one is away under it.
+    settle(m);
+    press(m.container, /Rest of today$/);
+    expect(m.container.dataset['drawer']).toBe('open');
+    expect(edge(m).hidden).toBe(true);
+  });
+
+  it('leaves a list 96 pt at its foot, so its last line rises clear of the edge', () => {
+    expect(rule('.body')).toMatch(/padding:\s*4px 24px 96px/);
+  });
+});
