@@ -57,20 +57,26 @@ export const TITLE = { id: 'p-head', tabindex: '-1', 'data-focus-title': true } 
  * Me, at the right of the header row on every screen: two taps from help. The
  * open drawer carries its own, over a screen made inert, so it has its own id.
  */
-export function meButton(onMe: () => void, id = 'b-me'): HTMLElement {
+export function meButton(onMe: () => void, id = 'b-me', current = false): HTMLElement {
   return h('button', {
     class: 'me',
     type: 'button',
     id,
     'data-geo': 'me',
+    // On a page under Me no tab is current: the Me pill is (answer 72).
+    'aria-current': current ? 'page' : undefined,
     'aria-describedby': HINT_IDS.me,
     text: SAY.me,
     onclick: onMe,
   });
 }
 
-/** A back pill naming where it goes: "‹ Today". */
-export function backPill(to: string, onBack: () => void): HTMLElement {
+/**
+ * A back pill naming where it goes: "‹ Today". One level under Me it reads
+ * "Back" and is spoken "Back to Me", so it and the Me pill beside it do not
+ * share a word (answer 72): `shown` is what it reads.
+ */
+export function backPill(to: string, onBack: () => void, shown = to): HTMLElement {
   return h(
     'button',
     {
@@ -81,7 +87,7 @@ export function backPill(to: string, onBack: () => void): HTMLElement {
       onclick: onBack,
     },
     icon('back', 20),
-    to,
+    shown,
   );
 }
 
@@ -657,8 +663,11 @@ const TABS: readonly { tab: Tab; name: string; glyph: IconName }[] = [
   { tab: 'library', name: T.library, glyph: 'library' },
 ];
 
-/** Four equal tabs on stone. The current one: a white lozenge, a filled glyph, 700. */
-export function tabs(current: Tab, onTab: (tab: Tab) => void): Node[] {
+/**
+ * Four equal tabs on stone. The current one: a white lozenge, a filled glyph,
+ * 700. On Me and the pages under it none is current (answer 72).
+ */
+export function tabs(current: Tab | undefined, onTab: (tab: Tab) => void): Node[] {
   return [
     h('span', { class: 'hair', 'data-geo': 'hair', 'aria-hidden': 'true' }),
     h(

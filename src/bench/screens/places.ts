@@ -26,13 +26,14 @@ export const BACK_TO: Record<Tab, string> = {
   library: T.library,
 };
 
+/** The header of a page one level under Me: "Back", spoken "Back to Me", and Me as current. */
 function pageHeader(back: string, actions: PlaceActions, withMe = true): HTMLElement {
   return h(
     'header',
     { class: 'hdr' },
-    backPill(back, actions.onBack),
+    backPill(back, actions.onBack, T.back),
     h('span', { class: 'grow' }),
-    withMe ? meButton(actions.onMe) : null,
+    withMe ? meButton(actions.onMe, 'b-me', true) : null,
   );
 }
 

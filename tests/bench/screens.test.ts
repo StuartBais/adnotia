@@ -1629,13 +1629,33 @@ describe('the frame (SPEC 3)', () => {
     expect(button(m.container, /^Next, in 25 minutes/)).toBeTruthy();
   });
 
-  it('pushes Me on the current tab, which stays current', async () => {
+  it('pushes Me on the current tab, and no tab is current on Me or under it (answer 72)', async () => {
     const m = await mount(TUE_1005);
+    const current = () =>
+      [...m.container.querySelectorAll('.tabs [aria-current]')].map((tab) => tab.id);
     press(m.container, 'Me');
-    expect(id(m, 't-today')?.getAttribute('aria-current')).toBe('page');
+    expect(current()).toEqual([]);
     expect(m.container.querySelector('h1')?.textContent).toBe('Me');
+    // One level under Me: the Me pill is the current place, and the back
+    // pill reads "Back", spoken "Back to Me", so the two share no word.
+    for (const row of ['If things are bad right now', 'Settings', 'About this prototype']) {
+      press(m.container, row);
+      expect(current(), row).toEqual([]);
+      expect(id(m, 'b-me')?.getAttribute('aria-current'), row).toBe('page');
+      expect(drawnText(id(m, 'b-back')!), row).toBe('Back');
+      expect(nameOf(id(m, 'b-back')!), row).toBe('Back to Me');
+      press(m.container, 'Back to Me');
+    }
+    // A tab leaves Me for that place, the one it was pushed on included.
     press(m.container, 'Today');
+    expect(current()).toEqual(['t-today']);
     expect(id(m, 'b-lit')).not.toBeNull();
+    expect(id(m, 'b-me')?.hasAttribute('aria-current')).toBe(false);
+    // A page that is not under Me keeps naming where it returns to.
+    press(m.container, 'Tasks');
+    press(m.container, /Birthday present for Mum/);
+    expect(drawnText(id(m, 'b-back')!)).toBe('Tasks');
+    expect(current()).toEqual(['t-tasks']);
   });
 
   it('keeps "If things are bad right now" two taps from anywhere', async () => {
@@ -2170,7 +2190,8 @@ describe('4 · Focus (SPEC 5.4)', () => {
     press(m.container, CAPSULE);
     press(m.container, 'Back to Routines');
     expect(screenTitle(m)).toBe('Me');
-    expect(id(m, 't-routines')?.getAttribute('aria-current')).toBe('page');
+    // Me, pushed on Routines: no tab is current there (answer 72).
+    expect(id(m, 't-routines')?.hasAttribute('aria-current')).toBe(false);
   });
 
   it('opens from the capsule on the open drawer, and its way out returns to the open drawer (answer 7)', async () => {

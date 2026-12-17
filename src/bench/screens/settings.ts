@@ -76,9 +76,9 @@ export function settingsScreen(view: SettingsView, actions: SettingsActions): Bu
       h(
         'header',
         { class: 'hdr' },
-        backPill(T.me, actions.onBack),
+        backPill(T.me, actions.onBack, T.back),
         h('span', { class: 'grow' }),
-        meButton(actions.onMe),
+        meButton(actions.onMe, 'b-me', true),
       ),
       h(
         'div',

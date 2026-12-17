@@ -376,9 +376,11 @@ describe('another tab', () => {
     await back();
     await settle();
     expect(container.textContent).not.toContain(CHANGED.title);
-    // Still on About, over Today, and holding what the other tab did.
+    // Still on About, under Me, where no tab is current (answer 72), and
+    // holding what the other tab did.
     expect(container.textContent).toContain(ABOUT.data);
-    expect(current()).toBe('Today');
+    expect(current()).toBeUndefined();
+    expect(container.querySelector('#b-me')?.getAttribute('aria-current')).toBe('page');
     tap('Tasks');
     expect(container.textContent).toContain('Birthday present for Mum');
     expect(container.textContent).not.toContain('Fix the bike light');

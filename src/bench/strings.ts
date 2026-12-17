@@ -10,6 +10,8 @@ import { clock24, durationSpoken } from './format';
 
 /** Words on screen. */
 export const T = {
+  /** The back pill one level under Me, spoken "Back to Me" (answer 72). */
+  back: 'Back',
   // The present.
   now: 'Now',
   paused: 'Paused',

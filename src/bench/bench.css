@@ -443,6 +443,18 @@ svg.i28 {
   background: var(--tint-white);
   color: var(--charcoal);
 }
+/* On a page under Me the Me pill is the current place, as a tab would be:
+   filled, its word at 700 (answer 72). White on charcoal 15.3, and the
+   other way round on white places. */
+.me[aria-current='page'] {
+  background: var(--white);
+  color: var(--charcoal);
+  font-weight: 700;
+}
+.app[data-places='white'][data-ground='place'] .screen .me[aria-current='page'] {
+  background: var(--charcoal);
+  color: var(--white);
+}
 
 /* ═════════════ The lantern (SPEC 9.1), bottom-aligned at y 550 ═════════════ */
 

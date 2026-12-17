@@ -1168,7 +1168,9 @@ export function mountBench(options: BenchOptions): Bench {
     lastPosition = position;
 
     // The tabs.
-    paint(layer.tabs, nav.tab, () => ({ nodes: tabs(nav.tab, chooseTab) }));
+    // On Me and the pages under it no tab is current (answer 72).
+    const tabNow = nav.stack.some((page) => page.kind === 'me') ? undefined : nav.tab;
+    paint(layer.tabs, tabNow ?? 'me', () => ({ nodes: tabs(tabNow, chooseTab) }));
 
     // Capture's sheet (SPEC 5.5). Over Today or Focus, what is lit stays lit
     // above it; over a place, the capsule rides the sheet's top edge, as a
