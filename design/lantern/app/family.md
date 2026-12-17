@@ -1,18 +1,25 @@
 # Lantern in the app: Family, and the child's surface
 
-Status: proposed, December 2026, draft 2. One area of the real phone app,
-drawn in Lantern with the Now capsule (`design/lantern/SPEC.md`, draft 6). The
-board is `family.html` beside this file; every phone on it is rendered to
+Status: draft 3, 17 December 2026, accepted by delegation (ADR-048, ADR-049).
+One area of the real phone app, drawn in Lantern with the Now capsule
+(`design/lantern/SPEC.md`). Draft 3 applies the answers of 17 December 2026 in
+`design/lantern/QUESTIONS.md`; each stands until the owner says otherwise, and
+an answer the owner overturns takes its change here with it. The board is
+`family.html` beside this file; every phone on it is rendered to
 `shots/family-*.png`. Numbers in this document are the numbers on the board.
-Section 15 lists what changed after review.
+Section 15 lists what changed, and section 17 says which answer settled each
+question.
 
 Nothing here assumes how the phone apps are built. Sizes are in points on a
 390 by 844 screen, as in the specification.
 
-This document settles nothing that is the owner's. Where it needed words that
-the first build does not have, they are marked **proposed, for the owner** and
-gathered in section 16. Wording shown to a child and wording printed for a
-clinician is the first build's, verbatim, everywhere it exists.
+Where this area needed words that the first build does not have, they are
+gathered in section 16. They were approved by delegation on 17 December 2026
+(answer 78), to build on. Wording shown to a child is the first build's,
+verbatim (answer 170). Wording printed for a clinician is the first build's
+with lines taken out and no word added (answers 164 and 165). No evidence tier
+is assigned or changed here: the tiers drawn are the documents' standing
+proposals, each with the line that it is a proposal (answers 124 and 125).
 
 ## 1. What this area is
 
@@ -30,7 +37,9 @@ they hand over. It holds:
   the schedule.
 
 It holds no medication of any kind: no dose, no time of a dose, no side
-effect, no row, no field and no mention in a list. The screener is absent
+effect and no field. It is named in one place only: a row in "About these
+tools" opens the Library's entry that says why a child's medication is not
+recorded (14a; answer 126). The screener is absent
 (ADR-023) and its absence is said in the first build's words (22).
 
 ## 2. What the documents already settle
@@ -55,97 +64,81 @@ No choice was invented for these.
   report area uses, so nothing reaches a clinician that the parent has not
   read first in the same words.
 
-## 3. The real choices, each drawn twice
+## 3. The choices, as answered
 
-### 3.1 Choosing a child (3 and 4)
+Each of these was drawn twice in draft 2. The answers of 17 December 2026
+chose one of each. The other was drawn and set aside; git history holds its
+phone and its shot, and its number on the board is not used again.
 
-**B, recommended: a page for each child (3).** Family lists the children as
-rows. A row opens that child's page (5), and every tool under it returns to a
-back pill that reads the child's name. There is no "showing" child.
+### 3.1 Choosing a child (3)
 
-- Costs: one more tap to every tool (Me, Family, Sam, tool is four taps;
-  A is three). A family with one child still passes through a list of one.
+**A page for each child (answer 114).** Family lists the children as rows. A
+row opens that child's page (5), and every tool under it returns to a back
+pill that reads the child's name. There is no "showing" child.
+
+- Costs: one more tap to every tool (Me, Family, Sam, tool is four taps). A
+  family with one child still passes through a list of one, so the path does
+  not change the day a second child is added.
 - Buys: no mode. A note cannot be written in the wrong child's log, because
   the page is the child. The back pill says whose page it is on every screen,
   which is Lantern's existing rule and needs nothing new. Five choices.
 
-**A: one page, the child in a switch (4).** The first build's shape. A switch
-at the top holds the children; the page below is whoever is showing.
+Guidance that belongs to no one child sits on the Family page, under a label.
 
-- Costs: a mode that every page under it must state. The switch holds four
-  names at 390 wide and two at larger text, so a third child needs a
-  different control. With guidance below, the page is 994 tall. It holds six
-  things to tap as SPEC 3 counts, one over five: the switch, Hand to Sam, the
-  tools, the pages to read, the capsule and capture.
-- Buys: one tap fewer, and both children visible at once.
+One page with the child in a switch, the first build's shape, was drawn as
+phone 4 and set aside: it held six things to tap and a mode.
 
-Guidance that belongs to no one child sits on the Family page in both
-directions, under a label.
+### 3.2 The Now capsule
 
-### 3.2 Does the Now capsule exist here?
+**In the parent's Family pages: yes (answer 70).** Family is a place under Me
+like any other. The capsule is the one-tap way back to the running step, and
+its absence is part of the signal that nothing is running, so a room where it
+vanished would tell a parent their clock had stopped when it had not. A sheet
+raised from a Family page carries the capsule on its top edge as a picture
+(8, 12b, 19), unless the sheet rises above y 188 (11; section 4).
 
-**In the parent's Family pages: yes (5), recommended.** Family is a place
-under Me like any other. The capsule is the one-tap way back to the running
-step, and the answer to "is anything running?". A parent who opens Family to
-write down what just happened in the hall is mid-task more often than not.
-As everywhere in Lantern, a sheet raised from a Family page carries the
-capsule on its top edge as a picture (8, 11, 12b, 19).
+Family as a quiet room with no capsule was drawn as phone 7 and set aside.
 
-**The alternative: Family as a quiet room, no capsule (7).** As the crisis
-page is. It gives one choice back on every page and keeps the parent's work
-out of a page about a child. It costs the way back, and it makes a running
-clock invisible in a place a person may stay for ten minutes. Not
-recommended.
+**On the child's surface: no (answer 117).** The child's surface has no dock
+line, no capsule, no capture, no drawer, no tabs and no Me. Three reasons: the
+capsule is a way to the parent's task, and the child's surface has no way to
+anything of the parent's; capture is text entry; and a running clock that is
+somebody else's is noise at a difficult moment. A timer the child started is
+carried on the Timer row of the four (25): its bar and its time (answer 167).
 
-**On the child's surface: no (24, 25), recommended.** The child's surface has
-no dock line, no capsule, no capture, no drawer, no tabs and no Me. Three
-reasons: the capsule is a way to the parent's task, and the child's surface
-has no way to anything of the parent's; capture is text entry; and a running
-clock that is somebody else's is noise at a difficult moment. Handing over
-pauses the parent's running task (proposed), so nothing burns unseen. A timer
-the child started is carried on the Timer row of the four (25): its bar and
-its time.
+A capsule of the child's own at the foot of the child's screens was drawn as
+phone 31 and set aside.
 
-**The alternative: a capsule of the child's own (31).** 72 tall, resting at
-the foot of every one of the child's screens (728 to 800), carrying only the
-child's timer; a tap returns to it. The child sees the time below the list.
-It costs a burning thing on the first and then board, which is meant to hold
-two words and nothing else, and it adds a control to three screens that have
-only Give it back. Not recommended for a first version.
+**Handing over pauses the parent's running task (answer 118).** Nothing burns
+unseen while a child holds the phone. On return through the gate the parent's
+capsule reads "Paused" (38), as SPEC 4 draws a paused capsule, and it stays
+paused until the parent taps Resume. It does not resume by itself.
 
-On return through the gate the parent's capsule reads "Paused" (38), as
-SPEC 4 draws a paused capsule.
+### 3.3 The child's surface: how the four are reached (24)
 
-### 3.3 The child's surface: how the four are reached (24 and 26)
-
-**A, recommended: four rows, then one thing at a time (24).** The handed-over
-screen is the child's name, four rows 120 tall, and "Give it back" where Me
-sits in the app. A row opens its screen whole. The back pill reads the
-child's name.
+**Four rows, then one thing at a time (answer 116).** The handed-over screen
+is the child's name, four rows 120 tall, and "Give it back" where Me sits in
+the app. A row opens its screen whole. The back pill reads the child's name.
 
 - Costs: two taps between any two tools.
 - Buys: each screen holds one thing. The first and then board has nothing on
   it but the two words (32). No screen asks a young child to read small
   labels.
 
-**B: a bar of four at the foot (26).** The child's own bar, one tap between
-any two.
+The roadmap's test still applies and is a check for a real phone: watch a
+child use the four rows without help.
 
-- Costs: at 16 px the first build's names take two lines each
-  ("What is happening", "First and then"). A bar of words asks a
-  four-year-old to read. It sits under the board at a difficult moment.
-  Pictures would mend it; there are none (ADR-045's Pocket Props are not
-  drawn for these four). The timer's screen then holds five choices if the
-  bar counts once, as a list does, and eight if each of its four is counted.
-- Buys: one tap, and the app's own shape in small.
+A bar of four at the foot was drawn as phone 26 and set aside: its labels
+wrapped to two lines of small words under the timer.
 
-### 3.4 Writing one observation down (11 and 12)
+### 3.4 Writing one observation down (11)
 
-**A, recommended: the capture sheet's shape, then a row to a question (11,
-12a, 12b).** From the add row a sheet rises with the keyboard up and the
-question that matters first: "What happened?". When and where are two pills
-already set (today, at home), as the first build set them. Save this one.
-Five choices: Close, the field, when, where, Save this one.
+**The capture sheet's shape, then a row to a question (answer 115; 11, 12a,
+12b).** From the add row a sheet rises with the keyboard up and the question
+that matters first: "What happened?". When and where are two pills already set
+(today, at home), as the first build set them. Save this one. Three choices as
+answer 65 counts: the question with its when and where, answered in place, as
+one; Save this one; and Close.
 
 The saved entry has a page of its own (12a). Its title is its date. The five
 questions are one list, in the first build's order and words; a row opens
@@ -156,37 +149,26 @@ sheet: the field or the options, and Close.
 - Costs: the two optional questions are a second visit, so fewer entries will
   carry "beforehand" and "what helped". Changing an answer is two taps, not
   one.
-- Buys: one thing at a time while it is fresh. No screen in this direction
-  holds more than five choices, and that does not depend on QUESTIONS 26.
+- Buys: one thing at a time while it is fresh. An observation is written in
+  the minute after something happened, often in a hallway.
 
-**B: all five questions on one page (12).** The first build's form, keyboard
-down. In this direction an entry opened from the list is the same form.
+The first build's form on one page was drawn as phone 12 and set aside.
 
-- Costs: eight things to tap as SPEC 3 counts, three over five: when, where,
-  three fields, Save this one, the capsule and capture. QUESTIONS 26 is about
-  a list of switches on Settings, and does not cover a form of fields and
-  pills. Save this one is below the edge until the page is scrolled.
-- Buys: every answer in one pass.
+### 3.5 What the observations sheet prints (P2)
 
-Draft 1 used one page for both the entry and direction B, which put an
-eight-choice screen inside the recommended direction. It no longer does.
+This is wording for a clinician. **P2 (answer 164), with three further cuts
+and the year (answer 165).** It is the first build's sheet with lines taken
+out and no word added. Section 12 lists every line and part of a line removed,
+with the reason for each.
 
-### 3.5 What the observations sheet prints (P1 and P2)
+The page in the app (13) draws P2 and shows no count of days.
 
-This is wording for a clinician, so the owner decides. Both are drawn from the
-first build's own engine, run on six entries.
+`docs/04-family-space.md` says the log prints "the same record-quality footer
+the adult report uses". That sentence is amended by a decision record before
+the sheet is built; the record is not this document's to write and is still
+owed (section 17).
 
-**P1: the first build's sheet, verbatim.** As its engine prints it today. It
-carries "6 of 27 days logged (22%)" and a note that counts the days with no
-entry.
-
-**P2, recommended: the same sheet with four lines taken out and nothing
-added.** The lines removed are listed in section 12 with the reason for each.
-No new word is printed.
-
-The page in the app (13) draws P2. If the owner chooses P1, that page shows
-the count of days without an entry, on screen and on paper, and the line in
-section 11 stops being true. That is the weight of the choice.
+The first build's sheet as it prints today was drawn as P1 and set aside.
 
 ## 4. The frame in this area
 
@@ -195,44 +177,73 @@ Parent's pages use the app's frame unchanged: back pill at 24, Me at 366,
 no dividers and no cards, the dock line with the capsule and capture, the
 folded drawer, the tabs.
 
-**Where a page ends.** A page longer than the screen ends at a drawn edge at
-602, 4 above the capsule: a hairline, and below it solid ground down to the
-drawer, as the open drawer's list ends in SPEC 5.2 and 9.7 and as the other
-areas' boards draw it. Nothing is faded and nothing shows round the capsule.
-A line or a row is whole above the edge or it is not there. The stills are
-drawn so that the edge falls between lines. A printed sheet read on the phone
-(13, 17) goes under the same edge.
+**No tab is lit (answer 72).** Family is under Me, and Me is the fifth place
+and not a tab. On Me and on every page in this area all four tabs are drawn as
+"others", none carries `aria-current`, and the Me pill shows as current: a
+white fill with charcoal text at weight 700 (SPEC 9.10, 9.11). Tapping a tab
+leaves Me for that place.
 
-**Sheets.** A sheet raised from a page carries the capsule on its top edge,
-14 above it, as a picture only (SPEC 4 and 9.9). It lies over whatever the
-page holds at that height. On the tall sheet with the keyboard up (11, 19)
-that is the page's title.
+**"Back" one level under Me.** The Family page (2, 3) is one level under Me,
+so its back pill reads "Back", spoken "Back to Me". Deeper pages keep naming
+where they return to: "Family", the child's name, "What we have noticed".
+Voice Control under Me is a check for a real phone.
+
+**A row's second line is 15/20 (answer 76)** wherever it is a phrase or a
+sentence, so a row with a title and one second line is 64 tall. A step's
+minutes with their track are set at 15/20 too, as the first board has them.
+Two things stay at 13/18 and are not second lines of that kind: the small
+question over an answer on an entry's page (12a), which is a label, and the
+date and place over an entry in the log (9).
+
+**Where a page ends (answer 68).** A page longer than the screen ends at a
+drawn edge at 602, 4 above the capsule: a hairline, and below it solid ground
+down to the drawer, as the open drawer's list ends in SPEC 5.2 and 9.7 and as
+the other areas' boards draw it. Nothing is faded and nothing shows round the
+capsule. At rest a line is whole above the edge or it is not there: the stills
+are drawn so that the edge falls between lines, and a row may show its title
+and part of its second line. A page scrolled by hand stops where the finger
+leaves it, cut clean at full strength. A printed sheet read on the phone (13,
+17) goes under the same edge.
+
+**Sheets (answer 71).** The page behind any sheet dims and cannot be used. The
+header row is left as it is, since Me stays a working button above a sheet. A
+sheet raised from a page carries the capsule on its top edge, 14 above it, as
+a picture only (SPEC 4 and 9.9); it lies over the rows the page holds at that
+height (8, 12b). On 19 the sheet's edge is at 238, so the capsule rides at 160
+to 224, just under the page's title and not over it. **A sheet that rises
+above y 188 carries no capsule.** "Write down what happened" (11) rises to 184
+to clear the keyboard; a capsule on its edge would stand over the page's
+title, which is one of the four things the capsule never covers. Nothing takes
+its place: the clock keeps running, and what is running is back in view when
+the sheet closes.
 
 **A back pill gives way to Me.** A back pill takes the room Me and ⋯ leave in
 the header row: 280 at 390 wide, 226 beside ⋯; 210 and 156 at 320. A name
 longer than that is cut with an ellipsis, as the capsule's step is; its
-spoken name stays whole. Me is 52 wide and ends at the right edge on every
-screen (12c). The longest name here, "What we have noticed", is 206 wide, so
-it is cut only at 320 beside ⋯, and at larger text.
+spoken name stays whole (answer 130: no shorter name of its own). Me is 52
+wide and ends at the right edge on every screen (12c). The longest name here,
+"What we have noticed", is 206 wide, so it is cut only at 320 beside ⋯, and at
+larger text.
 
 **Dates on screen** are written one way: "Mon 23 Nov" in a list and on a
 pill, "Wednesday 28 October" as a title, the order SPEC uses for Today's
-date. The printed sheet's dates are the first build's and are the owner's
+date. The printed sheet's dates stay in the device's form and gain the year
 (section 12).
 
 The child's surface uses none of the app's frame. Its own frame is one row at
 56 to 104: the child's name at the left on the four rows, or a back pill
 reading the child's name on a tool's screen, and "Give it back" at the right.
-Both are 48 tall. The side margins are 24 at every width. It is charcoal
-whatever the owner chooses for places, as Today and Focus are. No lamp is
-drawn on it.
+Both are 48 tall. The side margins are 24 at every width. It is charcoal, as
+every place is (answers 46 and 74). No lamp is drawn on it.
 
-Choices are counted as SPEC 3 counts them: the frame (tabs, Me, back, ⋯, the
-handle) is not counted; everything else that can be tapped is, the capsule
-and capture included; a list counts once; and the options of one question
-count once. Two lists of different things on one page count as two. On the
-child's surface the back pill is the frame and "Give it back" is counted,
-because it is the surface's one way out.
+Choices are counted as SPEC 3 counts them, with the reading of answer 65: the
+frame (tabs, Me, back, ⋯, the handle) is not counted; everything else that can
+be tapped is, the capsule and capture included; a list counts once, and so do
+rows under several headings; questions answered in place on one page count as
+one choice, and so do the options of one question; a single control standing
+among the questions, such as a button, counts by itself. On the child's
+surface the back pill is the frame and "Give it back" is counted, because it
+is the surface's one way out.
 
 ## 5. Screens: the parent's side
 
@@ -242,11 +253,13 @@ reading order where it differs from top to bottom.
 ### 1. Me, for position
 
 Lantern's Me, unchanged: "If things are bad right now", "Settings",
-"Medication", "Family", "About". Drawn only to show the door. 3 choices.
+"Medication", "Family", "About". Drawn only to show the door. The Family row
+exists for everyone and reads the same whether a child has been added or not
+(answer 69). No tab is lit and the Me pill is current. 3 choices.
 
 ### 2. Family, nobody added
 
-- Back pill "Me". Title "Family".
+- Back pill "Back", spoken "Back to Me". Title "Family".
 - "Everything in this space belongs to one child, so there is nowhere to put
   anything yet." (first build, with its last sentence cut; see 16)
 - "A nickname and an age band, and nothing else. Nothing about a child is
@@ -255,43 +268,49 @@ Lantern's Me, unchanged: "If things are bad right now", "Settings",
   used to label their tools."
 - Label "How old are they?", a switch of two: "4 to 11", "12 to 17".
 - White pill "Add".
-- 5 choices: the name, the band, Add, capsule, capture.
+- 4 choices: the two questions answered in place as one, Add, capsule,
+  capture.
 - States: Add is the ash pill until a name is typed.
 - Long nicknames: the title of the child's page wraps to two lines and is
   never cut. In a back pill, on the "Hand to …" pill and in the child's
   header the nickname is cut with an ellipsis where it would push another
   control off its place; the spoken name is whole.
 
-### 3. Family, direction B (recommended)
+### 3. Family
 
+- Back pill "Back".
 - Label "Children". One row per child: the nickname, second line the age
-  band. Add row "Add a child" (proposed).
-- Label "To read" (proposed). Rows, each with the first build's second line:
+  band. Add row "Add a child".
+- Label "To read". Rows, each with the first build's second line at 15/20:
   "Before a form, or instead of one" / "What an assessment actually involves,
   and what to do at the ages no validated form covers."; "Talking to the
   school" / "What to ask for, in the words schools use for it, and the one
   classroom tool with a decent amount of evidence behind it."; "Saying what
-  you noticed"; "About these tools" (proposed) / "What each tool is for, what
-  the evidence says, and what it will not do."
+  you noticed"; "About these tools" / "What each tool is for, what the
+  evidence says, and what it will not do."
 - 5 choices: the children, Add a child, the pages to read, capsule, capture.
 - States: one child is a list of one. Many children scroll; nothing changes
   shape.
 
-### 4. Family, direction A
+### 4. Not used
 
-The switch of children, then everything on 5 with the same sentence under
-Hand to Sam, then "To read". 6 things to tap, one over five (3.1).
+Family with the child in a switch. Drawn and set aside (3.1).
 
 ### 5. A child's page
 
 - Back pill "Family". ⋯ beside Me. Title: the nickname.
 - White pill "Hand to Sam" (first build: "Hand to {nickname}").
-- Under it, in ash: "Getting back out needs your code. Adnotia cannot lock
-  the phone itself." and, when a task is running, "Handing over pauses the
-  timer on Write the school email. It keeps its place at step 2." (all
-  proposed).
-- Four rows, each with a second line that says where the tool stands in the
-  tool's own words: "What we have noticed" / "Dated, specific notes about
+- Under it, in ash at 15/20: "Getting back out needs your code. Adnotia
+  cannot lock the phone itself. Giving it back needs your passcode, typed."
+  The last sentence is the one parent-read line of answer 119: Face ID or a
+  fingerprint never opens the gate, even when the phone's own unlock is turned
+  on for the app. The Passcode page says nothing about it and no word is added
+  to the gate, which a child sees.
+- On a line of its own, only while a task is running: "Your timer pauses while
+  they have it." (answer 129). There is no confirm step at the moment of
+  handing over.
+- Four rows, each with a second line at 15/20 that says where the tool stands
+  in the tool's own words: "What we have noticed" / "Dated, specific notes about
   your child, for an appointment."; "Routines" / the routine names; "First
   and then" / "Showing: first Shoes, then Tablet."; "Star chart" / "2 of 5 so
   far."
@@ -307,13 +326,14 @@ refusal: "Set a passcode first. Handing the phone over is only safe if
 getting back out needs a code, and there is no code yet." Empty second
 lines: "No routines yet.", "Nothing set.", "No chart set up yet." 4 choices.
 
-### 7. The capsule alternative
+### 7. Not used
 
-5 without the capsule. 3 choices.
+Family as a quiet room with no capsule. Drawn and set aside (3.2).
 
 ### 8. Remove
 
-A stone sheet with the capsule on its top edge. "Remove Sam? Everything
+A stone sheet with the capsule on its top edge; the page behind dims.
+"Remove Sam? Everything
 recorded about them goes too — the observation log, the routines, the chart.
 It cannot be undone from inside the app, only from a backup." (first build).
 "Remove" is a quiet text button, as SPEC 9.5 has destructive actions, and is
@@ -324,7 +344,7 @@ no second question and no Undo line.
 
 - Back pill "Sam". Title "What we have noticed".
 - Add row "Write down what happened".
-- Row "For the appointment" (proposed) / "Dated examples, from home and from
+- Row "For the appointment" / "Dated examples, from home and from
   school, to take to the appointment."
 - Label "What you have written down". Entries newest first. Each is a row:
   date and place in ash ("Mon 23 Nov · At home"), what happened in white,
@@ -341,27 +361,25 @@ The first build's guidance and "Nothing yet. The first one is the hardest and
 they get quicker." The way to the sheet is absent until there is an entry.
 3 choices.
 
-### 11. Write one down, direction A
+### 11. Write one down
 
-Described in 3.4. A sheet from 184 with the capsule at 106 to 170. Sheet
-title "Write down what happened", Close; label "What happened?"; field; "In
-your own words, the way you would tell someone who was not there."; a when
-pill "Today" and a place pill; charcoal pill "Save this one", which ends 6
-above the keyboard. 5 choices.
+Described in 3.4. A sheet from 184 over the dimmed page. It rises above y 188,
+so it carries no capsule (section 4). Sheet title "Write down what happened",
+Close; label "What happened?"; field; "In your own words, the way you would
+tell someone who was not there."; a when pill "Today" and a place pill;
+charcoal pill "Save this one", which ends 6 above the keyboard. 3 choices: the
+question with its when and where as one, Save this one, Close.
+
+Capture stays the adult's own: it offers no "about Sam" (answer 127). Five
+taps from Today to start writing an observation is accepted.
 
 The place pill opens the first build's five places, in its order: "At home",
 "At school", "Out and about", "With family or friends", "Somewhere else"
 (drawn on 12b).
 
-### 12. Write one down, direction B
+### 12. Not used
 
-Back pill "What we have noticed". Title "Write down what happened". The five
-questions in the first build's order and words: "When did it happen?",
-"Where?", "What happened?", "What was going on beforehand?" with "Tired,
-hungry, just come off a screen, a change of plan, or nothing in particular.",
-"Did anything help?" with 'Including "nothing did". That is worth knowing
-too.' Pill "Save this one", below the edge. 8 things to tap, three over five.
-Not recommended.
+The first build's form on one page. Drawn and set aside (3.4).
 
 ### 12a. An entry's own page
 
@@ -379,7 +397,7 @@ Not recommended.
 ### 12b. One question, in a sheet
 
 A row on 12a opens its question alone, in a stone sheet with the capsule on
-its edge. "Where?" is drawn: the five places as option rows 52 tall, the
+its edge, over the dimmed page. "Where?" is drawn: the five places as option rows 52 tall, the
 chosen one at weight 700 with a check. "When did it happen?" opens the
 phone's own date picker. The three text questions open a field with the
 keyboard up and their hint beneath. What is typed or chosen is kept; there is
@@ -398,46 +416,103 @@ The back pill is cut to "What we ha…" beside ⋯ and Me (section 4). Me ends a
 - The sheet itself, on white, exactly as it prints. It goes under the drawn
   edge at 602 and scrolls.
 - 5 choices.
-- The sheet drawn is the recommended one (P2). It carries no count of days.
+- The sheet drawn is P2 (3.5, section 12). It carries no count of days. Its
+  body is in the system's sans and its headings in the serif, as the first
+  build prints, and its mark keeps its colours (answers 159 and 160, which the
+  report area settled for the same engine's sheet).
+
+### 14a. About these tools
+
+- Back pill "Family". Title "About these tools". Under it the row's own
+  second line from 3: "What each tool is for, what the evidence says, and what
+  it will not do."
+- One row for each Family entry, by the first build's name, with the first
+  build's summary as its second line: "What we have noticed" / "A dated note
+  of specific things, from home and from school, to take to an appointment.";
+  "Routines and the chart" / "Set up what happens in a morning, what comes
+  first and next, and a star chart you run yourself."; "For your child" / "The
+  screen you hand over: a timer, today's list, first and then, and their
+  stars."
+- Label "What is not here", the Library's own heading. One row, "A record of a
+  child's medication", which opens the Library's entry of that name
+  (answer 126). The title is the Library area's and is proposed there; this
+  row repeats it and adds no word. It is the only place Family points at the
+  absence: there is no row for it on a child's page and nothing on the child's
+  surface.
+- 3 choices: the list, capsule, capture.
 
 ### 14. About these tools: one entry
 
-A Library entry reached inside Family. The tier in the rubric's words
-("Established. This is based on treatments with repeated trial evidence in
-children with ADHD and their parents."), the first build's notice that every
-tier is a proposal, then "What it is", "What the evidence says", what it will
-not do and references. 2 choices.
+A Library entry reached inside Family. Drawn: "Routines and the chart", the
+first build's entry for routines, first and then, the star chart and praise.
+
+**The tier it prints (answers 124 and 125).** This is provisional, to build
+on. A second reader alone settles a tier, and nothing here assigns one. The
+entry follows the documents, not the first build's manifest, which says
+Established for the whole entry: `docs/04-family-space.md` and ADR-044
+decision 6 carry the standing proposals, and `docs/02-evidence-rubric.md`
+says the default on a credible challenge is to lower the tier until it is
+resolved. So the entry opens with three parts, each a label in ash over its
+sentence in white, with the proposal line directly under each:
+
+| Label, from `04-family-space.md`'s table | Sentence |
+|---|---|
+| "Visual schedule, first / then board, visual timer and reward chart, as aids on their own" | The rubric's Plausible wording: "Plausible. This tool comes from techniques used in evidence-based treatment, but this specific tool has not itself been tested in trials. Some people find it useful." |
+| "Sleep routine" | The rubric's Promising wording for the Family space: "Promising. There is trial evidence for this in children with ADHD and their parents, but the studies are small or have methodological weaknesses. Treat it as worth trying, not as proven." |
+| "Routines, clear instructions, praise and rewards, as parent-training techniques" | "Established for parenting and conduct outcomes. Blinded effects on core symptoms are small.", from the table's "A for parenting and conduct outcomes; honest that blinded effects on core symptoms are small" |
+
+Under the first stands the notice in full, with "tool" for "module" and
+nothing else changed (answer 104): "Every tier here is a proposal. The rubric
+requires that a tier is assigned by someone other than the person who wrote
+the tool, and that has not happened yet." Under the second and the third
+stands its first sentence, "Every tier here is a proposal."
+
+Then the first build's "What it is" and "What the evidence says", what it
+will not do and references, unchanged. 2 choices.
+
+This entry goes first in the second reader's packet, with the old Established
+and the proposed tiers side by side. That packet is `docs/review/claims.md`,
+which is not this area's file.
+
+No tier appears on the child's surface.
 
 ### 15. A child's routines
 
 - The first build's lead: "A short list for a part of the day, in order.
   Three or four steps is usually better than eight — the point is that it is
   the same every time, not that it is complete."
+- The tier as text of its own at 15/20, directly under the lead and before
+  anything can be started (answers 103 and 124): the rubric's Plausible
+  wording, its first word at weight 650 in white, and under it "Every tier
+  here is a proposal." It is the proposed tier for the aids on their own
+  (14), and is provisional in the same way.
 - Rows: the routine's name, second line "3 steps · 7:30" or "3 steps · after
   tea". Add row "New routine".
 - Row "Print the schedule" / "On paper, for the fridge or the bedroom door."
-  (proposed).
 - 5 choices.
 
 ### 16. One routine
 
 Title, context "Sam · 3 steps", a when pill that holds a time or the parent's
 own words ("After tea"), label "Steps", the steps with minutes in Lantern's
-duration mark, add row "Add a step". There is no Start: whether a child's
-routine is run and ticked is an open question in `04-family-space.md`.
-5 choices. The when and the minutes are the parent's, on the parent's page.
+duration mark, add row "Add a step". There is no Start: in the first version
+a child's routine is a list to look at, on the phone and on paper, and nobody
+ticks it in the app, parent or child (answer 120). The open question in
+`04-family-space.md` stays open for a later decision record. 5 choices. The when and the minutes are the parent's, on the parent's page.
 Neither is shown to the child (30, P3).
 
-The sleep routine is this page. A bedtime routine is a routine named
-"Bedtime". No separate builder is drawn, because the first build has no
-wording for one and the technique is the routine. `04-family-space.md` pairs
-the routine with "the child sleep observations in the log"; no screen here
-marks an observation as being about sleep, and that half is a question for
-the owner (section 17).
+The sleep routine is this page (answer 124). A bedtime routine is a routine
+named "Bedtime"; there is no builder of its own, because the technique is the
+routine. `04-family-space.md` pairs the routine with "the child sleep
+observations in the log". There is no sleep mark in the first version: an
+observation cannot be marked as being about sleep, and a parent writes "at
+bedtime" in their own words. A mark would be a new field that invites tallying
+the log. The sleep routine's proposed tier is stated in the entry (14).
 
 ### 17. Print the schedule
 
-White pill "Print or save as PDF" and the sheet (P3). 3 choices.
+White pill "Print or save as PDF" and the sheet (P3). Kept, as drawn
+(answer 169). 3 choices.
 
 ### 18 and 19. First and then
 
@@ -445,8 +520,10 @@ White pill "Print or save as PDF" and the sheet (P3). 3 choices.
   needed in a difficult moment. Set it here and it shows on the handed-over
   screen."), the pair drawn as the child will see it, "Showing: first Shoes,
   then Tablet.", text button "Clear it". 4 choices.
-- 19: a sheet with the capsule on its edge, two fields labelled "First" and
-  "Then" and a charcoal pill "Set it". 4 choices.
+- 19: a sheet over the dimmed page with the capsule on its edge, two fields
+  labelled "First" and "Then" and a charcoal pill "Set it". 3 choices: the two
+  fields answered in place as one, Set it, Close.
+- Words only: no pictures in the first version (answer 128).
 
 ### 20. Star chart
 
@@ -460,9 +537,10 @@ White pill "Print or save as PDF" and the sheet (P3). 3 choices.
 - "There is no button here that removes a star, on purpose. Charts that take
   points away work less well and feel worse, so this one only ever adds."
 - 5 choices.
-- No Undo line follows "Give a star": Lantern's six-second Undo would be a
-  control that removes a star. This is the one place the two rules meet, and
-  it is a question for the owner.
+- No Undo line follows "Give a star" (answer 123): Lantern's six-second Undo
+  would be a control that removes a star. This is the one exception to Undo. A
+  star given by a slip costs nothing, and "Start again at zero" exists and
+  asks first.
 
 ### 21, 22, 23. Pages to read
 
@@ -476,26 +554,32 @@ White pill "Print or save as PDF" and the sheet (P3). 3 choices.
 - 23 "What an assessment involves": the first build's text. 2 choices.
 - "Talking to the school" has the same shape as 21 and is not drawn.
 
-### 37 to 39, 41. States of the child's page
+### 38, 39, 41. States of the child's page
 
-- 37: white places. "Hand to Sam" is the charcoal pill, and the edge at 602
-  is the white cover with its faint shadow.
-- 38: after the code. The capsule reads "Paused".
-- 39: 320 wide. The compact frame. The sentence under the pill takes five
-  lines, so the four rows start below the edge and are reached by scrolling.
-  The capsule's step is cut with an ellipsis, "Write the qu…", as SPEC 4
-  allows. No text shrinks.
+- 38: after the code. The capsule reads "Paused" and stays so until the parent
+  taps Resume. The timer's line is not shown, since nothing is running.
+- 39: 320 wide. The compact frame. The sentence under the pill takes four
+  lines and the timer's line one. The first tool's name and the first line
+  under it are above the edge; the other three rows are reached by scrolling.
+  The capsule's step is cut with an ellipsis, "Write the qu…", and stays one
+  line (answer 77). No text shrinks.
 - 41: larger text, about 135%. The page is longer and scrolls. Two of the
-  four rows are above the edge.
+  four rows are above the edge, their second lines at 20/26.
+- 37 is not used: the child's page on white places was drawn and set aside
+  when the places were answered charcoal with no switch (answer 46).
 
 ## 6. Screens: the child's surface
 
-Every word here is the first build's, and nothing is shown that the first
-build did not show a child, with the three exceptions listed in section 16.
-Text is 16 px or more, every target is 48 or more, there is no text entry,
-no link, no settings and no way out but the parent's code.
+Every word here is the first build's and carries over exactly as it is
+(answer 170): "Timer", "What is happening", "First and then", "Your stars",
+the timer's words, the empty lines and "Give it back". Nothing is shown that
+the first build did not show a child, with the three exceptions listed in
+section 16, each allowed (answers 166, 167 and 168). Text is 16 px or more,
+every target is 48 or more, there is no text entry, no link, no settings and
+no way out but the parent's passcode. There are no pictures in the first
+version (answer 128), no tier, and no capsule.
 
-### 24. The four rows (direction A)
+### 24. The four rows
 
 The child's nickname at 28/34. "Give it back". Four rows 120 tall, 26/32:
 "Timer", "What is happening", "First and then", "Your stars". 2 choices as
@@ -504,11 +588,14 @@ order: the name, the four rows, then Give it back, so the way out is last.
 
 ### 25. The four rows, a timer running
 
-The Timer row carries a bar and "3:48" in terracotta. 2 choices.
+The Timer row carries a bar and "3:48" in terracotta (answer 167). It is the
+same time the timer's own face shows, with no word and no sound, and it tells
+the child which row is running. Under Reduce Motion the bar changes in steps,
+as on the timer itself. 2 choices.
 
-### 26. Direction B
+### 26. Not used
 
-A tool's screen with the bar of four at the foot. 5 or 8 choices (3.3).
+The four as a bar at the foot. Drawn and set aside (3.3).
 
 ### 27, 28, 29. Timer
 
@@ -522,6 +609,12 @@ A tool's screen with the bar of four at the foot. 5 or 8 choices (3.3).
 - Done: "Time is up." in white. No sound, nothing flashes, nothing is
   recorded.
 - 4 choices: how long, Start or Pause, Reset, Give it back.
+- **It counts, and that is inside "nothing moves by itself" (answer 122).**
+  The child pressed Start, and it stops by itself only by reaching zero. A
+  clock somebody started is content, not decoration.
+- **Under Reduce Motion** the numbers still change each second, the bar moves
+  in plain steps with no easing or flourish, and "Time is up." appears with no
+  flash and no sound.
 
 **When the five lengths do not fit one switch.** The words may not go under
 16 px, so the switch gives way, not the type. The lengths are one switch only
@@ -538,18 +631,20 @@ separate pills that wrap to two rows, three and two, the chosen one filled:
 
 ### 30. What is happening
 
-Each routine the parent built: its name, and its steps in order on a plain
-rail with a dot at each. That is what the first build showed a child. No
-step numbers, no time of day and no minutes are shown, and nothing is
-ticked; each is a question for the owner. View only. Empty: "Nothing on the
-list." 1 choice: Give it back. The page scrolls.
+Every routine the parent built, in the parent's order (answer 121): its name,
+and its steps in order on a plain rail with a dot at each. There is no chooser
+and nothing is picked by the time of day. That is what the first build showed
+a child. The dots only hold the list together (answer 168). A child sees no
+step numbers, no minutes and no time of day, and nothing is ticked (answer
+120). View only. Empty: "Nothing on the list." 1 choice: Give it back. The
+page scrolls.
 
 ### 32, 33, 42. First and then
 
 "First" in ash, the first word in white at 64; a hairline; "Then" in ash, the
 second word in ash at 64. Empty: the title "First and then" and "Nothing
 set." Long words and larger text step down to 44 and wrap; they are never
-cut. 1 choice.
+cut. Words only, no pictures (answer 128). 1 choice.
 
 ### 34. Your stars
 
@@ -563,8 +658,14 @@ Nothing can be pressed but Give it back. 1 choice.
 code"), "Continue", and the phone's own number pad. A wrong code: "That code
 did not match. Try again." in the same place, in white. Nothing turns red,
 shakes, counts tries or locks for a time. New: a back pill reading the
-child's name, so a child who taps Give it back is not left at a locked door.
-2 choices.
+child's name, so a child who taps Give it back is not left at a locked door
+(answer 166). 2 choices.
+
+The code is the app's passcode, as in the first build; there is no second
+code (answer 119). The gate takes the typed passcode only. Face ID or a
+fingerprint never opens it, even when the phone's own unlock is turned on for
+the app, because a child can hold the phone up to a parent's face. No word on
+the gate says so; the parent reads it on the child's page (5).
 
 - **36a, 320 wide.** The message steps down from 26/32 to 22/28 and wraps in
   272. The field and Continue are 56 tall at 160 and 228, inside the 24
@@ -581,23 +682,29 @@ lines, which the row holds. Nothing scrolls. 2 choices.
 
 ## 7. Paper
 
-- **P1** The observations sheet as the first build prints it.
-- **P2** The same with four lines removed (recommended; the owner decides).
+- **P2** The observations sheet: the first build's sheet with lines taken out
+  and the year added to its dates (3.5, section 12). Its body is in the
+  system's sans, its headings in the serif, and its mark in its own colours.
 - **P3** The schedule: the nickname, each routine's name and its steps, set
   large. It carries only what the parent wrote, only what the first build
   showed a child, and no word of the app's. No minutes, no time, no ring to
-  tick, no mark, no date and no footer. Instrument Sans, black on white.
+  tick, no mark, no date and no footer. Instrument Sans, black on white: it is
+  not a clinician's page and keeps Lantern's face (answer 159).
+- P1, the observations sheet as the first build prints it today, was drawn
+  and set aside (3.5).
 
-The printed schedule rests on `09-product-brief.md` ("A printed schedule is a
-first-class output"; "routines print"). Two older documents say otherwise and
-have not been amended: `04-family-space.md` exclusion 7 lets a child's data
-leave only by "printing a form or the observation log", and
-`07-design-system.md` says only the three reports print. If the schedule is
-kept, those two need an ADR; that is listed in section 17.
+**The printed schedule is kept (answer 169),** as drawn, with no ring to tick:
+a printed ring is a tick that prejudges answer 120, and a family that wants
+ticks can draw them. It rests on `09-product-brief.md` ("A printed schedule is
+a first-class output"; "routines print"). Two older documents say otherwise:
+`04-family-space.md` exclusion 7 lets a child's data leave only by "printing a
+form or the observation log", and `07-design-system.md` says only the three
+reports print. A decision record amends both before the schedule is built. It
+is not this area's file and is still owed (section 17).
 
 ## 8. Taps
 
-From Today, direction B for the parent and A for the child.
+From Today.
 
 | To reach | Path | Taps |
 |---|---|---|
@@ -615,19 +722,20 @@ From Today, direction B for the parent and A for the child.
 | Between two of the child's tools | back, a row | 2 |
 | Out of the child's surface | Give it back, the code, Continue | 2 and the code |
 
-Direction A for the parent takes one tap off every row from the third down.
-Five taps to start writing an observation is the long one. A parent who uses
-the log daily would want it nearer; that is a question for the owner (section
-17), not something to solve with a sixth choice on Today.
+Five taps to start writing an observation is the long one, and it is accepted
+(answer 127): capture stays the adult's own and offers no "about Sam", because
+one wrong tap would file a note about a child among the adult's tasks or the
+reverse.
 
 ## 9. Components
 
 Existing Lantern components, unchanged: header pills, page title, context
 line, rows with a second line, add row, when pill, white, ash and charcoal
 pills, text button, switch, stone sheet with Close, fields, the keyboard, the
-capsule, its paused form and its picture on a sheet's edge, capture disc,
-drawer, tabs, the bar and its running, paused and used-up forms, the duration
-mark, the drawn edge a page ends at.
+capsule, its paused form and its picture on a sheet's edge, the dimmed page
+behind a sheet, the Me pill's current form, capture disc, drawer, tabs, the
+bar and its running, paused and used-up forms, the duration mark, the drawn
+edge a page ends at.
 
 Shared with the medication area's board: the answered row (the question
 small above, the answer below) and the option row (52 tall, a check and
@@ -650,91 +758,94 @@ New in this area:
 - **The sheet preview**: a white page inside a parent's page, used by 13 and
   17. The report area draws the same thing.
 - **The number pad** on the gate is the phone's own, drawn as a stand-in.
+- **The tier as text**: the rubric's sentence at 15/20 in ash with its first
+  word at weight 650 in white, and the proposal line 4 under it (15). On an
+  entry (14) each tier is a label in ash over its sentence in white at 17/22
+  and weight 600.
 
 ## 10. Measured
 
-Measured in the browser on every phone and paper (the scripts are kept
-outside the repository):
+Measured in the browser on every phone and paper, after the redraw of 17
+December 2026 (the scripts are kept outside the repository). Each render is
+one phone at 1x, 422 by 876 (352 by 600 at 320 wide).
 
-- No text under 12 px on a parent's page; none under 16 px on the child's
-  surface.
+- No text under 12 px on a parent's page; the smallest is the tab labels at
+  12. None under 16 px on the child's surface.
 - No target under 44 on a parent's page; none under 48 on the child's
   surface.
 - Every text and background pair is 4.5:1 or better. The lowest is 4.72,
   terracotta on the lifted capsule fill, as SPEC states: "Now" on the
-  parent's pages, and the time on the child's own capsule in the alternative
-  (31). On the recommended child's surface the lowest is 5.46, the terracotta
-  time on the Timer row.
-- No text runs outside a screen, at 390 or on the phones drawn at 320. One
-  thing is cut on purpose: the capsule's step at 320 ("Write the qu…"), and
-  the back pill on 12c, both with an ellipsis.
-- Choices, as SPEC 3 counts: no screen in the recommended directions has
-  more than five. Two alternatives do, and say so on the board: Family in
-  direction A (4) has six, and writing an observation in direction B (12)
-  has eight. The child's bar of four (26) has five or eight.
+  parent's pages. On the child's surface the lowest is 5.46, the terracotta
+  time on the Timer row. A dimmed page behind a sheet cannot be used and is
+  not measured.
+- No line of text is cut by an edge on any still.
+- No text runs outside a screen, at 390 or on the phones drawn at 320. Two
+  things are cut on purpose, both with an ellipsis: the capsule's step at 320
+  ("Write the qu…") and the back pill on 12c.
+- Choices, by the reading of answer 65: no screen has more than five. The
+  counts that changed with that reading are 2 (four), 11 (three) and 19
+  (three).
 - The font loads from `src/bench/fonts`; the board makes no network request.
 
-Not measured: the phones not drawn at 320 were not forced to 320 in this
-draft. The rules in section 4 are what is meant to hold there.
+Not measured: the phones not drawn at 320 were not forced to 320. The rules in
+section 4 are what is meant to hold there.
 
 ## 11. What nothing here does
 
-No red. No count of days without an entry on any screen, as long as the
-owner chooses P2 (3.5). No streak, no "so far this week", no reminder.
+No red. No count of days without an entry on any screen or on the sheet
+(answer 164). No streak, no "so far this week", no reminder.
 Nothing is computed from the log: no pattern, no most common place, no
 tally. Nothing reads the log to suggest advice. The app never awards,
 removes or prompts a star. Nothing about a child leaves the phone except by
 the parent printing or copying a sheet they have read.
 
-## 12. Found in the first build's observations sheet
+## 12. The first build's observations sheet, and what P2 takes out
 
-Running the first build's report engine on six entries prints these. Each is
-for the owner, because each is wording for a clinician.
+Running the first build's report engine on six entries prints the lines
+below. P2 removes what is listed and adds no word (answers 164 and 165).
 
-1. "Wednesday, October 28 to Monday, November 23 · 6 of 27 days logged (22%)"
-   and "Note: 21 days in this range have no entry, so the figures below rest
-   on a partial record." A log of things noticed is not a daily record, and
-   this is a count of days on which a parent wrote nothing about a child.
-   **P2 removes both.**
-2. "These entries pre-date this version of the log, so their timing was not
-   recorded." It is not true: the footer reads the adult's daily record, and
-   an observation carries no time of writing. **P2 removes it**, and the
-   "About this record" heading it stood under.
-3. "Kept in Adnotia, a self-managed daily log on the patient's phone,
-   unverified. Ratings are self-reported and recalled at the end of each day.
-   This section is shown to the patient too." The adult report's legend.
-   There is no patient, no rating and no end-of-day recall here. **P2 removes
-   it.**
-4. "Generated Tuesday, November 24 from a self-kept daily log." For the same
-   reason as 1, "daily log" is not what this is. Left as it is in both P1 and
-   P2, because mending it is new wording.
-5. "6 entries across 4 weeks, from at home, at school, out and about and with
-   family or friends." reads "from at home". Left as it is in both; mending
-   it is new wording.
-6. "Written by a parent at the time or shortly after." is printed whatever
-   the dates say; an entry can be dated a month back. Left as it is.
-7. Dates print in the device's locale ("Wednesday, October 28"), which is
-   not the form the screens use.
-8. The child's nickname is nowhere on the sheet. Whether it should be is the
-   owner's: a nickname on a page handed to a clinician identifies less than a
-   name and still says whose page it is.
+| The first build prints | P2 | Why |
+|---|---|---|
+| "Wednesday, October 28 to Monday, November 23 · 6 of 27 days logged (22%)" | "Wednesday, October 28, 2026 to Monday, November 23, 2026" | A log of things noticed is not a daily record; the figure counts days on which a parent wrote nothing about a child. The dates stay in the device's form and gain the year |
+| "Note: 21 days in this range have no entry, so the figures below rest on a partial record." | removed | The same count |
+| "About this record" and "These entries pre-date this version of the log, so their timing was not recorded." | both removed | Not true of observations: the footer reads the adult's daily record, and an observation carries no time of writing |
+| "Kept in Adnotia, a self-managed daily log on the patient's phone, unverified. Ratings are self-reported and recalled at the end of each day. This section is shown to the patient too." | removed | The adult report's legend. There is no patient, no rating and no end-of-day recall here |
+| "Generated Tuesday, November 24 from a self-kept daily log." | "Generated Tuesday, November 24, 2026 from a self-kept log." | "daily" is not what this is; the year is added |
+| "6 entries across 4 weeks, from at home, at school, out and about and with family or friends." | "6 entries across 4 weeks: at home, at school, out and about and with family or friends." | It read "from at home". "from" is taken out and the comma before it becomes a colon |
+| "Written by a parent at the time or shortly after. Nothing here is scored or rated, and the entries are chosen by the parent rather than prompted by the app." | "Nothing here is scored or rated, and the entries are chosen by the parent rather than prompted by the app." | An entry can be dated a month back, so the first sentence can be untrue |
 
-Not re-run for this draft: P1 is the engine's output as captured for draft 1.
-The body text of the guidance pages (22, 23) and the Library entry (14) was
-taken from the first build's files and has not been compared line by line a
-second time.
+Left as they are: the dates of the entries ("Nov 9"), in the device's form;
+and the child's nickname, which stays off the sheet. A clinic needs a real
+name, which the app does not hold, and a parent writes it by hand.
+
+Two things follow the report area's answers for the same engine's sheet, and
+change no word: the body is in the system's sans with the headings in the
+serif (answer 159), and the letterhead's mark prints in its own colours
+(answer 160). Draft 2 drew the body in the serif and the mark in grey.
+
+The colon in the sixth row is the one mark on the sheet that the first build
+did not print. Answer 165 gives the line with it.
+
+Before the sheet is built, a decision record amends the sentence in
+`04-family-space.md` that says the log prints the adult report's footer.
+
+Not re-run for this draft: the lines are the engine's output as captured for
+draft 1. The body text of the guidance pages (22, 23) and the Library entry
+(14) was taken from the first build's files and has not been compared line by
+line a second time.
 
 Also found, outside the sheet: the first build's gate has no way back for a
-child who taps "Give it back"; the `family-routines` manifest says tier A
-while ADR-044 proposes C for the aids on their own and B for the sleep
-routine; and no Library text says why a child's medication is absent, which
-`04-family-space.md` asks for.
+child who taps "Give it back" (mended by the back pill, answer 166); and the
+`family-routines` manifest says tier A while ADR-044 proposes C for the aids
+on their own and B for the sleep routine (answer 125; section 5, phone 14).
 
 ## 13. Reading order for a screen reader
 
 Parent's pages follow the app: back pill, Me, ⋯, the title, the page from the
-top, then the capsule, capture, the handle and the tabs. A sheet takes the
-order while it is up and the page behind is hidden from the reader. The
+top, then the capsule, capture, the handle and the tabs. The Me pill is
+announced as current and no tab is. The back pill on Family is spoken "Back to
+Me". A sheet takes the order while it is up and the page behind is hidden from
+the reader. The
 capsule on a sheet's edge is a picture and is not in the order.
 
 - The child's page (5): the pill is announced with its sentence as its
@@ -744,6 +855,8 @@ capsule on a sheet's edge is a picture and is not in the order.
 - An entry's page (12a): each row is its question, then its answer or hint.
 - A back pill cut with an ellipsis is spoken whole.
 - The sheet preview (13, 17) is read as a document, after the buttons.
+- A tier (14, 15) is read as its sentence, then "Every tier here is a
+  proposal."
 - The star chart: the stars are one image, "2 stars". "2 of 5 so far." is
   text.
 - The child's surface: the name, the page, then "Give it back" last. The
@@ -762,24 +875,58 @@ capsule on a sheet's edge is a picture and is not in the order.
 - The routine editor's sheets: a step's name and minutes, the when pill's
   sheet, reordering, removing a routine.
 - "Talking to the school", "If they are under six", "If they are thirteen or
-  older" and the other three Library entries: same shape as 21, 23 and 14.
+  older" and the other two Family entries ("What we have noticed", "For your
+  child"): same shape as 21, 23 and 14.
 - The text questions' sheets from 12a, the date picker, and removing an
   entry.
 - The range sheet on 13 and the copied text.
 - The gate and the other child's screens at larger text, and every phone but
   five at 320: the rules are in sections 4 and 6.
-- The crisis page for parents: it belongs to the Me and crisis area. With no
-  spaces, where the child- and parent-specific lines show is a question.
-- A statement of why a child's medication is absent: no wording exists.
-- Marking an observation as being about sleep.
+- The crisis page for parents: it belongs to the Library area. The parent's
+  groups show there once a child has been added (answer 111).
+- The Library's entry on why a child's medication is not recorded: the Library
+  area's page. Family only links to it (14a).
+- No sleep mark in the first version: an observation is not markable as being
+  about sleep (answer 124).
+- The first and then and star chart pages do not yet carry a tier line of
+  their own; the list of changes for this round names the Routines page only.
 - The child's surface in landscape, on a tablet, with the phone's own guided
   access, and what the phone's lock screen shows.
 - Setting a passcode: Settings' area.
-- Pictures for first and then.
-- Where first and then and the chart live in schema version 2: ADR-046 holds
-  a child's routines; the other two have no home yet.
+- Pictures for first and then, and for the four rows: not in the first
+  version (answer 128).
+- Where first and then and the chart live in the stored record: inside the
+  child's profile, always. For now they stay where the first build keeps them,
+  in the child's family-routines slice; if the decision record for question
+  151 moves the document to version 3, they go beside the child's routines in
+  the same profile (answer 131).
 
-## 15. Changed in draft 2, after review
+## 15. What changed
+
+### Draft 3, from the answers of 17 December 2026
+
+| Answer | What was done |
+|---|---|
+| 114, 115, 116, 117 | One direction for each: a page for each child, the sheet for an observation, four rows for the child, no capsule for the child. Phones 4, 12, 26 and 31 removed with their shots |
+| 70 | The capsule shows on the parent's Family pages. Phone 7, the quiet room, removed with its shot |
+| 46, 74 | Charcoal with no switch. Phone 37, the child's page on white, removed with its shot |
+| 164, 165 | P2 is the sheet, with "daily", "from" and one sentence taken out and the year added. Redrawn on paper and on 13. P1 removed with its shot |
+| 159, 160 | The sheet's body in the system's sans and its mark in colour, as the report area's sheet |
+| 129 | Under "Hand to Sam" the second sentence is "Your timer pauses while they have it."; 5, 8, 39 and 41 redrawn |
+| 119 | "Giving it back needs your passcode, typed." under "Hand to Sam"; the gate takes the typed passcode only |
+| 118 | The pause on handing over is settled, and does not resume by itself |
+| 122, 167 | The Reduce Motion sentences for the timer and its row |
+| 124, 125 | Routines carries its tier sentence and the proposal line (15). The entry behind "About these tools" prints the documents' proposed tiers, each with the line (14). Both provisional; no tier is assigned |
+| 126 | "About these tools" is drawn (14a) with one row to the Library's entry on a child's medication |
+| 76 | Second lines at 15/20, rows 64 tall; every parent's phone re-rendered and its edge set between lines again |
+| 72 | No tab lit; the Me pill current; "Back" on the Family page (2, 3) |
+| 71 | The page dims behind a sheet (8, 11, 12b, 19). The sheet on 11 rises above 188 and lost its capsule |
+| 65 | Counts by the new reading: 2 is four, 11 is three, 19 is three |
+| 120, 121, 123, 127, 128, 130, 131, 166, 168, 169, 170 | Marked settled where each is described; nothing redrawn |
+
+The board is regrouped in rows of four. Each render is one phone at 1x.
+
+### Draft 2, after review
 
 Each of the reviewer's ten points was checked against the board and the
 first build before it was changed. All ten were real.
@@ -806,28 +953,30 @@ two older documents is stated.
 
 Not done: the reviewer's scratch files were not looked for or removed.
 
-## 16. Proposed wording, for the owner
+## 16. New wording
 
-Every word below is new: the first build does not have it. None of it is
-settled.
+Every word below is new: the first build does not have it. It was approved by
+delegation on 17 December 2026 (answer 78), to build on, and stands until the
+owner says otherwise.
 
-**Printed for a clinician: no new words.** P2 only removes lines from the
-first build's sheet (section 12). P1 adds and removes nothing.
+**Printed for a clinician: no new words.** P2 only removes lines and parts of
+lines from the first build's sheet and adds the year to two dates (section
+12).
 
 **Shown to a child: no new words.** Three things on the child's surface are
-new and are not words of the app's; each is the owner's to allow:
+new and are not words of the app's. Each is allowed:
 
-| New on the child's surface | Where |
-|---|---|
-| The back pill reads the child's own nickname | every tool's screen, and the gate (27 to 36a) |
-| The Timer row shows a bar and the time left, "3:48" | the four rows, while the child's timer runs (25) |
-| A dot on a rail beside each step | What is happening (30) |
+| New on the child's surface | Where | Answer |
+|---|---|---|
+| The back pill reads the child's own nickname | every tool's screen, and the gate (27 to 36a) | 166 |
+| The Timer row shows a bar and the time left, "3:48" | the four rows, while the child's timer runs (25) | 167 |
+| A dot on a rail beside each step | What is happening (30) | 168 |
 
 Everything else on the child's surface is verbatim from
 `src/modules/child-tools/strings.ts`, `src/kernel/family/childSurface.ts`,
-`src/kernel/ui/timer.ts` and the gate in `src/kernel/ui/family.ts`. Not
-shown, though the app holds them: a step's minutes, a routine's time, and
-step numbers.
+`src/kernel/ui/timer.ts` and the gate in `src/kernel/ui/family.ts`
+(answer 170). Not shown, though the app holds them: a step's minutes, a
+routine's time, and step numbers.
 
 **Printed for a child (the schedule, P3): no words of the app's.** The
 nickname, the routines' names and the steps are the parent's.
@@ -837,91 +986,92 @@ nickname, the routines' names and the steps are the parent's.
 | Words | Where |
 |---|---|
 | "Add a child" | add row on Family (3) |
-| "To read" | label on Family (3, 4) |
-| "About these tools" | row on Family (3, 4) and back pill on 14 |
-| "Getting back out needs your code. Adnotia cannot lock the phone itself." | under Hand to Sam (4, 5) |
-| "Handing over pauses the timer on Write the school email. It keeps its place at step 2." | under Hand to Sam when a task runs (4, 5) |
+| "To read" | label on Family (3) |
+| "About these tools" | row on Family (3), title of 14a and back pill on 14 |
+| "Getting back out needs your code. Adnotia cannot lock the phone itself." | under Hand to Sam (5) |
+| "Giving it back needs your passcode, typed." | under Hand to Sam, after the sentence above (5); answer 119 |
+| "Your timer pauses while they have it." | under Hand to Sam when a task runs (5); answer 129. It replaces draft 2's "Handing over pauses the timer on Write the school email. It keeps its place at step 2." |
 | "For the appointment" | row on the log (9) and title of 13 |
 | "Print the schedule" | row on Routines (15) and title of 17 |
 | "On paper, for the fridge or the bedroom door." | second line of that row (15) |
 | "3 steps · 7:30", "3 steps · after tea", "Sam · 3 steps" | routine rows and context (15, 16); the word "steps" is Lantern's |
 | "Before a form" | back pill on 23, shortened from the page's title |
-| "Everything in this space belongs to one child, so there is nowhere to put anything yet." | 2; the first build's text with "Children is in the bar at the top." cut, since there is no bar |
+| "Everything in this space belongs to one child, so there is nowhere to put anything yet." | 2; the first build's text with "Children is in the bar at the top." cut, since there is no bar. It still says "space", though there are no spaces now; answer 78 takes that word out of two other sentences and does not name this one, so it is left and listed in section 17 |
 | "Mon 23 Nov", "Wednesday 28 October" | the form of dates in the log, on pills and as an entry's title (9, 11, 12a) |
 | The first build's hint standing as an unanswered row's second line | 12a; the words are the first build's, the use is new |
+| The three labels over the tiers: "Visual schedule, first / then board, visual timer and reward chart, as aids on their own", "Sleep routine", "Routines, clear instructions, praise and rewards, as parent-training techniques" | the entry (14); each is a row label from `04-family-space.md`'s table, shown to a parent for the first time |
+| "Established for parenting and conduct outcomes. Blinded effects on core symptoms are small." | the entry (14); from `04-family-space.md`'s "A for parenting and conduct outcomes; honest that blinded effects on core symptoms are small". Provisional, for the second reader (answer 125) |
+| "Every tier here is a proposal." standing alone | under the tier on Routines (15) and under the second and third tiers of the entry (14); the first sentence of the first build's notice |
+| "… the person who wrote the tool …" | the notice in full on the entry (14); "module" became "tool" and nothing else changed (answer 104) |
+| "What is not here" and "A record of a child's medication" | label and row on 14a; both are the Library area's words, repeated |
 
 Reused from Lantern or the other areas without change: "Print or save as
 PDF", "Copy as text", "the last 30 days", "Close", "New routine", "Add a
-step", "Steps", "Paused", "Now".
+step", "Steps", "Paused", "Now", "Back". The rubric's Plausible and Promising
+sentences are `docs/02-evidence-rubric.md`'s own.
 
-## 17. Questions for the owner
+## 17. The questions, as answered
 
-1. Choosing a child: a page for each (B, recommended) or one page with a
-   switch (A, six things to tap)?
-2. Writing an observation: the sheet, then a row to a question (A,
-   recommended), or the first build's form on one page (B, eight things to
-   tap)? If B, does a form of fields count as one choice? QUESTIONS 26 asks
-   that only of switches.
-3. Does the Now capsule show on the parent's Family pages (recommended) or
-   is Family a quiet room as the crisis page is?
-4. On the child's surface: no capsule and the timer on its own row
-   (recommended), or a capsule of the child's own at the foot?
-5. Does handing over pause the parent's running task? It is drawn so.
-6. Is the code that leaves the child's surface the app's passcode, as in the
-   first build, or a code of its own? May Face ID or a fingerprint open the
-   gate? A child can hold a phone up to a parent's face.
-7. The child's surface: four rows (A, recommended) or a bar of four (B)?
-8. The observations sheet: as the first build prints it (P1), which puts a
-   count of days with no entry on the page and on paper, or with the four
-   lines removed (P2)? And "daily log" in the Generated line, "from at
-   home", the nickname on the sheet, and dates in the device's locale.
-9. Is a child's routine ever run and ticked, by the parent or the child?
-   This is an open question in `04-family-space.md`; nothing is ticked here.
-10. What does a child see of a routine beyond its name and steps? Not drawn,
-    and each would be new on the child's surface: step numbers, when the
-    routine happens ("7:30", "After tea"), and a step's minutes ("20 min").
-    The first build showed an optional clock time beside a step; the new
-    routine model has no such field.
-11. Do all of a child's routines show on the child's screen, or the ones the
-    parent chooses, or the one for this part of the day?
-12. The child's timer counts seconds. Is that inside "nothing moves by
-    itself", given the child pressed Start? And under Reduce Motion?
-13. After "Give a star", is there Lantern's six-second Undo? It would be a
-    control that removes a star. Drawn without.
-14. Is the sleep routine a routine named Bedtime, as drawn, or a builder of
-    its own? `04-family-space.md` pairs it with "the child sleep observations
-    in the log": should an observation be markable as about sleep, and how?
-    The routine's tier (B, proposed in ADR-044) is not written on any screen.
-15. The `family-routines` Library entry says Established; ADR-044 proposes
-    Plausible for the aids on their own. Which does 14's shape print?
-16. The statement that a child's medication is deliberately absent: there is
-    no wording. Should it be written, and where does it sit?
-17. With no spaces, where do the child- and parent-specific crisis lines
-    show?
-18. Do the Family row in Me and its pages exist for everyone, or only once
-    asked for (QUESTIONS 19)?
-19. Five taps from Today to start writing an observation. Should capture
-    offer "about Sam" to a person who has a child added? It would be a new
-    control on the capture sheet.
-20. Is the child's surface always charcoal, whatever places are?
-21. Pictures for first and then, and for the four rows (ADR-045's Pocket
-    Props): wanted, and who draws them?
-22. The printed schedule. Is it kept? If so `04-family-space.md` exclusion 7
-    and the print rule in `07-design-system.md` need an ADR, since both
-    predate the brief. And should a printed step carry a ring to tick by
-    hand? It is drawn without; a ring would record nothing in the app.
-23. On a 320 by 568 phone the two sentences under "Hand to Sam" fill the
-    screen above the edge and the four tools start below it (39). Should the
-    sentences be shorter, or the second one shown only at the moment of
-    handing over?
-24. A back pill cut with an ellipsis ("What we ha…") or a shorter name of its
-    own for the log's back pill? A shorter name is new wording.
-25. The dots on the child's rail, the nickname in the child's back pill and
-    the time on the Timer row (section 16): each allowed?
-26. Where do first and then and the chart live in schema version 2?
-27. The step's brief says nothing leaves the device "unless the person chose
-    cloud backup". The documents read for this area describe only an
-    encrypted export. If a cloud backup exists, does it carry a child's
-    profile, and is the parent told so in Family?
-28. The store and regulatory review for an app with a child's surface is
-    still waiting on a person; nothing here stands in for it.
+Draft 2 ended with 28 questions for the owner. Each was answered by
+delegation on 17 December 2026; the numbers are the questions in
+`design/lantern/QUESTIONS.md`. Each stands until the owner says otherwise.
+
+| Draft 2's question | Answer | Settled as |
+|---|---|---|
+| 1. Choosing a child | 114 | A page for each child |
+| 2. Writing an observation | 115, 65 | The sheet, then a row to a question |
+| 3. The capsule on the parent's Family pages | 70 | It shows |
+| 4. A capsule for the child | 117 | None; the timer on its own row |
+| 5. Handing over pauses the parent's task | 118 | Yes, and nothing resumes by itself |
+| 6. The code that gives it back | 119 | The app's passcode, typed; never Face ID or a fingerprint |
+| 7. The child's surface | 116 | Four rows |
+| 8. The observations sheet and its lines | 164, 165 | P2, three further cuts, the year; no nickname |
+| 9. Running a child's routine | 120 | Not in the first version; nothing is ticked |
+| 10. What a child sees of a routine | 168 | Its name, its steps and the dots; no numbers, minutes or times |
+| 11. Which routines a child sees | 121 | All of them, in the parent's order |
+| 12. The child's timer counts seconds | 122 | Inside the rule; Reduce Motion as in section 6 |
+| 13. Undo after "Give a star" | 123 | None |
+| 14. The sleep routine | 124 | A routine named Bedtime; no sleep mark in the first version |
+| 15. Which tier the Family entry prints | 125 | Provisional: the documents' proposals. Needs a second reader |
+| 16. Why a child's medication is absent | 126 | An entry in the Library; "About these tools" links to it |
+| 17. The parent's crisis lines | 111 | On the crisis page once a child has been added |
+| 18. The Family row in Me | 69 | For everyone, reading the same on and off |
+| 19. An observation from capture | 127 | No |
+| 20. The child's surface always charcoal | 74 | Yes, as every place is |
+| 21. Pictures | 128 | Not in the first version |
+| 22. The printed schedule | 169 | Kept, with no ring |
+| 23. Under "Hand to Sam" at 320 | 129 | One short line for the timer |
+| 24. A long back pill | 130 | Cut with an ellipsis |
+| 25. The dots, the nickname and the time | 166, 167, 168 | Each allowed |
+| 26. First and then and the chart in the stored record | 131 | Inside the child's profile |
+| 27. Cloud backup | 66 | None in the app; a saved backup holds every child's profile, and the Backups page says so |
+| 28. The store and regulatory review | none | Still waiting on a person |
+
+**Still owed, and not this area's to do:**
+
+- A second reader for the tiers the entry (14) and Routines (15) print. Until
+  then both are provisional and say so on the screen.
+- A clinician's reading of the guidance pages and of the Library's words on a
+  child's medication.
+- A decision record amending `04-family-space.md`: exclusion 7, so the parent
+  may also print the schedule; the sentence that the log prints the adult
+  report's footer; and a dated note that the sleep routine pairs with sleep
+  observations by the parent's own words. With it, the print rule in
+  `07-design-system.md`.
+- The phone check of answer 116: a child uses the four rows without help. And
+  Voice Control under Me (answer 72).
+
+**Found in this round and left for the owner:**
+
+- At 320 wide the tools still do not all start above the edge (39). Answer 129
+  shortened the timer's line, and answer 119 added a sentence to the same
+  place. Together they take five lines, as before; the first tool's name is
+  now above the edge and the other three are below it.
+- "Everything in this space belongs to one child…" (2) still says "space".
+  Answer 78 takes the word out of two sentences in other areas and does not
+  name this one. Changing it would be new wording.
+- Answer 103 puts the tier on every tool's first page. This round's list names
+  the Routines page only, so the log (9), first and then (18) and the star
+  chart (20) carry no tier line yet.
+- `design/lantern/app/index.html` and `QUESTIONS.md` still name the shots of
+  the phones removed here (4, 7, 12, 26, 31, 37 and P1).
