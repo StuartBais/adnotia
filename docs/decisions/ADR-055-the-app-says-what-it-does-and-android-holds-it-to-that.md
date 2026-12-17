@@ -26,8 +26,8 @@ Privacy wording is the one kind this project cannot afford to have wrong.
 
 Two questions about Android came with the build plan. Android can enforce "no
 request" by leaving out the internet permission, but Google's purchase library
-may need that permission. And since Android 14 an app must be granted the
-right to fire an alarm at an exact minute, which may be refused.
+may need that permission. And on recent versions of Android an app must be
+granted the right to fire an alarm at an exact minute, which may be refused.
 
 ## Decision
 
