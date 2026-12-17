@@ -1302,7 +1302,9 @@ export function mountBench(options: BenchOptions): Bench {
       else if (capsuleButton) capsuleButton.focus({ preventScroll: true });
       else landFocus();
     }
-    holdAwake(showFocus);
+    // Only while the clock runs (answer 6): paused, the screen is left to
+    // the phone's own auto-lock.
+    holdAwake(showFocus && current.kind === 'running');
     if (pendingScroll) {
       const restore = pendingScroll;
       pendingScroll = undefined;

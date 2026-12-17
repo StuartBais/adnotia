@@ -176,8 +176,8 @@ export const ABOUT = {
         'Whether Today and Focus can be told apart at a glance.',
         'The bar burning down, and the minutes straight after the phone has been locked for 5 minutes.',
         'A clock left running: start, lock the phone for 45 minutes, and come back.',
-        'Step done, Resume or a tick, then Undo on the Next line.',
-        'Focus, from the capsule or the step: the screen stays on while it is open.',
+        'Step done, Resume or a tick, then Undo on the Next line. With nothing running, Undo is on the rest of today’s own handle, which stays where it is.',
+        'Focus, from the capsule or the step: the screen stays on while the clock runs. Paused, it is left to the phone’s own auto-lock.',
       ],
     },
     {
@@ -205,7 +205,7 @@ export const ABOUT = {
       title: 'The look',
       items: [
         'Charcoal against white places, in daylight and at night. From the home screen, whether the clock and battery show over white places.',
-        'The capsule over Tasks: its second line shows “Write the school email” whole, and “Paused” sits clear of the words beside it.',
+        'The capsule over Tasks: its second line shows “Write the school email” whole, and “Paused” or “Stopped” sits clear of the words beside it.',
         'The type is Instrument Sans in a tab and from the home screen, not the phone’s own.',
         'The light around the step on an OLED screen.',
       ],
