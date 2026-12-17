@@ -351,13 +351,14 @@ export function fieldSheet(props: FieldProps): FieldSheet {
 
 export interface DeleteProps extends ShellProps {
   hasSteps: boolean;
+  hasNote: boolean;
   onDelete: () => void;
 }
 
 /** The confirm before Delete: the question, what goes with it, and Delete. Never coloured. */
 export function deleteSheet(props: DeleteProps): Built {
   return shell(props, 'delete', [
-    h('p', { class: 'ts-line t-meta', text: deleteLine(props.hasSteps) }),
+    h('p', { class: 'ts-line t-meta', text: deleteLine(props.hasSteps, props.hasNote) }),
     h('button', {
       class: 'pill quiet pad',
       type: 'button',

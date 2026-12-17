@@ -55,6 +55,9 @@ export const T = {
   // helper line, "Goes on today's list, anytime." A proposal.
   savedToToday: "Saved to today's list",
   resumed: 'Resumed',
+  // Undrawn word for word: answer 11 gives Delete its Undo and no wording; SPEC
+  // 9.8's table has "Deleted" over the task's title. A proposal.
+  deleted: 'Deleted',
 
   // Capture.
   capture: 'Capture',
@@ -171,6 +174,8 @@ export const say = {
       : `Undo: remove ${text} from today's list`,
   undoResume: (title: string) => `Undo resume: ${title}`,
   undoSetAside: (title: string) => `Undo set aside: ${title}`,
+  /** Undrawn: follows the others. A proposal. */
+  undoDelete: (title: string) => `Undo delete: ${title}`,
   doneRow: (title: string) => `${title}, done`,
   backTo: (place: string) => `Back to ${place}`,
   setAside: (title: string, step: number | undefined) =>
@@ -230,6 +235,8 @@ export const ANNOUNCE = {
       ? `Started ${title}. ${kept} keeps its place.`
       : `Started ${title}. ${kept} keeps its place at step ${step}.`,
   done: (title: string) => `Done: ${title}`,
+  /** Undrawn: follows "Done: …". A proposal. */
+  deleted: (title: string) => `Deleted: ${title}`,
   now: (step: string) => `Now: ${step}`,
 } as const;
 
@@ -369,12 +376,14 @@ export function idleItemLabel(item: {
 }
 
 /**
- * The line under the question before Delete (plan section 11). Undrawn: a
- * proposal. It says plainly that nothing takes it back, since SPEC 9.8 gives
- * Delete no six seconds of Undo.
+ * The line under the question before Delete (plan section 11). It says
+ * plainly what goes: the task, with its steps and its note where it has them
+ * (answer 11). It no longer says there is no Undo, because there is one.
+ * Undrawn word for word: a proposal.
  */
-export function deleteLine(hasSteps: boolean): string {
-  return hasSteps
-    ? 'Its steps go with it, and there is no Undo for this.'
-    : 'There is no Undo for this.';
+export function deleteLine(hasSteps: boolean, hasNote = false): string {
+  const parts = [hasSteps ? 'its steps' : undefined, hasNote ? 'its note' : undefined].filter(
+    (part): part is string => part !== undefined,
+  );
+  return parts.length === 0 ? 'The task goes.' : `The task goes, with ${parts.join(' and ')}.`;
 }

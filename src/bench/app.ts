@@ -53,8 +53,8 @@
 // capsule, the drawer's places, a forgotten clock, the 04:00 boundary,
 // waking). actions.ts holds every change a person makes to tasks and the
 // day, with an Undo where SPEC 9.8 gives one: Start, Resume, Step done, Done,
-// a tick, Set aside and Save. The rest have none, Pause, +5 min, Delete and
-// what a task's sheets set among them.
+// a tick, Set aside, Save and, since answer 11, Delete. The rest have none,
+// Pause, +5 min and what a task's sheets set among them.
 // strings.ts holds every word, format.ts how times are written, drawer.ts the
 // drawer under a finger, keyboard.ts the keyboard, and example.ts the
 // scenario buttons. The design is design/lantern/SPEC.md, the build brief is
@@ -3064,7 +3064,7 @@ export function mountBench(options: BenchOptions): Bench {
       case 'more':
         return [...base, task.notes !== undefined && task.notes.trim() !== ''];
       case 'delete':
-        return [...base, task.title];
+        return [...base, task.title, task.notes !== undefined && task.notes.trim() !== ''];
       default:
         return base;
     }
@@ -3172,6 +3172,7 @@ export function mountBench(options: BenchOptions): Bench {
           ...shell,
           title: say.deleteQuestion(task.title),
           hasSteps: read().tasks.some((item) => item.parentId === id),
+          hasNote: task.notes !== undefined && task.notes.trim() !== '',
           onDelete: () => deleteTask(id),
         });
     }
@@ -3247,22 +3248,23 @@ export function mountBench(options: BenchOptions): Bench {
 
   /**
    * Delete, confirmed: the task and its steps go, the sheet with them, and
-   * the page drops back to where it was pushed from (plan section 11).
+   * the page drops back to where it was pushed from (plan section 11). For
+   * six seconds the Next line says "Deleted" over the task's name and offers
+   * Undo, as after any other quick tap (answer 11); Undo puts the task back,
+   * and its row is where it was.
    */
   function deleteTask(id: string): void {
     together(() => {
       tsheet = undefined;
       tsheetField = undefined;
       if (stepField === id) stepField = undefined;
-      const before = read();
-      const after = act.remove(before, id).state;
-      // An Undo about what went (the task or one of its steps) has nothing
-      // left to take back, and its lines no longer hold: it ends with them.
-      // An Undo about anything else stands.
-      const kept = new Set(after.tasks.map((task) => task.id));
-      const gone = before.tasks.filter((task) => !kept.has(task.id)).map((task) => task.id);
-      if (undo?.undo.about.some((about) => gone.includes(about))) dropUndo();
-      commit(after);
+      const result = act.remove(read(), id);
+      // It replaces any Undo live before it, one about this task included:
+      // what that would have taken back comes back with the task or not at all.
+      if (result.undo) offerUndo(result.undo);
+      else dropUndo();
+      commit(result.state);
+      if (result.announce) announce(result.announce);
     });
     if (focusLost()) landFocus(true);
   }

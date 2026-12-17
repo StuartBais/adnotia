@@ -3980,7 +3980,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     expect(id(m, 'p-title')?.textContent).toBe('Call the dentist about the crown');
   });
 
-  it('Delete: confirms, says there is no Undo, and the page drops back with its level', async () => {
+  it('Delete: confirms, says what goes, and the page drops back with its level (answer 11)', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Tasks');
     const base = depth();
@@ -3991,8 +3991,9 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
       'Delete Cancel the gym trial?',
     );
     expect(drawnText(m.container.querySelector('.ts-line')!)).toBe(
-      'Its steps go with it, and there is no Undo for this.',
+      'The task goes, with its steps.',
     );
+    expect(visibleText(m.container)).not.toContain('no Undo');
     expect(choices(m.container)).toBe(2);
     const gym = titled(stateOf(m), 'Cancel the gym trial').id;
     press(m.container, 'Delete');
@@ -4002,7 +4003,40 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     expect(rowTitles(m)).not.toContain('Cancel the gym trial');
   });
 
-  it('Delete ends an Undo about the task it deletes, which would say what is no longer so', async () => {
+  it('Delete leaves six seconds of Undo, which puts the task back with its steps where it was', async () => {
+    const m = await mount(TUE_1005);
+    press(m.container, 'Tasks');
+    const before = stateOf(m).tasks;
+    const rows = rowTitles(m);
+    press(m.container, 'Cancel the gym trial, 2 steps');
+    press(m.container, 'More');
+    press(m.container, 'Delete');
+    press(m.container, 'Delete');
+    expect(said(m)).toBe('Deleted: Cancel the gym trial');
+    const handle = id(m, 'b-handle')!;
+    expect(drawnText(handle)).toContain('Deleted');
+    expect(drawnText(handle)).toContain('Cancel the gym trial');
+    press(m.container, 'Undo delete: Cancel the gym trial');
+    expect(stateOf(m).tasks).toEqual(before);
+    expect(rowTitles(m)).toEqual(rows);
+    expect(id(m, 'b-undo')).toBeNull();
+  });
+
+  it('Delete’s Undo goes after six seconds, and the task stays gone', async () => {
+    const m = await mount(TUE_1005);
+    press(m.container, 'Tasks');
+    press(m.container, 'Fix the bike light');
+    press(m.container, 'More');
+    press(m.container, 'Delete');
+    expect(drawnText(m.container.querySelector('.ts-line')!)).toBe('The task goes.');
+    press(m.container, 'Delete');
+    expect(id(m, 'b-undo')).not.toBeNull();
+    outlastUndo();
+    expect(id(m, 'b-undo')).toBeNull();
+    expect(stateOf(m).tasks.some((task) => task.title === 'Fix the bike light')).toBe(false);
+  });
+
+  it('Delete replaces an Undo about the task it deletes, and its own Undo brings the task back as it was', async () => {
     const m = await opened();
     press(m.container, 'Start this instead');
     expect(id(m, 'b-undo')).not.toBeNull();
@@ -4010,24 +4044,17 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     press(m.container, 'Delete');
     press(m.container, 'Delete');
     expect(stateOf(m).tasks.some((task) => task.title === 'Call the dentist')).toBe(false);
-    expect(id(m, 'b-undo')).toBeNull();
     const handle = id(m, 'b-handle')!;
     expect(drawnText(handle)).not.toContain('Started Call the dentist');
-    // The email stays stopped at step 2: nothing was taken back.
+    expect(nameOf(id(m, 'b-undo')!)).toBe('Undo delete: Call the dentist');
+    // The email stays stopped at step 2: the start was not taken back.
     expect(model.running(stateOf(m).tasks)).toBeUndefined();
-
-    // After a tick, the same: the row's page deleted, its Undo goes with it.
-    press(m.container, 'Tasks');
-    press(m.container, 'Mark done: Fix the bike light');
-    expect(nameOf(id(m, 'b-undo')!)).toBe('Undo done: Fix the bike light');
-    press(m.container, 'Fix the bike light, done');
-    press(m.container, 'More');
-    press(m.container, 'Delete');
-    press(m.container, 'Delete');
-    expect(id(m, 'b-undo')).toBeNull();
+    // Undo: the call is back, with the clock that was running on it.
+    press(m.container, 'Undo delete: Call the dentist');
+    expect(model.running(stateOf(m).tasks)?.title).toBe('Call the dentist');
   });
 
-  it('Delete leaves an Undo about another task standing', async () => {
+  it('Delete is the newer undoable tap: it replaces an Undo about another task', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Tasks');
     press(m.container, 'Mark done: Fix the bike light');
@@ -4035,9 +4062,8 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     press(m.container, 'More');
     press(m.container, 'Delete');
     press(m.container, 'Delete');
-    expect(nameOf(id(m, 'b-undo')!)).toBe('Undo done: Fix the bike light');
-    press(m.container, 'Undo done: Fix the bike light');
-    expect(titled(stateOf(m), 'Fix the bike light').doneAt).toBeUndefined();
+    expect(nameOf(id(m, 'b-undo')!)).toBe('Undo delete: Cancel the gym trial');
+    expect(titled(stateOf(m), 'Fix the bike light').doneAt).toBeDefined();
   });
 
   it('opens over the running task’s own page with nothing riding its edge', async () => {

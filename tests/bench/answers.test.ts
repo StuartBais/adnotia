@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { CRISIS_STRINGS, crisisPage } from '../../src/kernel/shell/crisis';
 import { CRISIS_LINK } from '../../src/bench/screens/places';
 import * as model from '../../src/domains/tasks';
+import * as act from '../../src/bench/actions';
+import { EMAIL } from '../../src/bench/example';
+import { loadScenario, migrateBench, type BenchDomains } from '../../src/bench/state';
+import { deleteLine } from '../../src/bench/strings';
+import { emptyDomains } from '../../src/kernel/store';
 import {
   choices,
   drawnText,
@@ -156,5 +161,53 @@ describe('a task’s page (answers 10 and 22)', () => {
     );
     expect(choices(m.container)).toBe(before);
     expect(stateOf(m).tasks.some((task) => task.title === BOILER)).toBe(true);
+  });
+});
+
+describe('Delete (answer 11)', () => {
+  it('says what goes with the task: its steps, its note, both or neither', () => {
+    expect(deleteLine(false, false)).toBe('The task goes.');
+    expect(deleteLine(true, false)).toBe('The task goes, with its steps.');
+    expect(deleteLine(false, true)).toBe('The task goes, with its note.');
+    expect(deleteLine(true, true)).toBe('The task goes, with its steps and its note.');
+  });
+
+  it('takes back a delete in the model: the task, its steps, its marks and its draft', () => {
+    const now = new Date(TUE_1005);
+    const base = loadScenario(migrateBench(emptyDomains(), now), 'example', now);
+    const email = base.tasks.find((task) => task.title === EMAIL)!;
+    const state: BenchDomains = {
+      ...base,
+      bench: {
+        ...base.bench,
+        passed: ['x', email.id, 'y'],
+        drafts: { fields: { [act.stepDraftKey(email.id)]: 'half a step' } },
+      },
+    };
+    const gone = act.remove(state, email.id);
+    expect(gone.state.tasks.some((task) => task.id === email.id)).toBe(false);
+    expect(gone.state.tasks.some((task) => task.parentId === email.id)).toBe(false);
+    expect(gone.undo?.lines).toEqual({ line1: 'Deleted', line2: EMAIL });
+    const back = gone.undo!.inverse(gone.state, new Date(now.getTime() + 3000));
+    expect(back.tasks).toEqual(state.tasks);
+    expect(back.bench.passed).toEqual(['x', email.id, 'y']);
+    expect(back.bench.drafts.fields).toEqual({ [act.stepDraftKey(email.id)]: 'half a step' });
+    // Twice is once.
+    expect(gone.undo!.inverse(back, now)).toBe(back);
+  });
+
+  it('brings a running task back stopped if something else has started since', () => {
+    const now = new Date(TUE_1005);
+    const state = loadScenario(migrateBench(emptyDomains(), now), 'example', now);
+    const email = state.tasks.find((task) => task.title === EMAIL)!;
+    const gone = act.remove(state, email.id);
+    const other = gone.state.tasks.find((task) => task.parentId === undefined)!;
+    const later = new Date(now.getTime() + 2000);
+    const started = { ...gone.state, tasks: model.startWork(gone.state.tasks, other.id, later) };
+    const back = gone.undo!.inverse(started, later);
+    expect(model.running(back.tasks)?.id).toBe(other.id);
+    expect(
+      back.tasks.filter((task) => task.sessions.some((session) => session.stop === undefined)),
+    ).toHaveLength(1);
   });
 });
