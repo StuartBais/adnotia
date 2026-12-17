@@ -1,5 +1,5 @@
 // The Library (design/lantern/SPEC.md section 12), as a stub: "Library", Me,
-// and five rows, each a name over one plain line. Each opens a page under a
+// and six rows, each a name over one plain line. Each opens a page under a
 // back pill that says it is not in this prototype (plan section 11). The
 // capsule rides here as on every place. A tool's evidence tier would be
 // written in words inside it, never as a letter or a badge; there is none to

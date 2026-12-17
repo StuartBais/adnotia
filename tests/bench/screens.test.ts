@@ -4066,7 +4066,7 @@ describe('9 · Routines (SPEC 5.9)', () => {
     expect(m.container.querySelector('.screen h1')?.textContent).toBe('Routines');
     expect(id(m, 't-routines')?.getAttribute('aria-current')).toBe('page');
     expect(drawnText(m.container.querySelector('.body .helper')!)).toBe(
-      'Open a routine to start it.',
+      'Open a routine to see its steps.',
     );
     expect(rowsOf(m)).toEqual([
       'Morning · 6 steps · Ran today',
@@ -4108,7 +4108,7 @@ describe('9 · Routines (SPEC 5.9)', () => {
     expect(readingOrder(m.container)).toEqual([
       'Routines',
       'Me',
-      'Open a routine to start it.',
+      'Open a routine to see its steps.',
       'Morning, 6 steps, ran today',
       'Leaving the house, 4 steps',
       'Evening wind-down, 5 steps',
@@ -4173,7 +4173,7 @@ describe('9 · Routines (SPEC 5.9)', () => {
     expect(readingOrder(m.container).slice(0, 4)).toEqual([
       'Routines',
       'Me',
-      'Open a routine to start it.',
+      'Open a routine to see its steps.',
       'New routine',
     ]);
   });
@@ -4197,10 +4197,7 @@ describe('a routine’s own page, without running (SPEC 12; owner default 10)', 
     expect(id(m, 't-routines')?.getAttribute('aria-current')).toBe('page');
     expect(nameOf(id(m, 'b-back')!)).toBe('Back to Routines');
     const sentences = [...m.container.querySelectorAll('.page .sentence')].map(drawnText);
-    expect(sentences).toEqual([
-      'Running a routine is not in this prototype.',
-      'In the app, a routine starts from its own page, and starting it stops the timer on Write the school email. It keeps its place at step 2.',
-    ]);
+    expect(sentences).toEqual(['Running a routine is not in this prototype.']);
     // Nothing offers to start it: no Start, no Start this instead.
     expect(controls(m.container).map(nameOf)).not.toContain('Start');
     expect(controls(m.container).map(nameOf)).not.toContain('Start this instead');
@@ -4235,7 +4232,6 @@ describe('a routine’s own page, without running (SPEC 12; owner default 10)', 
       'Me',
       'Leaving the house',
       'Running a routine is not in this prototype.',
-      'In the app, a routine starts from its own page, and starting it stops the timer on Write the school email. It keeps its place at step 2.',
       'Steps',
       'Step 1: Keys, phone and wallet, 1 minute',
       'Step 2: Put shoes on, 2 minutes',
@@ -4248,13 +4244,12 @@ describe('a routine’s own page, without running (SPEC 12; owner default 10)', 
     ]);
   });
 
-  it('with nothing running says only where it would start, and a step with no minutes says none', async () => {
+  it('with nothing running says the same one sentence, and a step with no minutes says none', async () => {
     const m = await mount(TUE_0958, 'notStarted');
     press(m.container, 'Routines');
     press(m.container, 'Morning, 6 steps, ran today');
     expect([...m.container.querySelectorAll('.page .sentence')].map(drawnText)).toEqual([
       'Running a routine is not in this prototype.',
-      'In the app, a routine starts from its own page.',
     ]);
     expect(railDrawn(m.container.querySelector('.rail li')!)).toBe('1 · Open the curtains');
     expect(readText(m.container.querySelector('.rail li')!)).toBe('Step 1: Open the curtains');
@@ -4305,10 +4300,11 @@ describe('the Library (SPEC 12)', () => {
     'Exercise, Moving more, in small ways',
     'Mindfulness, Short practices, a few minutes each',
     'Thinking tools, If-then phrases and problem-solving',
-    'How we know, The evidence, and how strong it is',
+    'Preparing for an assessment, Examples to take to a first appointment',
+    'How we know, Why each tool is here, and how sure we are',
   ];
 
-  it('is a place of five rows, each a name over one plain line, and the capsule rides it', async () => {
+  it('is a place of six rows, each a name over one plain line (answers 21, 73, 105), and the capsule rides it', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Library');
     expect(m.container.querySelector('.screen h1')?.textContent).toBe('Library');
@@ -4319,11 +4315,12 @@ describe('the Library (SPEC 12)', () => {
       'Exercise',
       'Mindfulness',
       'Thinking tools',
+      'Preparing for an assessment',
       'How we know',
     ]);
     expect(rows.map((row) => nameOf(row.querySelector('.rowbtn')!))).toEqual(ROWS);
-    // No tier as a letter or a badge, and none of it called evidence-based.
-    expect(visibleText(m.container)).not.toMatch(/\bTier\b|evidence-based/i);
+    // No tier as a letter or a badge, and no line borrows the word evidence.
+    expect(visibleText(m.container)).not.toMatch(/\bTier\b|evidence/i);
     expect(m.container.querySelector('.capsule')?.classList.contains('lift')).toBe(true);
   });
 
