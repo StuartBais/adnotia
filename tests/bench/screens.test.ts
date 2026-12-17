@@ -951,14 +951,9 @@ describe('2 · The rest of today, the drawer open (SPEC 5.2)', () => {
     expect(row.querySelector('small')?.textContent).toBe('in 24 min');
   });
 
-  it('stays open for the rest of the day, through a reload', async () => {
+  it('stays open through a reload within 15 minutes', async () => {
     const m = await opened();
-    const stored = stateOf(m);
-    unmount();
-    const again = await mount(TUE_1005, 'example', (state) => ({
-      ...state,
-      bench: { ...state.bench, drawer: stored.bench.drawer },
-    }));
+    const again = await reload(m, 5);
     expect(again.container.dataset['drawer']).toBe('open');
   });
 
@@ -4600,18 +4595,38 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     expect(historyDepth()).toBe(0);
   });
 
-  it('after 15 minutes, a drawer left open opens over Today, still open: its place is kept for the day', async () => {
+  it('after 15 minutes, a drawer left open comes back folded, so Today opens on the lantern (answer 8)', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Routines');
     press(m.container, 'Leaving the house, 4 steps');
     press(m.container, /^Next/);
+    expect(m.container.dataset['drawer']).toBe('open');
     const later = await reload(m, 20);
     expect(id(later, 't-today')?.getAttribute('aria-current')).toBe('page');
-    expect(later.container.dataset['drawer']).toBe('open');
-    expect(historyDepth()).toBe(1);
-    goBack();
     expect(later.container.dataset['drawer']).toBe('folded');
+    expect(stateOf(later).bench.drawer.running).toBe('folded');
+    expect(historyDepth()).toBe(0);
     onToday(later);
+  });
+
+  it('after 15 minutes with nothing running, an open drawer comes back at half, and one left folded stays folded', async () => {
+    const m = await mount(TUE_0958, 'notStarted');
+    press(m.container, 'Rest of today');
+    expect(m.container.dataset['drawer']).toBe('open');
+    const later = await reload(m, 20);
+    expect(later.container.dataset['drawer']).toBe('half');
+    expect(stateOf(later).bench.drawer.idle).toBe('half');
+
+    // Folded by the person, it keeps that place for the day.
+    const again = await reload(later, 1, {
+      edit: (state) => ({
+        ...state,
+        bench: { ...state.bench, drawer: { ...state.bench.drawer, idle: 'folded' } },
+      }),
+    });
+    expect(again.container.dataset['drawer']).toBe('folded');
+    const longer = await reload(again, 20);
+    expect(longer.container.dataset['drawer']).toBe('folded');
   });
 
   it('a task’s page, and the words left in its "Add a step" field', async () => {

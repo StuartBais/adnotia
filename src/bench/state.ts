@@ -1071,9 +1071,24 @@ export function wake(
     forgotten.closed !== undefined || turned !== forgotten.state
       ? 'today'
       : restoreRule(passed.bench, now, options.boot);
-  if (passed.bench.away === undefined) return { state: passed, restore, closed: forgotten.closed };
-  const { away: _away, ...bench } = passed.bench;
-  return { state: { ...passed, bench }, restore, closed: forgotten.closed };
+  // Opening on Today after 15 minutes or more away, a drawer left open comes
+  // back at its default, so the screen opens on the lantern: folded while
+  // something runs or is paused, half when nothing does. One left folded or
+  // at half keeps its place for the day (answer 8).
+  const rested = restore === 'today' ? restDrawer(passed) : passed;
+  if (rested.bench.away === undefined) return { state: rested, restore, closed: forgotten.closed };
+  const { away: _away, ...bench } = rested.bench;
+  return { state: { ...rested, bench }, restore, closed: forgotten.closed };
+}
+
+function restDrawer(state: BenchDomains): BenchDomains {
+  const { running, idle } = state.bench.drawer;
+  if (running !== 'open' && idle !== 'open') return state;
+  const drawer = {
+    running: running === 'open' ? DEFAULT_DRAWER.running : running,
+    idle: idle === 'open' ? DEFAULT_DRAWER.idle : idle,
+  };
+  return { ...state, bench: { ...state.bench, drawer } };
 }
 
 // ---------------------------------------------------------------- loading
