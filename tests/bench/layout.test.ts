@@ -133,6 +133,17 @@ describe('a capsule riding a sheet', () => {
   });
 });
 
+describe('the live region', () => {
+  it('is spoken and never drawn: one clipped point, on every place', () => {
+    expect(declared('.live', 'position')).toBe('absolute');
+    expect(declared('.live', 'width')).toBe('1px');
+    expect(declared('.live', 'height')).toBe('1px');
+    expect(declared('.live', 'overflow')).toBe('hidden');
+    expect(declared('.live', 'clip')).toBe('rect(0 0 0 0)');
+    expect(declared('.live', 'white-space')).toBe('nowrap');
+  });
+});
+
 describe('the handle’s line beside Undo', () => {
   it('stops short of the pill with an ellipsis, however long the title it names', () => {
     // Undo is 78 wide, 24 from the right: its edge is 102 in, and the line ends 12 before it.

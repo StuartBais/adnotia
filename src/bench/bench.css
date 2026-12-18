@@ -444,6 +444,16 @@ svg.i28 {
   box-shadow: 0 -6px 10px -6px rgba(34, 38, 36, 0.16);
 }
 
+/* What is spoken and not drawn: the live region (app.ts). */
+.live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* ═════════════ Header row, 58–102, and Me (SPEC 9.10) ═════════════ */
 
 .hdr {
