@@ -351,26 +351,66 @@ svg.i28 {
   --ring: var(--charcoal);
 }
 
-/* The lantern's falloff (SPEC 7): a still pool of light around the block. */
+/* The lantern's falloff (SPEC 7): a still pool of light around the block. It
+   is a layer of its own under the screen's content, so that it can fade: it
+   never jumps and never travels (answer 30). Where it stands changes on
+   Start, when capture raises the lantern, and when Today is left; the app
+   then names where it stood (data-light-from) for 150 ms, and the light
+   fades out there (::after) and in where it now stands (::before). Leaving
+   Today by a tab with motion on, the closing canvas covers the screen, and
+   the same light fades inside it (.mlight, moves.ts). */
 .screen.today {
-  background:
-    radial-gradient(
-      ellipse 360px 300px at 170px var(--ly, 380px),
-      #323634 0%,
-      rgba(50, 54, 52, 0.66) 38%,
-      rgba(50, 54, 52, 0.22) 72%,
-      rgba(34, 38, 36, 0) 100%
-    ),
-    var(--charcoal);
+  background: var(--charcoal);
 }
-.screen.today[data-lamp='lit'] {
+.screen.today::before,
+.screen[data-light-from]::after,
+.mlight {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 360px 300px at 170px var(--ly, 380px),
+    #323634 0%,
+    rgba(50, 54, 52, 0.66) 38%,
+    rgba(50, 54, 52, 0.22) 72%,
+    rgba(34, 38, 36, 0) 100%
+  );
+}
+/* In the motion's layer it lies over the canvas and under what travels. */
+.morph > .mlight {
+  z-index: auto;
+}
+.screen.today[data-lamp='lit'],
+.screen[data-light-from='lit']::after,
+.mlight[data-lamp='lit'] {
   --ly: calc(100% - var(--lit-b) - 170px); /* (170, 380): Today and paused Today */
 }
-.screen.today[data-lamp='idle'] {
+.screen.today[data-lamp='idle'],
+.screen[data-light-from='idle']::after,
+.mlight[data-lamp='idle'] {
   --ly: calc(var(--sa-top) + 166px); /* (170, 220): nothing running */
 }
-.screen.today[data-lamp='planned'] {
+.screen.today[data-lamp='planned'],
+.screen[data-light-from='planned']::after,
+.mlight[data-lamp='planned'] {
   --ly: calc(100% - var(--lit-b) - 160px); /* (170, 390): nothing planned */
+}
+/* Raised above the capture sheet (set further down for the screen itself). */
+.screen[data-light-from='raised']::after,
+.mlight[data-lamp='raised'] {
+  --ly: calc(var(--sa-top) + 136px);
+}
+.screen.today[data-light-from]::before {
+  animation: bench-fade-in 150ms ease-out both;
+}
+.screen[data-light-from]::after {
+  animation: bench-fade-out 150ms ease-in both;
+}
+/* A white place has a ground of its own, which takes Today's at once. */
+.app[data-places='white'][data-ground='place'] .screen[data-light-from]::after {
+  display: none;
 }
 
 /* Where a place or a pushed page ends: a drawn edge 4 above the capsule and

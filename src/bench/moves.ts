@@ -137,6 +137,8 @@ export const DROP_MS = CAPTURE.duration;
  * coming up under a second line never reaches it.
  */
 export const REWRAP: readonly [number, number] = [0.2, 0.4];
+/** The light around the step fades over this long, and never jumps or travels (answer 30). */
+export const LIGHT_MS = 150;
 /** "Fade in the first 100 ms", and out in the last (SPEC 10). */
 const FIRST = 100;
 /**
@@ -1059,6 +1061,27 @@ export function createMoves(host: MovesHost): Moves {
       }
       return played;
     });
+    // Leaving Today by a tab, the canvas is Today's ground at once, and the
+    // light around the step went with it. It now fades where it stood, over
+    // 150 ms, inside the closing canvas (answer 30). The app names where the
+    // light was (data-light-from) as it draws the screen that replaced Today.
+    const lamp = layers.screen.dataset['lightFrom'];
+    if (o.frame === 'canvas' && dir === 1 && at === undefined && lamp) {
+      const light = document.createElement('div');
+      light.className = 'mlight';
+      light.dataset['lamp'] = lamp;
+      frame.after(light);
+      temp.push(light);
+      const box = fullBox();
+      tracks.push({
+        el: light,
+        fade: [
+          [0, 1],
+          [LIGHT_MS, 0],
+        ],
+        clip: [cutTo(box, start), cutTo(box, { box: C.whole.box, r: C.whole.box.h / 2 })],
+      });
+    }
     return { tracks, temp, hold: o.real.flatMap(hidden) };
   }
 

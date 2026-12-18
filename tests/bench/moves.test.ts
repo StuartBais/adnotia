@@ -15,6 +15,7 @@ import {
   CAPTURE_RESPONSE,
   DROP_MS,
   REWRAP,
+  LIGHT_MS,
   START_OUT,
   TAP_MS,
   TAP_RATE,
@@ -856,6 +857,35 @@ describe('a tap that moves the drawer is quicker than the drawer’s spring (ans
       over(m);
       nothingLeft(m);
     }
+  });
+
+  it('fades the light inside the closing canvas when Today is left by a tab', async () => {
+    const m = await mount(TUE_1005);
+    settle(m);
+    const before = played.length;
+    press(m.container, 'Tasks');
+    await drawn();
+    // Over the canvas's frame and under everything that travels.
+    const light = m.container.querySelector<HTMLElement>('.morph > .mlight')!;
+    expect(light).not.toBeNull();
+    expect(light.dataset['lamp']).toBe('lit');
+    expect(light.previousElementSibling?.classList.contains('mframe')).toBe(true);
+    const mine = since(before).filter((p) => p.el === light);
+    // It goes over 150 ms, never at once, and it does not travel: no transform.
+    const fade = mine.find((p) => p.frames.some((f) => 'opacity' in f))!;
+    expect(opacityAt(fade, 0)).toBe(1);
+    expect(opacityAt(fade, LIGHT_MS / 2)).toBeCloseTo(0.5, 1);
+    expect(opacityAt(fade, LIGHT_MS)).toBe(0);
+    expect(mine.some((p) => p.frames.some((f) => 'transform' in f))).toBe(false);
+    // Cut to the canvas as it closes on the capsule's slot.
+    expect(mine.some((p) => p.frames.some((f) => 'clipPath' in f))).toBe(true);
+    over(m);
+    nothingLeft(m);
+    // Coming back, Today's own light comes with Today: nothing is drawn for it.
+    press(m.container, 'Today');
+    await drawn();
+    expect(m.container.querySelector('.morph > .mlight')).toBeNull();
+    over(m);
   });
 
   it('leaves a tab switch, where no drawer moves, on the spring’s own time', async () => {

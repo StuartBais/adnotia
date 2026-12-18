@@ -589,6 +589,9 @@ export function mountBench(options: BenchOptions): Bench {
   let hadFocusPill = false;
   /** What Today showed at the last render, for the colour change on lighting. */
   let lastToday: 'lit' | 'idle' | 'planned' | undefined;
+  /** Where the light around the step stood at the last render, if Today showed (answer 30). */
+  let lastLight: string | undefined;
+  let lightTimer: ReturnType<typeof setTimeout> | undefined;
   /** The next render follows a tap that grows the capsule back: a tab, back, or a fold. */
   let arrival: 'morph' | 'other' = 'other';
   /** The live Undo, if a tap in the last six seconds can be taken back. */
@@ -1219,6 +1222,26 @@ export function mountBench(options: BenchOptions): Bench {
     const from = over;
     if (from) container.dataset['sheet'] = from;
     else delete container.dataset['sheet'];
+    // The light around the step never jumps (answer 30). Where it stands
+    // changes on Start, when capture raises the lantern or lets it down, and
+    // when Today is left: it fades out over 150 ms where it stood and in
+    // where it now stands, on either motion path. Arriving at Today, the
+    // light comes with the screen; and a page that slides in over Today
+    // (moves.ts) takes Today's picture away with its light in it.
+    const light = !today
+      ? undefined
+      : today.kind === 'lit' && from === 'today'
+        ? 'raised'
+        : lampOf(today);
+    if (lastLight !== undefined && light !== lastLight && !moves.slides(before, scene)) {
+      layer.screen.dataset['lightFrom'] = lastLight;
+      if (lightTimer !== undefined) clearTimeout(lightTimer);
+      lightTimer = setTimeout(() => {
+        lightTimer = undefined;
+        delete layer.screen.dataset['lightFrom'];
+      }, LIGHTING_MS + 50);
+    }
+    lastLight = light;
     let rides = false;
     if (sheet && from) {
       stopSheetLeaving();

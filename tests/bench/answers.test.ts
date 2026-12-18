@@ -6,7 +6,7 @@ import { fitStep } from '../../src/bench/screens/focus';
 import { CRISIS_LINK } from '../../src/bench/screens/places';
 import * as model from '../../src/domains/tasks';
 import * as act from '../../src/bench/actions';
-import { TAP_GUARD } from '../../src/bench/app';
+import { LIGHTING_MS, TAP_GUARD } from '../../src/bench/app';
 import { EMAIL } from '../../src/bench/example';
 import {
   loadScenario,
@@ -627,5 +627,85 @@ describe('the half drawer on a smaller phone (answer 24)', () => {
     const m = await mount(TUE_0958, 'notStarted');
     expect(m.container.dataset['drawer']).toBe('half');
     expect(m.container.querySelectorAll('.viewport .trow.lane')).toHaveLength(0);
+  });
+});
+
+describe('the light around the step (answer 30)', () => {
+  const TUE_0958 = '2026-11-24T09:58:00';
+  const screen = (m: Mounted) => m.container.querySelector<HTMLElement>('.screen')!;
+  const from = (m: Mounted) => screen(m).dataset['lightFrom'];
+  const rule = (selector: string) =>
+    new RegExp(`(?:^|[},])\\s*${selector.replace(/[.[\]'=:()]/g, '\\$&')}\\s*[,{]`).test(SHEET);
+
+  it('is a layer of its own that can fade, not the screen’s ground', () => {
+    const ground = /\.screen\.today\s*\{([^}]*)\}/.exec(SHEET)![1]!;
+    expect(ground).toMatch(/background:\s*var\(--charcoal\)/);
+    expect(ground).not.toMatch(/gradient/);
+    // The pool of light is drawn by a layer under the content.
+    expect(rule('.screen.today::before')).toBe(true);
+    expect(rule('.screen[data-light-from]::after')).toBe(true);
+    // Out where it stood and in where it stands, over 150 ms each.
+    expect(LIGHTING_MS).toBe(150);
+    expect(SHEET).toMatch(
+      /\.screen\.today\[data-light-from\]::before\s*\{\s*animation:\s*bench-fade-in 150ms/,
+    );
+    expect(SHEET).toMatch(
+      /\.screen\[data-light-from\]::after\s*\{\s*animation:\s*bench-fade-out 150ms/,
+    );
+    // Each place it can have stood has its own centre.
+    for (const lamp of ['lit', 'idle', 'planned', 'raised']) {
+      expect(rule(`.screen[data-light-from='${lamp}']::after`), lamp).toBe(true);
+    }
+  });
+
+  it('fades on Start, from where the unlit block had it', async () => {
+    const m = await mount(TUE_0958, 'notStarted');
+    settle(m);
+    // Nothing fades as the prototype opens.
+    expect(from(m)).toBeUndefined();
+    press(m.container, 'Start');
+    expect(screen(m).dataset['lamp']).toBe('lit');
+    expect(from(m)).toBe('idle');
+    // The name goes when the fade is over, so the light is still again.
+    vi.advanceTimersByTime(LIGHTING_MS + 50);
+    expect(from(m)).toBeUndefined();
+  });
+
+  it('fades when capture raises the lantern, and when it lets it down', async () => {
+    const m = await mount(TUE_1005);
+    settle(m);
+    press(m.container, 'Capture');
+    expect(m.container.dataset['sheet']).toBe('today');
+    expect(from(m)).toBe('lit');
+    vi.advanceTimersByTime(LIGHTING_MS + 50);
+    expect(from(m)).toBeUndefined();
+    settle(m);
+    press(m.container, 'Close');
+    expect(from(m)).toBe('raised');
+    vi.advanceTimersByTime(LIGHTING_MS + 50);
+    expect(from(m)).toBeUndefined();
+  });
+
+  it('fades out where it stood when Today is left by a tab, and comes with Today on the way back', async () => {
+    const m = await mount(TUE_1005);
+    settle(m);
+    press(m.container, 'Tasks');
+    expect(screen(m).classList.contains('today')).toBe(false);
+    expect(from(m)).toBe('lit');
+    vi.advanceTimersByTime(LIGHTING_MS + 50);
+    expect(from(m)).toBeUndefined();
+    settle(m);
+    press(m.container, 'Today');
+    expect(screen(m).classList.contains('today')).toBe(true);
+    expect(from(m)).toBeUndefined();
+    // A tick of the clock, or a rebuild in place, moves no light.
+    press(m.container, 'Pause');
+    expect(from(m)).toBeUndefined();
+  });
+
+  it('is not shown fading under a white place, which has a ground of its own', () => {
+    expect(SHEET).toMatch(
+      /\[data-places='white'\]\[data-ground='place'\] \.screen\[data-light-from\]::after\s*\{\s*display:\s*none/,
+    );
   });
 });
