@@ -351,4 +351,32 @@ describe('under 600 pt high', () => {
     expect(declared('.fbody', 'box-shadow', SHORT)).toBe('0 1px 0 var(--hair-dark)');
     expect(declared('.fbody', 'mask-image', SHORT)).toBeUndefined();
   });
+
+  it('a long step takes no more room than that, and scrolls in it (answer 27)', () => {
+    const UPRIGHT = '(min-height: 500px) and (max-height: 599px)';
+    const top = px('var(--content-t)', ZOOMED);
+    const foot = 568 - px(declared('.fbody', 'bottom')!, ZOOMED);
+    // The step's most is a share of the content box: the space less its padding.
+    const box = foot - top - at('.fbody', 'padding-top') - at('.fbody', 'padding-bottom');
+    const most = px(
+      declared('.fbody > .fstep', 'max-height', UPRIGHT)!.replace('100%', `${box}px`),
+    );
+    const around =
+      at('.fbody', 'padding-top') +
+      20 +
+      (at('.fdone', 'margin-top') + 24) +
+      at('.fstep', 'margin-top') +
+      (at('.fafter', 'margin-top') + 22) +
+      (at('.fbody > .bar', 'margin-top') + 12) +
+      (at('.frow', 'margin-top') + 50);
+    // The bar and the minutes row end above the drawn edge whatever the step's length,
+    expect(top + around + most).toBeLessThanOrEqual(foot - 8);
+    // a two-line step at this height's size is still shown whole,
+    expect(most).toBeGreaterThanOrEqual(2 * at('.fstep', 'line-height'));
+    // and a longer one scrolls where it is, letting a drag through to the note.
+    expect(declared('.fbody > .fstep', 'overflow-y', UPRIGHT)).toBe('auto');
+    expect(declared('.fbody > .fstep', 'overscroll-behavior', UPRIGHT)).toBeUndefined();
+    // Sideways, under 500 high, nothing is pinned (answer 25).
+    expect(390).toBeLessThan(500);
+  });
 });

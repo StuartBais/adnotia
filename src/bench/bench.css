@@ -1477,6 +1477,27 @@ svg.i28 {
     margin-top: 10px;
   }
 }
+/* A short upright screen, 500 to 599 pt high (568 is the one checked): the
+   clock stays pinned here too (answer 27). The content still scrolls as a
+   whole, so the note can come up from under the dock line, but a long step
+   takes no more than the room that leaves the bar, the minutes and "+5 min"
+   whole above the dock line at rest, and scrolls there under its drawn edge.
+   What stands around the step is 164: 66 above it (the context line, the
+   done row and the gaps) and 114 below (the next step, the bar and the
+   minutes row), less 16 of the foot's padding, which leaves the minutes the
+   8 above the drawn edge that a two-line step leaves them. Sideways is lower
+   than 500 and keeps scrolling from its top with nothing pinned (answer 25).
+   The step's scrolling is let through at its ends, so a drag that starts on
+   it still brings the note up. */
+@media (min-height: 500px) and (max-height: 599px) {
+  .fbody > .fstep {
+    max-height: calc(100% - 164px);
+    min-height: calc(38 * var(--pt));
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
 /* 754: a hairline of hair-dark, where the tabs' hairline is on a tabbed screen. */
 .ffoot .hair {
   position: absolute;
