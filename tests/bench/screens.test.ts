@@ -1786,6 +1786,44 @@ describe('the frame (SPEC 3)', () => {
     expect(m.container.innerHTML).not.toBe(before);
   });
 
+  it('held at 04:00, then left and come back to: the clock closes within its own day, as after any time away', async () => {
+    const m = await mount('2026-11-25T03:58:00', 'example', (state) => ({
+      ...state,
+      // An open clock: no estimate for it to have run out at.
+      tasks: state.tasks.map(({ estimateMinutes: _none, ...task }) => task),
+    }));
+    expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
+    advance(m, 1); // 03:59
+    advance(m, 1); // 04:00, held
+    advance(m, 1); // 04:01
+    expect(stateOf(m).bench.day).toBe('2026-11-24');
+    window.dispatchEvent(new Event('pagehide'));
+    m.clock.now = new Date(at('2026-11-25T04:05:00').getTime());
+    window.dispatchEvent(new Event('pageshow'));
+    // Coming back after 04:00 from time away: not a clock kept in the hand.
+    expect(stateOf(m).bench.day).toBe('2026-11-25');
+    expect(model.running(stateOf(m).tasks)).toBeUndefined();
+    const email = stateOf(m).tasks.find((task) => task.title === EMAIL)!;
+    const end = email.sessions[email.sessions.length - 1]?.stop;
+    expect(Date.parse(end!)).toBeLessThan(at('2026-11-25T04:00:00').getTime());
+    // Back in the inbox with the rest of the day that passed, and nothing said.
+    expect(email.when).toEqual({ kind: 'none' });
+    expect(stateOf(m).bench.closedByApp).toBeUndefined();
+    expect(visibleText(m.container)).not.toMatch(/Timer stopped|Paused/);
+  });
+
+  it('held at 04:00, the window only taking focus again turns the day with the clock still running', async () => {
+    const m = await mount('2026-11-25T03:58:00', 'example');
+    advance(m, 1);
+    advance(m, 1); // 04:00, held
+    advance(m, 1);
+    expect(stateOf(m).bench.day).toBe('2026-11-24');
+    // Nobody went away: no pagehide, no hidden page.
+    window.dispatchEvent(new Event('focus'));
+    expect(stateOf(m).bench.day).toBe('2026-11-25');
+    expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
+  });
+
   it('a paused Focus does not fade by itself at 04:00, and the day turns when the app is next opened', async () => {
     const m = await mount('2026-11-25T03:58:00', 'pauseLeft');
     press(m.container, /^Paused: Write the question\./);

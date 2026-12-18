@@ -3739,11 +3739,20 @@ export function mountBench(options: BenchOptions): Bench {
     void store.flush().catch(() => undefined);
   }
 
-  /** Coming back: a forgotten clock, the day, passed slots, then where to open. */
+  /**
+   * Coming back: a forgotten clock, the day, passed slots, then where to open.
+   * A day held at 04:00 turns here. If the page went away meanwhile, this is
+   * coming back after 04:00 from time away, and the held moment is only let
+   * go: `wake` turns the day as after any absence, and a running clock closes
+   * within its own day (SPEC 5.7). If it only took focus again, nobody was
+   * away, and the day turns as at a touch, the clock running on.
+   */
   function wakeUp(): void {
+    const returned = away;
     away = false;
     inHand = false;
-    turnHeldDay();
+    if (returned) heldDay = undefined;
+    else turnHeldDay();
     const state = read();
     const woken = wake(state, now());
     if (woken.restore === 'today') {
