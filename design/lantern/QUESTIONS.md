@@ -904,6 +904,8 @@ Why: Scope asks for the page within two taps of every screen, and putting help f
 
 Why: "Nothing in the app that could send it" is no longer exactly true with an export, dial links and links out, and privacy wording is the kind this project cannot afford to have wrong.
 
+Note, 18 December 2026: one of the three accepted sentences, About's fifth point, ended "so the only copy is the one on this phone". That states an outcome, which answer 67 and ADR-055 rule out, because leaving the copy out of the phone's cloud backup is a request the phone may not honour. The point now takes the Backups statement from `first-run-lock-backup.md` word for word. See `library.md`, About.
+
 ### Family and the child's surface
 
 **114. Choosing a child.** B, a page for each child (recommended). A, one page with the child in a switch, which holds six things to tap. Which? See `family-03-family-b` and `family-04-family-a`.
