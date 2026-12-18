@@ -49,6 +49,7 @@ import {
   mapTo,
   placeAt,
   scrub as scrubbed,
+  hastened,
   springCurve,
   type Animate,
   type Box,
@@ -114,6 +115,15 @@ export interface MovesHost {
 
 /** The drawer's spring (SPEC 10, response 0.35 s), and the lantern and Focus on it. */
 const SPRING: Curve = springCurve();
+/**
+ * A tap that moves the drawer is quicker than a finger's release: about
+ * 350 ms from the tap to rest, with no overshoot (answer 30; provisional, to
+ * be judged on a phone). The drawer's spring comes to rest in 514 ms, so a
+ * tap plays the same motions in this share of their time, which is the
+ * spring of a response of about 0.24 s. A finger's release keeps 0.35.
+ */
+export const TAP_MS = 350;
+export const TAP_RATE = TAP_MS / SPRING.duration;
 /** Capture's: "about 300 ms, critically damped" (SPEC 10). */
 export const CAPTURE_RESPONSE = 0.28;
 const CAPTURE: Curve = springCurve(CAPTURE_RESPONSE);
@@ -594,9 +604,12 @@ export function createMoves(host: MovesHost): Moves {
     sentBack: { at: number; to: number } | undefined,
     plays: Plan[],
   ): void {
-    if (prev.position !== next.position) {
+    // A tap moved the drawer: it, and the lantern folding into the capsule
+    // or out of it over the same drawer, take a tap's time (answer 30).
+    const byTap = prev.position !== next.position;
+    if (byTap) {
       const flight = drawerFlight(snap);
-      if (flight) plays.push(flight);
+      if (flight) plays.push(hastened(flight, TAP_RATE));
     }
     const samePresent = prev.present !== undefined && prev.present === next.present;
     const lanternDir = !prev.focus && !next.focus ? lanternMorph(prev, next) : undefined;
@@ -609,6 +622,7 @@ export function createMoves(host: MovesHost): Moves {
       // Only a morph sent back the way it came sets off from where it was.
       const from = sentBack && sentBack.to !== (lanternDir === 1 ? 1 : 0) ? sentBack.at : undefined;
       present = lanternPlay(lanternDir, prev, next, snap, from);
+      if (present && byTap) present = hastened(present, TAP_RATE);
     } else if (
       prev.today === 'idle' &&
       next.today === 'lit' &&

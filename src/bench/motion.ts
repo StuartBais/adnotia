@@ -469,6 +469,28 @@ export interface Plan {
   onEnd?: () => void;
 }
 
+/**
+ * The same motion in `rate` of its time: its length, where it is at each
+ * moment, and every fade, delay and length of its tracks' own, all scaled
+ * together, so nothing in it changes but how long it takes. A spring played
+ * this way is the spring of a shorter response, still critically damped: it
+ * keeps its easing and never passes its end.
+ */
+export function hastened<P extends Plan>(plan: P, rate: number): P {
+  const progress = plan.progress;
+  return {
+    ...plan,
+    duration: plan.duration * rate,
+    ...(progress ? { progress: (ms: number) => progress(ms / rate) } : {}),
+    tracks: plan.tracks.map((track) => ({
+      ...track,
+      ...(track.fade ? { fade: track.fade.map(([at, v]) => [at * rate, v] as const) } : {}),
+      ...(track.duration === undefined ? {} : { duration: track.duration * rate }),
+      ...(track.delay === undefined ? {} : { delay: track.delay * rate }),
+    })),
+  };
+}
+
 export interface Running {
   readonly plan: Plan;
   /** Where it is now, from 0 to 1 along `from` to `to`. */
