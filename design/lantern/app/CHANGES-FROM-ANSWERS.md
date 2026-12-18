@@ -2,10 +2,23 @@
 
 17 December 2026. The owner delegated the answers to the 170 questions in
 `design/lantern/QUESTIONS.md` (ADR-049). This is the list of concrete changes
-those answers imply. **None of it has been done.** It is the next round's
-work, in this order: specifications and boards, the prototype, documents, then
-the first code that depends on no build route. The numbers in brackets are the
-questions behind each change.
+those answers imply, in this order: specifications and boards, the prototype,
+documents, then the first code that depends on no build route. The numbers in
+brackets are the questions behind each change.
+
+**Where it stands, 18 December 2026.** Sections 1 to 3 were worked through in
+one round, on the branch `claude/intelligent-darwin-488bx6`, and each part
+below now opens with a line beginning "State:". Three parts of them were not
+reached and are marked not done: `BUILD-PLAN.md`, `QUESTIONS.md`, and the
+review packets in `docs/review/`. Section 4 is left for the next round. The
+states were checked against the tree and its history, not taken from the
+accounts of the agents that did the work. A reviewer of each area was another
+agent; no person has read any of it.
+
+One rule of the round went further than this list. Where the list says a
+direction is "kept as the record", the round took it off the board and deleted
+its shots, leaving one line that it was drawn and set aside. The record is git
+history: commit `dcadb92` is the last with every direction drawn.
 
 Three things hold throughout. A change to a word a clinician reads or a child
 sees is made exactly as its answer words it, and no further. No tier is
@@ -14,6 +27,16 @@ assigned or changed. An answer the owner overturns takes its changes with it.
 ## 1. Specifications and boards
 
 ### `design/lantern/SPEC.md`
+
+State: done. SPEC is draft 7, and its section 15 lists every change by answer
+number. Four things in it are for the owner to see. Answer 52 keeps Me on the
+current tab with that tab still current, and answer 72 says no tab is current
+under Me; SPEC follows 72 and records both. Answer 27 calls 32/38 Today's
+size, and Today's step is 40/46; SPEC uses the figures. The places the open
+drawer can be pulled from (14) are provisional until the phone check. And
+section 15 discloses the rules SPEC adds that no answer words, among them
+"Deleted" on the Next line and the look of an empty Save. The "Stopped"
+capsule and the 12-hour layouts are specified and measured, not drawn.
 
 - **Section 3, counting the five choices.** Questions answered in place count
   once; rows under several headings count once; a single control among the
@@ -83,15 +106,28 @@ assigned or changed. An answer the owner overturns takes its changes with it.
 
 ### `design/lantern/board.html` and `shots/`
 
+State: done. Pages 3b and 6b are kept, captioned as not taken, as this item
+says. Beyond it, the drawn edge, the 15/20 second lines and "Timer stopped"
+were drawn where the board showed the old form. `design/lantern/README.md`
+still says `board.png` is rendered at twice the size; it is 1x now.
+
 - Page 8 redrawn with "+ Add a step" (10). Pages 3a and 3b redrawn with a
   note (22). Pages 3b and 6b marked as the alternative not taken (46).
 
 ### `design/lantern/PROTOTYPE-PLAN.md`
 
+State: done.
+
 - The Wake Lock held "while the clock runs" (6). The coming-back row gains the
   drawer's default (8). Section 21 and the Android question updated (54, 153).
 
 ### `medication-sleep.md`, its board and shots
+
+State: done, with one difference. B was not kept on the board: its four phones
+and the entry on white places (phone 11) were removed. Two things an answer
+does not settle are left as drawn: the index page has no summary, so its tier
+stands under the title (103); and phone 14 draws the capsule at ordinary size
+at larger text, where the Library board applies answer 77's floor.
 
 - A marked as chosen; B kept as the record; B's undrawn sheets no longer owed
   (79). Counts redone: entry A 5, Before medication 4, a night 4 (65).
@@ -109,6 +145,18 @@ assigned or changed. An answer the owner overturns takes its changes with it.
   marks in section 14, as approved by delegation (78).
 
 ### `report.md`, its board, the two sheet files and paper shots
+
+State: done, with one difference: the with-average sheet, phone 10 and its
+paper shots were deleted, not kept, and so were phones 13, 16 and 20. Three
+things are for the owner. Answers 158 and 159 pull against each other: in the
+system's sans the sheet's length follows the phone's face, and on the machine
+that rendered it thirty days print as five pages on A4 and four on US Letter,
+not the four that 158 measured in Instrument Sans. Nothing was tightened to
+force four; it wants counting from a real phone. Answer 161 does not give the
+year's form or the page number's place; the year follows every date in the
+letterhead and the number is at the foot, right. And the reworded line of 94
+is drawn only where nothing is logged (phone 17), because phones 1, 21 and 23
+show an appointment and the first build shows one line or the other.
 
 - `report-sheet-without-average.html` becomes the sheet; the with-average
   sheet and phone 10 are kept as the record only (90, 157).
@@ -128,6 +176,15 @@ assigned or changed. An answer the owner overturns takes its changes with it.
   160, 162.
 
 ### `library.md`, its board and shots
+
+State: done. Phones 2, 5, 6, 12, 25, 34 and 35 were removed; phone 11 is kept
+as the one picture of the white look, as answer 74 says. Phones 36 and 37 are
+new. Six pieces of wording had no words in their answers and are marked
+proposed in `library.md` section 12, for the owner: the second line of
+"Preparing for an assessment", the title of the entry on a child's
+medication, a sentence in the quiz exclusion, two deletions in an entry a
+parent reads, a sentence on the under-six guidance page, and the word
+"Version" on About, which reads 0.0.0 until there is a release.
 
 - Six rows in the Library, with the proposed second line for "Preparing for an
   assessment" and the new line for How we know; redraw phones 1 and 2
@@ -154,6 +211,16 @@ assigned or changed. An answer the owner overturns takes its changes with it.
 
 ### `family.md`, its board and shots
 
+State: done. Phones 4, 7, 12, 26, 31, 37 and P1 were removed, `family-07`
+included. Phone 14a is new. Not done, because no answer words them: a tier
+line on the first page of the log, first and then and the star chart (103
+names every tool, this list names only Routines); and the word "space" in one
+sentence on phone 2 (78). At 320 wide the four tools still do not all start
+above the edge on the hand-over page (129, with 119's added sentence). The
+tiers drawn on phones 14 and 15 are the documents' standing proposals and
+wait on a second reader (125). The P2 shot keeps its file name,
+`family-p2-observations-recommended.png`, because question 164 cites it.
+
 - B marked as chosen for choosing a child; drop phone 4 (114). A for writing
   an observation; drop phone 12 (115). A for the child's surface; drop phone
   26 (116). No capsule for the child; drop phone 31 (117). `family-07` kept
@@ -176,6 +243,13 @@ assigned or changed. An answer the owner overturns takes its changes with it.
   170. "No sleep mark in the first version" in sections 14 and 16 (124).
 
 ### `first-run-lock-backup.md`, its board and shots
+
+State: done, checked against the tree: each sentence named here is in the
+specification, and phones 3, 4, 5, 8, 13, 30 and 47 are gone. Phones 50 (a
+passcode day), 51 (Backups with a child's profile) and 52 (the Lock Screen
+switch) are new. Phone 14 is kept as a picture of the white look not taken.
+The words of first run, of a passcode day and of "some of what was saved
+could not be read" are proposed wording, for the owner.
 
 - A marked as chosen for first run, the lock and Settings (132, 133, 134).
   First open holds no example data (45).
@@ -202,6 +276,9 @@ assigned or changed. An answer the owner overturns takes its changes with it.
 
 ### `BUILD-PLAN.md`
 
+State: not done. The file has not changed since before the answers; no part of
+the round was given it. Next round.
+
 - Route 1 recorded as the provisional choice, with its two conditions
   (147, 148). The plugins decision (150). The key store and biometrics in the
   first version's native work (136). The note outside the encrypted record
@@ -217,6 +294,15 @@ assigned or changed. An answer the owner overturns takes its changes with it.
 
 ### `QUESTIONS.md`
 
+State: not done; the file was not touched in the round. It also needs two
+things this list did not foresee. Its opening still says nothing has been
+built from the answers. And the "See" lines of some questions name shots that
+were deleted with the directions set aside; the questions are the record of
+what was asked, so those lines want a note, not new shots. Next round.
+
+`index.html`, `README.md` and `shots/index.png` in this folder, which this
+list did not name, are done: they show only what the boards now draw.
+
 - Phone checks to add as numbered items: a Library entry read in a dark room
   (75); the capsule at 320 and at the largest ordinary text size (77); a dial
   link from the lock on both platforms (112); "a child uses the four rows
@@ -226,6 +312,9 @@ assigned or changed. An answer the owner overturns takes its changes with it.
 - "Known, and left for later": update for 200% zoom and for sideways (23, 25).
 
 ## 2. The prototype (`src/bench/`, `tests/bench/`)
+
+State: done, each with a test, except the two groups marked below. The
+changes reach the site when the branch is merged into `main`.
 
 Each with a test.
 
@@ -263,17 +352,23 @@ Each with a test.
 - **Android.** A manifest for `/bench/` only, kept out of the main app's
   build, and a line in About's tries (54, 153).
 - **Trials for the route.** Root type size from Apple's system-font keyword,
-  with the larger-text layout still owed (148).
+  with the larger-text layout still owed (148). State: the trial is built; the
+  larger-text layout is not, and is still owed.
 - **After the phone checks, only if seen:** drop the Hide band's drag (14);
   skip the app's slide on a browser-driven back (31); VoiceOver fixes (32);
   stop the page scrolling under a sheet (34); a touch rule on text (35); drop
   the capsule's name whole (36); restore a cleared picker's value (37); guard
   return on composition (38); remove the two faint effects (41); font loading
   (42); set the focus ring by the last kind of input (64); tune the drawer's
-  slop and suppress the tap after a drag (40).
+  slop and suppress the tap after a drag (40). State: not started, and not
+  due until the owner has tried `/bench/` on a phone.
 - **Not changed:** 13, 18, 19, 29, 45, 47, 49, 51, 52, 53, 56, 58, 59, 61, 62.
 
 ## 3. Documents
+
+State: the decision records and the numbered documents are done (ADR-050 to
+ADR-055). The three review packets, and the two items that wait on the owner,
+are not; each says so below.
 
 Decision records first, before the code that needs them.
 
@@ -281,38 +376,49 @@ Decision records first, before the code that needs them.
   dated note in `docs/03-scope.md`'s review: item 1 is gone, and the questions
   for a reviewer now start at the dose chart's juxtaposition. Add the
   Before you go sentence, old and new, to the reviewer's list (90, 157, 96).
+  Done: ADR-050 and the note of 17 December in `docs/03-scope.md`.
 - **A record for schema version 3**, setting out both ways first, naming first
   and then and the star chart inside the child's profile, and where the log's
   own win, miss and note live; then a version 3 section in
-  `docs/06-data-model.md` (151, 131, 82).
+  `docs/06-data-model.md` (151, 131, 82). Done: ADR-051. It flags one thing
+  for the owner, the timestamp a day carries across.
 - **A record amending `docs/04-family-space.md`:** exclusion 7, so the parent
   may also print the schedule (169); the sentence that the observation log
   prints the adult report's footer (164); and a dated note that the sleep
   routine pairs with sleep observations by the parent's own words, not a
-  field (124).
+  field (124). Done: ADR-052.
 - **`docs/07-design-system.md`.** Print: the mark in the letterhead is the one
   exception to greys (160); the four layout rules (158); the schedule prints,
   with no letterhead or footer (169). Typography: a dated note that the phone
-  app bundles one font file (44).
+  app bundles one font file (44). Done: ADR-053 and ADR-054. The print rules
+  are decided and not yet in `src/styles/print.css`; the document says which.
 - **`docs/09-product-brief.md`.** "Everything a person enters stays on their
   phone" and "your data never leaves the device" reworded to what the app
   does (67). Alerts: exact timing on Android and the "about that time"
   fallback (155). Paid extensions: none on Android if the purchase library
-  needs the internet permission (154).
+  needs the internet permission (154). Done: ADR-055.
 - **`docs/review/claims.md`.** The family-routines entry first, with the old
   Established and ADR-044's proposals side by side (125). The tier notice's
-  sentence (78, 104). "First entries for Widely used" (105).
+  sentence (78, 104). "First entries for Widely used" (105). Not done: the
+  file was not touched. Next round.
 - **`docs/review/crisis-numbers.md`.** For each line: takes texts, yes or no,
   and on which number (110). The page's new order, for whoever confirms the
-  numbers (15, 108).
+  numbers (15, 108). Not done: the file was not touched. Next round.
 - **The paediatric guidance packet in `docs/review/`.** The paragraph on why a
-  child's medication is absent (126).
+  child's medication is absent (126). Not done. Next round.
 - **A dated note on ADR-048** when the owner answers 149, recording the
-  permission and its limits.
+  permission and its limits. Not due: 149 was answered for the owner as "not
+  now", and nothing is installed.
 - **The roadmap checkpoint.** Whether Android was tried (54); a Mac and two
   developer accounts, asked by name (152); the results of the phone checks.
+  Partly done: the checkpoint is refreshed and names what waits on the owner.
+  No phone check has been run, so there are no results to record.
 
 ## 4. The first route-independent code
+
+State: left for the next round. Nothing here is started. The decision records
+it waits on now exist (ADR-050 to ADR-055), so none of it is blocked on a
+document.
 
 These are `BUILD-PLAN.md` section 10's steps A to F, with what the answers add
 to them. None starts before its decision record.
