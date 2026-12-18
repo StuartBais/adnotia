@@ -1169,6 +1169,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       ABOUT.statusBar,
       ABOUT.tryNote,
       ABOUT.leftOut,
+      ABOUT.zoom,
       ABOUT.limits,
       ABOUT.font,
       ...ABOUT.tries.flatMap((group) => [group.title, ...group.items]),
@@ -1183,6 +1184,9 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     expect(ABOUT.leftOut).toMatch(/type follows the phone’s text size/);
     expect(ABOUT.leftOut).toMatch(/at the larger sizes words are cut or crowd each other/);
     expect(ABOUT.leftOut).toMatch(/needs a connection to open/);
+    // And Safari's page zoom past 150% on every screen but three (answer 23).
+    expect(ABOUT.zoom).toMatch(/Today, Focus and capture can be used up to 200%/);
+    expect(ABOUT.zoom).toMatch(/Past 150% the other screens crowd/);
     // Every scenario, "Start empty" among them, then Delete everything, last.
     const names = readingOrder(m.container);
     expect(

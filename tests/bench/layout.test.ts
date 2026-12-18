@@ -167,6 +167,67 @@ describe('under 300 pt wide, a page zoomed to 150% on a phone', () => {
   });
 });
 
+describe('under 240 pt wide, a page zoomed to 200% on a phone (answer 23)', () => {
+  const DOUBLED = '(max-width: 239px)';
+  // A 390 × 844 phone at 200%: 195 × 422, with no safe areas in a tab.
+  const TAB: Screen = {
+    top: 0,
+    bottom: 0,
+    height: 422,
+    tokens: {
+      '--handle': declared(':root', '--handle', '(max-height: 739px)')!,
+      '--stack': declared(':root', '--stack', DOUBLED)!,
+    },
+  };
+  const WIDTH = 195 - 48;
+
+  it('Step done has a row of its own above Pause and capture, the whole width and 48 tall', () => {
+    const stepDone = '.dock .pill.dock-pill.stepdone';
+    expect(px(declared(stepDone, 'right', DOUBLED)!)).toBe(0);
+    expect(px(declared(stepDone, 'height', DOUBLED)!)).toBeGreaterThanOrEqual(44);
+    // It ends 8 above the dock line's own row.
+    const top = px(declared(stepDone, 'top', DOUBLED)!, TAB);
+    expect(top + px(declared(stepDone, 'height', DOUBLED)!)).toBe(-8);
+    // Under it, Pause's circle and capture's disc fit side by side with 10 between.
+    expect(64 + 10 + 64).toBeLessThanOrEqual(WIDTH);
+    // On one row it had no width at all: what is left beside the two circles.
+    expect(WIDTH - px(declared('.dock .stepdone', 'right', '(max-width: 359px)')!)).toBeLessThan(
+      44,
+    );
+  });
+
+  it('the lantern and Focus end above that row, and scroll from their top', () => {
+    expect(px('var(--stack)', TAB)).toBe(56);
+    expect(px('var(--stack)')).toBe(0);
+    // The lit block's foot and Focus's content both count the row in.
+    expect(tokens.get('--lit-b')).toContain('var(--stack)');
+    expect(declared('.fbody', 'bottom')).toContain('var(--stack)');
+    const foot = 422 - px(declared('.lantern', 'bottom', DOUBLED)!, TAB);
+    const stepDoneTop = 422 - px('var(--dock-b)', TAB) - 64 - 56;
+    expect(foot).toBe(stepDoneTop - 8);
+    // From 4 under the header row's 44, and no shorter than a Now line and a title.
+    const room = px(declared('.lantern', 'max-height', DOUBLED)!, TAB);
+    expect(foot - room).toBe(px('var(--hdr-t)', TAB) + 48);
+    expect(room).toBeGreaterThanOrEqual(4 + 20 + 30 + 12);
+    expect(declared('.lantern', 'overflow-y', DOUBLED)).toBe('auto');
+    expect(declared('.lantern', 'overflow-x', DOUBLED)).toBe('hidden');
+  });
+
+  it('"Focus ›" is put away, so nothing is drawn over "step 2 of 3"', () => {
+    expect(declared('.lantern .flabel', 'display', DOUBLED)).toBe('none');
+  });
+
+  it('capture’s Save has the row under the switch, at the right edge and inside it', () => {
+    expect(declared('.c-row', 'flex-wrap', DOUBLED)).toBe('wrap');
+    expect(declared('.c-row', 'height', DOUBLED)).toBe('auto');
+    expect(declared('.c-row .seg', 'width', DOUBLED)).toBe('100%');
+    expect(declared('.c-row .c-save', 'margin-left', DOUBLED)).toBe('auto');
+    // Each part of the switch is then a target, and Save's 96 is inside the width.
+    expect(WIDTH / 2).toBeGreaterThanOrEqual(44);
+    expect(px(declared('.c-save', 'width')!)).toBeLessThanOrEqual(WIDTH);
+  });
+});
+
 describe('under 360 pt wide', () => {
   const NARROW = '(max-width: 359px)';
 

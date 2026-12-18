@@ -70,7 +70,8 @@
   --hair-b: calc(var(--tabs-b) + 58px); /* the hairline, y 754 */
   --fold-b: calc(var(--hair-b) + var(--handle)); /* the folded drawer's top, y 684 */
   --dock-b: calc(var(--fold-b) + 14px); /* the dock line, 606–670 */
-  --lit-b: calc(var(--dock-b) + 64px + 56px); /* the lit block's foot, y 550 */
+  --stack: 0px; /* Step done's row above the dock line, where it is stacked */
+  --lit-b: calc(var(--dock-b) + 64px + 56px + var(--stack)); /* the lit block's foot, y 550 */
   --lip-b: calc(var(--tabs-b) + 82px); /* the lip, y 730 */
   --hdr-t: calc(var(--sa-top) + 4px); /* the header row, 58–102 */
   --open-t: calc(var(--sa-top) + 6px); /* the open drawer's top, y 60 */
@@ -82,6 +83,14 @@
 @media (max-height: 739px) {
   :root {
     --handle: 52px;
+  }
+}
+/* Under 240 pt wide (a phone's page zoomed to 200% in Safari): the dock line
+   has no width for Step done beside Pause and capture, so Step done stands
+   on a row of its own above them, 48 tall with 8 under it (answer 23). */
+@media (max-width: 239px) {
+  :root {
+    --stack: 56px;
   }
 }
 
@@ -967,6 +976,35 @@ svg.i28 {
     white-space: nowrap;
   }
 }
+/* Under 240 pt wide (a page zoomed to 200%), that row has no width left for
+   Step done at all: it had none, and could not be tapped. It stands above
+   the row, across the whole width, 48 tall, with Pause's circle and capture
+   under it; the lantern and Focus end above it (--stack) and scroll from
+   their top. "Focus ›" would lie over "step 2 of 3", so it is put away: the
+   block is still the way into Focus, and says so in its label (answer 23). */
+@media (max-width: 239px) {
+  .dock .pill.dock-pill.stepdone {
+    top: calc(0px - var(--stack));
+    right: 0;
+    height: 48px;
+    border-radius: 24px;
+  }
+  .lantern .flabel {
+    display: none;
+  }
+  /* The lantern takes all the room there is, from 4 under the header row to
+     8 above Step done, and scrolls in it from its top, as under 600 pt high. */
+  .lantern {
+    left: 20px;
+    right: 20px;
+    bottom: calc(var(--dock-b) + 64px + var(--stack) + 8px);
+    max-height: calc(100% - var(--dock-b) - 64px - var(--stack) - 8px - var(--hdr-t) - 48px);
+    padding: 4px 4px 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
 
 /* ═════════════ The capture disc (SPEC 9.4): x 302–366, y 606–670 ═════════════ */
 
@@ -1173,7 +1211,7 @@ svg.i28 {
   left: 0;
   right: 0;
   top: var(--content-t);
-  bottom: calc(var(--dock-b) + 64px + 8px);
+  bottom: calc(var(--dock-b) + 64px + 8px + var(--stack));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 56px 24px 16px;
@@ -3488,6 +3526,22 @@ svg.i28 {
 .c-save[aria-disabled='true'] {
   background: var(--tint-stone);
   color: var(--muted);
+}
+/* Under 240 pt wide (a page zoomed to 200%), Save ran off the right edge
+   beside the switch. The switch takes the row and Save the next one, at the
+   right edge and inside it (answer 23). */
+@media (max-width: 239px) {
+  .c-row {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .c-row .seg {
+    width: 100%;
+  }
+  .c-row .c-save {
+    margin-left: auto;
+  }
 }
 /* Me above the sheet: a clear target over the Me drawn under it, which still
    shows, so it looks as it does on the screen it was opened from. */

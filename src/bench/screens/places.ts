@@ -225,6 +225,8 @@ export const ABOUT = {
   leftOutTitle: 'Left out',
   leftOut:
     'Medication and Family are not in the prototype. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
+  /** Safari's own page zoom, the "aA" menu, which is not the phone's text size (answer 23). */
+  zoom: 'With Safari’s own page zoom, under “aA”, Today, Focus and capture can be used up to 200%, where a long step is reached by scrolling it. Past 150% the other screens crowd, and that is not in this round.',
   limits:
     'Some things a web page does less well than an app, and they count in deciding how the app gets built: the sheet follows the keyboard rather than moving with it, tapping the status bar does not scroll a list to the top, a drag that starts on the capsule does not scroll the list under it, VoiceOver has no custom actions, and the screen turns when the phone does.',
   font: 'Set in Instrument Sans, by the Instrument Sans Project Authors, under the SIL Open Font License 1.1.',
@@ -266,6 +268,7 @@ export function aboutScreen(actions: PlaceActions, keepsNothing = false): Built 
           ]),
           h('h2', { class: 't-label', text: ABOUT.leftOutTitle }),
           h('p', { class: 't-meta', text: ABOUT.leftOut }),
+          h('p', { class: 't-meta', text: ABOUT.zoom }),
           h('p', { class: 't-meta', text: ABOUT.limits }),
           h('p', { class: 't-meta', text: ABOUT.font }),
           h('h2', { class: 't-label', text: ABOUT.prototype }),
