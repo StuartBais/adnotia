@@ -100,7 +100,7 @@ describe('a motion played in a share of its time', () => {
     expect(quick.marked).toBe(true);
     expect(quick.channel).toBe('drawer');
     expect(plan.duration).toBe(curve.duration);
-    expect(plan.tracks[1]!.fade[0]).toEqual([250, 1]);
+    expect(plan.tracks[1]!.fade?.[0]).toEqual([250, 1]);
   });
 });
 
