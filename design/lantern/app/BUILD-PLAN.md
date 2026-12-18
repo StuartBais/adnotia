@@ -208,7 +208,7 @@ The brief says "the app's text follows the phone's text size". On route 1, on an
 
 ## 7. Hard rule 1: how "the app makes no request" is enforced and tested
 
-ADR-043 reworded the rule: the app's own code makes no request, and a person's data never leaves the device. A store purchase is the operating system's.
+ADR-043 reworded the rule: the app's own code makes no request, and a person's data never leaves the device. ADR-055 is the later record and keeps only the first half as a claim: the app's own code makes no request and sends nothing anywhere, and what the phone does with the app's files is not promised. A store purchase is the operating system's.
 
 ### On every route
 
