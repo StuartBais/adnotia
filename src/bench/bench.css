@@ -1345,11 +1345,20 @@ svg.i28 {
   color: var(--white);
   text-wrap: balance;
 }
-/* 366–388: "After this:" at 650, then the next step, in ash. */
+/* 366–388: "After this:" at 650, then the next step, in ash. A glance ahead,
+   so it is kept to two lines and a longer one is cut: only the step gives way
+   in the column below (answer 27), and a next step left to wrap as long as it
+   liked pushed the bar, the minutes and "+5 min" under the dock line, where
+   nothing scrolls to them. All of it is read out, and shown when it is the step. */
 .fafter {
   margin-top: 14px;
   min-height: 22px;
   color: var(--ash);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .fafter b {
   font-weight: 650;

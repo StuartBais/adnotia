@@ -386,3 +386,21 @@ describe('under 600 pt high', () => {
     expect(390).toBeLessThan(500);
   });
 });
+
+describe('Focus’s next step, too long for its line (answer 27)', () => {
+  const PINNED = '(min-height: 600px)';
+
+  it('is kept to two lines, so only the step gives way above the pinned clock', () => {
+    // Where the clock is pinned nothing scrolls but the step, and everything
+    // else keeps its own height: so everything else has to have a most.
+    expect(declared('.fbody', 'overflow', PINNED)).toBe('hidden');
+    expect(declared('.fbody > *', 'flex', PINNED)).toBe('none');
+    expect(declared('.fbody > .fstep', 'flex', PINNED)).toBe('0 1 auto');
+    expect(declared('.fafter', '-webkit-line-clamp')).toBe('2');
+    expect(declared('.fafter', 'display')).toBe('-webkit-box');
+    expect(declared('.fafter', '-webkit-box-orient')).toBe('vertical');
+    expect(declared('.fafter', 'overflow')).toBe('hidden');
+    // One line still stands at its drawn height, 366–388.
+    expect(declared('.fafter', 'min-height')).toBe('22px');
+  });
+});
