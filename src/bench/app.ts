@@ -574,8 +574,12 @@ export function mountBench(options: BenchOptions): Bench {
   let lineGuardUntil = 0;
   /** Focus was opened from the open drawer's capsule: where the drawer rested before it opened. */
   let focusOverOpen: { before: typeof beforeOpen } | undefined;
-  /** The Me page on top was opened from Focus, so back from it returns to Focus. */
-  let meOverFocus = false;
+  /**
+   * The Me page in the stack was opened from Focus, so back from it returns
+   * to Focus, and Focus keeps where it was opened from: `over` is its
+   * `focusOverOpen` as Me was opened.
+   */
+  let meOverFocus: { over: typeof focusOverOpen } | undefined;
   /** When a touch last came down on the drawer in flight, if its click is still to come. */
   let flightTap: number | undefined;
   /** What the dock line's slot held, and where, at the last render. */
@@ -1847,12 +1851,13 @@ export function mountBench(options: BenchOptions): Bench {
       onBack: leaveFocus,
       // Me is pushed on the current tab, under Focus, which folds away: help
       // stays two taps from anywhere, and going back from Me returns to
-      // Focus (answer 7).
+      // Focus, whose own way out is still where it was opened from (answer 7).
       onMe: () =>
         together(() => {
+          const over = focusOverOpen;
           closeFocus();
           openMe();
-          meOverFocus = true;
+          meOverFocus = { over };
         }),
       onReopenStep: (stepId) => {
         // The disc takes back the Step done the foot offers to: one way back.
@@ -2336,15 +2341,17 @@ export function mountBench(options: BenchOptions): Bench {
 
   function back(): void {
     const leavingMe = nav.stack[nav.stack.length - 1]?.kind === 'me';
-    const toFocus = leavingMe && meOverFocus;
-    if (leavingMe) meOverFocus = false;
+    const toFocus = leavingMe ? meOverFocus : undefined;
+    if (leavingMe) meOverFocus = undefined;
     arrival = 'morph';
     if (!toFocus) return go({ ...nav, stack: nav.stack.slice(0, -1) });
     // Me was opened from Focus: back returns to Focus, if anything still
-    // runs or is paused (answer 7).
+    // runs or is paused, and Focus's way out to the open drawer it was
+    // opened from, if it was (answer 7).
     together(() => {
       go({ ...nav, stack: nav.stack.slice(0, -1) });
       openFocus('lantern');
+      if (focusOpen) focusOverOpen = toFocus.over;
     });
   }
 
@@ -2357,7 +2364,7 @@ export function mountBench(options: BenchOptions): Bench {
     const at = nav.stack.findIndex((page) => page.kind === 'me');
     if (at === nav.stack.length - 1 && at !== -1) return;
     if (at !== -1) return go({ ...nav, stack: nav.stack.slice(0, at + 1) });
-    meOverFocus = false;
+    meOverFocus = undefined;
     push({ kind: 'me' });
   }
 

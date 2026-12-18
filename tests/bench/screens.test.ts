@@ -2352,6 +2352,26 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(id(m, 'b-lit')).not.toBeNull();
   });
 
+  it('opened from the open drawer’s capsule, it still returns to the open drawer after Me and back (answer 7)', async () => {
+    const m = await mount(TUE_1005);
+    press(m.container, /^Next, in 25 minutes/);
+    press(m.container, CAPSULE);
+    press(m.container, 'Me');
+    expect(screenTitle(m)).toBe('Me');
+    goBack();
+    expect(m.container.dataset['focus']).toBe('open');
+    expect(m.container.dataset['drawer']).toBe('folded');
+    goBack();
+    // The drawer Focus was opened from, open again, and Hide to where it rested.
+    expect(m.container.dataset['focus']).toBeUndefined();
+    expect(m.container.dataset['drawer']).toBe('open');
+    expect(document.activeElement).toBe(id(m, 'b-capsule'));
+    expect(historyDepth()).toBe(1);
+    press(m.container, 'Hide the rest of today');
+    expect(m.container.dataset['drawer']).toBe('folded');
+    expect(id(m, 'b-lit')).not.toBeNull();
+  });
+
   it('Me’s own pill, on Me, keeps the way back to Focus', async () => {
     const m = await focused();
     press(m.container, 'Me');
