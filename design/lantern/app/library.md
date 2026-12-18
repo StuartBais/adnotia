@@ -390,7 +390,7 @@ Me's last row. The reading page. Answer 113 settles it.
 | Point 2 | "There is no analytics of any kind and no advertising. The app's own code makes no request to anything." | accepted (answers 67 and 113) |
 | Point 3 | "A passcode, if you set one, encrypts everything on this device with a key worked out from the code you chose. It cannot be recovered." | first build |
 | Point 4 | "Backups are yours to make, encrypted with a passphrase you choose, and restorable onto any copy of the app." | first build |
-| Point 5 | "The app asks the phone to leave it out of the phone's own cloud backup, so the only copy is the one on this phone. Deleting the app deletes all of it, and so does losing the phone without a backup you made." | accepted (answer 113): replaces "Clearing your browser data deletes all of it." |
+| Point 5 | "Adnotia keeps one copy of what you enter, on this phone, and sends it nowhere. It asks the phone to leave that copy out of the phone's own cloud backup, and cannot make the phone do so. Deleting the app deletes all of it, and so does losing the phone without a backup you saved." | the Backups statement in `first-run-lock-backup.md`, word for word (answer 67, ADR-055). It replaces "Clearing your browser data deletes all of it." The sentence first accepted here under answer 113 ended "so the only copy is the one on this phone", which stated an outcome: leaving the copy out of the phone's cloud backup is a request the phone may not honour |
 | Heading, text | "Checking any of this"; "The source is public, so none of the promises above has to be taken on trust. …" | first build |
 | Link out | "Read the source" | first build. The one link out |
 | Note | "Opening this leaves Adnotia and uses the internet." | accepted (answer 113) |
@@ -535,7 +535,7 @@ Answer 78 approves this area's wording to build on, with the changes the tables 
 | "Before a form" | Back pill on a guidance page | A parent |
 | "Back" | The pill on the crisis page before unlocking and on first run | Anyone holding the phone |
 | "Next" (without "· in 25 min") | The handle on the crisis page | The person |
-| The About paragraph; "There is no analytics of any kind and no advertising. The app's own code makes no request to anything."; "The app asks the phone to leave it out of the phone's own cloud backup, so the only copy is the one on this phone. Deleting the app deletes all of it, and so does losing the phone without a backup you made."; "Opening this leaves Adnotia and uses the internet." | About | The person |
+| The About paragraph; "There is no analytics of any kind and no advertising. The app's own code makes no request to anything."; "Adnotia keeps one copy of what you enter, on this phone, and sends it nowhere. It asks the phone to leave that copy out of the phone's own cloud backup, and cannot make the phone do so. Deleting the app deletes all of it, and so does losing the phone without a backup you saved."; "Opening this leaves Adnotia and uses the internet." | About | The person |
 | "Back to Library" and the like; "About this tool: Sleep" as the entry's spoken heading | Spoken labels | Screen reader users |
 | "Sit for a few minutes" over "Pick one, read the steps, start the timer."; the page title "Mindfulness" | Phone 7, for position only; the tool is another area's | The person |
 
