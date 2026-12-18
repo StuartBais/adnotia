@@ -228,6 +228,12 @@ describe('under 240 pt wide, a page zoomed to 200% on a phone (answer 23)', () =
     expect(declared('.lantern .flabel', 'display', DOUBLED)).toBe('none');
   });
 
+  it('Set aside follows the minutes in the block’s flow, and is never drawn over the title', () => {
+    expect(declared('.lantern .aside', 'position')).toBe('absolute');
+    expect(declared('.lantern .aside', 'position', DOUBLED)).toBe('static');
+    expect(px(declared('.pill.p44', 'height')!)).toBeGreaterThanOrEqual(44);
+  });
+
   it('capture’s Save has the row under the switch, at the right edge and inside it', () => {
     expect(declared('.c-row', 'flex-wrap', DOUBLED)).toBe('wrap');
     expect(declared('.c-row', 'height', DOUBLED)).toBe('auto');

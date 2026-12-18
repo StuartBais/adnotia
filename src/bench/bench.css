@@ -1054,6 +1054,15 @@ svg.i28 {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* Set aside follows the minutes in the block's own flow, at the left, and
+     is scrolled to with them. Hung from the foot of a box this short it was
+     drawn over the task's title. */
+  .lantern .aside {
+    position: static;
+    display: flex;
+    width: max-content;
+    margin: 8px 0 0 4px;
+  }
 }
 
 /* ═════════════ The capture disc (SPEC 9.4): x 302–366, y 606–670 ═════════════ */
