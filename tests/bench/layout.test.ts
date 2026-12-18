@@ -228,6 +228,28 @@ describe('under 240 pt wide, a page zoomed to 200% on a phone (answer 23)', () =
   });
 });
 
+describe('the phone turned sideways (answer 25)', () => {
+  // 844 × 390: under 600 pt high, so the short screen's rules are the ones in force.
+  const SHORT = '(max-height: 599px)';
+
+  it('Today’s block starts under the header row and scrolls, so the step can be reached', () => {
+    expect(declared('.lantern', 'overflow-y', SHORT)).toBe('auto');
+    // Its box is capped from the content line down: it never rises past the top.
+    expect(declared('.lantern', 'max-height', SHORT)).toContain('var(--content-t)');
+  });
+
+  it('Focus’s content scrolls from its top there: the clock is pinned only from 600 pt up', () => {
+    expect(declared('.fbody', 'overflow-y')).toBe('auto');
+    expect(declared('.fbody', 'overflow', '(min-height: 600px)')).toBe('hidden');
+    expect(declared('.fbody', 'overflow', SHORT)).toBeUndefined();
+    expect(declared('.fbody', 'display', SHORT)).toBeUndefined();
+  });
+
+  it('nothing holds the screen upright or asks for it to be turned', () => {
+    expect(css).not.toMatch(/orientation\s*:/);
+  });
+});
+
 describe('under 360 pt wide', () => {
   const NARROW = '(max-width: 359px)';
 
