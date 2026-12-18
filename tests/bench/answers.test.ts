@@ -18,6 +18,7 @@ import {
 import { deleteLine } from '../../src/bench/strings';
 import { emptyDomains } from '../../src/kernel/store';
 import {
+  advance,
   choices,
   drawnText,
   mount,
@@ -115,6 +116,24 @@ describe('the crisis page (answers 15, 108 and 109)', () => {
     // Back on Me, the handle counts again.
     press(m.container, /^Back/);
     expect(drawnText(id(m, 'b-handle')!)).toContain('in 25 min');
+  });
+
+  it('shows no "until" there either, for a booked slot under way and not started', async () => {
+    const m = await mount('2026-11-24T09:58:00', 'notStarted');
+    advance(m, 35); // 10:33, in the dentist's slot, which ends at 10:40
+    press(m.container, 'Me');
+    expect(drawnText(id(m, 'b-handle')!)).toContain('until 10:40');
+    press(m.container, 'If things are bad right now');
+    const handle = id(m, 'b-handle')!;
+    expect(drawnText(handle)).toContain('Next');
+    expect(drawnText(handle)).toContain('Call the dentist');
+    expect(drawnText(handle)).not.toContain('until');
+    expect(nameOf(handle)).toBe('Next: 10:30, Call the dentist. Rest of today');
+    // A minute on, it is still not there; back on Me, it is.
+    advance(m, 1);
+    expect(drawnText(id(m, 'b-handle')!)).not.toContain('until');
+    press(m.container, /^Back/);
+    expect(drawnText(id(m, 'b-handle')!)).toContain('until 10:40');
   });
 });
 

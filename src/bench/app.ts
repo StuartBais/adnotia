@@ -1695,13 +1695,15 @@ export function mountBench(options: BenchOptions): Bench {
 
   /**
    * The Next line as the handle shows it. On the crisis page and any page
-   * under it, it carries no "in 25 min": the page shows no timer of any kind
-   * (SPEC 12), and a figure that counts down is one (answers 15 and 109).
+   * under it, it carries no "in 25 min" and no "until 10:40": the page shows
+   * no timer of any kind (SPEC 12), and a figure that counts down, or the end
+   * of a slot under way, is one (answers 15 and 109).
    */
   function handleLine(state: BenchDomains, t: Date, lines?: act.Undo['lines']) {
     const next = nextLine(state, t, lines);
     const calm = nav.stack.some((page) => page.kind === 'crisis');
-    return calm && next.kind === 'line' ? { ...next, inMinutes: undefined } : next;
+    if (!calm || next.kind !== 'line') return next;
+    return { ...next, inMinutes: undefined, until: undefined };
   }
 
   /** A Next line or foot as built: whether "in N min" is there, not its figure. */
