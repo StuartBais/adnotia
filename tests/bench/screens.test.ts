@@ -996,7 +996,14 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     const names = readingOrder(m.container);
     expect(
       inOrder(names, ['Me', 'If things are bad right now', 'Settings', 'About this prototype']),
-    ).toEqual(['Me', 'If things are bad right now', 'Settings', 'About this prototype']);
+    ).toEqual([
+      // The title, then the Me pill, the current place here (answer 72).
+      'Me',
+      'Me',
+      'If things are bad right now',
+      'Settings',
+      'About this prototype',
+    ]);
     // Those three and no others.
     expect(
       [...m.container.querySelectorAll('.screen .menu li')].map((row) =>
@@ -1643,6 +1650,8 @@ describe('the frame (SPEC 3)', () => {
     press(m.container, 'Me');
     expect(current()).toEqual([]);
     expect(m.container.querySelector('h1')?.textContent).toBe('Me');
+    // On Me itself its own pill is the current place, as on the pages under it.
+    expect(id(m, 'b-me')?.getAttribute('aria-current')).toBe('page');
     // One level under Me: the Me pill is the current place, and the back
     // pill reads "Back", spoken "Back to Me", so the two share no word.
     for (const row of ['If things are bad right now', 'Settings', 'About this prototype']) {

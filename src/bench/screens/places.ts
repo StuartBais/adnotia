@@ -51,7 +51,8 @@ function row(text: string, onOpen: () => void, id: string): HTMLElement {
 }
 
 /**
- * Me: a place, pushed on the current tab, which stays current. Its first row
+ * Me: a place, pushed over the current tab. No tab is current on it; its own
+ * pill is, drawn at the right as on every screen (answer 72). Its first row
  * is the crisis page, so help is two taps from any screen; then Settings and
  * About this prototype. Medication and Family, which SPEC 12 puts here, are
  * left out of the prototype, and About says so.
@@ -63,6 +64,8 @@ export function meScreen(actions: PlaceActions): Built {
         'header',
         { class: 'hdr' },
         h('h1', { class: 'place-title t-place', ...TITLE, text: T.me }),
+        // Me is the current place here, and no tab is (answer 72; SPEC 9.10).
+        meButton(actions.onMe, 'b-me', true),
       ),
       h(
         'div',
