@@ -2352,6 +2352,32 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(id(m, 'b-lit')).not.toBeNull();
   });
 
+  it('Me’s own pill, on Me, keeps the way back to Focus', async () => {
+    const m = await focused();
+    press(m.container, 'Me');
+    // The current place: tapping it goes nowhere, and makes no new Me.
+    id(m, 'b-me')!.click();
+    expect(screenTitle(m)).toBe('Me');
+    goBack();
+    expect(m.container.dataset['focus']).toBe('open');
+  });
+
+  it('back to that Me by its pill, from a page under it, keeps the way back to Focus', async () => {
+    for (const row of ['Settings', 'About this prototype']) {
+      const m = await focused();
+      press(m.container, 'Me');
+      press(m.container, row);
+      id(m, 'b-me')!.click();
+      // The page's entry goes, as the pill's own move back lands.
+      vi.advanceTimersByTime(1);
+      expect(screenTitle(m), row).toBe('Me');
+      expect(historyDepth(), row).toBe(1);
+      goBack();
+      expect(m.container.dataset['focus'], row).toBe('open');
+      unmount();
+    }
+  });
+
   it('comes back to Focus after a short time away, and to Today after longer', async () => {
     const m = await focused();
     window.dispatchEvent(new Event('pagehide'));

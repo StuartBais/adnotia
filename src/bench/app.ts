@@ -2348,13 +2348,17 @@ export function mountBench(options: BenchOptions): Bench {
     });
   }
 
-  /** Me is pushed on the current tab, which stays current. */
+  /**
+   * Me is pushed on the current tab, which stays current. A Me already there
+   * is gone back to, or stayed on, as the Me it is: only a new one forgets
+   * that the last was opened from Focus.
+   */
   function openMe(): void {
-    meOverFocus = false;
     const at = nav.stack.findIndex((page) => page.kind === 'me');
     if (at === nav.stack.length - 1 && at !== -1) return;
-    if (at !== -1) go({ ...nav, stack: nav.stack.slice(0, at + 1) });
-    else push({ kind: 'me' });
+    if (at !== -1) return go({ ...nav, stack: nav.stack.slice(0, at + 1) });
+    meOverFocus = false;
+    push({ kind: 'me' });
   }
 
   /**
