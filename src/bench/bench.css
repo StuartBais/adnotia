@@ -1141,12 +1141,11 @@ svg.i28 {
   font-stretch: 90%;
   color: var(--ash);
 }
-/* "Stopped", for a session the app closed (answer 16): a letter longer than
-   the column, so in this state alone the step starts a few points later. */
+/* "Stopped", for a session the app closed (answer 16): at width 90 it is a
+   point wider than the column, so in this state alone the column is 62 and
+   the step starts 8 pt later, at x 102 (SPEC 4). */
 .capsule .c1 .ptag.stopped {
-  width: auto;
-  min-width: 54px;
-  padding-right: 6px;
+  width: 62px;
 }
 .capsule .c1 .cstep {
   min-width: 0;
