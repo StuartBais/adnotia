@@ -7,7 +7,7 @@ Status: draft 0.1 · September 2026 · Milestones are sequential. Each has a def
 **Superseded in direction, 14 November 2026.** ADR-043 and ADR-044 record the
 owner's decision to rebuild as a phone app around shared domains, and what the
 research settled. Everything below describes the first build and stays as its
-record. Where things stand now, refreshed 17 December 2026:
+record. Where things stand now, refreshed 18 December 2026:
 
 - Done: the decisions (ADR-043, ADR-044), the research report and its notes,
   the full licence text, and two corrections to the evidence documents.
@@ -53,9 +53,32 @@ record. Where things stand now, refreshed 17 December 2026:
   with what you think is best". Each now carries an answer and a reason, taken
   by best judgement, and ADR-049 records the ones that matter most. ADR-047
   and ADR-048 are confirmed on those terms. Every answer stands until the
-  owner overturns it. Nothing has been built or redrawn from them:
-  `design/lantern/app/CHANGES-FROM-ANSWERS.md` lists what they change, and
-  that list is the next round's work.
+  owner overturns it. `design/lantern/app/CHANGES-FROM-ANSWERS.md` lists what
+  they change.
+- Most of that list is done, 18 December 2026, on the branch
+  `claude/intelligent-darwin-488bx6`, which is not merged, so the site still
+  serves the prototype as it was. Lantern's specification and first board,
+  and the five areas' specifications and boards, are redrawn to the answers:
+  each choice shows the direction chosen, and the direction set aside is off
+  its board with one line left to say it was drawn (git history holds it).
+  The prototype follows the answers that reach it, each with a test. The
+  decisions the answers needed are recorded: ADR-050 (the rolling average
+  leaves the dose chart), ADR-051 (schema version 3), ADR-052 (what a parent
+  prints), ADR-053 (one bundled font file), ADR-054 (the clinician's sheet on
+  paper) and ADR-055 (the app says what it does, and two Android limits), with
+  the numbered documents amended to match. Those records decide; the first
+  build's report, stylesheet and data model are unchanged, and each document
+  says so where it applies. The change list carries a state for every item.
+- Not done from that list, and next: `BUILD-PLAN.md` and `QUESTIONS.md`
+  brought up to the answers (the questions' opening and some of their "See"
+  lines are now stale); the three packets in `docs/review/`; and the larger-text
+  layout in the prototype.
+- Found in doing it, for the owner: on the clinician's sheet the system's
+  sans and "four pages" do not both hold on every machine (answers 158 and
+  159), so the page count wants taking from a real phone; answers 52 and 72
+  disagree on whether a tab is current under Me, and the specification follows
+  72; and each area's specification lists the wording that no answer gave
+  word for word, marked as proposed.
 - Waiting on the owner, and much shorter than it was: reading the answers
   listed under "Look at these first" at the top of `QUESTIONS.md`, which
   change what a clinician is handed, what a child sees, a privacy claim or
@@ -68,10 +91,12 @@ record. Where things stand now, refreshed 17 December 2026:
   It holds if the home-screen copy feels like an app and the text follows the
   phone's text size (148); otherwise React Native. What a web page cannot show
   at all is listed in About this prototype and in section 20 of the plan.
-- Next: the changes in `CHANGES-FROM-ANSWERS.md`, in its order: the
-  specifications and boards, the prototype, the documents and their decision
-  records, then the code that is the same on every route (`BUILD-PLAN.md`
-  section 10, steps A to F).
+- Next: what the change list marks not done, above; then its section 4, the
+  code that is the same on every route (`BUILD-PLAN.md` section 10, steps A to
+  F): the report without the average and with its print rules, the 2 to 3
+  migration, and the strings, each after its decision record, which now
+  exists. No phone check has been run, and whether an Android phone or a Mac
+  is to hand is still answered only on the owner's behalf (54, 152).
 - Waiting on a person: a second reader for evidence tiers, who now has
   `docs/review/claims.md` to work through, and for the tier Family's routines
   entry prints (125) and the fourth tier's first entries (105); someone to confirm the crisis
