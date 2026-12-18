@@ -796,8 +796,11 @@ No red. No count of days without an entry on any screen or on the sheet
 (answer 164). No streak, no "so far this week", no reminder.
 Nothing is computed from the log: no pattern, no most common place, no
 tally. Nothing reads the log to suggest advice. The app never awards,
-removes or prompts a star. Nothing about a child leaves the phone except by
-the parent printing or copying a sheet they have read.
+removes or prompts a star. The app sends nothing about a child anywhere. What
+is recorded about a child leaves by the parent's own hand: a sheet they have
+read, printed or copied, or a backup they save, which holds every child's
+profile (answer 66). What the phone does with the app's files is the phone's,
+and the app claims nothing about it (ADR-055).
 
 ## 12. The first build's observations sheet, and what P2 takes out
 
