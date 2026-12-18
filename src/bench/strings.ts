@@ -320,15 +320,15 @@ export function litLabel(now: SpokenNow): string {
  * The capsule: "Now: Write the question, step 2 of 3 of Write the school
  * email. 18 of 25 minutes left, ends 10:23."
  *
- * It says what it draws: Now, Paused for a pause the person made, or
- * "Stopped" for a session the app closed itself, which Today calls "Timer
- * stopped" (answer 16: one word for one thing, in the room each has).
+ * It says Now, or Paused for a pause the person made. For a session the app
+ * closed itself it says "Timer stopped", Today's words, though the capsule
+ * draws "Stopped" in the room it has (answer 16; SPEC 4, "Spoken label").
  */
 export function capsuleLabel(now: SpokenNow): string {
   const where = now.position
     ? `, step ${now.position.number} of ${now.position.count} of ${now.title}`
     : '';
-  const lead = now.lead === T.timerStopped ? T.stopped : now.paused ? T.paused : T.now;
+  const lead = now.lead === T.timerStopped ? T.timerStopped : now.paused ? T.paused : T.now;
   return `${lead}: ${now.step}${where}. ${minutesSpoken(now.minutes)}.`;
 }
 

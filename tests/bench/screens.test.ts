@@ -386,7 +386,7 @@ describe('7c · Paused (SPEC 5.7c)', () => {
     const capsule = id(m, 'b-capsule')!;
     expect(capsule.querySelector('.c1')?.textContent).toBe('StoppedWrite the question');
     expect(capsule.querySelector('.ptag')?.className).toBe('ptag stopped');
-    expect(nameOf(capsule).startsWith('Stopped: Write the question, step 2 of 3')).toBe(true);
+    expect(nameOf(capsule).startsWith('Timer stopped: Write the question, step 2 of 3')).toBe(true);
     // Its row in Tasks › Today and its own page's rail carry the same short word.
     id(m, 'l-today')!.click();
     expect(visibleText(m.container)).toContain('Stopped');

@@ -141,7 +141,7 @@ describe('strings.ts, against SPEC 11', () => {
         minutes: { kind: 'over', soFar: 25, estimate: 25 },
       }),
     ).toBe(
-      'Stopped: Write the question, step 2 of 3 of Write the school email. 25 minutes so far, estimate 25.',
+      'Timer stopped: Write the question, step 2 of 3 of Write the school email. 25 minutes so far, estimate 25.',
     );
   });
 
