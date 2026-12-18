@@ -26,13 +26,14 @@ export const BACK_TO: Record<Tab, string> = {
   library: T.library,
 };
 
+/** The header of a page one level under Me: "Back", spoken "Back to Me", and Me as current. */
 function pageHeader(back: string, actions: PlaceActions, withMe = true): HTMLElement {
   return h(
     'header',
     { class: 'hdr' },
-    backPill(back, actions.onBack),
+    backPill(back, actions.onBack, T.back),
     h('span', { class: 'grow' }),
-    withMe ? meButton(actions.onMe) : null,
+    withMe ? meButton(actions.onMe, 'b-me', true) : null,
   );
 }
 
@@ -50,7 +51,8 @@ function row(text: string, onOpen: () => void, id: string): HTMLElement {
 }
 
 /**
- * Me: a place, pushed on the current tab, which stays current. Its first row
+ * Me: a place, pushed over the current tab. No tab is current on it; its own
+ * pill is, drawn at the right as on every screen (answer 72). Its first row
  * is the crisis page, so help is two taps from any screen; then Settings and
  * About this prototype. Medication and Family, which SPEC 12 puts here, are
  * left out of the prototype, and About says so.
@@ -62,6 +64,8 @@ export function meScreen(actions: PlaceActions): Built {
         'header',
         { class: 'hdr' },
         h('h1', { class: 'place-title t-place', ...TITLE, text: T.me }),
+        // Me is the current place here, and no tab is (answer 72; SPEC 9.10).
+        meButton(actions.onMe, 'b-me', true),
       ),
       h(
         'div',
@@ -79,11 +83,25 @@ export function meScreen(actions: PlaceActions): Built {
 }
 
 /**
+ * What the app's page calls its link out, and where it goes. The app's page
+ * (src/kernel/shell/crisis.ts) writes both inline; tests/bench holds these to
+ * it word for word.
+ */
+export const CRISIS_LINK = {
+  text: 'Open findahelpline.com',
+  href: 'https://findahelpline.com',
+} as const;
+
+/**
  * "If things are bad right now", in the Lantern style. The same lines and
- * words as the app's page, which still wait on a person to confirm them. No
- * capsule and no timer of any kind; capture stays. The app's page also links
- * a directory of lines elsewhere; the prototype names no address, so that
- * paragraph is left out here.
+ * words as the app's page, which still wait on a person to confirm them, in
+ * the order answers 15 and 108 set: the emergency sentence, its note, the
+ * lines, "Somewhere else, or none of these fit" with its link, and then
+ * "Adnotia cannot help in a crisis", every word unchanged. A person in danger
+ * meets a number before a disclaimer. The note with the emergency numbers
+ * and the disclaimer are set as strongly as anything on the page. The link
+ * takes the person to another site when they tap it; the prototype itself
+ * still fetches nothing. No capsule and no timer of any kind; capture stays.
  */
 export function crisisScreen(actions: PlaceActions): Built {
   return {
@@ -97,8 +115,7 @@ export function crisisScreen(actions: PlaceActions): Built {
           'div',
           { class: 'prose' },
           h('p', { class: 'lead', text: CRISIS_STRINGS.emergency }),
-          h('p', { class: 't-meta', text: CRISIS_STRINGS.emergencyNote }),
-          h('p', { class: 't-meta', text: CRISIS_STRINGS.cannotHelp }),
+          h('p', { class: 'reading', text: CRISIS_STRINGS.emergencyNote }),
           h('h2', { class: 't-label', text: CRISIS_STRINGS.linesTitle }),
           h('p', { class: 't-meta', text: CRISIS_STRINGS.linesSub }),
           // The dial links are one list, so they count as one choice (SPEC 3).
@@ -122,6 +139,21 @@ export function crisisScreen(actions: PlaceActions): Built {
               ),
             ),
           ),
+          h('h2', { class: 't-label', text: CRISIS_STRINGS.elsewhere }),
+          h('p', { class: 't-meta', text: CRISIS_STRINGS.elsewhereBody }),
+          h(
+            'p',
+            { class: 'out' },
+            h('a', {
+              class: 'pill ash p44',
+              id: 'm-elsewhere',
+              href: CRISIS_LINK.href,
+              rel: 'noreferrer noopener',
+              target: '_blank',
+              text: CRISIS_LINK.text,
+            }),
+          ),
+          h('p', { class: 'reading cannot', text: CRISIS_STRINGS.cannotHelp }),
           h('p', { class: 't-meta', text: CRISIS_STRINGS.reviewed(CRISIS_REVIEWED) }),
           h('p', { class: 't-meta', text: CRISIS_STRINGS.unchecked }),
         ),
@@ -148,8 +180,8 @@ export const ABOUT = {
         'Whether Today and Focus can be told apart at a glance.',
         'The bar burning down, and the minutes straight after the phone has been locked for 5 minutes.',
         'A clock left running: start, lock the phone for 45 minutes, and come back.',
-        'Step done, Resume or a tick, then Undo on the Next line.',
-        'Focus, from the capsule or the step: the screen stays on while it is open.',
+        'Step done, Resume or a tick, then Undo on the Next line. With nothing running, Undo is on the rest of today’s own handle, which stays where it is.',
+        'Focus, from the capsule or the step: the screen stays on while the clock runs. Paused, it is left to the phone’s own auto-lock.',
       ],
     },
     {
@@ -159,6 +191,7 @@ export const ABOUT = {
         'Taps that land between the capsule and capture, and between the capsule’s slot and Step done.',
         'Tasks: flick a list and tap to stop it. That tap only stops the list; the capsule does not open.',
         'Double-tap a line of text, in the rest of today or on this page. The page should not zoom.',
+        'On an Android phone, in Chrome: Install app, or Add to Home screen, then open it from there. It should fill the screen with no address bar. Try the back gesture with the rest of today open.',
         'Back: swipe in from the left edge on a task’s page, a sheet, the open drawer and Focus, and watch whether the page slides in twice. From the home screen, see whether the swipe works at all.',
       ],
     },
@@ -177,7 +210,7 @@ export const ABOUT = {
       title: 'The look',
       items: [
         'Charcoal against white places, in daylight and at night. From the home screen, whether the clock and battery show over white places.',
-        'The capsule over Tasks: its second line shows “Write the school email” whole, and “Paused” sits clear of the words beside it.',
+        'The capsule over Tasks: its second line shows “Write the school email” whole, and “Paused” or “Stopped” sits clear of the words beside it.',
         'The type is Instrument Sans in a tab and from the home screen, not the phone’s own.',
         'The light around the step on an OLED screen.',
       ],
@@ -186,14 +219,17 @@ export const ABOUT = {
       title: 'With the phone’s own settings',
       items: [
         'Motion: with the phone’s Reduce Motion off, compare Settings › Motion at As the phone and at Reduced. With Reduce Motion on, only Reduced shows. Watch for stutter while the drawer is pulled.',
-        'Increase Contrast, on and off. Reduce Transparency: the fade under the capsule over Tasks should turn solid.',
+        'Increase Contrast, on and off. Reduce Transparency: nothing should change. Scroll Tasks under the capsule: the list ends on a drawn edge, and nothing shows through below it.',
+        'Text size: in the phone’s Settings, under Display & Brightness, set Text Size larger and smaller, and see whether every screen’s type follows it.',
         'VoiceOver across Today, Focus, capture and the rest of today: where it lands after each tap, what it says as it moves, done rows, the bar and the tabs.',
       ],
     },
   ],
   leftOutTitle: 'Left out',
   leftOut:
-    'Medication and Family are not in the prototype. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. It does not follow the phone’s larger text sizes, and it needs a connection to open, even from the home screen.',
+    'Medication and Family are not in the prototype. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
+  /** Safari's own page zoom, the "aA" menu, which is not the phone's text size (answer 23). */
+  zoom: 'With Safari’s own page zoom, under “aA”, Today, Focus and capture can be used up to 200%, where a long step is reached by scrolling it. Past 150% the other screens crowd, and that is not in this round.',
   limits:
     'Some things a web page does less well than an app, and they count in deciding how the app gets built: the sheet follows the keyboard rather than moving with it, tapping the status bar does not scroll a list to the top, a drag that starts on the capsule does not scroll the list under it, VoiceOver has no custom actions, and the screen turns when the phone does.',
   font: 'Set in Instrument Sans, by the Instrument Sans Project Authors, under the SIL Open Font License 1.1.',
@@ -235,6 +271,7 @@ export function aboutScreen(actions: PlaceActions, keepsNothing = false): Built 
           ]),
           h('h2', { class: 't-label', text: ABOUT.leftOutTitle }),
           h('p', { class: 't-meta', text: ABOUT.leftOut }),
+          h('p', { class: 't-meta', text: ABOUT.zoom }),
           h('p', { class: 't-meta', text: ABOUT.limits }),
           h('p', { class: 't-meta', text: ABOUT.font }),
           h('h2', { class: 't-label', text: ABOUT.prototype }),

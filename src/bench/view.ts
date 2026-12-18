@@ -66,10 +66,9 @@ export function presentView(state: BenchDomains, now: Date): PresentView | undef
   const current = present(state, now);
   if (current.kind === 'none') return undefined;
   const steps = stepFacts(state.tasks, current.task);
-  const stopped =
-    current.kind === 'paused' &&
-    current.closedByApp &&
-    state.bench.settings.closedLabel === 'stopped';
+  // One wording and no setting (answers 16 and 48): a session the app closed
+  // itself reads "Timer stopped"; "Paused" is a pause the person made.
+  const stopped = current.kind === 'paused' && current.closedByApp;
   return {
     kind: current.kind,
     task: current.task,
@@ -334,7 +333,7 @@ export function dayList(
   const lit = options.tasks ? present(state, now) : undefined;
   const tagOf = (task: Task) =>
     lit && lit.kind !== 'none' && lit.task.id === task.id
-      ? { tag: lit.kind === 'running' ? T.now : T.paused }
+      ? { tag: lit.kind === 'running' ? T.now : lit.closedByApp ? T.stopped : T.paused }
       : {};
   const later = rest.later
     .filter((task) => task.doneAt === undefined)
@@ -695,16 +694,25 @@ export function routinePageView(state: BenchDomains, id: string): RoutinePageVie
 // ---------------------------------------------------------------- Library
 
 /**
- * The five rows of the Library (SPEC 12). The names are SPEC's; the lines
- * under them are proposals, except where SPEC says in brackets what a row
- * holds. Each opens a page that says it is not in this prototype.
+ * The six rows of the Library (SPEC 12; answers 21, 73 and 105). The names
+ * are SPEC's; the lines under them are proposals, which say in a few plain
+ * words what is behind the name and make no claim about evidence.
+ * "Preparing for an assessment" is the fifth row, its line the one
+ * design/lantern/app/library.md proposes. "How we know" no longer borrows
+ * the word "evidence", which a fourth tier, "Widely used", may not. Each
+ * opens a page that says it is not in this prototype.
  */
 export const LIBRARY: readonly { topic: string; name: string; line: string }[] = [
   { topic: 'sleep', name: 'Sleep', line: 'Bedtimes, waking and winding down' },
   { topic: 'exercise', name: 'Exercise', line: 'Moving more, in small ways' },
   { topic: 'mindfulness', name: 'Mindfulness', line: 'Short practices, a few minutes each' },
   { topic: 'thinking', name: 'Thinking tools', line: 'If-then phrases and problem-solving' },
-  { topic: 'evidence', name: 'How we know', line: 'The evidence, and how strong it is' },
+  {
+    topic: 'assessment',
+    name: 'Preparing for an assessment',
+    line: 'Examples to take to a first appointment',
+  },
+  { topic: 'evidence', name: 'How we know', line: 'Why each tool is here, and how sure we are' },
 ];
 
 export const libraryTopic = (topic: string) => LIBRARY.find((item) => item.topic === topic);

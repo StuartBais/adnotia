@@ -16,9 +16,9 @@ guideline, what people report, or the author's judgement.
 
 A phone app for iOS and Android that helps adults with ADHD get through a day,
 and helps parents of children who may have ADHD run a household and prepare for
-appointments. Everything a person enters stays on their phone. There is no
-account, no server, no advertising and no analytics. The source is public under
-the AGPL-3.0.
+appointments. Adnotia keeps what a person enters on their phone and sends it
+nowhere. There is no account, no server, no advertising and no analytics. The
+source is public under the AGPL-3.0.
 
 It is a helper. It is not a treatment, a diagnostic tool, a prescriber, a
 medical device or a crisis service, and it never says it is.
@@ -45,9 +45,13 @@ Changed:
   app lock and every accessibility setting are never behind payment; payment
   goes through the store, with no account or server of Adnotia's.
 - **Exclusion 9** (streaks, badges, points) becomes the rewards rule below.
-- **"Nothing is sent anywhere"** becomes "your data never leaves the device".
-  The app's own code makes no request. A store purchase is between the
-  operating system and the store.
+- **"Nothing is sent anywhere"** becomes "Adnotia sends nothing anywhere".
+  The app's own code makes no request. A backup leaves the phone only when the
+  person saves one themselves. A store purchase is between the operating
+  system and the store. The app says what it does and does not state the
+  outcome, because what the phone does with an app's files is not the app's
+  to promise. Reworded December 2026; see
+  `decisions/ADR-055-the-app-says-what-it-does-and-android-holds-it-to-that.md`.
 - **The regulatory review** has to be redone for a store listing and for an app
   with a child's surface. Until it is, the September review describes a product
   that no longer exists.
@@ -160,6 +164,12 @@ from a timer they started. The app raises nothing on its own initiative (W3C:
 can schedule local alerts with no server on both platforms is unconfirmed and
 must be checked before this is promised.
 
+On Android an app has to be granted the right to fire an alert at an exact
+minute. The app asks for it when a person sets their first timed reminder. If
+that is refused or unavailable, the reminder is described as coming at about
+that time, and the app never promises the minute. How late "about" is must be
+measured on a real Android phone before the words are fixed (ADR-055).
+
 ## Evidence
 
 Every tool carries a tier, shown in words where a person decides to use it, and
@@ -249,8 +259,9 @@ clinician's printed sheet in the new type.
 - **Storage.** In the app's own sandbox, encrypted with the existing envelope.
   The key may be held by the platform's secure store and released by biometrics
   as a convenience; the passcode remains the thing that unlocks.
-- **Backup.** The app opts out of the operating system's cloud backup, so the
-  claim that data never leaves the device stays true. The encrypted export,
+- **Backup.** The app asks the operating system to leave its data out of the
+  phone's cloud backup. That is a request the phone may not honour, so the app
+  claims only what it does itself (ADR-055). The encrypted export,
   through the share sheet, is how data is kept or moved. The app says this
   plainly, because a person who loses their phone without an export loses
   everything.
@@ -259,6 +270,11 @@ clinician's printed sheet in the new type.
   not promise more than that. A printed schedule is a first-class output.
 - **Print.** The clinician's report, the observation log and routines print
   through the platform's own print sheet.
+- **The network on Android.** The Android app ships without the internet
+  permission, so the system itself refuses any connection, and a check in the
+  build fails if the finished app lists that permission. If Google's purchase
+  library turns out to need it, the permission wins: there are no paid
+  extensions on Android until that changes (ADR-055).
 - **How it is built** is undecided. The existing TypeScript core and its tests
   favour wrapping over rewriting twice; that needs its own decision record and
   is a dependency decision for the owner.

@@ -22,6 +22,7 @@
 /* ═════════════ Tokens (SPEC 7) ═════════════ */
 
 :root {
+  --pt: 1px; /* one point of type: see where the root's size is set, below */
   color-scheme: dark;
 
   --charcoal: #222624; /* the present. white 15.3, ash 6.9, terracotta 6.3 */
@@ -69,7 +70,8 @@
   --hair-b: calc(var(--tabs-b) + 58px); /* the hairline, y 754 */
   --fold-b: calc(var(--hair-b) + var(--handle)); /* the folded drawer's top, y 684 */
   --dock-b: calc(var(--fold-b) + 14px); /* the dock line, 606–670 */
-  --lit-b: calc(var(--dock-b) + 64px + 56px); /* the lit block's foot, y 550 */
+  --stack: 0px; /* Step done's row above the dock line, where it is stacked */
+  --lit-b: calc(var(--dock-b) + 64px + 56px + var(--stack)); /* the lit block's foot, y 550 */
   --lip-b: calc(var(--tabs-b) + 82px); /* the lip, y 730 */
   --hdr-t: calc(var(--sa-top) + 4px); /* the header row, 58–102 */
   --open-t: calc(var(--sa-top) + 6px); /* the open drawer's top, y 60 */
@@ -83,11 +85,36 @@
     --handle: 52px;
   }
 }
+/* Under 240 pt wide (a phone's page zoomed to 200% in Safari): the dock line
+   has no width for Step done beside Pause and capture, so Step done stands
+   on a row of its own above them, 48 tall with 8 under it (answer 23). */
+@media (max-width: 239px) {
+  :root {
+    --stack: 56px;
+  }
+}
 
 * {
   box-sizing: border-box;
 }
 
+/* The type scale follows the phone's text size (answer 148, a trial for the
+   route). Every size and line height of type is a number of points, `--pt`.
+   A point is one pixel, except on an iPhone or iPad, where the root takes
+   Apple's system font keyword for body text, 17 pt at the phone's default
+   size, and a point is a seventeenth of it: at the default nothing changes,
+   and at a larger setting all the type grows by the same ratio. Only the
+   type follows so far. The boxes it sits in are still measured for the
+   default size, so the layout at larger sizes is owed, and About says so.
+   The touch-callout test keeps this to iOS: on a Mac the keyword is 13 pt. */
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  html {
+    font: -apple-system-body;
+  }
+  :root {
+    --pt: calc(1rem / 17);
+  }
+}
 html,
 body {
   margin: 0;
@@ -100,8 +127,8 @@ body {
 body {
   color: var(--white);
   font-family: var(--font);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   font-synthesis: none;
@@ -206,78 +233,78 @@ svg.i28 {
 /* ═════════════ Type roles (SPEC 8) ═════════════ */
 
 .t-step-focus {
-  font-size: 44px;
-  line-height: 50px;
+  font-size: calc(44 * var(--pt));
+  line-height: calc(50 * var(--pt));
   font-weight: 700;
   letter-spacing: -0.026em;
 }
 .t-step {
-  font-size: 40px;
-  line-height: 46px;
+  font-size: calc(40 * var(--pt));
+  line-height: calc(46 * var(--pt));
   font-weight: 700;
   letter-spacing: -0.024em;
 }
 .t-idle {
-  font-size: 32px;
-  line-height: 38px;
+  font-size: calc(32 * var(--pt));
+  line-height: calc(38 * var(--pt));
   font-weight: 700;
   letter-spacing: -0.022em;
 }
 .t-place {
-  font-size: 28px;
-  line-height: 34px;
+  font-size: calc(28 * var(--pt));
+  line-height: calc(34 * var(--pt));
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 .t-min-focus {
-  font-size: 24px;
-  line-height: 30px;
+  font-size: calc(24 * var(--pt));
+  line-height: calc(30 * var(--pt));
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 .t-min {
-  font-size: 22px;
-  line-height: 28px;
+  font-size: calc(22 * var(--pt));
+  line-height: calc(28 * var(--pt));
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 .t-field {
-  font-size: 22px;
-  line-height: 28px;
+  font-size: calc(22 * var(--pt));
+  line-height: calc(28 * var(--pt));
   font-weight: 500;
   letter-spacing: -0.01em;
 }
 .t-context {
-  font-size: 20px;
-  line-height: 26px;
+  font-size: calc(20 * var(--pt));
+  line-height: calc(26 * var(--pt));
   font-weight: 600;
   letter-spacing: -0.005em;
 }
 .t-control {
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 600;
   letter-spacing: -0.005em;
 }
 .t-sheet {
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 650;
   letter-spacing: -0.005em;
 }
 .t-row {
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 500;
 }
 .t-meta {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 500;
 }
 .t-label {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(13 * var(--pt));
+  line-height: calc(18 * var(--pt));
   font-weight: 650;
   letter-spacing: 0.01em;
 }
@@ -324,56 +351,100 @@ svg.i28 {
   --ring: var(--charcoal);
 }
 
-/* The lantern's falloff (SPEC 7): a still pool of light around the block. */
+/* The lantern's falloff (SPEC 7): a still pool of light around the block. It
+   is a layer of its own under the screen's content, so that it can fade: it
+   never jumps and never travels (answer 30). Where it stands changes on
+   Start, when capture raises the lantern, and when Today is left; the app
+   then names where it stood (data-light-from) for 150 ms, and the light
+   fades out there (::after) and in where it now stands (::before). Leaving
+   Today by a tab with motion on, the closing canvas covers the screen, and
+   the same light fades inside it (.mlight, moves.ts). */
 .screen.today {
-  background:
-    radial-gradient(
-      ellipse 360px 300px at 170px var(--ly, 380px),
-      #323634 0%,
-      rgba(50, 54, 52, 0.66) 38%,
-      rgba(50, 54, 52, 0.22) 72%,
-      rgba(34, 38, 36, 0) 100%
-    ),
-    var(--charcoal);
+  background: var(--charcoal);
 }
-.screen.today[data-lamp='lit'] {
+.screen.today::before,
+.screen[data-light-from]::after,
+.mlight {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 360px 300px at 170px var(--ly, 380px),
+    #323634 0%,
+    rgba(50, 54, 52, 0.66) 38%,
+    rgba(50, 54, 52, 0.22) 72%,
+    rgba(34, 38, 36, 0) 100%
+  );
+}
+/* In the motion's layer it lies over the canvas and under what travels. */
+.morph > .mlight {
+  z-index: auto;
+}
+.screen.today[data-lamp='lit'],
+.screen[data-light-from='lit']::after,
+.mlight[data-lamp='lit'] {
   --ly: calc(100% - var(--lit-b) - 170px); /* (170, 380): Today and paused Today */
 }
-.screen.today[data-lamp='idle'] {
+.screen.today[data-lamp='idle'],
+.screen[data-light-from='idle']::after,
+.mlight[data-lamp='idle'] {
   --ly: calc(var(--sa-top) + 166px); /* (170, 220): nothing running */
 }
-.screen.today[data-lamp='planned'] {
+.screen.today[data-lamp='planned'],
+.screen[data-light-from='planned']::after,
+.mlight[data-lamp='planned'] {
   --ly: calc(100% - var(--lit-b) - 160px); /* (170, 390): nothing planned */
 }
+/* Raised above the capture sheet (set further down for the screen itself). */
+.screen[data-light-from='raised']::after,
+.mlight[data-lamp='raised'] {
+  --ly: calc(var(--sa-top) + 136px);
+}
+.screen.today[data-light-from]::before {
+  animation: bench-fade-in 150ms ease-out both;
+}
+.screen[data-light-from]::after {
+  animation: bench-fade-out 150ms ease-in both;
+}
+/* A white place has a ground of its own, which takes Today's at once. */
+.app[data-places='white'][data-ground='place'] .screen[data-light-from]::after {
+  display: none;
+}
 
-/* The fade behind the dock line on a place, while a capsule shows. */
+/* Where a place or a pushed page ends: a drawn edge 4 above the capsule and
+   capture, y 602, with solid ground below it down to the drawer, in the
+   surface's own colour. No fade lies over content, and no text rests in one:
+   a line above the edge is at full strength and a line below it is not there
+   (SPEC 7; answer 68). The layer keeps the name it had as a fade. */
 .fade {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: var(--fold-b);
-  height: 102px; /* 582 to the drawer */
+  bottom: 0;
+  height: calc(var(--fold-b) + 82px); /* from 602 */
   z-index: 5;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(34, 38, 36, 0) 0,
-    rgba(34, 38, 36, 0.94) 24px,
-    rgba(34, 38, 36, 0.94) 100%
-  );
+  background: var(--charcoal);
+  border-top: 1px solid var(--hair-dark);
 }
 .fade[hidden] {
   display: none;
 }
+/* Under "⌃ Focus" on the running task's own page it arrives with the page's
+   own charcoal, not ahead of it. */
+.fade.lighting {
+  animation: bench-fade-in 150ms ease-out both;
+}
+/* On white: hair-light, with the cover's shadow along its top. */
 .app[data-places='white'][data-ground='place'] .fade {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0) 0,
-    rgba(255, 255, 255, 0.94) 24px,
-    rgba(255, 255, 255, 0.94) 100%
-  );
+  background: var(--white);
+  border-top-color: var(--hair-light);
+  box-shadow: 0 -6px 10px -6px rgba(34, 38, 36, 0.16);
 }
 
+/* What is spoken and not drawn: the live region (app.ts). */
 .live {
   position: absolute;
   width: 1px;
@@ -412,8 +483,8 @@ svg.i28 {
   border-radius: 22px;
   display: grid;
   place-items: center;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 600;
   background: var(--ash-20);
   color: var(--white);
@@ -426,8 +497,8 @@ svg.i28 {
   align-items: center;
   gap: 4px;
   padding: 0 16px 0 10px;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 600;
   background: var(--ash-20);
   color: var(--white);
@@ -436,6 +507,18 @@ svg.i28 {
 .app[data-places='white'][data-ground='place'] .screen .hpill {
   background: var(--tint-white);
   color: var(--charcoal);
+}
+/* On a page under Me the Me pill is the current place, as a tab would be:
+   filled, its word at 700 (answer 72). White on charcoal 15.3, and the
+   other way round on white places. */
+.me[aria-current='page'] {
+  background: var(--white);
+  color: var(--charcoal);
+  font-weight: 700;
+}
+.app[data-places='white'][data-ground='place'] .screen .me[aria-current='page'] {
+  background: var(--charcoal);
+  color: var(--white);
 }
 
 /* ═════════════ The lantern (SPEC 9.1), bottom-aligned at y 550 ═════════════ */
@@ -459,16 +542,16 @@ svg.i28 {
   height: 20px;
   white-space: nowrap;
   color: var(--ash);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 500;
 }
 .nowtag {
   display: inline;
   white-space: nowrap;
   color: var(--terra);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 650;
 }
 /* The dot is inline so the tag keeps the text's baseline: a crisp 7 pt disc, no halo. */
@@ -501,8 +584,8 @@ svg.i28 {
   display: inline-flex;
   align-items: center;
   color: var(--ash);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 600;
 }
 .lit-block .ttl {
@@ -525,6 +608,14 @@ svg.i28 {
 }
 .lit-block .mins {
   margin-top: 14px;
+}
+/* Under 360 pt wide the end time goes under the minutes where the row has
+   no room for both, and is never cut at the block's edge. */
+@media (max-width: 359px) {
+  .mins {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
 }
 .mins strong {
   color: var(--terra);
@@ -570,6 +661,40 @@ svg.i28 {
   right: 0;
   bottom: var(--aside-b, 34px);
 }
+/* Very short screens, under 600 pt high (568 with Display Zoom on a small
+   phone): the block would grow up into the header row. SPEC 11's order for
+   a lantern that does not fit: the note line is on Focus and the task's page
+   only, the gaps close up, and past that the block scrolls, so the step is
+   never cut and never stands on the date. The 4 pt around it is room for
+   "Focus ›" and the focus ring inside the scrolling box, and the 12 at its
+   foot for Set aside, which hangs 8 below the minutes. */
+@media (max-height: 599px) {
+  .lantern {
+    left: 20px;
+    right: 20px;
+    bottom: calc(var(--lit-b) - 12px);
+    max-height: calc(100% - var(--lit-b) - var(--content-t) + 16px);
+    padding: 4px 4px 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .lantern .lit-block .note {
+    display: none;
+  }
+  .lantern .lit-block .step {
+    margin-top: 10px;
+  }
+  .lantern .lit-block .bar {
+    margin-top: 20px;
+  }
+  /* Set aside beside the minutes, as where there is no note: 8 below the
+     block's foot, inside the box's 12. */
+  .lantern .aside {
+    right: 4px;
+    bottom: 4px;
+  }
+}
 
 /* ═════════════ The unlit lantern (5.7) and nothing planned (5.7b) ═════════════ */
 
@@ -586,13 +711,13 @@ svg.i28 {
   height: 22px;
   white-space: nowrap;
   color: var(--ash);
-  font-size: 15px;
-  line-height: 22px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 500;
 }
 .idle-status b {
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 650;
   color: var(--white);
 }
@@ -773,8 +898,8 @@ svg.i28 {
   align-items: center;
   gap: 7px;
   flex: none;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
@@ -799,8 +924,8 @@ svg.i28 {
   flex: none;
   height: 56px;
   border-radius: 28px;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 600;
   letter-spacing: -0.005em;
   white-space: nowrap;
@@ -824,8 +949,8 @@ svg.i28 {
   height: 44px;
   border-radius: 22px;
   padding: 0 20px;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
 }
 
 /* ═════════════ The dock line, 606–670 (SPEC 3) ═════════════ */
@@ -863,6 +988,81 @@ svg.i28 {
 }
 .dock .pause.resume {
   padding-right: 6px;
+}
+/* Narrower still, under 300 pt (a page zoomed to 150% on a phone): the three
+   are 64 pt circles, and Step done sets its two words on two lines with no
+   tick, so neither is cut. */
+@media (max-width: 299px) {
+  .dock .stepdone {
+    padding: 0;
+    white-space: normal;
+    text-align: center;
+    font-size: calc(15 * var(--pt));
+    line-height: calc(18 * var(--pt));
+  }
+  .dock .stepdone > svg {
+    display: none;
+  }
+}
+/* Narrow screens, under 360 pt wide (320 with Display Zoom on a small
+   phone): Pause is a 64 pt circle with its glyph, as SPEC 11 draws it for
+   large text, which leaves Step done its words. The word stays in the
+   button, so its name is unchanged. Resume takes the same circle. */
+@media (max-width: 359px) {
+  .dock .stepdone {
+    right: 148px;
+  }
+  .dock .pause,
+  .dock .pause.resume {
+    width: 64px;
+    padding: 0;
+  }
+  .dock .pause .pw {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+/* Under 240 pt wide (a page zoomed to 200%), that row has no width left for
+   Step done at all: it had none, and could not be tapped. It stands above
+   the row, across the whole width, 48 tall, with Pause's circle and capture
+   under it; the lantern and Focus end above it (--stack) and scroll from
+   their top. "Focus ›" would lie over "step 2 of 3", so it is put away: the
+   block is still the way into Focus, and says so in its label (answer 23). */
+@media (max-width: 239px) {
+  .dock .pill.dock-pill.stepdone {
+    top: calc(0px - var(--stack));
+    right: 0;
+    height: 48px;
+    border-radius: 24px;
+  }
+  .lantern .flabel {
+    display: none;
+  }
+  /* The lantern takes all the room there is, from 4 under the header row to
+     8 above Step done, and scrolls in it from its top, as under 600 pt high. */
+  .lantern {
+    left: 20px;
+    right: 20px;
+    bottom: calc(var(--dock-b) + 64px + var(--stack) + 8px);
+    max-height: calc(100% - var(--dock-b) - 64px - var(--stack) - 8px - var(--hdr-t) - 48px);
+    padding: 4px 4px 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Set aside follows the minutes in the block's own flow, at the left, and
+     is scrolled to with them. Hung from the foot of a box this short it was
+     drawn over the task's title. */
+  .lantern .aside {
+    position: static;
+    display: flex;
+    width: max-content;
+    margin: 8px 0 0 4px;
+  }
 }
 
 /* ═════════════ The capture disc (SPEC 9.4): x 302–366, y 606–670 ═════════════ */
@@ -935,18 +1135,24 @@ svg.i28 {
   display: block;
   flex: none;
   width: 54px;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 650;
   font-stretch: 90%;
   color: var(--ash);
+}
+/* "Stopped", for a session the app closed (answer 16): at width 90 it is a
+   point wider than the column, so in this state alone the column is 62 and
+   the step starts 8 pt later, at x 102 (SPEC 4). */
+.capsule .c1 .ptag.stopped {
+  width: 62px;
 }
 .capsule .c1 .cstep {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 600;
   letter-spacing: -0.005em;
   color: var(--white);
@@ -968,8 +1174,8 @@ svg.i28 {
   overflow: hidden;
   display: flex;
   flex-wrap: wrap;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 500;
   color: var(--ash);
 }
@@ -1063,7 +1269,7 @@ svg.i28 {
   left: 0;
   right: 0;
   top: var(--content-t);
-  bottom: calc(var(--dock-b) + 64px + 8px);
+  bottom: calc(var(--dock-b) + 64px + 8px + var(--stack));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 56px 24px 16px;
@@ -1104,8 +1310,8 @@ svg.i28 {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 500;
   color: var(--ash);
   white-space: nowrap;
@@ -1139,11 +1345,20 @@ svg.i28 {
   color: var(--white);
   text-wrap: balance;
 }
-/* 366–388: "After this:" at 650, then the next step, in ash. */
+/* 366–388: "After this:" at 650, then the next step, in ash. A glance ahead,
+   so it is kept to two lines and a longer one is cut: only the step gives way
+   in the column below (answer 27), and a next step left to wrap as long as it
+   liked pushed the bar, the minutes and "+5 min" under the dock line, where
+   nothing scrolls to them. All of it is read out, and shown when it is the step. */
 .fafter {
   margin-top: 14px;
   min-height: 22px;
   color: var(--ash);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .fafter b {
   font-weight: 650;
@@ -1191,6 +1406,39 @@ svg.i28 {
   align-items: center;
   gap: 9px;
 }
+/* A long step keeps the clock pinned (answer 27). The content is a column in
+   which only the step gives way: past three lines at 44/50 it is set at
+   32/38 (`small`, set by fitStep in focus.ts), and if it is still too long
+   for its space it scrolls there, under a drawn edge (`long`), with the bar,
+   the minutes, "+5 min", the note line and the dock line fixed below it.
+   Under 600 pt high, and sideways, there is no space to pin them in: there
+   the whole content scrolls from its top, as before (answer 25). */
+@media (min-height: 600px) {
+  .fbody {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .fbody > * {
+    flex: none;
+  }
+  .fbody > .fstep {
+    flex: 0 1 auto;
+    min-height: calc(38 * var(--pt));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+.fstep.small {
+  font-size: calc(32 * var(--pt));
+  line-height: calc(38 * var(--pt));
+  letter-spacing: -0.02em;
+}
+.fstep.long {
+  box-shadow: 0 1px 0 var(--hair-dark);
+}
 /* Compact heights: the dock line sits higher, so the lamp's gap and the gaps
    between the parts close up, and a two-line step still clears the dock line
    on a 667 pt screen. Undrawn: a proposal, as the compact handle is (SPEC 3). */
@@ -1215,6 +1463,56 @@ svg.i28 {
   }
   .fbody > .note {
     margin-top: 16px;
+  }
+}
+/* Very short screens, under 600 pt high: the step at Today's 40/46 and the
+   gaps closed further, so the minutes and "+5 min" still stand whole above
+   the dock line on a 568 pt screen. The note scrolls up from under it, and
+   the content ends there on a drawn edge: no fade lies over it (answer 68). */
+@media (max-height: 599px) {
+  .fbody {
+    padding-top: 4px;
+    padding-bottom: 24px;
+    box-shadow: 0 1px 0 var(--hair-dark);
+  }
+  .fdone {
+    margin-top: 10px;
+  }
+  .fstep {
+    margin-top: 12px;
+    font-size: calc(40 * var(--pt));
+    line-height: calc(46 * var(--pt));
+    letter-spacing: -0.024em;
+  }
+  .fafter {
+    margin-top: 6px;
+  }
+  .fbody > .bar {
+    margin-top: 14px;
+  }
+  .frow {
+    margin-top: 10px;
+  }
+}
+/* A short upright screen, 500 to 599 pt high (568 is the one checked): the
+   clock stays pinned here too (answer 27). The content still scrolls as a
+   whole, so the note can come up from under the dock line, but a long step
+   takes no more than the room that leaves the bar, the minutes and "+5 min"
+   whole above the dock line at rest, and scrolls there under its drawn edge.
+   What stands around the step is 164: 66 above it (the context line, the
+   done row and the gaps) and 114 below (the next step, the bar and the
+   minutes row), less 16 of the foot's padding, which leaves the minutes the
+   8 above the drawn edge that a two-line step leaves them. Sideways is lower
+   than 500 and keeps scrolling from its top with nothing pinned (answer 25).
+   The step's scrolling is let through at its ends, so a drag that starts on
+   it still brings the note up. */
+@media (min-height: 500px) and (max-height: 599px) {
+  .fbody > .fstep {
+    max-height: calc(100% - 164px);
+    min-height: calc(38 * var(--pt));
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }
 /* 754: a hairline of hair-dark, where the tabs' hairline is on a tabbed screen. */
@@ -1266,8 +1564,8 @@ svg.i28 {
   align-items: center;
   background: var(--tint-stone);
   color: var(--charcoal);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 600;
 }
 
@@ -1353,8 +1651,8 @@ svg.i28 {
 .handle .h-time {
   flex: none;
   width: 60px;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 650;
 }
 .handle .h-title {
@@ -1363,8 +1661,8 @@ svg.i28 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 600;
   letter-spacing: -0.005em;
 }
@@ -1385,6 +1683,13 @@ svg.i28 {
 .handle.with-undo .h-l2 {
   width: 252px;
 }
+/* Line 1 stops 12 short of the pill as well, with an ellipsis: "Started" and
+   a long title would otherwise run under Undo and out past it. */
+.handle.with-undo .h-l1 {
+  right: 114px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .drawer .undo,
 .foot .undo {
   position: absolute;
@@ -1397,8 +1702,8 @@ svg.i28 {
   align-items: center;
   background: var(--tint-stone);
   color: var(--charcoal);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 600;
 }
 
@@ -1463,6 +1768,19 @@ svg.i28 {
   .handle.hide.with-undo {
     padding-right: 110px;
   }
+  /* Beside Undo the one line shows the first part only; the second is in the
+     spoken label (answer 63). */
+  .handle.with-undo .h-l2 > * {
+    display: none;
+  }
+  /* On the one line it is the words themselves that give way. */
+  .handle.with-undo .h-sec {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .drawer .undo,
   .foot .undo {
     top: 4px;
@@ -1487,6 +1805,22 @@ svg.i28 {
 }
 .handle.half .h-row svg {
   color: var(--muted);
+}
+/* For six seconds after an undoable tap the row holds the first part of what
+   was done in place of "Rest of today", and Undo stands where the chevron did,
+   level with the words and ending at x 366 (answer 1). */
+.handle.half.with-undo .h-row {
+  right: 114px;
+}
+.handle.half.with-undo .h-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawer > .handle.half + .undo {
+  top: 9px;
+  z-index: 1;
 }
 
 /* The half drawer's list, cut at rest to a row boundary above the tabs' cover. */
@@ -1668,6 +2002,9 @@ svg.i28 {
 }
 .probes > [data-probe='lip'] {
   bottom: var(--lip-b);
+}
+.probes > [data-probe='hair'] {
+  bottom: var(--hair-b);
 }
 
 /* Pulled by a mouse in a desktop review, Hide must not select its word. */
@@ -1867,8 +2204,8 @@ svg.i28 {
   width: 100%;
   min-height: 44px;
   padding: 11px 0;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 500;
   color: inherit;
 }
@@ -1897,8 +2234,8 @@ svg.i28 {
 }
 .trow .ti small {
   display: block;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(13 * var(--pt));
+  line-height: calc(18 * var(--pt));
   font-weight: 500;
   color: var(--muted);
 }
@@ -1913,10 +2250,53 @@ svg.i28 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* A title too long for its row is cut with an ellipsis, not sliced at the
+   row's edge; beside a Now or Paused tag the title is cut and the tag stays. */
+.rrow .rt > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tagged {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.tagged .tt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tagged .ntag {
+  flex: none;
+}
 /* The half drawer: a title wraps to end by x 286, never cut or faded beside the disc. */
 .rrow.lane .rt {
   max-width: 222px;
   white-space: normal;
+}
+/* A timed row beside the disc on a short screen (answer 24): its length ends
+   16 short of the disc, and its title wraps rather than being cut. */
+.trow.lane .rowbtn {
+  padding-right: 80px;
+}
+.trow.lane .ti {
+  white-space: normal;
+}
+/* Under 360 pt wide: the same 16 short of the disc, which stands further
+   left; and the one-line texts that would lose a word or two to an ellipsis
+   (a timed row's title, a title beside its Now tag, a Library row's line)
+   are set at width 95, as the capsule sets a task's name (SPEC 8, the width
+   axis), which keeps them whole on a 320 pt screen. */
+@media (max-width: 359px) {
+  .rrow.lane .rt {
+    max-width: calc(100% - 80px);
+  }
+  .trow .ti,
+  .tagged .tt,
+  .lrow .rt small {
+    font-stretch: 95%;
+  }
 }
 .ring,
 .disc {
@@ -1961,8 +2341,8 @@ svg.i28 {
   align-items: center;
   gap: 16px;
   padding: 10px 0;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
 }
 
 /* ═════════════ The tabs (SPEC 9.11), on stone, and the hairline at 754 ═════════════ */
@@ -2011,8 +2391,8 @@ svg.i28 {
   align-content: center;
   gap: 2px;
   color: var(--muted);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: calc(12 * var(--pt));
+  line-height: calc(16 * var(--pt));
   font-weight: 600;
   letter-spacing: 0.01em;
   text-align: center;
@@ -2078,13 +2458,32 @@ svg.i28 {
 }
 .prose .lead {
   color: var(--white);
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 600;
 }
 .prose h2 {
   margin-top: 16px;
   color: var(--ash);
+}
+/* The reading role, 17/26 at 450 in white (design/lantern/app/library.md): the
+   note with the emergency numbers, and "Adnotia cannot help in a crisis", set
+   as strongly as anything on the page (answers 15 and 108). */
+.prose .reading {
+  color: var(--white);
+  font-size: calc(17 * var(--pt));
+  line-height: calc(26 * var(--pt));
+  font-weight: 450;
+}
+/* The disclaimer follows the link out, 32 under it. */
+.prose .reading.cannot {
+  margin-top: 20px;
+}
+.prose .out {
+  display: flex;
+}
+.prose .out a {
+  text-decoration: none;
 }
 .prose .lines {
   display: grid;
@@ -2143,7 +2542,7 @@ svg.i28 {
 }
 .app[data-places='white'][data-ground='place']
   .screen
-  :is(.prose .lead, .prose h3, .prose a, .prose .line b) {
+  :is(.prose .lead, .prose h3, .prose a, .prose .line b, .prose .reading) {
   color: var(--charcoal);
 }
 .scenarios,
@@ -2154,8 +2553,8 @@ svg.i28 {
 }
 .textbtn {
   min-height: 44px;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 600;
   color: var(--ash);
 }
@@ -2178,8 +2577,8 @@ svg.i28 {
   height: 44px;
   padding: 0 18px;
   text-align: center;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 600;
   color: var(--ash);
 }
@@ -2260,8 +2659,8 @@ svg.i28 {
   height: 44px;
   padding: 0;
   text-align: center;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 600;
   color: var(--ash);
 }
@@ -2334,14 +2733,17 @@ svg.i28 {
 .tlist .dur {
   color: var(--ash);
 }
-/* A second line: steps, minutes and their track, or the start of the note. */
+/* A second line: steps, minutes and their track, or the start of the note.
+   Words, so 15/20 as in the Library, on every place and pushed page; 13/18 is
+   kept for a short value beside a time on Today and the rest of today, such
+   as "in 25 min" (answer 76). */
 .rrow .rt small {
   display: flex;
   align-items: center;
   gap: 5px;
   min-width: 0;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 500;
   color: var(--ash);
   white-space: nowrap;
@@ -2350,8 +2752,8 @@ svg.i28 {
   margin: 0 0.15em;
 }
 .rrow .rt small .dur {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   gap: 6px;
   color: inherit;
 }
@@ -2388,8 +2790,8 @@ svg.i28 {
    12 after the title; on white a charcoal pill. Paused: the word in ash. */
 .ntag {
   margin-left: 12px;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 650;
   color: var(--ash);
   white-space: nowrap;
@@ -2418,8 +2820,8 @@ svg.i28 {
   vertical-align: 1px;
   background: var(--charcoal);
   color: var(--white);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(13 * var(--pt));
+  line-height: calc(18 * var(--pt));
 }
 .app[data-places='white'][data-ground='place'] .ntag.now::before {
   display: none;
@@ -2477,8 +2879,8 @@ svg.i28 {
   border-radius: 22px;
   background: transparent;
   box-shadow: inset 0 0 0 1px rgba(169, 175, 171, 0.36);
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 600;
   color: var(--white);
   white-space: nowrap;
@@ -2550,8 +2952,8 @@ svg.i28 {
   height: 44px;
   margin-top: 4px;
   padding-left: 2px;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 500;
   color: var(--ash);
 }
@@ -2571,8 +2973,8 @@ svg.i28 {
   color: var(--white);
   caret-color: var(--white);
   font-family: inherit;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 500;
   -webkit-appearance: none;
   appearance: none;
@@ -2636,7 +3038,7 @@ svg.i28 {
   border-radius: 14px;
   display: grid;
   place-items: center;
-  font-size: 14px;
+  font-size: calc(14 * var(--pt));
   line-height: 1;
   font-weight: 700;
 }
@@ -2671,8 +3073,8 @@ svg.i28 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 500;
   color: var(--ash);
 }
@@ -2681,8 +3083,8 @@ svg.i28 {
   align-items: baseline;
   gap: 12px;
   color: var(--white);
-  font-size: 22px;
-  line-height: 28px;
+  font-size: calc(22 * var(--pt));
+  line-height: calc(28 * var(--pt));
   font-weight: 600;
   letter-spacing: -0.012em;
 }
@@ -2695,8 +3097,8 @@ svg.i28 {
   letter-spacing: 0;
 }
 .rail .ptag {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 650;
   color: var(--ash);
 }
@@ -2760,6 +3162,34 @@ svg.i28 {
 .page.lit .rail {
   margin-top: 22px;
 }
+/* "+ Add a step" on the running task's page, at the rail's foot; with no
+   steps it stands where the rail would be (answer 10). */
+.page.lit .timerow + .addstep-wrap {
+  margin-top: 22px;
+}
+/* An unlit task's note, under its steps, as text (answer 22). */
+.page .pnote {
+  margin-top: 16px;
+  color: var(--ash);
+}
+.page .pnote .note-shown {
+  display: flex;
+  gap: 8px;
+}
+.page .pnote svg {
+  flex: none;
+  margin-top: 1px;
+}
+.page .pnote b {
+  font-weight: 650;
+  color: var(--white);
+}
+.app[data-places='white'][data-ground='place'] .screen .page .pnote {
+  color: var(--muted);
+}
+.app[data-places='white'][data-ground='place'] .screen .page .pnote b {
+  color: var(--charcoal);
+}
 .notecard {
   display: block;
   width: 100%;
@@ -2779,8 +3209,8 @@ svg.i28 {
 .notecard .nt {
   display: block;
   margin-top: 5px;
-  font-size: 17px;
-  line-height: 23px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(23 * var(--pt));
   font-weight: 500;
 }
 
@@ -2797,6 +3227,16 @@ svg.i28 {
 .pill.quiet {
   background: var(--ash-20);
   color: var(--white);
+}
+
+/* Under 360 pt wide the bar gives way, down to 40, so "18 min left" and the
+   end time stay on the row and inside the screen. */
+@media (max-width: 359px) {
+  .page .timerow .bar-page {
+    flex: 0 1 132px;
+    width: auto;
+    min-width: 40px;
+  }
 }
 
 /* "⌃ Focus" on the dock line, x 24–292, where the capsule sits elsewhere. */
@@ -2841,8 +3281,8 @@ svg.i28 {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 500;
   color: var(--ash);
 }
@@ -2862,8 +3302,8 @@ svg.i28 {
   flex-direction: column;
 }
 .lrow .rt small {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 500;
   color: var(--ash);
   white-space: nowrap;
@@ -2885,8 +3325,8 @@ svg.i28 {
   grid-template-columns: 28px 1fr auto;
 }
 .rail .sm {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 500;
   color: var(--ash);
   font-variant-numeric: tabular-nums;
@@ -2922,8 +3362,8 @@ svg.i28 {
   align-items: center;
   justify-content: space-between;
   min-height: 52px;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 500;
   color: var(--charcoal);
 }
@@ -2951,8 +3391,8 @@ svg.i28 {
   background: var(--white);
   color: var(--charcoal);
   font-family: inherit;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   color-scheme: light;
 }
 .howlong {
@@ -2978,8 +3418,8 @@ svg.i28 {
 .wlength {
   min-width: 64px;
   text-align: center;
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 600;
 }
 .ts-panel .pill.quiet {
@@ -3005,8 +3445,8 @@ svg.i28 {
   color: var(--charcoal);
   caret-color: var(--charcoal);
   font-family: inherit;
-  font-size: 17px;
-  line-height: 23px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(23 * var(--pt));
   font-weight: 500;
   resize: none;
   -webkit-appearance: none;
@@ -3123,8 +3563,8 @@ svg.i28 {
 }
 .c-help {
   margin-top: 12px;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(13 * var(--pt));
+  line-height: calc(18 * var(--pt));
   font-weight: 500;
   color: var(--muted);
 }
@@ -3164,10 +3604,32 @@ svg.i28 {
   place-items: center;
   background: var(--terra);
   color: var(--charcoal);
-  font-size: 17px;
-  line-height: 22px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
   font-weight: 600;
   letter-spacing: -0.005em;
+}
+/* Nothing typed yet: Save is quieter, muted on tint stone at 5.1:1, and comes
+   up in terracotta with the first letter (answer 9). */
+.c-save[aria-disabled='true'] {
+  background: var(--tint-stone);
+  color: var(--muted);
+}
+/* Under 240 pt wide (a page zoomed to 200%), Save ran off the right edge
+   beside the switch. The switch takes the row and Save the next one, at the
+   right edge and inside it (answer 23). */
+@media (max-width: 239px) {
+  .c-row {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .c-row .seg {
+    width: 100%;
+  }
+  .c-row .c-save {
+    margin-left: auto;
+  }
 }
 /* Me above the sheet: a clear target over the Me drawn under it, which still
    shows, so it looks as it does on the screen it was opened from. */
@@ -3198,6 +3660,12 @@ svg.i28 {
 }
 .app[data-ride] .c-ride {
   display: block;
+}
+/* Where a tall sheet on a short screen leaves it no room under the header,
+   the capsule does not ride (app.ts, fitRide): it never stands over the
+   title or Me. */
+.app[data-noride] :is(.c-ride, .ts-ride) {
+  display: none;
 }
 
 /* From Today: the lantern moved up into the top third, without the note or
@@ -3251,8 +3719,8 @@ svg.i28 {
 }
 .app[data-sheet='focus'] .fstep {
   margin-top: 12px;
-  font-size: 40px;
-  line-height: 46px;
+  font-size: calc(40 * var(--pt));
+  line-height: calc(46 * var(--pt));
   letter-spacing: -0.024em;
 }
 .app[data-sheet='focus'] .fbody > .bar {
@@ -3466,14 +3934,5 @@ svg.i28 {
   .drawer .me,
   .drawer .hpill {
     box-shadow: none;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .fade {
-    background: var(--charcoal) !important;
-  }
-  .app[data-places='white'][data-ground='place'] .fade {
-    background: var(--white) !important;
   }
 }

@@ -200,6 +200,7 @@ export const BOARD_STOPS: Readonly<Record<string, number>> = {
   half: 366,
   folded: 684,
   lip: 730,
+  hair: 754,
 };
 
 /**
@@ -378,7 +379,8 @@ export function controls(container: HTMLElement): HTMLElement[] {
  * frame is not counted (the tabs, Me, a back control, "⋯" and the drawer's
  * handle, which on the open drawer is Hide), and a list counts once however
  * many rows it has, as a switch of parts does ("Inbox or Today", SPEC 5.5),
- * the Tasks switcher, and How long's −5 and +5 around its minutes.
+ * the Tasks switcher, and How long's −5 and +5 around its minutes. Settings
+ * is one list of rows, each row a setting with its switch.
  * The six-second Undo, on the Next line or Focus's foot, is counted as frame
  * (SPEC 5.4), and so is Me carried above the capture sheet.
  */
@@ -391,7 +393,10 @@ export function choices(container: HTMLElement): number {
     if (['b-handle', 'b-hide', 'b-back', 'f-back', 'b-undo', 'c-me', 'b-more'].includes(node.id)) {
       continue;
     }
-    const list = node.closest('.list, [data-list], [role="radiogroup"], [role="tablist"]');
+    // A row's own switch is part of its row: the list it is a row of is
+    // what counts, once (Settings, whose rows each hold a switch).
+    const list =
+      node.closest('[data-list]') ?? node.closest('.list, [role="radiogroup"], [role="tablist"]');
     if (list) {
       if (!seen.has(list)) {
         seen.add(list);
@@ -427,8 +432,46 @@ export function button(container: HTMLElement, name: string | RegExp): HTMLEleme
   return found;
 }
 
+/**
+ * The control acted on with nothing said about how: a click alone, as a
+ * screen reader or a script sends it. Where it matters whether a finger or a
+ * key did it (the focus ring, modality.ts), use tap or keyPress.
+ */
 export const press = (container: HTMLElement, name: string | RegExp): void =>
   button(container, name).click();
+
+/** A finger on `node`: the pointer down and up, then the click a tap sends. */
+export function tapOn(node: HTMLElement): void {
+  const pointer = (type: string) =>
+    new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 3, pointerType: 'touch' });
+  node.dispatchEvent(pointer('pointerdown'));
+  node.dispatchEvent(pointer('pointerup'));
+  if (node.isConnected) node.click();
+}
+
+/** A tap with a finger on the control with this name. */
+export const tap = (container: HTMLElement, name: string | RegExp): void =>
+  tapOn(button(container, name));
+
+/**
+ * A key pressed where focus is: the keydown, and for Return on a button the
+ * click a browser sends with it. Returns the keydown, for what it prevented.
+ */
+export function keyDown(key: string): KeyboardEvent {
+  const on = document.activeElement instanceof HTMLElement ? document.activeElement : document.body;
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  const went = on.dispatchEvent(event);
+  if (went && key === 'Enter' && on.matches('button, a[href]') && on.isConnected) on.click();
+  return event;
+}
+
+/** The control with this name reached by Tab and pressed with Return. */
+export function keyPress(container: HTMLElement, name: string | RegExp): void {
+  const node = button(container, name);
+  keyDown('Tab');
+  node.focus();
+  keyDown('Enter');
+}
 
 /** A part of a tab list by its name: the Tasks switcher's "Today", say. */
 export function pressTab(container: HTMLElement, name: string): void {

@@ -171,6 +171,24 @@ function unlitBody(props: TaskPageProps): Built {
   }
   if (view.steps.length > 0) nodes.push(plainRail(view.steps));
   if (offer) nodes.push(addStep(props));
+  // Its note, under its steps, as plain text (answer 22): a note reached only
+  // from ⋯ is out of sight. Text and not a control, so it adds no choice;
+  // editing it stays under ⋯.
+  if (view.note) {
+    nodes.push(
+      h(
+        'p',
+        { class: 'pnote t-meta', id: 'p-notetext', 'data-geo': 'p-notetext' },
+        h(
+          'span',
+          { class: 'note-shown', 'aria-hidden': 'true' },
+          icon('note', 18),
+          h('span', {}, h('b', { text: T.note }), ' ', view.note),
+        ),
+        spoken(`${T.note}: ${view.note}`),
+      ),
+    );
+  }
   return { nodes, ...(patch ? { patch } : {}) };
 }
 
@@ -395,8 +413,11 @@ function litBody(props: TaskPageProps, live: PresentLive): Built {
       )
     : null;
 
+  // "+ Add a step" at the foot of the steps' rail, above the note; with no
+  // steps, where the rail would be (answer 10). A task is most often found
+  // to need another step while it is being done.
   return {
-    nodes: [meta, timeRow, ...(rail ? [rail] : []), ...(note ? [note] : [])],
+    nodes: [meta, timeRow, ...(rail ? [rail] : []), addStep(props), ...(note ? [note] : [])],
     patch(next) {
       if (!next) return;
       patchBar(theBar, 'page', next.bar);
@@ -423,7 +444,8 @@ function litRail(
   actions: TaskPageActions,
 ): HTMLElement | null {
   if (view.steps.length === 0) return null;
-  const lead = paused ? T.paused : T.now;
+  // The short word, as the capsule has it: "Stopped" for a session the app closed (answer 16).
+  const lead = !paused ? T.now : view.present?.lead === T.timerStopped ? T.stopped : T.paused;
   return h(
     'ol',
     { class: 'rail', 'data-list': true, 'data-geo': 'p-rail' },

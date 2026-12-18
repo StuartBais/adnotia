@@ -13,19 +13,19 @@ The aim is a prototype the owner can hold on an iPhone, in Safari and from the h
 
 ## Defaults taken for the owner's questions
 
-Section 21 lists eleven questions for the owner. So the build is not held up, it goes ahead on these answers. Each one is easy to change, and the owner can overrule any of them.
+Section 21 lists eleven questions for the owner. So the build is not held up, it went ahead on these answers. All eleven were answered on the owner's behalf on 17 December 2026 (ADR-049; `QUESTIONS.md` holds each answer under the number given in section 21). Where an answer changed a default, the line below says so. `src/bench/` is being brought to the answers in the same round, one commit to a change, and `git log -- src/bench` says which have landed; this plan names only what was still unbuilt when it was last checked, on 17 December 2026.
 
 1. **The font.** Bundled as a trial, with its licence beside it. ADR-047 still calls the typeface proposed.
 2. **First open.** The example day loads relative to the current time. "Start empty" is in About this prototype.
 3. **White places.** A Charcoal or White switch is in Settings. About explains the status-bar limit in home-screen mode.
 4. **Coming back the same day.** The app restores exactly where the person was if they were away under 15 minutes, and opens on Today otherwise.
-5. **A forgotten clock.** It closes as written, at the end of the estimate. With no estimate, it closes at the last moment the app was open, once the app has been in the background for 15 minutes. A switch in Settings says whether a session the app closed reads "Paused" or "Timer stopped".
+5. **A forgotten clock.** It closes as written, at the end of the estimate. With no estimate, it closes at the last moment the app was open, once the app has been in the background for 15 minutes. A switch in Settings says whether a session the app closed reads "Paused" or "Timer stopped". **Changed by answers 16 and 48:** the closing rule stays and the switch goes. There is one wording, "Timer stopped" on Today and "Stopped" on the capsule, and "Paused" is kept for a pause the person made.
 6. **+5 min with no estimate.** It sets the estimate to the whole minutes worked so far plus 5.
-7. **Clock format.** 24-hour, as drawn.
+7. **Clock format.** 24-hour, as drawn. **Changed by answer 50:** the prototype and the board stay 24-hour, and the phone app follows the phone's own 12 or 24-hour setting with no setting of its own. A fixed 24-hour clock is wrong for the app; SPEC section 8 holds what was measured to fit.
 8. **How long.** For a timed item it sets both the slot's length and the estimate, kept equal.
 9. **The pieces the spec does not draw.** Built as proposed.
 10. **Running routines.** Left out of this round (chunk 8).
-11. **Android.** Not this round. A manifest for `/bench/` waits until the owner says they will try it on Android.
+11. **Android.** Not this round. A manifest for `/bench/` waits until the owner says they will try it on Android. **Changed by answers 54 and 153:** the manifest no longer waits. `/bench/` gets a manifest of its own, so it installs full screen from Chrome the moment an Android phone is to hand, and Android is tried before the route is final. Until the owner says otherwise the work goes on as though no Android phone is to hand, and the iPhone trial is not held for it.
 
 ---
 
@@ -217,7 +217,7 @@ These are facts read from the tree on 25 November 2026.
 
 ### The renders
 
-- `design/lantern/shots/NN-*.png` are 844 × 1752. The 390 × 844 screen sits at offset (32, 32) and is 780 × 1688 px.
+- `design/lantern/shots/NN-*.png` are 422 × 876, one image pixel to a point. The 390 × 844 screen sits at offset (16, 16). Until 17 December 2026 they were rendered at twice that size (844 × 1752, the screen at (32, 32) and 780 × 1688 px); git history holds those.
 - The board renders were made with Playwright 1.63 from `/opt/node-tools/node_modules`, loaded through `require` in a CommonJS script. ImageMagick is installed. `google-chrome` is at `/usr/bin/google-chrome`.
 
 ---
@@ -234,7 +234,7 @@ These are facts read from the tree on 25 November 2026.
 | Waiting for the font | **Neither a preload nor an awaited load.** `font-display: block` | Nothing measures text, so nothing waits on it |
 | The dock line | **One fixed layer** holding the slot and capture, above the drawer and Focus. The capsule ignores a tap while the list under it is moving (a scroll event within the last 150 ms) | Capture never changes element, so it never moves, and the morphs have one target. The cost is named under risks |
 | Navigation | **One stack for the current tab.** Switching tabs resets it. Focus is a layer, not a page. Each level (a pushed page, Focus, a sheet, the open drawer) pushes one `history` entry, and `popstate` closes the top level | Gives Safari's edge swipe and Android back their spec behaviour (SPEC 11 "Android") without per-tab stacks |
-| Coming back | **Restore exactly** (tab, stack, Focus, list choice, scroll) if away under 15 minutes. **Otherwise open on Today.** The drawer's position is kept for the logging day either way | Resolves SPEC 5.7 "restores exactly" against 7c. Owner question 4 |
+| Coming back | **Restore exactly** (tab, stack, Focus, list choice, scroll) if away under 15 minutes. **Otherwise open on Today.** A drawer the person left folded or at half keeps that place for the logging day either way. A drawer left open comes back at its default after 15 minutes or more away (folded while something runs or is paused, half when nothing does), so the screen opens on the lantern; the change is made while the person is away, so nothing moves in front of them | Resolves SPEC 5.7 "restores exactly" against 7c. Owner question 4; the drawer's default is answer 8 of 17 December 2026, and `wake` in `src/bench/state.ts` applies it |
 | Undo after Start | **Add `discardSession(tasks, id, start)`** to `src/domains/tasks`, with its own test and commit | "As if it had never begun". Otherwise a 6-second session makes the task read as paused. The real app needs it too |
 | "Top of Anytime today" for a passed slot | **A prototype-local list, `bench.passed`,** in slot order, sorted first. No model change | The real model will need top-level order (gap G3) |
 | Seeding scenes | **Scenario buttons** in About this prototype | They serve both the owner and the comparison harness, and no test hook ships |
@@ -935,7 +935,7 @@ Each screen gets its own `describe` in `screens.test.ts`, checking structure, ex
   - the foot line (section 7). For six seconds after an undoable tap it shows that tap's words and an Undo pill.
 - **"+5 min"** sets the estimate to `max(estimate, floor(worked)) + 5`. With no estimate it sets `floor(worked) + 5` (owner question 6).
 - **Paused Focus:** the bar frozen, the minutes white, "Set aside" in +5 min's place, Resume in Pause's place, and Step done in ash-20.
-- **The screen stays awake:** a Wake Lock is held while running, released on hide and taken again on show. This is the existing code.
+- **The screen stays awake:** a Wake Lock is held while the clock runs, and only then. It is released on Pause and taken again on Resume, and released on hide and taken again on show if the clock is still running. Paused, the screen is left to the phone's own auto-lock: the person has stepped away, and a phone held awake on a desk shows their task to the room (answer 6 of 17 December 2026). The prototype does this since 17 December 2026; before then it held the lock for as long as Focus was open, paused or not.
 
 ### 5. Capture (SPEC 5.5)
 
@@ -1313,7 +1313,7 @@ NODE_PATH=/opt/node-tools/node_modules node <scratchpad>/lantern/proto-compare/c
 
 - **Serve `dist/`** from a small Node `http` server in the same script, on 127.0.0.1. It sends `font/woff2` for `.woff2`.
 - **The browser context:**
-  - Chromium at 390 × 844 and device scale 2;
+  - Chromium at 390 × 844 and device scale 1, to match the committed shots;
   - `locale: 'en-GB'` and `timezoneId: 'Europe/London'`;
   - `reducedMotion: 'reduce'`, so the shots are deterministic.
 - **After load,** `page.addStyleTag` adds `:root{--sa-top:54px!important;--sa-bot:34px!important}`. The page's CSP allows inline styles. For screen 05 it also adds `--kb:336px!important`, standing in for the keyboard so the sheet sits where the board draws it.
@@ -1342,8 +1342,8 @@ NODE_PATH=/opt/node-tools/node_modules node <scratchpad>/lantern/proto-compare/c
 
 Everything goes to `<scratchpad>/lantern/proto-compare/out/`.
 
-- **`NN.png`:** the prototype at 780 × 1688.
-- **`NN-side.png`:** the board crop beside the prototype, made with `convert board.png -crop 780x1688+32+32 +repage crop.png` and `convert crop.png NN.png +append NN-side.png`.
+- **`NN.png`:** the prototype at 390 × 844, captured at `deviceScaleFactor` 1, one image pixel to a point, as the committed shots are.
+- **`NN-side.png`:** the board's phone beside the prototype. The screen is cut from that phone's own shot, where it sits at (16, 16), with `convert design/lantern/shots/NN-*.png -crop 390x844+16+16 +repage crop.png`, and joined with `convert crop.png NN.png +append NN-side.png`. Until 17 December 2026 both were made at twice the size (780 × 1688, cropped at +32+32).
 - **`NN-diff.png`:** from `compare -fuzz 8% -metric AE`. The pixel count is a trend, not a gate.
 - **`report.json`**, printed as a summary:
   - **Geometry,** measured with `getBoundingClientRect` on elements carrying `data-geo` and compared with the SPEC numbers below. A difference of more than 1 pt fails.
@@ -1576,16 +1576,26 @@ Each of these bears on the choice between Capacitor, React Native and native.
 
 ## 21. Owner questions
 
+**All eleven were answered on 17 December 2026,** on the owner's behalf (ADR-049). Each question is kept as it was asked, with its answer under it and the number it carries in `QUESTIONS.md`. The owner can still overturn any of them after trying the prototype on a phone.
+
 1. **The font.** May the prototype bundle Instrument Sans (Google Fonts' latin variable woff2, 57 kB, with `OFL.txt` beside it) in `src/bench/fonts/` as a trial, while ADR-047 still calls the typeface proposed?
+   - **Answered (44):** yes. Instrument Sans stays, bundled with its licence, subject to the check on the phone.
 2. **First open.** With nothing stored, should the prototype load the example day relative to the current time, with "Start empty" in About? The alternative is to open on "Nothing planned for today".
+   - **Answered (45):** the prototype keeps opening on the example day, because it exists to be tried. The real app opens empty, on "Nothing planned for today", and never holds made-up tasks.
 3. **White places.** Should Settings carry a Charcoal or White switch for the places? In home-screen mode iOS fixes the status-bar style at launch, so with white places the clock and battery glyphs may be white on white; the white option would then be judged in a Safari tab.
+   - **Answered (46):** the app is charcoal, as one look with no switch. The prototype keeps its White setting only so the two can be compared on the phone in daylight and at night.
 4. **Coming back the same day.** Should the prototype restore exactly where the person was if they were away under 15 minutes, and otherwise open on Today? This resolves SPEC 5.7's "restores exactly where the person was" against 7c, which opens on paused Today at 13:20 of the same day.
+   - **Answered (47, 8):** yes. On a return after 15 minutes or more, a drawer left open also comes back at its default, so the screen opens on the lantern (section 1's coming-back row).
 5. **A forgotten clock** (SPEC 4 and 14).
    - When the person watched the clock run past the estimate and then left, should the session close at the estimate's end, as written, losing overtime they saw counted, or at the moment they left?
    - With no estimate, should the session close at the last moment the app was open once it has been in the background 15 minutes (the literal reading), or only at 04:00?
+   - **Answered (48, 16):** the closing rule stays as built: at the end of the estimate, or with no estimate at the last moment the app was open, once it has been in the background 15 minutes. No figure for the time away is ever shown. The Settings switch for the wording goes: "Timer stopped" on Today and "Stopped" on the capsule.
 6. **+5 min with no estimate.** Should it set the estimate to the whole minutes worked so far plus 5? The spec covers only a used-up estimate.
+   - **Answered (49):** yes.
 7. **Clock format.** 24-hour as drawn ("10:30", "ends 10:23"), or follow the phone's setting? "10:30am" does not fit the 60 pt time column.
+   - **Answered (50):** the prototype and the board stay 24-hour. The phone app follows the phone's setting, with no setting of its own. SPEC section 8 says what gives way where a 12-hour time does not fit.
 8. **A timed item's two lengths.** Should the when sheet's "How long" set both the slot's length and the estimate, kept equal, with the bar falling back to the slot's length when no estimate is set?
+   - **Answered (51):** yes, kept equal: "How long" sets one number that is both.
 9. **The pieces the spec does not draw.** Are these proposals acceptable?
    - Tasks › Coming up grouped by day.
    - Tasks › Done newest first, with an un-tick disc.
@@ -1596,8 +1606,11 @@ Each of these bears on the choice between Capacitor, React Native and native.
    - "⌄" plus the tab's name when Focus is opened from a pushed page.
    - "in 1 h 20 min" for an hour or more.
    - Idle rule 1 with a slot under way reading "Nothing running · until 10:40" and "Booked now".
+   - **Answered (52):** all kept as built, and each is now written into SPEC section 12. Tasks › Done keeps showing no count. One is changed by a later answer: under Me no tab is current (answer 72), so "with that tab still current" no longer holds. SPEC 9.10 and 15 record the two answers side by side.
 10. **Routines.** Do you want running routines (chunk 8) before deciding how the phone apps are built? If so, what does Pause mean for a routine? The proposal is that it freezes the current step's minutes, with Resume and Set aside as for a task.
+   - **Answered (53):** not before deciding how the apps are built. When routines are built, Pause freezes the current step's minutes, with Resume and Set aside as for a task, and starting a routine stops the running task, which keeps its place.
 11. **Android.** Will you also try it on an Android phone? Chrome installs a page full screen only with a manifest, which the build strips from `/bench/` today. The prototype would need a manifest of its own.
+    - **Answered (54, 153):** answered for the owner at their request: work as though no Android phone is to hand. `/bench/` gets a manifest of its own all the same, so it can be tried the moment one is. Android is tried before the route is final, looking at the same five things as on the iPhone plus the back gesture against the drawer. The iPhone trial is not held for it, and a phone is borrowed before any store work. The manifest is not yet built: `vite.config.ts` still strips the manifest link from `/bench/` (checked 17 December 2026).
 
 ---
 

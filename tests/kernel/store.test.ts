@@ -305,6 +305,28 @@ describe('persistence', () => {
     expect(adapter.writes).toHaveLength(1);
   });
 
+  it('holds a domains change it is asked not to save, and sends it with the next save', async () => {
+    vi.useFakeTimers();
+    const adapter = recordingAdapter();
+    const s = createStore({ adapter, debounceMs: 500 });
+    disposable.push(s);
+    let told = 0;
+    s.subscribe('domains', () => told++);
+
+    s.updateDomains((domains) => ({ ...domains, held: true }), { persist: false });
+    expect(told).toBe(1);
+    expect(s.document().domains['held']).toBe(true);
+    expect(s.persistence()).toBe('saved');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(adapter.writes).toHaveLength(0);
+
+    s.updateDomains((domains) => ({ ...domains, next: true }));
+    await vi.advanceTimersByTimeAsync(500);
+    expect(adapter.writes).toHaveLength(1);
+    const written = JSON.parse(adapter.writes[0] as string) as AdnotiaDocument;
+    expect(written.domains).toMatchObject({ held: true, next: true });
+  });
+
   it('holds nothing after dispose, so no timer outlives the page', async () => {
     vi.useFakeTimers();
     const adapter = recordingAdapter();

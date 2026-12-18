@@ -359,7 +359,9 @@ describe('the Next line for six seconds (SPEC 9.8)', () => {
   it('is ended only by a newer undoable tap, not by other touches', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Step done: Write the question');
+    settle(m);
     press(m.container, 'Pause');
+    settle(m);
     press(m.container, /^Next|^Step done: Write the question\. Rest of today$/);
     press(m.container, 'Hide the rest of today');
     expect(nameOf(id(m, 'b-undo')!)).toBe('Undo step done: Write the question');
@@ -390,6 +392,7 @@ describe('the Next line for six seconds (SPEC 9.8)', () => {
     // A tap that does not move focus: the pill is rebuilt away with no focusout.
     press(m.container, 'Step done: Write the question. Rest of today');
     expect(m.container.dataset['drawer']).toBe('open');
+    settle(m);
     press(m.container, 'Hide the rest of today');
     advance(m, 3);
     expect(id(m, 'b-undo')).toBeNull();
@@ -403,40 +406,68 @@ describe('the Next line for six seconds (SPEC 9.8)', () => {
     expect(id(m, 'b-undo')).toBeNull();
   });
 
-  it('holds the drawer folded after Done, then lets it rest half', async () => {
+  it('goes to half at once after Done, with Undo on the half handle, and nothing moves when it ends', async () => {
+    // Answer 1: no fold to show an Undo, and no rise six seconds later.
     const m = await mount(TUE_1005);
     press(m.container, 'Step done: Write the question');
+    settle(m);
     press(m.container, 'Done: Read it once and send');
+    settle(m);
     expect(visibleText(m.container)).toContain('Nothing running');
-    expect(m.container.dataset['drawer']).toBe('folded');
+    expect(m.container.dataset['drawer']).toBe('half');
+    expect(handle(m).classList.contains('half')).toBe(true);
+    expect(handle(m).querySelector('.h-words')?.textContent).toBe('Step done');
+    expect(handle(m).querySelector('svg')).toBeNull();
+    // The second part is spoken, not drawn (answer 63's rule for one line).
+    expect(nameOf(handle(m))).toBe('Step done: Read it once and send. Rest of today');
     press(m.container, 'Undo step done: Read it once and send');
     expect(said(m)).toBe('Undone. Now: Read it once and send');
     expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
     expect(m.container.dataset['drawer']).toBe('folded');
 
     press(m.container, 'Done: Read it once and send');
+    settle(m);
+    expect(m.container.dataset['drawer']).toBe('half');
+    const list = m.container.querySelector('.drawer .list')!.innerHTML;
     outlastUndo();
     expect(m.container.dataset['drawer']).toBe('half');
+    expect(id(m, 'b-undo')).toBeNull();
+    expect(handle(m).querySelector('.h-words')?.textContent).toBe('Rest of today');
+    expect(nameOf(handle(m))).toBe('Rest of today');
+    expect(m.container.querySelector('.drawer .list')!.innerHTML).toBe(list);
   });
 
-  it('after Save on idle Today, folds the half drawer to show its Undo, then lets it rest half', async () => {
-    // Save's Undo has no disc to fall back on, so the Next line must show it.
+  it('after Save on idle Today, the half drawer stays half with Undo on its handle row', async () => {
+    // Save's Undo has no disc to fall back on, so the handle shows it.
     const m = await mount(TUE_0958, 'notStarted');
     expect(m.container.dataset['drawer']).toBe('half');
     press(m.container, 'Capture');
     type(m, 'Ask Ana about Friday');
     press(m.container, 'Save');
-    expect(m.container.dataset['drawer']).toBe('folded');
-    expect(handle(m).querySelector('.h-l1')?.textContent).toBe('Saved to the inbox');
+    expect(m.container.dataset['drawer']).toBe('half');
+    expect(handle(m).querySelector('.h-words')?.textContent).toBe('Saved to the inbox');
+    expect(nameOf(handle(m))).toBe('Saved to the inbox: Ask Ana about Friday. Rest of today');
     expect(nameOf(id(m, 'b-undo')!)).toBe('Undo: remove Ask Ana about Friday from the inbox');
+    // The pill is the handle's sibling: a button holds no button.
+    expect(id(m, 'b-undo')!.parentElement).toBe(handle(m).parentElement);
     outlastUndo();
     expect(m.container.dataset['drawer']).toBe('half');
+    expect(id(m, 'b-undo')).toBeNull();
+  });
+
+  it('a tick in the half drawer has its disc, and no second Undo on the handle', async () => {
+    const m = await mount(TUE_0958, 'notStarted');
+    press(m.container, 'Mark done: Renew the parking permit');
+    expect(id(m, 'b-undo')).toBeNull();
+    expect(handle(m).querySelector('.h-words')?.textContent).toBe('Rest of today');
   });
 
   it('brings a task set aside back, paused', async () => {
     const m = await mount(TUE_1320, 'pauseLeft');
     press(m.container, /^Set aside /);
-    expect(handle(m).querySelector('.h-l1')?.textContent).toBe('Set aside');
+    // To half at once, as part of the tap (answer 1).
+    expect(m.container.dataset['drawer']).toBe('half');
+    expect(handle(m).querySelector('.h-words')?.textContent).toBe('Set aside');
     press(m.container, `Undo set aside: ${EMAIL}`);
     expect(said(m)).toBe('Undone. Paused: Write the question');
     expect(button(m.container, /^Paused: Write the question\./)).toBeTruthy();
@@ -593,7 +624,11 @@ describe('the tap guard (SPEC 5.1; plan section 12)', () => {
     settle(m, 1);
     press(m.container, 'Pause');
     expect(model.running(stateOf(m).tasks)).toBeUndefined();
-    // Resume, in Pause's place, is not guarded by the change on the spot.
+    // Resume, in Pause's place, is guarded for a second as a repeat tap is
+    // (answer 2), and not for the arrival's morph again.
+    press(m.container, 'Resume');
+    expect(model.running(stateOf(m).tasks)).toBeUndefined();
+    settle(m, TAP_GUARD.repeat);
     press(m.container, 'Resume');
     expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
   });

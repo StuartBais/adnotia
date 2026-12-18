@@ -139,11 +139,11 @@ export function focusScreen(
   );
 
   // The context line, a heading: "Focus · Write the school email · step 2 of 3".
-  // Paused, it says so in words after its name, in white at 650 as paused
-  // Today's Now line does: "Focus · Paused · …", or "Timer stopped" for a
-  // session the app closed when the owner's setting says so (SPEC 11). A row
-  // whose title gives way: a long one is cut, and "step 2 of 3" keeps its
-  // place, as the foot keeps its "in" part.
+  // Paused, "Paused" takes Focus's place, as it takes Now's on paused Today,
+  // so the task's name fits whole: "Paused · Write the school email · step 2
+  // of 3" (answer 17), or "Timer stopped" for a session the app closed. A row
+  // whose title gives way: a longer one is still cut, and "step 2 of 3" keeps
+  // its place, as the foot keeps its "in" part.
   const lead = paused ? view.lead : undefined;
   const context = h(
     'h1',
@@ -151,9 +151,8 @@ export function focusScreen(
     h(
       'span',
       { class: 'fctx-shown', 'aria-hidden': 'true' },
-      h('b', { text: T.focus }),
+      lead === undefined ? h('b', { text: T.focus }) : h('b', { class: 'fctx-lead', text: lead }),
       rowSep(),
-      ...(lead === undefined ? [] : [h('b', { class: 'fctx-lead', text: lead }), rowSep()]),
       h('span', { class: 'fctx-title', text: view.task.title }),
       ...(view.position
         ? [rowSep(), h('span', { text: `step ${view.position.number} of ${view.position.count}` })]
@@ -263,6 +262,23 @@ export function focusScreen(
       minutes.set(nextLive);
     },
   };
+}
+
+/**
+ * Fits Focus's step to its space, once it is laid out (answer 27). A step
+ * that runs past three lines at Focus's size is set at 32/38 (`small`); if it
+ * is still too long for the space above the pinned clock it scrolls there,
+ * and `long` draws the edge it scrolls under. Measured, since only the
+ * browser knows where the words wrap; with nothing laid out it changes
+ * nothing.
+ */
+export function fitStep(step: HTMLElement, lineHeight: number): void {
+  step.classList.remove('small', 'long');
+  if (lineHeight <= 0 || step.scrollHeight === 0) return;
+  if (step.scrollHeight > 3 * lineHeight + 1) step.classList.add('small');
+  // Past half a line, so the ink of a last line that hangs a little below its
+  // box does not count as more to scroll to.
+  if (step.scrollHeight > step.clientHeight + lineHeight / 2) step.classList.add('long');
 }
 
 // ---------------------------------------------------------------- the foot

@@ -440,21 +440,74 @@ export function rename(state: BenchDomains, id: string, text: string): Changed {
 
 /**
  * Delete, after its confirm (plan section 11): the task goes, and its steps
- * with it. What the prototype kept about it goes too. SPEC 9.8 gives Delete
- * no Undo, and the confirm says so.
+ * with it. What the prototype kept about it goes too. It has the same six
+ * seconds of Undo as the other quick taps (answer 11): a mistaken delete of a
+ * task with steps and a note is the costliest slip on these screens. Undo
+ * puts back the task and its steps where they were in the list, with the
+ * marks, the passed slot and the step draft that went with them. A clock that
+ * was running on it runs again, unless something else has started since.
  */
 export function remove(state: BenchDomains, id: string): Changed {
-  if (!find(state, id)) return { state };
-  const { [stepDraftKey(id)]: _draft, ...fields } = state.bench.drafts.fields;
+  const task = find(state, id);
+  if (!task) return { state };
+  const { [stepDraftKey(id)]: draft, ...fields } = state.bench.drafts.fields;
   const bench = clearMarks(state.bench, id);
+  const tasks = model.remove(state.tasks, id);
+  const kept = new Set(tasks.map((item) => item.id));
+  const gone = state.tasks
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => !kept.has(item.id));
+  const marks: Marks = {
+    ...(state.bench.setAside?.taskId === id ? { setAside: state.bench.setAside } : {}),
+    ...(state.bench.closedByApp?.taskId === id ? { closedByApp: state.bench.closedByApp } : {}),
+  };
+  const passedAt = state.bench.passed.indexOf(id);
   return {
     state: {
       ...state,
-      tasks: model.remove(state.tasks, id),
+      tasks,
       bench: {
         ...bench,
         passed: bench.passed.filter((passed) => passed !== id),
         drafts: { ...bench.drafts, fields },
+      },
+    },
+    announce: ANNOUNCE.deleted(task.title),
+    undo: {
+      lines: { line1: T.deleted, line2: task.title },
+      name: say.undoDelete(task.title),
+      about: gone.map(({ item }) => item.id),
+      inverse(current, at) {
+        if (find(current, id)) return current;
+        const other = model.running(current.tasks);
+        let back = [...current.tasks];
+        for (const { item, index } of gone) {
+          if (!back.some((have) => have.id === item.id)) {
+            back.splice(Math.min(index, back.length), 0, item);
+          }
+        }
+        // Never two clocks: if something else runs now, this one comes back stopped.
+        if (other && model.running([task])) back = model.stopWork(back, id, at);
+        const passed = [...current.bench.passed];
+        if (passedAt !== -1 && !passed.includes(id)) {
+          passed.splice(Math.min(passedAt, passed.length), 0, id);
+        }
+        return {
+          ...current,
+          tasks: back,
+          bench: {
+            ...current.bench,
+            ...marks,
+            passed,
+            drafts: {
+              ...current.bench.drafts,
+              fields:
+                draft === undefined
+                  ? current.bench.drafts.fields
+                  : { ...current.bench.drafts.fields, [stepDraftKey(id)]: draft },
+            },
+          },
+        };
       },
     },
   };

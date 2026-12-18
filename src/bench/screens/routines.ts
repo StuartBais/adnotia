@@ -17,7 +17,7 @@
 
 import { duration, stepCount } from '../format';
 import { HINT_IDS, TITLE, backPill, meButton, type Built } from '../frame';
-import { T, routineInApp, say } from '../strings';
+import { T, say } from '../strings';
 import { h, icon } from '../ui';
 import type { RoutinePageView, RoutineRow } from '../view';
 
@@ -125,7 +125,12 @@ function pageTitle(text: string): HTMLElement {
   });
 }
 
-/** A routine's own page, as a task's page is laid out, with no Start to offer yet. */
+/**
+ * A routine's own page, as a task's page is laid out, with no Start to offer
+ * yet. It carries one sentence only, that running a routine is not in this
+ * prototype (answer 20): a line about where a routine starts sent the person
+ * looking, on that very page, for a button that is not there.
+ */
 export function routineScreen(view: RoutinePageView, back: string, actions: PageActions): Built {
   return {
     nodes: [
@@ -135,7 +140,6 @@ export function routineScreen(view: RoutinePageView, back: string, actions: Page
         { class: 'body page routine', 'data-scroll-key': `routine:${view.id}` },
         pageTitle(view.title),
         h('p', { class: 'sentence t-meta', id: 'p-notyet', text: T.routineNotInPrototype }),
-        h('p', { class: 'sentence t-meta', text: routineInApp(view.instead) }),
         view.steps.length > 0 ? h('h2', { class: 'lbl t-label steps-lbl', text: T.steps }) : null,
         view.steps.length > 0
           ? h(

@@ -109,6 +109,8 @@ export interface WhenProps extends ShellProps {
   length: string;
   /** Whether −5 has anything to take off. */
   canLess: boolean;
+  /** Whether "Today at a time" has a time left to book before 04:00 (answer 12). */
+  offerAt: boolean;
   onChoose: (choice: WhenChoice) => void;
   onTime: (time: string) => void;
   onDate: (date: string) => void;
@@ -133,7 +135,8 @@ const WHEN_ROWS: readonly { choice: WhenChoice; text: string }[] = [
  * together (owner question 8), and an estimate for anything else.
  */
 export function whenSheet(props: WhenProps): Built {
-  const rows = WHEN_ROWS.map(({ choice, text }) => {
+  const offered = WHEN_ROWS.filter((row) => row.choice !== 'at' || props.offerAt);
+  const rows = offered.map(({ choice, text }) => {
     const checked = choice === props.choice;
     const row = h(
       'button',
@@ -163,8 +166,8 @@ export function whenSheet(props: WhenProps): Built {
     const step = STEP[event.key];
     if (step === undefined) return;
     event.preventDefault();
-    const at = WHEN_ROWS.findIndex((row) => row.choice === props.choice);
-    const next = WHEN_ROWS[(at + step + WHEN_ROWS.length) % WHEN_ROWS.length];
+    const at = offered.findIndex((row) => row.choice === props.choice);
+    const next = offered[(at + step + offered.length) % offered.length];
     if (!next) return;
     props.onChoose(next.choice);
     // The sheet is drawn again around the choice: focus goes with the check,
@@ -351,13 +354,14 @@ export function fieldSheet(props: FieldProps): FieldSheet {
 
 export interface DeleteProps extends ShellProps {
   hasSteps: boolean;
+  hasNote: boolean;
   onDelete: () => void;
 }
 
 /** The confirm before Delete: the question, what goes with it, and Delete. Never coloured. */
 export function deleteSheet(props: DeleteProps): Built {
   return shell(props, 'delete', [
-    h('p', { class: 'ts-line t-meta', text: deleteLine(props.hasSteps) }),
+    h('p', { class: 'ts-line t-meta', text: deleteLine(props.hasSteps, props.hasNote) }),
     h('button', {
       class: 'pill quiet pad',
       type: 'button',

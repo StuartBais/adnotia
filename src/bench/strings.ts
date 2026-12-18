@@ -10,10 +10,14 @@ import { clock24, durationSpoken } from './format';
 
 /** Words on screen. */
 export const T = {
+  /** The back pill one level under Me, spoken "Back to Me" (answer 72). */
+  back: 'Back',
   // The present.
   now: 'Now',
   paused: 'Paused',
   timerStopped: 'Timer stopped',
+  /** The capsule's word for the same thing: a session the app closed itself (answer 16). */
+  stopped: 'Stopped',
   focus: 'Focus',
   note: 'Note',
   afterThis: 'After this:',
@@ -53,6 +57,9 @@ export const T = {
   // helper line, "Goes on today's list, anytime." A proposal.
   savedToToday: "Saved to today's list",
   resumed: 'Resumed',
+  // Undrawn word for word: answer 11 gives Delete its Undo and no wording; SPEC
+  // 9.8's table has "Deleted" over the task's title. A proposal.
+  deleted: 'Deleted',
 
   // Capture.
   capture: 'Capture',
@@ -71,7 +78,9 @@ export const T = {
   comingUp: 'Coming up',
   inboxWaits: 'Anything with no date waits here.',
   routines: 'Routines',
-  openRoutine: 'Open a routine to start it.',
+  // For now, while running one is left out: SPEC's "Open a routine to start
+  // it." returns when routines run (answer 20).
+  openRoutine: 'Open a routine to see its steps.',
   newRoutine: 'New routine',
   ranToday: 'Ran today',
   library: 'Library',
@@ -167,6 +176,8 @@ export const say = {
       : `Undo: remove ${text} from today's list`,
   undoResume: (title: string) => `Undo resume: ${title}`,
   undoSetAside: (title: string) => `Undo set aside: ${title}`,
+  /** Undrawn: follows the others. A proposal. */
+  undoDelete: (title: string) => `Undo delete: ${title}`,
   doneRow: (title: string) => `${title}, done`,
   backTo: (place: string) => `Back to ${place}`,
   setAside: (title: string, step: number | undefined) =>
@@ -226,6 +237,8 @@ export const ANNOUNCE = {
       ? `Started ${title}. ${kept} keeps its place.`
       : `Started ${title}. ${kept} keeps its place at step ${step}.`,
   done: (title: string) => `Done: ${title}`,
+  /** Undrawn: follows "Done: …". A proposal. */
+  deleted: (title: string) => `Deleted: ${title}`,
   now: (step: string) => `Now: ${step}`,
 } as const;
 
@@ -234,20 +247,6 @@ export function startInsteadSentence(title: string, step: number | undefined): s
   return step === undefined
     ? `Starting this stops the timer on ${title}.`
     : `Starting this stops the timer on ${title}. It keeps its place at step ${step}.`;
-}
-
-/**
- * Where Start would stand on a routine's own page, while running routines are
- * out of the prototype (owner default 10): what SPEC 5.9 says starting one
- * does, said of the app, so nothing here promises a Start the prototype lacks.
- * Undrawn: a proposal.
- */
-export function routineInApp(instead?: { title: string; step: number | undefined }): string {
-  const where = 'In the app, a routine starts from its own page';
-  if (instead === undefined) return `${where}.`;
-  return instead.step === undefined
-    ? `${where}, and starting it stops the timer on ${instead.title}.`
-    : `${where}, and starting it stops the timer on ${instead.title}. It keeps its place at step ${instead.step}.`;
 }
 
 /** The six-second line after "Start this instead": "Write the school email at step 2". */
@@ -273,8 +272,9 @@ export interface SpokenNow {
   paused: boolean;
   /**
    * The word that stands where "Now" does, when it is not "Now" or "Paused":
-   * "Timer stopped" for a session the app closed itself, if the owner's
-   * setting says so (SPEC 14). Labels use the same words as the screen.
+   * "Timer stopped" for a session the app closed itself (SPEC 14; answers
+   * 16 and 48: one wording, and no setting). Labels use the same words as
+   * the screen, so the capsule's says "Stopped", as the capsule draws.
    */
   lead?: string;
   /** The current step, or the task's title when it has no step to show. */
@@ -320,25 +320,29 @@ export function litLabel(now: SpokenNow): string {
  * The capsule: "Now: Write the question, step 2 of 3 of Write the school
  * email. 18 of 25 minutes left, ends 10:23."
  *
- * It always says Now or Paused, because that is what it draws: "Timer
- * stopped" does not fit its 54 pt first column, so the capsule keeps
- * "Paused" there, and its label uses the same word as the capsule.
+ * It says Now, or Paused for a pause the person made. For a session the app
+ * closed itself it says "Timer stopped", Today's words, though the capsule
+ * draws "Stopped" in the room it has (answer 16; SPEC 4, "Spoken label").
  */
 export function capsuleLabel(now: SpokenNow): string {
   const where = now.position
     ? `, step ${now.position.number} of ${now.position.count} of ${now.title}`
     : '';
-  const lead = now.paused ? T.paused : T.now;
+  const lead = now.lead === T.timerStopped ? T.timerStopped : now.paused ? T.paused : T.now;
   return `${lead}: ${now.step}${where}. ${minutesSpoken(now.minutes)}.`;
 }
 
-/** Focus's context line, a heading: "Focus, Write the school email, step 2 of 3". */
+/**
+ * Focus's context line, a heading: "Focus, Write the school email, step 2 of
+ * 3". Paused, the lead stands where Focus does, as it is drawn (answer 17):
+ * "Paused, Write the school email, step 2 of 3".
+ */
 export function focusContextLabel(
   title: string,
   position: { number: number; count: number } | undefined,
   lead?: string,
 ) {
-  const head = lead === undefined ? 'Focus' : `Focus, ${lead}`;
+  const head = lead ?? T.focus;
   return position
     ? `${head}, ${title}, step ${position.number} of ${position.count}`
     : `${head}, ${title}`;
@@ -374,12 +378,14 @@ export function idleItemLabel(item: {
 }
 
 /**
- * The line under the question before Delete (plan section 11). Undrawn: a
- * proposal. It says plainly that nothing takes it back, since SPEC 9.8 gives
- * Delete no six seconds of Undo.
+ * The line under the question before Delete (plan section 11). It says
+ * plainly what goes: the task, with its steps and its note where it has them
+ * (answer 11). It no longer says there is no Undo, because there is one.
+ * Undrawn word for word: a proposal.
  */
-export function deleteLine(hasSteps: boolean): string {
-  return hasSteps
-    ? 'Its steps go with it, and there is no Undo for this.'
-    : 'There is no Undo for this.';
+export function deleteLine(hasSteps: boolean, hasNote = false): string {
+  const parts = [hasSteps ? 'its steps' : undefined, hasNote ? 'its note' : undefined].filter(
+    (part): part is string => part !== undefined,
+  );
+  return parts.length === 0 ? 'The task goes.' : `The task goes, with ${parts.join(' and ')}.`;
 }

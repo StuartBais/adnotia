@@ -12,9 +12,11 @@
 //
 // Two tabs of the prototype share that key. Its writes go through the app's
 // guard (ADR-016), so a tab that read an older copy cannot write it over a
-// newer one: it stops, and one plain screen says so. A tab shown again with
-// nothing of its own waiting to be saved opens the newer copy quietly instead,
-// which keeps that screen for the case it is for.
+// newer one: it stops, and one plain screen says so. That screen is kept for
+// a tab that would lose something a person did. Where the person was is each
+// tab's own, so a tab that only moved neither stops another nor is stopped:
+// it opens the newer copy quietly, at its own place, with any words it had
+// in a field (ADR-016, the notes of 27 November and 16 December 2026).
 
 import {
   createStore,
@@ -24,11 +26,21 @@ import {
   migrateDocument,
   plainJsonCodec,
   type DocumentCodec,
+  type DomainsState,
   type KernelStore,
   type StorageAdapter,
 } from '../kernel/store';
 import { guardedStorageAdapter, StorageChangedError } from '../kernel/store/adapters';
-import { mountBench } from './app';
+import { mountBench, type Bench, type BenchPlace } from './app';
+import {
+  draftsSince,
+  migrateBench,
+  sameButPlace,
+  sameButPlaceAndDrafts,
+  wake,
+  withDrafts,
+  type BenchDrafts,
+} from './state';
 import { h } from './ui';
 
 export const KEY = 'adnotia-bench';
@@ -38,6 +50,18 @@ export const migratingCodec: DocumentCodec = {
   encode: (document) => plainJsonCodec.encode(document),
   decode: async (raw) => migrateDocument(await plainJsonCodec.decode(raw)),
 };
+
+/** The domains in a stored string, as this build reads them. None where it cannot. */
+async function domainsOf(raw: string | null): Promise<DomainsState | undefined> {
+  if (raw === null) return undefined;
+  try {
+    const decoded = (await migratingCodec.decode(raw)) as { domains?: unknown } | null;
+    const domains = decoded?.domains;
+    return typeof domains === 'object' && domains !== null ? (domains as DomainsState) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export const FAILED = {
   title: 'This prototype could not read what it saved',
@@ -82,12 +106,20 @@ export async function startBench(options: StartOptions): Promise<Started> {
   const confirm = options.confirm ?? ((question: string) => window.confirm(question));
 
   let store: KernelStore | undefined;
-  let bench: { destroy(): void } | undefined;
+  let bench: Bench | undefined;
   let destroyed = false;
   /** What this tab last read or saved under its key: what the guard expects to find. */
   let seen: string | null = null;
   const tracked: StorageAdapter = {
-    read: (key) => adapter.read(key),
+    // What the guard checks before a save. Another tab that saved only where
+    // it was has changed nothing this tab's save would lose, so the guard is
+    // told nothing changed, and this tab's save goes over it. Only promises
+    // stand between this and the write, so a save on pagehide still lands.
+    async read(key) {
+      const stored = await adapter.read(key);
+      if (key !== KEY || stored === seen) return stored;
+      return (await onlyMoved(stored)) ? seen : stored;
+    },
     async write(key, value) {
       await adapter.write(key, value);
       if (key === KEY) seen = value;
@@ -98,7 +130,17 @@ export async function startBench(options: StartOptions): Promise<Started> {
     },
   };
 
-  async function open(): Promise<void> {
+  /**
+   * Whether what is stored differs from this tab's last save only in where
+   * the other tab's person was. The prototype writes nothing but the domains.
+   */
+  async function onlyMoved(stored: string | null): Promise<boolean> {
+    const base = await domainsOf(seen);
+    const theirs = await domainsOf(stored);
+    return base !== undefined && theirs !== undefined && sameButPlace(base, theirs);
+  }
+
+  async function open(place?: BenchPlace, drafts?: BenchDrafts): Promise<void> {
     let candidate: KernelStore | undefined;
     try {
       const source = await adapter.read(KEY);
@@ -113,7 +155,9 @@ export async function startBench(options: StartOptions): Promise<Started> {
         codec: migratingCodec,
         now,
         onPersistError: (error) => {
-          if (error instanceof StorageChangedError && store === candidate) changed();
+          if (error instanceof StorageChangedError && candidate && store === candidate) {
+            void settle(candidate, true);
+          }
         },
       });
       await candidate.load();
@@ -126,18 +170,95 @@ export async function startBench(options: StartOptions): Promise<Started> {
       candidate.dispose();
       return;
     }
+    // Words this tab had typed and not yet saved go into the copy it opens.
+    if (drafts) candidate.updateDomains((domains) => withDrafts(domains, drafts));
     // The prototype writes where the person was and flushes when the page is
     // hidden or left (app.ts). A document that reads but has the wrong shape
     // inside throws here instead: mountBench takes down what it built, and
     // disposing the store drops the write it had waiting, so nothing changes.
     try {
-      bench = mountBench({ store: candidate, container, now, confirm, keepsNothing: !keeps });
+      bench = mountBench({
+        store: candidate,
+        container,
+        now,
+        confirm,
+        keepsNothing: !keeps,
+        ...(place ? { place } : {}),
+      });
     } catch {
       candidate.dispose();
       if (!destroyed) failed();
       return;
     }
     store = candidate;
+  }
+
+  /** A copy as the prototype leaves it by itself at this moment, with nothing done by a person. */
+  function inOrder(domains: DomainsState): DomainsState | undefined {
+    try {
+      const t = now();
+      return wake(migrateBench(domains, t), t).state;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Takes the prototype down and opens what is stored now, without a word,
+   * where this tab was: the stored copy says where the other tab was.
+   */
+  function reopen(drafts?: BenchDrafts): Promise<void> {
+    const place = bench?.place();
+    bench?.destroy();
+    bench = undefined;
+    store?.dispose();
+    store = undefined;
+    return open(place, drafts);
+  }
+
+  /**
+   * What is stored is not what this tab last read or saved: another tab saved.
+   * Found when a save of this tab's is refused, and when the tab is come back
+   * to. If the other tab saved only where it was, there is nothing of its to
+   * take, and this tab carries on: its next save goes over that (see
+   * `tracked`). Otherwise what this tab holds is set against its own last
+   * save:
+   *
+   * - nothing but where the person was: it has nothing to lose, and the newer
+   *   copy is opened without a word, at this tab's own place;
+   * - that and words typed into a field: the same, and the words go with it,
+   *   whether or not a slot passed or the day turned while they were typed;
+   * - anything else: a refused save says so on one plain screen. A tab come
+   *   back to is left as it is, and its save will be refused in its turn.
+   */
+  async function settle(at: KernelStore, refused: boolean, held?: DomainsState): Promise<void> {
+    const base = await domainsOf(seen);
+    const theirs = await domainsOf(await adapter.read(KEY).catch(() => null));
+    if (destroyed || store !== at) return;
+    if (base && theirs && sameButPlace(base, theirs)) return;
+    // What is in an open field counts as this tab's, typed a moment ago or not.
+    if (!held) bench?.keepTyped();
+    const mine = held ?? at.document().domains;
+    // The second covers what the prototype does by itself as time passes (a
+    // slot passing, the day turning at 04:00): the newer copy is put in order
+    // the same way as it opens. The third covers two tabs that made the same
+    // change, as two opened together for the first time both do.
+    const ordered = base && inOrder(base);
+    const nothingToLose =
+      (base !== undefined && sameButPlace(base, mine)) ||
+      (ordered !== undefined && sameButPlace(ordered, mine)) ||
+      (theirs !== undefined && sameButPlace(theirs, mine));
+    // Words typed into a field go with the tab, on top of its own last save
+    // or of that save as time alone has left it: a slot can pass while a
+    // person is typing.
+    const onlyTyped =
+      base !== undefined &&
+      theirs !== undefined &&
+      (sameButPlaceAndDrafts(base, mine) ||
+        (ordered !== undefined && sameButPlaceAndDrafts(ordered, mine)));
+    if (nothingToLose) await reopen();
+    else if (base && onlyTyped) await reopen(draftsSince(base, mine));
+    else if (refused) changed();
   }
 
   /** One plain screen in place of the prototype; its button opens what is stored now. */
@@ -153,17 +274,14 @@ export async function startBench(options: StartOptions): Promise<Started> {
       text: CHANGED.again,
       onclick: () => void open(),
     });
+    const title = h('h1', { class: 't-idle', tabindex: '-1', text: CHANGED.title });
     container.replaceChildren(
-      h(
-        'main',
-        { class: 'fail' },
-        h('h1', { class: 't-idle', text: CHANGED.title }),
-        h('p', { class: 't-row', text: CHANGED.body }),
-        again,
-      ),
+      h('main', { class: 'fail' }, title, h('p', { class: 't-row', text: CHANGED.body }), again),
     );
-    // What had focus has gone with the prototype.
-    again.focus();
+    // What had focus has gone with the prototype. Focus goes to the title,
+    // not the button: the screen can come while a person is typing, and
+    // their next space or Return would press the button before it was read.
+    title.focus();
   }
 
   function failed(): void {
@@ -176,7 +294,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
         void adapter
           .remove(KEY)
           .catch(() => undefined)
-          .then(open);
+          .then(() => open());
       },
     });
     container.replaceChildren(
@@ -191,29 +309,34 @@ export async function startBench(options: StartOptions): Promise<Started> {
   }
 
   /**
-   * Coming back to this tab. When nothing of this tab's is waiting to be saved
-   * and what is stored has moved on, another tab saved over this tab's last
-   * save, which the guard only lets a tab do from that save or later: the
-   * newer copy holds everything this tab had, so it is opened without a word.
-   * The prototype's own wake may have queued a write by the time the read
-   * comes back; that write comes from the older copy and goes with it.
-   * Registered before the prototype mounts, so it runs before the prototype's
-   * own wake on the same three events (clock.ts).
+   * Coming back to this tab. When what is stored has moved on, another tab
+   * saved over this tab's last save, which the guard only lets a tab do from
+   * that save or later: the newer copy holds everything this tab had saved.
+   * If the tab holds nothing more than its place and words in a field, the
+   * newer copy is opened without a word. The prototype's own wake may have
+   * queued a write by the time the read comes back; that write comes from
+   * the older copy and goes with it.
+   *
+   * Registered before the prototype mounts, so this runs before the
+   * prototype's own wake on the same three events (clock.ts). What the tab
+   * holds is taken here, before that wake: what the wake puts in order in an
+   * older copy (a forgotten clock, a new day) is not something the person
+   * did, and the newer copy is put in order as it opens. Words in an open
+   * field are taken into memory first, so they are part of what it holds. By
+   * the time the read comes back the wake has run, and has put this tab
+   * where the restore rule says.
    */
   function onShow(): void {
     const at = store;
     if (destroyed || !at || document.visibilityState === 'hidden') return;
-    if (at.persistence() !== 'saved') return;
+    bench?.keepTyped();
+    const held = at.document().domains;
     void adapter
       .read(KEY)
       .catch(() => seen)
       .then((stored) => {
         if (destroyed || store !== at || stored === seen) return;
-        bench?.destroy();
-        bench = undefined;
-        at.dispose();
-        store = undefined;
-        return open();
+        return settle(at, false, held);
       });
   }
   document.addEventListener('visibilitychange', onShow);

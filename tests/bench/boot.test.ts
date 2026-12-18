@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SCHEMA_VERSION, memoryStorageAdapter, type StorageAdapter } from '../../src/kernel/store';
+import {
+  SCHEMA_VERSION,
+  emptyDomains,
+  memoryStorageAdapter,
+  type StorageAdapter,
+} from '../../src/kernel/store';
 import {
   CHANGED,
   FAILED,
@@ -99,6 +104,16 @@ describe('starting', () => {
       family: { children: {} },
       domains: { tasks: {}, routines: { routines: [], runs: [] }, completions: [], reminders: [] },
     },
+    'routines that are not a list': {
+      schemaVersion: 2,
+      kernel: { settings: {} },
+      modules: {},
+      family: { children: {} },
+      domains: {
+        ...emptyDomains(),
+        routines: { routines: { a: 1 }, runs: [] },
+      },
+    },
     'no reward settings': {
       schemaVersion: 2,
       kernel: { settings: {} },
@@ -134,6 +149,25 @@ describe('starting', () => {
       }
     });
   }
+
+  it('opens with no runs when the stored runs are not a list, not on the plain screen (answer 57)', async () => {
+    const adapter = memoryStorageAdapter();
+    await adapter.write(
+      KEY,
+      JSON.stringify({
+        schemaVersion: 2,
+        kernel: { settings: {} },
+        modules: {},
+        family: { children: {} },
+        domains: { ...emptyDomains(), routines: { routines: [], runs: { a: 1 } } },
+      }),
+    );
+    await start(adapter);
+    expect(container.textContent).not.toContain(FAILED.title);
+    expect(container.classList.contains('app')).toBe(true);
+    [...container.querySelectorAll('button')].find((b) => b.textContent === 'Routines')!.click();
+    expect(container.querySelector('.screen h1')?.textContent).toBe('Routines');
+  });
 
   it('starts again cleanly after a document it could not open', async () => {
     const adapter = memoryStorageAdapter();
@@ -185,8 +219,14 @@ describe('starting', () => {
 // not write it over a newer one (ADR-016), and coming back to a tab whose copy
 // is older, with nothing of its own waiting, opens the newer one quietly.
 describe('another tab', () => {
-  const tap = (name: string) =>
-    [...container.querySelectorAll('button')].find((b) => b.textContent === name)!.click();
+  const tap = (name: string | RegExp) =>
+    [...container.querySelectorAll('button')]
+      .find((b) =>
+        typeof name === 'string'
+          ? b.textContent === name || b.getAttribute('aria-label') === name
+          : name.test(b.getAttribute('aria-label') ?? b.textContent ?? ''),
+      )!
+      .click();
   /** The page goes to the background and comes back, as a Safari tab switch does. */
   const away = async () => {
     window.dispatchEvent(new Event('pagehide'));
@@ -237,6 +277,8 @@ describe('another tab', () => {
     expect(await adapter.read(KEY)).toBe(written);
     expect(container.querySelector('h1')?.textContent).toBe(CHANGED.title);
     expect(container.textContent).toContain(CHANGED.body);
+    // Focus is on the title, so a key pressed as the screen comes presses nothing.
+    expect(document.activeElement).toBe(container.querySelector('h1'));
     // Its button opens what is stored now, and saving works again from there.
     tap(CHANGED.again);
     await settle();
@@ -246,6 +288,252 @@ describe('another tab', () => {
     await away();
     expect(await tasks(adapter)).toBe(0);
     expect(container.textContent).not.toContain(CHANGED.title);
+  });
+
+  it('opens the newer copy quietly when a refused save held only where the person was', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    await away();
+    await back();
+    // Both on screen at once: the other saves, then this one only moves about.
+    const written = await otherTabSaves(adapter);
+    tap('Tasks');
+    await away();
+    await settle();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    expect(container.querySelector('.screen')).not.toBeNull();
+    expect(container.textContent).not.toContain('Call the dentist');
+    expect(await tasks(adapter)).toBe(0);
+    expect(JSON.parse(written)).toMatchObject({ domains: { tasks: [] } });
+  });
+
+  it('saves nothing as it opens on a copy it has nothing to put in order in', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    tap('Tasks');
+    await away();
+    const stored = await adapter.read(KEY);
+    // A second tab, opened in the background and left there.
+    const second = document.createElement('div');
+    document.body.append(second);
+    const other = await startBench({
+      container: second,
+      adapter,
+      now: () => new Date('2026-11-24T10:06:00'),
+    });
+    try {
+      // Past the store's debounce.
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      expect(await adapter.read(KEY)).toBe(stored);
+      // It opened where the stored copy said the person was.
+      expect(second.querySelector('[aria-current="page"]')?.textContent).toBe('Tasks');
+    } finally {
+      other.destroy();
+      second.remove();
+    }
+    // So the first tab is not stale, and its next change is kept.
+    await back();
+    tap('Me');
+    tap('About this prototype');
+    tap('Start empty');
+    await away();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    expect(await tasks(adapter)).toBe(0);
+  });
+
+  type Stored = {
+    domains: {
+      tasks: { id: string; title: string }[];
+      bench: { ui?: unknown; away?: unknown };
+    };
+  };
+  const current = () => container.querySelector('.tabs [aria-current="page"]')?.textContent;
+
+  /** Another tab saves a change, from a place of its own. */
+  const otherTabSavesFromLibrary = async (adapter: StorageAdapter, without: string) => {
+    const newer = JSON.parse((await adapter.read(KEY))!) as Stored;
+    newer.domains.tasks = newer.domains.tasks.filter((task) => task.title !== without);
+    newer.domains.bench.ui = {
+      at: '2026-11-24T10:05:00.000Z',
+      tab: 'library',
+      stack: [],
+      list: 'done',
+      scroll: {},
+    };
+    newer.domains.bench.away = { since: '2026-11-24T10:05:00.000Z' };
+    await adapter.write(KEY, JSON.stringify(newer));
+  };
+
+  it('opens the newer copy where this tab was, not where the other tab was', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    tap('Me');
+    tap('About this prototype');
+    await away();
+    await otherTabSavesFromLibrary(adapter, 'Fix the bike light');
+    await back();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    // Still on About, under Me, where no tab is current (answer 72), and
+    // holding what the other tab did.
+    expect(container.textContent).toContain(ABOUT.data);
+    expect(current()).toBeUndefined();
+    expect(container.querySelector('#b-me')?.getAttribute('aria-current')).toBe('page');
+    tap('Tasks');
+    expect(container.textContent).toContain('Birthday present for Mum');
+    expect(container.textContent).not.toContain('Fix the bike light');
+    // Reopening saved nothing of its own.
+    const stored = JSON.parse((await adapter.read(KEY))!) as Stored;
+    expect(stored.domains.bench.ui).toMatchObject({ tab: 'library' });
+  });
+
+  it('opens the newer copy on Today when the page this tab was on has gone', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    await away();
+    // This tab is on a task's own page.
+    const stored = JSON.parse((await adapter.read(KEY))!) as Stored;
+    const permit = stored.domains.tasks.find((task) => task.title === 'Renew the parking permit')!;
+    stored.domains.bench.ui = {
+      at: '2026-11-24T10:05:00.000Z',
+      tab: 'tasks',
+      stack: [{ kind: 'task', id: permit.id }],
+      list: 'today',
+      scroll: {},
+    };
+    await adapter.write(KEY, JSON.stringify(stored));
+    started?.destroy();
+    container.remove();
+    await start(adapter);
+    expect(current()).toBe('Tasks');
+    expect(container.querySelector('h1')?.textContent).toBe('Renew the parking permit');
+
+    await away();
+    await otherTabSavesFromLibrary(adapter, 'Renew the parking permit');
+    await back();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    expect(current()).toBe('Today');
+    expect(container.textContent).not.toContain('Renew the parking permit');
+  });
+
+  it('keeps words typed into capture when a window is come back to and reopens', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    await away();
+    await back();
+    tap('Capture');
+    const field = container.querySelector<HTMLInputElement>('#c-field')!;
+    field.value = 'Ask Ana about Friday';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    // Before the moment after which a draft is kept: the other window saves,
+    // and this one is focused again, as a click on it does on a desktop.
+    await otherTabSavesFromLibrary(adapter, 'Fix the bike light');
+    window.dispatchEvent(new Event('focus'));
+    await settle();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    // The newer copy, with the words still in capture.
+    tap(/^Capture/);
+    expect(container.querySelector<HTMLInputElement>('#c-field')?.value).toBe(
+      'Ask Ana about Friday',
+    );
+    await away();
+    const stored = JSON.parse((await adapter.read(KEY))!) as Stored & {
+      domains: { bench: { drafts: { capture?: { text: string } } } };
+    };
+    expect(stored.domains.bench.drafts.capture?.text).toBe('Ask Ana about Friday');
+    expect(stored.domains.tasks.map((task) => task.title)).not.toContain('Fix the bike light');
+    expect(container.textContent).not.toContain(CHANGED.title);
+  });
+
+  it('saves over another tab that only moved, and is not rebuilt for it', async () => {
+    const adapter = memoryStorageAdapter();
+    await start(adapter);
+    await away();
+    await back();
+    const screen = container.querySelector('.screen');
+    // Two windows: the other goes to its Library, then this one changes the day.
+    await otherTabSavesFromLibrary(adapter, 'no task has this name');
+    window.dispatchEvent(new Event('focus'));
+    await settle();
+    expect(container.querySelector('.screen')).toBe(screen);
+    tap('Me');
+    tap('About this prototype');
+    tap('Start empty');
+    await away();
+    await settle();
+    expect(container.textContent).not.toContain(CHANGED.title);
+    expect(container.querySelector('.screen')).toBe(screen);
+    expect(await tasks(adapter)).toBe(0);
+  });
+
+  it('opens the newer copy quietly when all a refused save held was a slot that passed', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const adapter = memoryStorageAdapter();
+      const clock = { now: new Date('2026-11-24T10:05:00') };
+      container = document.createElement('div');
+      document.body.append(container);
+      started = await startBench({ container, adapter, now: () => clock.now });
+      // The first open's save lands.
+      await vi.advanceTimersByTimeAsync(600);
+      // Two windows: the other saves a change. Then 10:30 passes in this one,
+      // and the minute's tick puts Call the dentist among what has passed.
+      await otherTabSavesFromLibrary(adapter, 'Fix the bike light');
+      clock.now = new Date('2026-11-24T10:45:00');
+      await vi.advanceTimersByTimeAsync(61_000);
+      await vi.advanceTimersByTimeAsync(600);
+      expect(container.textContent).not.toContain(CHANGED.title);
+      expect(container.querySelector('.screen')).not.toBeNull();
+      const stored = JSON.parse((await adapter.read(KEY))!) as Stored;
+      expect(stored.domains.tasks.map((task) => task.title)).not.toContain('Fix the bike light');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps words typed into capture when a slot passes while another window has saved', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const adapter = memoryStorageAdapter();
+      const clock = { now: new Date('2026-11-24T10:05:00') };
+      container = document.createElement('div');
+      document.body.append(container);
+      started = await startBench({ container, adapter, now: () => clock.now });
+      await vi.advanceTimersByTimeAsync(600);
+      // Two windows, both showing: the other saves a change. Just before the
+      // minute turns, words go into capture here, and 10:30 passes with them
+      // still being typed. This window's save is refused, holding what time
+      // did and what was typed, and nothing else.
+      await otherTabSavesFromLibrary(adapter, 'Fix the bike light');
+      await vi.advanceTimersByTimeAsync(59_300);
+      tap('Capture');
+      const field = container.querySelector<HTMLInputElement>('#c-field')!;
+      clock.now = new Date('2026-11-24T10:45:00');
+      // A letter at a time, across the second in which the slot is found to
+      // have passed: the draft is not kept until the typing stops.
+      for (const letter of 'Ring Ana') {
+        field.value += letter;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        await vi.advanceTimersByTimeAsync(150);
+      }
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(container.textContent).not.toContain(CHANGED.title);
+      expect(container.querySelector('.screen')).not.toBeNull();
+      // The newer copy, with the words kept as capture's draft.
+      await vi.advanceTimersByTimeAsync(1000);
+      const stored = JSON.parse((await adapter.read(KEY))!) as Stored & {
+        domains: { bench: { passed: string[]; drafts: { capture?: { text: string } } } };
+      };
+      expect(stored.domains.bench.drafts.capture?.text).toBe('Ring Ana');
+      expect(stored.domains.tasks.map((task) => task.title)).not.toContain('Fix the bike light');
+      expect(stored.domains.bench.passed).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('still lets About rewrite the day in a tab of its own', async () => {

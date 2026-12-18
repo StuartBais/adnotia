@@ -7,10 +7,19 @@
 // says so. jsdom lays nothing out either, so these hold the page, not its
 // geometry; the comparison harness holds the geometry, within 1 pt.
 
+import * as model from '../../src/domains/tasks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FOCUS_FADE_MS, MORPH_MS, TAP_GUARD } from '../../src/bench/app';
 import { END_PAD, springAt, springCurve, springDuration } from '../../src/bench/motion';
-import { CAPTURE_RESPONSE, DROP_MS, REWRAP, START_OUT } from '../../src/bench/moves';
+import {
+  CAPTURE_RESPONSE,
+  DROP_MS,
+  REWRAP,
+  LIGHT_MS,
+  START_OUT,
+  TAP_MS,
+  TAP_RATE,
+} from '../../src/bench/moves';
 import type { BenchDomains } from '../../src/bench/state';
 import {
   BOARD_STOPS,
@@ -799,12 +808,96 @@ describe('the drawer carries what it held only as far as it is seen to travel', 
     await drawn();
     old = m.container.querySelector<HTMLElement>('.drawer > .mdrawer')!;
     const fade = since(before).find((p) => p.el === old && p.frames.some((f) => 'opacity' in f))!;
-    // Gone by the time the spring is seen to have landed, about 350 ms, not
-    // held until its numeric end.
-    expect(opacityAt(fade, 240)).toBe(1);
-    expect(opacityAt(fade, 350)).toBe(0);
+    // Gone by the time the spring is seen to have landed, not held until its
+    // numeric end: the last 100 ms of the lantern's 350, in a tap's share of
+    // that time (answer 30).
+    expect(opacityAt(fade, 250 * TAP_RATE - 1)).toBe(1);
+    expect(opacityAt(fade, 350 * TAP_RATE)).toBe(0);
     over(m);
     nothingLeft(m);
+  });
+});
+
+describe('a tap that moves the drawer is quicker than the drawer’s spring (answer 30)', () => {
+  const lasts = (one: Played | undefined) => Number(one?.options.duration);
+
+  it('takes about 350 ms from the tap to rest, on the same curve, and never past its end', () => {
+    expect(TAP_MS).toBe(350);
+    expect(TAP_RATE).toBeCloseTo(350 / springDuration(), 6);
+    expect(TAP_RATE).toBeLessThan(0.75);
+    // The spring of a shorter response: critically damped, so no overshoot.
+    const response = 0.35 * TAP_RATE;
+    expect(Math.abs(springDuration(response) - TAP_MS)).toBeLessThanOrEqual(2);
+    for (let ms = 0; ms <= TAP_MS; ms += 5) {
+      expect(springAt(ms / 1000, response)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('plays the drawer, and the lantern folding over it, in that time', async () => {
+    let mounted: Mounted | undefined;
+    layDrawer(() => mounted);
+    const m = await mount(TUE_1005);
+    mounted = m;
+    settle(m);
+    for (const name of [HANDLE, 'Hide the rest of today']) {
+      const before = played.length;
+      press(m.container, name);
+      await drawn();
+      const mine = since(before);
+      const drawer = mine.find((p) => p.el === m.container.querySelector('.drawer'));
+      expect(lasts(drawer), name).toBeCloseTo(TAP_MS, 6);
+      expect(drawer?.options.easing).toBe(springCurve().easing);
+      // The lantern's frame and pictures ride the same drawer: none outlasts it.
+      const morph = mine.filter((p) => p.el.closest('.morph'));
+      expect(morph.length, name).toBeGreaterThan(0);
+      for (const one of morph) {
+        const ends = lasts(one) + Number(one.options.delay ?? 0);
+        expect(ends, name).toBeLessThanOrEqual(TAP_MS + 1e-6);
+      }
+      over(m);
+      nothingLeft(m);
+    }
+  });
+
+  it('fades the light inside the closing canvas when Today is left by a tab', async () => {
+    const m = await mount(TUE_1005);
+    settle(m);
+    const before = played.length;
+    press(m.container, 'Tasks');
+    await drawn();
+    // Over the canvas's frame and under everything that travels.
+    const light = m.container.querySelector<HTMLElement>('.morph > .mlight')!;
+    expect(light).not.toBeNull();
+    expect(light.dataset['lamp']).toBe('lit');
+    expect(light.previousElementSibling?.classList.contains('mframe')).toBe(true);
+    const mine = since(before).filter((p) => p.el === light);
+    // It goes over 150 ms, never at once, and it does not travel: no transform.
+    const fade = mine.find((p) => p.frames.some((f) => 'opacity' in f))!;
+    expect(opacityAt(fade, 0)).toBe(1);
+    expect(opacityAt(fade, LIGHT_MS / 2)).toBeCloseTo(0.5, 1);
+    expect(opacityAt(fade, LIGHT_MS)).toBe(0);
+    expect(mine.some((p) => p.frames.some((f) => 'transform' in f))).toBe(false);
+    // Cut to the canvas as it closes on the capsule's slot.
+    expect(mine.some((p) => p.frames.some((f) => 'clipPath' in f))).toBe(true);
+    over(m);
+    nothingLeft(m);
+    // Coming back, Today's own light comes with Today: nothing is drawn for it.
+    press(m.container, 'Today');
+    await drawn();
+    expect(m.container.querySelector('.morph > .mlight')).toBeNull();
+    over(m);
+  });
+
+  it('leaves a tab switch, where no drawer moves, on the spring’s own time', async () => {
+    const m = await mount(TUE_1005);
+    settle(m);
+    const before = played.length;
+    press(m.container, 'Tasks');
+    await drawn();
+    const frame = since(before).filter((p) => p.el.closest('.morph .mframe'));
+    expect(frame.length).toBeGreaterThan(0);
+    for (const one of frame) expect(lasts(one)).toBe(springDuration());
+    over(m);
   });
 });
 
@@ -1144,6 +1237,27 @@ describe('the tap guard follows the motion', () => {
     expect(taken['reduced']).toEqual([true, true]);
     // …and with motion on, the spring's whole length.
     expect(MORPH_MS).toBeGreaterThan(TAP_GUARD.morph);
+    expect(taken['full']).toEqual([false, true]);
+  });
+
+  it('takes no tap on Step done or Pause after Start until they are fully drawn (answer 2)', async () => {
+    const taken: Record<string, boolean[]> = {};
+    for (const way of ['reduced', 'full'] as const) {
+      taken[way] = [];
+      for (const wait of [MORPH_MS - 10, MORPH_MS]) {
+        const m = await mount(TUE_0958, 'notStarted', way === 'reduced' ? reduced : undefined);
+        settle(m);
+        press(m.container, 'Start');
+        await drawn();
+        settle(m, wait);
+        press(m.container, 'Pause');
+        taken[way].push(model.running(stateOf(m).tasks) === undefined);
+        over(m);
+        unmount();
+      }
+    }
+    // Under Reduce Motion they are drawn at once, and take the tap at once.
+    expect(taken['reduced']).toEqual([true, true]);
     expect(taken['full']).toEqual([false, true]);
   });
 });

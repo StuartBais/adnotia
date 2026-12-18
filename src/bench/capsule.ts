@@ -1,5 +1,5 @@
 // The Now capsule (design/lantern/SPEC.md section 4): the lit step at its
-// smallest, in the lantern's order. Line 1 is Now (or Paused) and the step;
+// smallest, in the lantern's order. Line 1 is Now (or Paused, or Stopped) and the step;
 // then the bar; then line 2, the minutes and, only where it fits whole, the
 // task's name.
 //
@@ -42,6 +42,8 @@ export function offersName(view: PresentView, live: PresentLive): boolean {
 export function capsule(props: CapsuleProps): Capsule {
   const { view, live, look, mode } = props;
   const paused = view.kind === 'paused';
+  // A session the app closed itself: "Stopped", Today's "Timer stopped" (answer 16).
+  const stopped = view.lead === T.timerStopped;
   const minutes = h('b', { class: live.words.tone === 'still' ? 'still' : undefined });
   minutes.textContent = live.words.main;
   const theBar = bar('capsule', live.bar);
@@ -75,7 +77,9 @@ export function capsule(props: CapsuleProps): Capsule {
       'span',
       { class: 'c1', 'aria-hidden': 'true' },
       paused
-        ? h('span', { class: 'ptag', text: T.paused })
+        ? stopped
+          ? h('span', { class: 'ptag stopped', text: T.stopped })
+          : h('span', { class: 'ptag', text: T.paused })
         : h('span', { class: 'nowtag', text: T.now }),
       h('span', { class: 'cstep', text: view.step }),
     ),

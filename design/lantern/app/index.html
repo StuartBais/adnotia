@@ -1,0 +1,2801 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lantern for the whole app · Adnotia</title>
+    <!--
+  Every shot in this folder, grouped by area. Built from the five boards beside it.
+  It makes no request: the font is the prototype's bundled file and the pictures are in shots/.
+-->
+    <style>
+      /* Tokens: design/lantern/board.html, unchanged. */
+      :root {
+        --charcoal: #222624;
+        --white: #ffffff;
+        --ash: #a9afab;
+        --terra: #f28c5e;
+        --stone: #eef0ec;
+        --sage: #dfe9e0;
+        --muted: #595c5b; /* on light only. white 6.8, stone 5.9, the board 5.4 */
+        --tint-stone: #dee0dc;
+        --hair-light: rgba(34, 38, 36, 0.1);
+
+        /* board only, never in the app */
+        --board: #e4e6e2; /* charcoal 12.2, muted 5.4 */
+        --board-text: #3f4341; /* 8.0 on the board */
+        --board-idea: #2e3230; /* 10.4 on the board */
+
+        --font: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      @font-face {
+        font-family: 'Instrument Sans';
+        src: url('../../../src/bench/fonts/InstrumentSans-latin.woff2') format('woff2');
+        font-weight: 400 700;
+        font-stretch: 75% 100%;
+        font-style: normal;
+        font-display: block;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        background: var(--board);
+        color: var(--charcoal);
+        font-family: var(--font);
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure {
+        margin: 0;
+      }
+      a {
+        color: inherit;
+      }
+      a:focus-visible {
+        outline: 2px solid var(--charcoal);
+        outline-offset: 2px;
+      }
+      .board {
+        max-width: 1560px;
+        margin: 0 auto;
+        padding: 60px 60px 88px;
+      }
+      .intro {
+        max-width: 1100px;
+      }
+      .kicker {
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 650;
+        color: var(--muted);
+        letter-spacing: 0.01em;
+      }
+      .intro h1 {
+        margin-top: 12px;
+        font-size: 56px;
+        line-height: 60px;
+        font-weight: 700;
+        letter-spacing: -0.028em;
+      }
+      .idea {
+        margin-top: 20px;
+        font-size: 22px;
+        line-height: 30px;
+        font-weight: 500;
+        color: var(--board-idea);
+      }
+      .t {
+        margin-top: 14px;
+        font-size: 15px;
+        line-height: 22px;
+        font-weight: 450;
+        color: var(--board-text);
+      }
+      .fn {
+        margin-top: 16px;
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .links,
+      .areas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 20px;
+      }
+      .links a,
+      .areas a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 22px;
+        background: var(--tint-stone);
+        font-size: 15px;
+        line-height: 20px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .areas a {
+        background: var(--charcoal);
+        color: var(--white);
+      }
+      .links span {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 6px;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .area {
+        margin-top: 96px;
+        padding-top: 40px;
+        border-top: 1px solid var(--hair-light);
+      }
+      .area h2 {
+        font-size: 34px;
+        line-height: 40px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .lede {
+        margin-top: 10px;
+        max-width: 900px;
+        font-size: 17px;
+        line-height: 26px;
+        font-weight: 450;
+        color: var(--board-text);
+      }
+      .choices {
+        margin-top: 28px;
+        width: 100%;
+        max-width: 1280px;
+        border-collapse: collapse;
+        background: var(--stone);
+        border-radius: 20px;
+        overflow: hidden;
+        font-size: 15px;
+        line-height: 22px;
+      }
+      .choices th,
+      .choices td {
+        padding: 14px 20px;
+        text-align: left;
+        vertical-align: top;
+        font-weight: 450;
+        color: var(--board-text);
+      }
+      .choices thead th {
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 650;
+        color: var(--muted);
+        letter-spacing: 0.01em;
+      }
+      .choices tbody tr {
+        border-top: 1px solid var(--hair-light);
+      }
+      .choices tbody th {
+        width: 22%;
+        font-weight: 650;
+        color: var(--charcoal);
+      }
+      .choices td:nth-child(2) {
+        width: 42%;
+        color: var(--charcoal);
+      }
+      .group {
+        margin-top: 48px;
+      }
+      .group h3 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        font-size: 20px;
+        line-height: 26px;
+        font-weight: 650;
+        letter-spacing: -0.012em;
+      }
+      .tag {
+        padding: 3px 12px;
+        border-radius: 13px;
+        background: var(--tint-stone);
+        font-size: 13px;
+        line-height: 20px;
+        font-weight: 600;
+        letter-spacing: 0;
+        color: var(--board-text);
+      }
+      .tag.chosen {
+        background: var(--charcoal);
+        color: var(--white);
+      }
+      .shots {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 28px 20px;
+        margin-top: 20px;
+      }
+      .shot {
+        width: 160px;
+      }
+      .shot a {
+        display: block;
+        border-radius: 14px;
+      }
+      .shot img {
+        display: block;
+        width: 160px;
+        height: auto;
+      }
+      .shot.paper img {
+        border-radius: 4px;
+        box-shadow: 0 1px 3px rgba(34, 38, 36, 0.18);
+      }
+      .shot figcaption {
+        margin-top: 8px;
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 500;
+        color: var(--board-text);
+      }
+      .shot .n {
+        font-weight: 650;
+        color: var(--muted);
+      }
+
+      @media (max-width: 760px) {
+        .board {
+          padding: 32px 16px 56px;
+        }
+        .intro h1 {
+          font-size: 36px;
+          line-height: 40px;
+        }
+        .idea {
+          font-size: 18px;
+          line-height: 26px;
+        }
+        .area {
+          margin-top: 56px;
+        }
+        .choices,
+        .choices tbody,
+        .choices tr,
+        .choices th,
+        .choices td {
+          display: block;
+          width: auto;
+        }
+        .choices thead {
+          display: none;
+        }
+        .choices tbody th,
+        .choices td:nth-child(2) {
+          width: auto;
+        }
+        .choices tbody th {
+          padding-bottom: 0;
+        }
+        .choices td {
+          padding-top: 6px;
+          padding-bottom: 6px;
+        }
+        .choices td:last-child {
+          padding-bottom: 14px;
+        }
+        .choices td:last-child::before {
+          content: 'Set aside: ';
+          font-weight: 650;
+        }
+        .shots {
+          gap: 24px 16px;
+        }
+        .shot,
+        .shot img {
+          width: 156px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="board">
+      <header class="intro">
+        <p class="kicker">
+          Adnotia phone app · Lantern with the Now capsule · answered by delegation, 17 December
+          2026
+        </p>
+        <h1>Lantern for the whole app</h1>
+        <p class="idea">
+          Lantern first drew Today, Focus, capture, Tasks, Routines, the Library’s shell and Me.
+          These five boards draw the rest of the app in the same design: 174 shots, each showing the
+          direction the answers of 17 December 2026 chose.
+        </p>
+        <p class="t">
+          The owner delegated the answers to the open questions (ADR-049), and each answer stands
+          until the owner overturns it. Where a choice was drawn two ways, the direction not chosen
+          has been taken off its board, and git history holds it. Two pictures of the white look
+          remain, Library 11 and Settings 14, each captioned as not taken. How the phone apps are
+          built is provisional, and no screen assumes a route. No evidence tier is assigned here:
+          every tier drawn is a proposal that waits on a second reader. Words printed for a
+          clinician and words shown to a child change only as an answer words them, and each
+          specification lists the wording that is still proposed. These are drawings, and nothing
+          here is built.
+        </p>
+        <p class="links">
+          <a href="README.md">About this folder</a
+          ><a href="../QUESTIONS.md">The questions and their answers</a
+          ><a href="CHANGES-FROM-ANSWERS.md">What the answers changed</a
+          ><a href="../../../docs/decisions/ADR-049-the-open-questions-answered-by-delegation.md"
+            >ADR-049</a
+          ><a href="../../../docs/decisions/ADR-048-lantern-for-the-whole-app.md">ADR-048</a
+          ><a href="BUILD-PLAN.md">The build plan</a><a href="../SPEC.md">Lantern’s specification</a
+          ><a href="../board.html">Lantern’s first board</a>
+        </p>
+        <nav class="areas" aria-label="Areas">
+          <a href="#medication-sleep">Medication log and sleep</a
+          ><a href="#report">The report for a clinician</a
+          ><a href="#library">The Library and its evidence</a
+          ><a href="#family">Family and the child’s surface</a
+          ><a href="#first-run-lock-backup">First run, the lock and backups</a>
+        </nav>
+        <p class="fn">
+          Each picture opens at full size. A number on a picture is the phone’s number on its area’s
+          board, and the number of a phone set aside is not used again. A number in brackets is the
+          question whose answer made the choice.
+        </p>
+      </header>
+      <section class="area" id="medication-sleep">
+        <h2>Medication log and sleep</h2>
+        <p class="lede">
+          The medication log behind its one door in Me, and Sleep in the Library. Nothing about
+          medication shows on Today or in Family.
+        </p>
+        <p class="links">
+          <a href="medication-sleep.md">The specification</a
+          ><a href="medication-sleep.html">The board</a
+          ><a href="shots/medication-sleep-board.png">The board as one picture</a
+          ><span>24 shots</span>
+        </p>
+        <table class="choices">
+          <thead>
+            <tr>
+              <th scope="col">The choice</th>
+              <th scope="col">Chosen</th>
+              <th scope="col">Drawn and set aside</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Today’s entry</th>
+              <td>
+                The whole check-in on one page, with every optional question behind one row.
+                Questions answered in place count as one choice, so the page holds five (79, 65,
+                82).
+              </td>
+              <td>One question at a time, four pages (the 5b phones).</td>
+            </tr>
+            <tr>
+              <th scope="row">The end of a long page</th>
+              <td>
+                A drawn edge with solid ground below, on every place and page in the app (68).
+              </td>
+              <td>
+                SPEC 7’s fade behind the capsule. Text resting in it measured as low as 1.2:1.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">The places</th>
+              <td>Charcoal, with no switch (46).</td>
+              <td>Today’s entry on white places (phone 11).</td>
+            </tr>
+          </tbody>
+        </table>
+        <section class="group">
+          <h3>Where it lives</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/medication-sleep-01-me.png"
+                ><img
+                  src="shots/medication-sleep-01-me.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="1 · Me, for position. The one door"
+              /></a>
+              <figcaption><span class="n">1</span> Me, for position</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-02-turn-on.png"
+                ><img
+                  src="shots/medication-sleep-02-turn-on.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="2 · Medication, off. One question, and nothing until it is answered"
+              /></a>
+              <figcaption><span class="n">2</span> Medication, off</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-03-index.png"
+                ><img
+                  src="shots/medication-sleep-03-index.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="3 · Medication log. The section, behind its door"
+              /></a>
+              <figcaption><span class="n">3</span> Medication log</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-04-index-first-day.png"
+                ><img
+                  src="shots/medication-sleep-04-index-first-day.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="4 · Medication log, just turned on. The same page with nothing in it yet"
+              /></a>
+              <figcaption><span class="n">4</span> Medication log, just turned on</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>Today’s entry · one page <span class="tag chosen">Chosen (79)</span></h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/medication-sleep-05a-entry.png"
+                ><img
+                  src="shots/medication-sleep-05a-entry.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="5a · Today's entry. The whole check-in on one page"
+              /></a>
+              <figcaption><span class="n">5a</span> Today's entry</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-05a-entry-first-day.png"
+                ><img
+                  src="shots/medication-sleep-05a-entry-first-day.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="5a · the first entry. Nothing carried yet: what you take comes first"
+              /></a>
+              <figcaption><span class="n">5a</span> the first entry</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-05a-entry-answered.png"
+                ><img
+                  src="shots/medication-sleep-05a-entry-answered.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="5a · answered, the rest open. Follow-ups appear only under a chosen chip"
+              /></a>
+              <figcaption><span class="n">5a</span> answered, the rest open</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-05a-entry-body.png"
+                ><img
+                  src="shots/medication-sleep-05a-entry-body.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="5a · further down. Side effects, each with its own follow-ups"
+              /></a>
+              <figcaption><span class="n">5a</span> further down</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-05a-entry-night.png"
+                ><img
+                  src="shots/medication-sleep-05a-entry-night.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="5a · the log's own night. Three sleep fields that belong to the log"
+              /></a>
+              <figcaption><span class="n">5a</span> the log's own night</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-05a-entry-end.png"
+                ><img
+                  src="shots/medication-sleep-05a-entry-end.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="5a · the end, long text. What actually happened, and notes"
+              /></a>
+              <figcaption><span class="n">5a</span> the end, long text</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-13-entry-320.png"
+                ><img
+                  src="shots/medication-sleep-13-entry-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="13 · Today's entry at 320 wide. A small phone, 320 by 568"
+              /></a>
+              <figcaption><span class="n">13</span> Today's entry at 320 wide</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-14-entry-larger-text.png"
+                ><img
+                  src="shots/medication-sleep-14-entry-larger-text.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="14 · Today's entry, larger text. The phone's text size at about 135%"
+              /></a>
+              <figcaption><span class="n">14</span> Today's entry, larger text</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>What you take</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/medication-sleep-06-what-you-take.png"
+                ><img
+                  src="shots/medication-sleep-06-what-you-take.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="6 · What you take. The prescription, in a sheet"
+              /></a>
+              <figcaption><span class="n">6</span> What you take</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-06b-when-you-take-it.png"
+                ><img
+                  src="shots/medication-sleep-06b-when-you-take-it.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="6b · When you take it. The dose times, in their own sheet"
+              /></a>
+              <figcaption><span class="n">6b</span> When you take it</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-06c-what-you-take-first.png"
+                ><img
+                  src="shots/medication-sleep-06c-what-you-take-first.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="6c · What you take, the first time. The same sheet with nothing in it"
+              /></a>
+              <figcaption><span class="n">6c</span> What you take, the first time</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>Records, Before medication and ⋯</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/medication-sleep-07-records.png"
+                ><img
+                  src="shots/medication-sleep-07-records.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="7 · Records. Each day in one line, newest first"
+              /></a>
+              <figcaption><span class="n">7</span> Records</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-07b-records-empty.png"
+                ><img
+                  src="shots/medication-sleep-07b-records-empty.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="7b · Records, nothing yet. An empty list says only that it is empty"
+              /></a>
+              <figcaption><span class="n">7b</span> Records, nothing yet</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-08-baseline.png"
+                ><img
+                  src="shots/medication-sleep-08-baseline.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="8 · Before medication. The baseline, filled in once"
+              /></a>
+              <figcaption><span class="n">8</span> Before medication</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-12-more.png"
+                ><img
+                  src="shots/medication-sleep-12-more.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="12 · ⋯ on the log. Turning it off, and deleting, kept apart"
+              /></a>
+              <figcaption><span class="n">12</span> ⋯ on the log</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-12b-delete-confirm.png"
+                ><img
+                  src="shots/medication-sleep-12b-delete-confirm.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="12b · Delete data, the confirm step. Deleting is never one tap"
+              /></a>
+              <figcaption><span class="n">12b</span> Delete data, the confirm step</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>Sleep, in the Library</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/medication-sleep-09-sleep.png"
+                ><img
+                  src="shots/medication-sleep-09-sleep.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="9 · Library · Sleep. Sleep, the same shape as the log"
+              /></a>
+              <figcaption><span class="n">9</span> Library · Sleep</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-09b-sleep-records.png"
+                ><img
+                  src="shots/medication-sleep-09b-sleep-records.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="9b · Sleep · Records. A night in one line, in the first build's words"
+              /></a>
+              <figcaption><span class="n">9b</span> Sleep · Records</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-10-sleep-entry.png"
+                ><img
+                  src="shots/medication-sleep-10-sleep-entry.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="10 · Sleep, a night. Two times, and the hours work themselves out"
+              /></a>
+              <figcaption><span class="n">10</span> Sleep, a night</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/medication-sleep-10b-sleep-entry-open.png"
+                ><img
+                  src="shots/medication-sleep-10b-sleep-entry-open.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="10b · Sleep, the rest open. Eleven things a night can be, in the first build's words"
+              /></a>
+              <figcaption><span class="n">10b</span> Sleep, the rest open</figcaption>
+            </figure>
+          </div>
+        </section>
+      </section>
+      <section class="area" id="report">
+        <h2>The report for a clinician</h2>
+        <p class="lede">
+          The Daily record sheet, how a person reaches it, and how it looks on paper. The sheet
+          changes only as the answers word it: the rolling average and its one legend sentence are
+          gone, each date carries its year and each page its number.
+        </p>
+        <p class="links">
+          <a href="report.md">The specification</a><a href="report.html">The board</a
+          ><a href="shots/report-board.png">The board as one picture</a><span>30 shots</span>
+        </p>
+        <table class="choices">
+          <thead>
+            <tr>
+              <th scope="col">The choice</th>
+              <th scope="col">Chosen</th>
+              <th scope="col">Drawn and set aside</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">The path to the sheet</th>
+              <td>A Daily record page that holds the way to the sheet (91).</td>
+              <td>
+                The sheet as the page (phone 16). It let print be tapped before Overall, the
+                questions or Before you go were seen.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">The preview</th>
+              <td>The sheet set to be read on the phone (92).</td>
+              <td>Pictures of the pages (phone 13), exact and unreadable at about 4 pt.</td>
+            </tr>
+            <tr>
+              <th scope="row">The rolling average</th>
+              <td>
+                Removed, with its legend sentence (90, 157). ADR-050 records it. The first build,
+                which the site serves, still draws it until the report is rebuilt.
+              </td>
+              <td>
+                The sheet with the average kept: phone 10, its sheet document and its eight pages on
+                paper.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">The sheet’s typeface</th>
+              <td>
+                The system’s sans for the body and the first build’s serif for headings, with no
+                font file (159). The page count follows the face: five pages on A4 and four on US
+                Letter as rendered here, and it wants counting from a real phone.
+              </td>
+              <td>Instrument Sans on the sheet.</td>
+            </tr>
+            <tr>
+              <th scope="row">The places</th>
+              <td>Charcoal, with no switch (46).</td>
+              <td>Daily record on white places (phone 20).</td>
+            </tr>
+          </tbody>
+        </table>
+        <section class="group">
+          <h3>The path · a Daily record page <span class="tag chosen">Chosen (91)</span></h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/report-01-daily-record.png"
+                ><img
+                  src="shots/report-01-daily-record.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="1 · Daily record. One page holds the way to the sheet"
+              /></a>
+              <figcaption><span class="n">1</span> Daily record</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-02-cover.png"
+                ><img
+                  src="shots/report-02-cover.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="2 · Cover. How far back the sheet reaches"
+              /></a>
+              <figcaption><span class="n">2</span> Cover</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-03-overall.png"
+                ><img
+                  src="shots/report-03-overall.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="3 · Overall. The person’s own answer, and a way to take it back"
+              /></a>
+              <figcaption><span class="n">3</span> Overall</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-04-before-you-go.png"
+                ><img
+                  src="shots/report-04-before-you-go.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="4 · Before you go. For the person only, and it says so"
+              /></a>
+              <figcaption><span class="n">4</span> Before you go</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-05-questions.png"
+                ><img
+                  src="shots/report-05-questions.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="5 · Questions to ask. The person’s questions, unedited"
+              /></a>
+              <figcaption><span class="n">5</span> Questions to ask</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-06-new-question.png"
+                ><img
+                  src="shots/report-06-new-question.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="6 · New question. One field, and Add"
+              /></a>
+              <figcaption><span class="n">6</span> New question</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-07-appointment.png"
+                ><img
+                  src="shots/report-07-appointment.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="7 · I have had the appointment. Says what it will clear before it does"
+              /></a>
+              <figcaption><span class="n">7</span> I have had the appointment</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-08-questions-after.png"
+                ><img
+                  src="shots/report-08-questions-after.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="8 · Just after marking. Six seconds to take it back"
+              /></a>
+              <figcaption><span class="n">8</span> Just after marking</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>
+            The preview · the sheet set to be read <span class="tag chosen">Chosen (92)</span>
+          </h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/report-09-sheet-top.png"
+                ><img
+                  src="shots/report-09-sheet-top.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="9 · The sheet. The sheet, set to be read on the phone"
+              /></a>
+              <figcaption><span class="n">9</span> The sheet</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-12-sheet-end.png"
+                ><img
+                  src="shots/report-12-sheet-end.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="12 · Day by day. The table every figure can be checked against"
+              /></a>
+              <figcaption><span class="n">12</span> Day by day</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-24-sheet-foot.png"
+                ><img
+                  src="shots/report-24-sheet-foot.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="24 · The foot of the sheet. Record quality and the questions close it"
+              /></a>
+              <figcaption><span class="n">24</span> The foot of the sheet</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-14-copied.png"
+                ><img
+                  src="shots/report-14-copied.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="14 · After Copy as text. It says what happened, once"
+              /></a>
+              <figcaption><span class="n">14</span> After Copy as text</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-15-system-print.png"
+                ><img
+                  src="shots/report-15-system-print.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="15 · The system’s own sheet. Paper size is chosen here, not in the app"
+              /></a>
+              <figcaption><span class="n">15</span> The system’s own sheet</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>
+            The sheet on paper · without the rolling average
+            <span class="tag chosen">Chosen (90, 157)</span>
+          </h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/report-11-sheet-dose-without-average.png"
+                ><img
+                  src="shots/report-11-sheet-dose-without-average.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="11 · Dose over time. Every mark is a number the person entered"
+              /></a>
+              <figcaption><span class="n">11</span> Dose over time</figcaption>
+            </figure>
+            <figure class="shot paper">
+              <a href="shots/report-paper-a4-without-average-1.png"
+                ><img
+                  src="shots/report-paper-a4-without-average-1.png"
+                  width="160"
+                  height="226"
+                  loading="lazy"
+                  alt="Paper. A4, page 1 of 5"
+              /></a>
+              <figcaption><span class="n">Paper</span> A4, page 1 of 5</figcaption>
+            </figure>
+            <figure class="shot paper">
+              <a href="shots/report-paper-a4-without-average-2.png"
+                ><img
+                  src="shots/report-paper-a4-without-average-2.png"
+                  width="160"
+                  height="226"
+                  loading="lazy"
+                  alt="Paper. A4, page 2 of 5"
+              /></a>
+              <figcaption><span class="n">Paper</span> A4, page 2 of 5</figcaption>
+            </figure>
+            <figure class="shot paper">
+              <a href="shots/report-paper-a4-without-average-3.png"
+                ><img
+                  src="shots/report-paper-a4-without-average-3.png"
+                  width="160"
+                  height="226"
+                  loading="lazy"
+                  alt="Paper. A4, page 3 of 5"
+              /></a>
+              <figcaption><span class="n">Paper</span> A4, page 3 of 5</figcaption>
+            </figure>
+            <figure class="shot paper">
+              <a href="shots/report-paper-a4-without-average-4.png"
+                ><img
+                  src="shots/report-paper-a4-without-average-4.png"
+                  width="160"
+                  height="226"
+                  loading="lazy"
+                  alt="Paper. A4, page 4 of 5"
+              /></a>
+              <figcaption><span class="n">Paper</span> A4, page 4 of 5</figcaption>
+            </figure>
+            <figure class="shot paper">
+              <a href="shots/report-paper-a4-without-average-5.png"
+                ><img
+                  src="shots/report-paper-a4-without-average-5.png"
+                  width="160"
+                  height="226"
+                  loading="lazy"
+                  alt="Paper. A4, page 5 of 5"
+              /></a>
+              <figcaption><span class="n">Paper</span> A4, page 5 of 5</figcaption>
+            </figure>
+            <figure class="shot paper">
+              <a href="shots/report-paper-letter-without-average-1.png"
+                ><img
+                  src="shots/report-paper-letter-without-average-1.png"
+                  width="160"
+                  height="207"
+                  loading="lazy"
+                  alt="Paper. US Letter, page 1 of 4"
+              /></a>
+              <figcaption><span class="n">Paper</span> US Letter, page 1 of 4</figcaption>
+            </figure>
+            <figure class="shot paper">
+              <a href="shots/report-paper-letter-without-average-2.png"
+                ><img
+                  src="shots/report-paper-letter-without-average-2.png"
+                  width="160"
+                  height="207"
+                  loading="lazy"
+                  alt="Paper. US Letter, page 2 of 4"
+              /></a>
+              <figcaption><span class="n">Paper</span> US Letter, page 2 of 4</figcaption>
+            </figure>
+            <figure class="shot paper">
+              <a href="shots/report-paper-letter-without-average-3.png"
+                ><img
+                  src="shots/report-paper-letter-without-average-3.png"
+                  width="160"
+                  height="207"
+                  loading="lazy"
+                  alt="Paper. US Letter, page 3 of 4"
+              /></a>
+              <figcaption><span class="n">Paper</span> US Letter, page 3 of 4</figcaption>
+            </figure>
+            <figure class="shot paper">
+              <a href="shots/report-paper-letter-without-average-4.png"
+                ><img
+                  src="shots/report-paper-letter-without-average-4.png"
+                  width="160"
+                  height="207"
+                  loading="lazy"
+                  alt="Paper. US Letter, page 4 of 4"
+              /></a>
+              <figcaption><span class="n">Paper</span> US Letter, page 4 of 4</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>States and sizes</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/report-17-empty.png"
+                ><img
+                  src="shots/report-17-empty.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="17 · Nothing logged. Says what is needed, offers what works"
+              /></a>
+              <figcaption><span class="n">17</span> Nothing logged</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-18-one-day.png"
+                ><img
+                  src="shots/report-18-one-day.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="18 · One day logged. A thin sheet is still a true one"
+              /></a>
+              <figcaption><span class="n">18</span> One day logged</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-19-patchy.png"
+                ><img
+                  src="shots/report-19-patchy.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="19 · A partial record. The gap is stated as a fact about the record"
+              /></a>
+              <figcaption><span class="n">19</span> A partial record</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-21-320-daily-record.png"
+                ><img
+                  src="shots/report-21-320-daily-record.png"
+                  width="160"
+                  height="305"
+                  loading="lazy"
+                  alt="21 · 320 pt wide. Titles wrap; the list runs on below"
+              /></a>
+              <figcaption><span class="n">21</span> 320 pt wide</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-22-320-sheet.png"
+                ><img
+                  src="shots/report-22-320-sheet.png"
+                  width="160"
+                  height="305"
+                  loading="lazy"
+                  alt="22 · The sheet at 320 pt. The buttons stack; the paper keeps its sizes"
+              /></a>
+              <figcaption><span class="n">22</span> The sheet at 320 pt</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-25-320-appointment.png"
+                ><img
+                  src="shots/report-25-320-appointment.png"
+                  width="160"
+                  height="305"
+                  loading="lazy"
+                  alt="25 · A sheet at 320 pt. The title wraps clear of Close"
+              /></a>
+              <figcaption><span class="n">25</span> A sheet at 320 pt</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/report-23-larger-text.png"
+                ><img
+                  src="shots/report-23-larger-text.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="23 · Larger text. Rows grow; the page scrolls"
+              /></a>
+              <figcaption><span class="n">23</span> Larger text</figcaption>
+            </figure>
+          </div>
+        </section>
+      </section>
+      <section class="area" id="library">
+        <h2>The Library and its evidence</h2>
+        <p class="lede">
+          How we know, a tool’s evidence entry, what is not here, the crisis page and About. One new
+          component, the reading page.
+        </p>
+        <p class="links">
+          <a href="library.md">The specification</a><a href="library.html">The board</a
+          ><a href="shots/library-board.png">The board as one picture</a><span>30 shots</span>
+        </p>
+        <table class="choices">
+          <thead>
+            <tr>
+              <th scope="col">The choice</th>
+              <th scope="col">Chosen</th>
+              <th scope="col">Drawn and set aside</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Where a tool’s entry lives</th>
+              <td>With its tool, behind “About this tool” (100).</td>
+              <td>Also in a list under How we know (phones 5 and 6).</td>
+            </tr>
+            <tr>
+              <th scope="row">The entry</th>
+              <td>One reading page, top to bottom, nothing folded (101).</td>
+              <td>Its parts folded into rows (phone 12).</td>
+            </tr>
+            <tr>
+              <th scope="row">The crisis page’s order</th>
+              <td>
+                The emergency sentence and the numbers first, “Adnotia cannot help in a crisis”
+                last, with every word kept (108).
+              </td>
+              <td>The first build’s order, as the page was first drawn.</td>
+            </tr>
+            <tr>
+              <th scope="row">The parent’s crisis lines</th>
+              <td>On the same page, once a child has been added (111).</td>
+              <td>Behind a row (phone 25).</td>
+            </tr>
+            <tr>
+              <th scope="row">The end of a page</th>
+              <td>The drawn edge with solid ground below (68).</td>
+              <td>SPEC 7 as it was written, the capture lane (phone 34).</td>
+            </tr>
+            <tr>
+              <th scope="row">The places</th>
+              <td>Charcoal, with no switch and no setting for reading pages (46, 74).</td>
+              <td>
+                The Library and the crisis lines on white (phones 2 and 35). Phone 11 stays as the
+                one picture of the look not taken.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <section class="group">
+          <h3>
+            Library and How we know · entries live with their tool
+            <span class="tag chosen">Chosen (100)</span>
+          </h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/library-01-library.png"
+                ><img
+                  src="shots/library-01-library.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="1 · Library. Six rows, and no tier on any of them"
+              /></a>
+              <figcaption><span class="n">1</span> Library</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-03-how-we-know-a.png"
+                ><img
+                  src="shots/library-03-how-we-know-a.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="3 · How we know. Three doors, and each tool keeps its own entry"
+              /></a>
+              <figcaption><span class="n">3</span> How we know</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-04-the-words.png"
+                ><img
+                  src="shots/library-04-the-words.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="4 · What the words mean. Four phrases, each a whole sentence"
+              /></a>
+              <figcaption><span class="n">4</span> What the words mean</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-07-tool-first-page.png"
+                ><img
+                  src="shots/library-07-tool-first-page.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="7 · A tool's first page, for position. The tier, where a person decides to use the tool"
+              /></a>
+              <figcaption><span class="n">7</span> A tool's first page, for position</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>An entry · one reading page <span class="tag chosen">Chosen (101)</span></h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/library-08-entry-a-top.png"
+                ><img
+                  src="shots/library-08-entry-a-top.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="8 · An entry. One page, read from top to bottom"
+              /></a>
+              <figcaption><span class="n">8</span> An entry</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-09-entry-a-middle.png"
+                ><img
+                  src="shots/library-09-entry-a-middle.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="9 · An entry, further down. Long text: headings are the landmarks"
+              /></a>
+              <figcaption><span class="n">9</span> An entry, further down</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-10-entry-a-end.png"
+                ><img
+                  src="shots/library-10-entry-a-end.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="10 · An entry, the end. References, and that nobody has checked them yet"
+              /></a>
+              <figcaption><span class="n">10</span> An entry, the end</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-11-entry-white.png"
+                ><img
+                  src="shots/library-11-entry-white.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="11 · An entry, white places · not taken. The alternative not taken: charcoal on white"
+              /></a>
+              <figcaption><span class="n">11</span> An entry, white places · not taken</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-13-entry-family.png"
+                ><img
+                  src="shots/library-13-entry-family.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="13 · An entry behind the Family door. The same page, in the words for children and parents"
+              /></a>
+              <figcaption><span class="n">13</span> An entry behind the Family door</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-28-entry-320.png"
+                ><img
+                  src="shots/library-28-entry-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="28 · An entry at 320 wide. A small phone, 320 by 568"
+              /></a>
+              <figcaption><span class="n">28</span> An entry at 320 wide</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-30-entry-larger-text.png"
+                ><img
+                  src="shots/library-30-entry-larger-text.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="30 · An entry, larger text. The phone's text size at about 135%"
+              /></a>
+              <figcaption><span class="n">30</span> An entry, larger text</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>What is not here, and the assessment page</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/library-14-what-is-not-here.png"
+                ><img
+                  src="shots/library-14-what-is-not-here.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="14 · What is not here. Why this is not here: seven entries"
+              /></a>
+              <figcaption><span class="n">14</span> What is not here</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-36-not-here-childs-medication.png"
+                ><img
+                  src="shots/library-36-not-here-childs-medication.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="36 · Why a child's medication is not recorded. The absence, said as a choice"
+              /></a>
+              <figcaption>
+                <span class="n">36</span> Why a child's medication is not recorded
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-15-exclusion.png"
+                ><img
+                  src="shots/library-15-exclusion.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="15 · An exclusion. What it is, what the evidence says, what would change this"
+              /></a>
+              <figcaption><span class="n">15</span> An exclusion</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-16-exclusion-no-reference.png"
+                ><img
+                  src="shots/library-16-exclusion-no-reference.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="16 · An exclusion with no reference. The empty state of References"
+              /></a>
+              <figcaption><span class="n">16</span> An exclusion with no reference</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-17-assessment.png"
+                ><img
+                  src="shots/library-17-assessment.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="17 · Is a formal assessment worth seeking?. What helps comes first"
+              /></a>
+              <figcaption>
+                <span class="n">17</span> Is a formal assessment worth seeking?
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-37-assessment-end.png"
+                ><img
+                  src="shots/library-37-assessment-end.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="37 · The assessment page, the end. Why there are no questions, and where to go next"
+              /></a>
+              <figcaption><span class="n">37</span> The assessment page, the end</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>Parent guidance, inside Family</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/library-18-guidance-list.png"
+                ><img
+                  src="shots/library-18-guidance-list.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="18 · Parent guidance, inside Family. Before a form, or instead of one"
+              /></a>
+              <figcaption><span class="n">18</span> Parent guidance, inside Family</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-19-guidance-page.png"
+                ><img
+                  src="shots/library-19-guidance-page.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="19 · A guidance page. Prose and plain lists, at the reading size"
+              /></a>
+              <figcaption><span class="n">19</span> A guidance page</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-20-guidance-end.png"
+                ><img
+                  src="shots/library-20-guidance-end.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="20 · A guidance page, the end. One reference: the tier and the reference it rests on"
+              /></a>
+              <figcaption><span class="n">20</span> A guidance page, the end</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>If things are bad right now</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/library-21-crisis-top.png"
+                ><img
+                  src="shots/library-21-crisis-top.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="21 · If things are bad right now. A number before anything about the app"
+              /></a>
+              <figcaption><span class="n">21</span> If things are bad right now</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-22-crisis-lines.png"
+                ><img
+                  src="shots/library-22-crisis-lines.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="22 · The lines. A row is a line; the number is the button"
+              /></a>
+              <figcaption><span class="n">22</span> The lines</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-23-crisis-end.png"
+                ><img
+                  src="shots/library-23-crisis-end.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="23 · The end of the page. Somewhere else, then what the app cannot do"
+              /></a>
+              <figcaption><span class="n">23</span> The end of the page</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-32-crisis-before-unlock.png"
+                ><img
+                  src="shots/library-32-crisis-before-unlock.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="32 · Opened from the lock or first run. Before unlocking: the page and nothing of the person's"
+              /></a>
+              <figcaption><span class="n">32</span> Opened from the lock or first run</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-33-crisis-before-unlock-end.png"
+                ><img
+                  src="shots/library-33-crisis-before-unlock-end.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="33 · Before unlocking, the end. The same words to the last line"
+              /></a>
+              <figcaption><span class="n">33</span> Before unlocking, the end</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-29-crisis-320.png"
+                ><img
+                  src="shots/library-29-crisis-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="29 · The lines at 320 wide. A number is never cut or wrapped"
+              /></a>
+              <figcaption><span class="n">29</span> The lines at 320 wide</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-31-crisis-larger-text.png"
+                ><img
+                  src="shots/library-31-crisis-larger-text.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="31 · The lines, larger text. The same rule at 135%"
+              /></a>
+              <figcaption><span class="n">31</span> The lines, larger text</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>
+            The parent’s lines · on the same page <span class="tag chosen">Chosen (111)</span>
+          </h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/library-24-crisis-family-a.png"
+                ><img
+                  src="shots/library-24-crisis-family-a.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="24 · When a child has been added. The parent's lines follow on the same page"
+              /></a>
+              <figcaption><span class="n">24</span> When a child has been added</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>About</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/library-26-about.png"
+                ><img
+                  src="shots/library-26-about.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="26 · About. What it is, and what it is not"
+              /></a>
+              <figcaption><span class="n">26</span> About</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/library-27-about-end.png"
+                ><img
+                  src="shots/library-27-about-end.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="27 · About, the end. What the app does with what you write, and how to check"
+              /></a>
+              <figcaption><span class="n">27</span> About, the end</figcaption>
+            </figure>
+          </div>
+        </section>
+      </section>
+      <section class="area" id="family">
+        <h2>Family and the child’s surface</h2>
+        <p class="lede">
+          Family behind its door in Me: a child’s page, what we have noticed, routines, first and
+          then, the star chart, and the screen a parent hands over. No medication of any kind, and
+          the child’s surface has no text entry, no links and no settings.
+        </p>
+        <p class="links">
+          <a href="family.md">The specification</a><a href="family.html">The board</a
+          ><a href="shots/family-board.png">The board as one picture</a><span>45 shots</span>
+        </p>
+        <table class="choices">
+          <thead>
+            <tr>
+              <th scope="col">The choice</th>
+              <th scope="col">Chosen</th>
+              <th scope="col">Drawn and set aside</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Choosing a child</th>
+              <td>A page for each child (114).</td>
+              <td>One page with the child in a switch (phone 4).</td>
+            </tr>
+            <tr>
+              <th scope="row">The Now capsule on the parent’s Family pages</th>
+              <td>Shown, as everywhere (70).</td>
+              <td>Family as a quiet room without it (phone 7).</td>
+            </tr>
+            <tr>
+              <th scope="row">The Now capsule on the child’s surface</th>
+              <td>
+                None, with the child’s timer on its own row (117). Handing over pauses the parent’s
+                running task, and nothing resumes by itself (118).
+              </td>
+              <td>A capsule of the child’s own (phone 31).</td>
+            </tr>
+            <tr>
+              <th scope="row">The child’s surface</th>
+              <td>
+                Four rows, then one thing at a time (116). The roadmap’s test still applies: a child
+                uses it without help.
+              </td>
+              <td>A bar of four at the foot (phone 26).</td>
+            </tr>
+            <tr>
+              <th scope="row">Writing one observation down</th>
+              <td>A sheet with “What happened?”, then a row to each question (115).</td>
+              <td>All five questions on one page (phone 12).</td>
+            </tr>
+            <tr>
+              <th scope="row">What the observations sheet prints</th>
+              <td>
+                The first build’s sheet with lines taken out and nothing added, and the year in its
+                dates (164, 165). ADR-052 amends the Family space document for it.
+              </td>
+              <td>
+                The first build’s sheet verbatim (P1), which printed a count of days with no entry.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">The places</th>
+              <td>Charcoal, with no switch (46).</td>
+              <td>A child’s page on white (phone 37).</td>
+            </tr>
+          </tbody>
+        </table>
+        <section class="group">
+          <h3>Where it lives</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/family-01-me.png"
+                ><img
+                  src="shots/family-01-me.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="1 · Me, for position. The one door"
+              /></a>
+              <figcaption><span class="n">1</span> Me, for position</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-02-family-empty.png"
+                ><img
+                  src="shots/family-02-family-empty.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="2 · Family, nobody added. Adding a child is what turns it on"
+              /></a>
+              <figcaption><span class="n">2</span> Family, nobody added</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>
+            Choosing a child · a page for each child <span class="tag chosen">Chosen (114)</span>
+          </h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/family-03-family-b.png"
+                ><img
+                  src="shots/family-03-family-b.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="3 · Family. A page for each child"
+              /></a>
+              <figcaption><span class="n">3</span> Family</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-05-child-page.png"
+                ><img
+                  src="shots/family-05-child-page.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="5 · Sam's page. One child, four tools and the hand-over"
+              /></a>
+              <figcaption><span class="n">5</span> Sam's page</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-06-child-page-no-passcode.png"
+                ><img
+                  src="shots/family-06-child-page-no-passcode.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="6 · Sam's page, no passcode yet. No code, so no hand-over to offer"
+              /></a>
+              <figcaption><span class="n">6</span> Sam's page, no passcode yet</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-08-remove.png"
+                ><img
+                  src="shots/family-08-remove.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="8 · ⋯, then Remove. Removing a child, said in full first"
+              /></a>
+              <figcaption><span class="n">8</span> ⋯, then Remove</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-38-child-page-returned.png"
+                ><img
+                  src="shots/family-38-child-page-returned.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="38 · Sam's page, after the code. Back where the parent was, the email paused"
+              /></a>
+              <figcaption><span class="n">38</span> Sam's page, after the code</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-39-child-page-320.png"
+                ><img
+                  src="shots/family-39-child-page-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="39 · Sam's page at 320 wide. A small phone, 320 by 568"
+              /></a>
+              <figcaption><span class="n">39</span> Sam's page at 320 wide</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-41-child-page-larger-text.png"
+                ><img
+                  src="shots/family-41-child-page-larger-text.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="41 · Sam's page, larger text. The phone's text size at about 135%"
+              /></a>
+              <figcaption><span class="n">41</span> Sam's page, larger text</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>What we have noticed</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/family-09-observations.png"
+                ><img
+                  src="shots/family-09-observations.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="9 · What we have noticed. The log: newest first, and no count"
+              /></a>
+              <figcaption><span class="n">9</span> What we have noticed</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-10-observations-empty.png"
+                ><img
+                  src="shots/family-10-observations-empty.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="10 · What we have noticed, empty. Before the first one"
+              /></a>
+              <figcaption><span class="n">10</span> What we have noticed, empty</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-13-observations-sheet.png"
+                ><img
+                  src="shots/family-13-observations-sheet.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="13 · For the appointment. The sheet, read before it is printed"
+              /></a>
+              <figcaption><span class="n">13</span> For the appointment</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-14a-about-these-tools.png"
+                ><img
+                  src="shots/family-14a-about-these-tools.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="14a · About these tools. The entries, and one row for what is absent"
+              /></a>
+              <figcaption><span class="n">14a</span> About these tools</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-14-about-entry.png"
+                ><img
+                  src="shots/family-14-about-entry.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="14 · About these tools · one entry. The proposed tiers in words, inside Family"
+              /></a>
+              <figcaption><span class="n">14</span> About these tools · one entry</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>
+            Writing one down · a sheet, then a row to a question
+            <span class="tag chosen">Chosen (115)</span>
+          </h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/family-11-observation-write-a.png"
+                ><img
+                  src="shots/family-11-observation-write-a.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="11 · Write one down. The capture sheet's shape"
+              /></a>
+              <figcaption><span class="n">11</span> Write one down</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-12a-observation-entry.png"
+                ><img
+                  src="shots/family-12a-observation-entry.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="12a · An entry's own page. One entry, a row to a question"
+              /></a>
+              <figcaption><span class="n">12a</span> An entry's own page</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-12b-observation-where.png"
+                ><img
+                  src="shots/family-12b-observation-where.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="12b · One question, in a sheet. Where, with the first build's five places"
+              /></a>
+              <figcaption><span class="n">12b</span> One question, in a sheet</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-12c-observation-entry-320.png"
+                ><img
+                  src="shots/family-12c-observation-entry-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="12c · An entry's page at 320 wide. The back pill gives way to Me"
+              /></a>
+              <figcaption><span class="n">12c</span> An entry's page at 320 wide</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>
+            The observations sheet on paper · lines taken out, nothing added
+            <span class="tag chosen">Chosen (164, 165)</span>
+          </h3>
+          <div class="shots">
+            <figure class="shot paper">
+              <a href="shots/family-p2-observations-recommended.png"
+                ><img
+                  src="shots/family-p2-observations-recommended.png"
+                  width="160"
+                  height="226"
+                  loading="lazy"
+                  alt="P2 · The observations sheet. The first build's sheet with lines taken out and nothing added"
+              /></a>
+              <figcaption><span class="n">P2</span> The observations sheet</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>Routines, first and then, the star chart and pages to read</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/family-15-routines.png"
+                ><img
+                  src="shots/family-15-routines.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="15 · Sam's routines. The same routine object, owned by Sam"
+              /></a>
+              <figcaption><span class="n">15</span> Sam's routines</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-16-routine-bedtime.png"
+                ><img
+                  src="shots/family-16-routine-bedtime.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="16 · A routine: Bedtime. Steps, and an anchor that can be an event"
+              /></a>
+              <figcaption><span class="n">16</span> A routine: Bedtime</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-17-schedule-print.png"
+                ><img
+                  src="shots/family-17-schedule-print.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="17 · Print the schedule. Paper first, for the fridge"
+              /></a>
+              <figcaption><span class="n">17</span> Print the schedule</figcaption>
+            </figure>
+            <figure class="shot paper">
+              <a href="shots/family-p3-schedule.png"
+                ><img
+                  src="shots/family-p3-schedule.png"
+                  width="160"
+                  height="226"
+                  loading="lazy"
+                  alt="P3 · The printed schedule. A first-class output, with no word of the app's"
+              /></a>
+              <figcaption><span class="n">P3</span> The printed schedule</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-18-first-then.png"
+                ><img
+                  src="shots/family-18-first-then.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="18 · First and then. The pair, as Sam will see it"
+              /></a>
+              <figcaption><span class="n">18</span> First and then</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-19-first-then-sheet.png"
+                ><img
+                  src="shots/family-19-first-then-sheet.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="19 · First and then, setting it. Two fields and Set it"
+              /></a>
+              <figcaption><span class="n">19</span> First and then, setting it</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-20-star-chart.png"
+                ><img
+                  src="shots/family-20-star-chart.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="20 · Star chart. The parent gives; nothing takes away"
+              /></a>
+              <figcaption><span class="n">20</span> Star chart</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-21-praise.png"
+                ><img
+                  src="shots/family-21-praise.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="21 · Saying what you noticed. Read-only, and written once"
+              /></a>
+              <figcaption><span class="n">21</span> Saying what you noticed</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-22-before-a-form.png"
+                ><img
+                  src="shots/family-22-before-a-form.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="22 · Should I seek advice. Guidance, and a plain word on the missing form"
+              /></a>
+              <figcaption><span class="n">22</span> Should I seek advice</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-23-assessment.png"
+                ><img
+                  src="shots/family-23-assessment.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="23 · What an assessment involves. A guidance page, in prose"
+              /></a>
+              <figcaption><span class="n">23</span> What an assessment involves</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>
+            The child’s surface · four rows, then one thing at a time
+            <span class="tag chosen">Chosen (116, 117)</span>
+          </h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/family-24-child-home.png"
+                ><img
+                  src="shots/family-24-child-home.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="24 · Sam's screen. Four things, one at a time"
+              /></a>
+              <figcaption><span class="n">24</span> Sam's screen</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-25-child-home-running.png"
+                ><img
+                  src="shots/family-25-child-home-running.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="25 · Sam's screen, a timer running. The timer is carried on its own row"
+              /></a>
+              <figcaption><span class="n">25</span> Sam's screen, a timer running</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-27-child-timer.png"
+                ><img
+                  src="shots/family-27-child-timer.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="27 · Timer. How long, then Start"
+              /></a>
+              <figcaption><span class="n">27</span> Timer</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-28-child-timer-running.png"
+                ><img
+                  src="shots/family-28-child-timer-running.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="28 · Timer, running. Terracotta means a clock is running"
+              /></a>
+              <figcaption><span class="n">28</span> Timer, running</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-29-child-timer-done.png"
+                ><img
+                  src="shots/family-29-child-timer-done.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="29 · Timer, finished. Time is up, in words"
+              /></a>
+              <figcaption><span class="n">29</span> Timer, finished</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-27a-child-timer-320.png"
+                ><img
+                  src="shots/family-27a-child-timer-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="27a · Timer at 320 wide. Five pills where the switch will not fit"
+              /></a>
+              <figcaption><span class="n">27a</span> Timer at 320 wide</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-27b-child-timer-larger-text.png"
+                ><img
+                  src="shots/family-27b-child-timer-larger-text.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="27b · Timer, larger text. The same rule at about 135%"
+              /></a>
+              <figcaption><span class="n">27b</span> Timer, larger text</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-30-child-schedule.png"
+                ><img
+                  src="shots/family-30-child-schedule.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="30 · What is happening. The routines, to look at"
+              /></a>
+              <figcaption><span class="n">30</span> What is happening</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-32-child-first-then.png"
+                ><img
+                  src="shots/family-32-child-first-then.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="32 · First and then. One sentence lit, and the one after it"
+              /></a>
+              <figcaption><span class="n">32</span> First and then</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-33-child-first-then-empty.png"
+                ><img
+                  src="shots/family-33-child-first-then-empty.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="33 · First and then, nothing set. The empty states, in the first build's words"
+              /></a>
+              <figcaption><span class="n">33</span> First and then, nothing set</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-42-child-first-then-larger.png"
+                ><img
+                  src="shots/family-42-child-first-then-larger.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="42 · First and then, long words and larger text. The words wrap; they are never cut"
+              /></a>
+              <figcaption>
+                <span class="n">42</span> First and then, long words and larger text
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-34-child-stars.png"
+                ><img
+                  src="shots/family-34-child-stars.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="34 · Your stars. To look at, never to press"
+              /></a>
+              <figcaption><span class="n">34</span> Your stars</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-40-child-home-320.png"
+                ><img
+                  src="shots/family-40-child-home-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="40 · Sam's screen at 320 wide. The four rows on a small phone"
+              /></a>
+              <figcaption><span class="n">40</span> Sam's screen at 320 wide</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>Give it back</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/family-35-gate.png"
+                ><img
+                  src="shots/family-35-gate.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="35 · Give it back. The parent's code, and a way back for Sam"
+              /></a>
+              <figcaption><span class="n">35</span> Give it back</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-36-gate-wrong.png"
+                ><img
+                  src="shots/family-36-gate-wrong.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="36 · Give it back, a wrong code. Plain, and never blaming"
+              /></a>
+              <figcaption><span class="n">36</span> Give it back, a wrong code</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/family-36a-gate-320.png"
+                ><img
+                  src="shots/family-36a-gate-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="36a · Give it back at 320 wide. The gate on a small phone"
+              /></a>
+              <figcaption><span class="n">36a</span> Give it back at 320 wide</figcaption>
+            </figure>
+          </div>
+        </section>
+      </section>
+      <section class="area" id="first-run-lock-backup">
+        <h2>First run, the lock and backups</h2>
+        <p class="lede">
+          The first screen, the lock, Settings, the passcode, backups, reminders and deleting.
+          Nothing here is printed for a clinician or shown to a child.
+        </p>
+        <p class="links">
+          <a href="first-run-lock-backup.md">The specification</a
+          ><a href="first-run-lock-backup.html">The board</a
+          ><a href="shots/first-run-lock-backup-board.png">The board as one picture</a
+          ><span>45 shots</span>
+        </p>
+        <table class="choices">
+          <thead>
+            <tr>
+              <th scope="col">The choice</th>
+              <th scope="col">Chosen</th>
+              <th scope="col">Drawn and set aside</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">First run</th>
+              <td>
+                One page, once, then Today (132). Its words stay on the proposed list until the
+                owner has read them.
+              </td>
+              <td>The first build’s three steps (phones 3 to 5).</td>
+            </tr>
+            <tr>
+              <th scope="row">The lock</th>
+              <td>A field and the phone’s own number pad (133).</td>
+              <td>The app’s own keypad (phone 8).</td>
+            </tr>
+            <tr>
+              <th scope="row">Settings</th>
+              <td>An index of six rows (134).</td>
+              <td>
+                One long page (phone 13). Phone 14 stays as a picture of the white look not taken.
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">The fortnightly backup line</th>
+              <td>On Me only, giving the date of the last backup and no count of days (135).</td>
+              <td>On Today when nothing runs (phone 30).</td>
+            </tr>
+            <tr>
+              <th scope="row">The phone’s own unlock</th>
+              <td>
+                Offered, and off until the person turns it on in Passcode. The passcode itself is
+                still typed on the days phone 50 shows (136).
+              </td>
+              <td>Nothing. It was a new decision, drawn one way.</td>
+            </tr>
+            <tr>
+              <th scope="row">When it locks</th>
+              <td>“After five minutes away” is the default, first in the list (137).</td>
+              <td>“When I leave the app” as the default, as first drawn.</td>
+            </tr>
+            <tr>
+              <th scope="row">A forgotten passcode</th>
+              <td>
+                “Forgotten it?” always shows on the lock, and “Start again” follows one confirm step
+                (138).
+              </td>
+              <td>Nothing. It was a new decision, drawn one way.</td>
+            </tr>
+            <tr>
+              <th scope="row">Delete everything</th>
+              <td>No passcode is asked for first (145).</td>
+              <td>The passcode step (phone 47).</td>
+            </tr>
+          </tbody>
+        </table>
+        <section class="group">
+          <h3>First run · one page, once <span class="tag chosen">Chosen (132)</span></h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-01-first-run-a.png"
+                ><img
+                  src="shots/first-run-lock-backup-01-first-run-a.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="1 · First run. One page, once, and then the app"
+              /></a>
+              <figcaption><span class="n">1</span> First run</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-02-first-run-a-then.png"
+                ><img
+                  src="shots/first-run-lock-backup-02-first-run-a-then.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="2 · After Start. Usable before any setup"
+              /></a>
+              <figcaption><span class="n">2</span> After Start</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-45-first-run-a-320.png"
+                ><img
+                  src="shots/first-run-lock-backup-45-first-run-a-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="45 · First run · 320 by 568. Start stays on screen and the reading scrolls"
+              /></a>
+              <figcaption><span class="n">45</span> First run · 320 by 568</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>
+            The lock · a field and the phone’s number pad
+            <span class="tag chosen">Chosen (133)</span>
+          </h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-06-lock-a.png"
+                ><img
+                  src="shots/first-run-lock-backup-06-lock-a.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="6 · Lock. A field and the phone’s own number pad"
+              /></a>
+              <figcaption><span class="n">6</span> Lock</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-07-lock-a-wrong.png"
+                ><img
+                  src="shots/first-run-lock-backup-07-lock-a-wrong.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="7 · Lock · a passcode that did not open it. Said once, in the first build’s words"
+              /></a>
+              <figcaption>
+                <span class="n">7</span> Lock · a passcode that did not open it
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-10-lock-could-not-open.png"
+                ><img
+                  src="shots/first-run-lock-backup-10-lock-could-not-open.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="10 · Lock · the data could not be opened. Left in place, and said so"
+              /></a>
+              <figcaption><span class="n">10</span> Lock · the data could not be opened</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-48-lock-opening.png"
+                ><img
+                  src="shots/first-run-lock-backup-48-lock-opening.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="48 · Lock · opening. The moment between Unlock and the app"
+              /></a>
+              <figcaption><span class="n">48</span> Lock · opening</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-39-lock-320.png"
+                ><img
+                  src="shots/first-run-lock-backup-39-lock-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="39 · Lock · 320 by 568. Everything above the number pad"
+              /></a>
+              <figcaption><span class="n">39</span> Lock · 320 by 568</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-42-lock-larger-text.png"
+                ><img
+                  src="shots/first-run-lock-backup-42-lock-larger-text.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="42 · Lock · larger text. Every line stays, above the keys"
+              /></a>
+              <figcaption><span class="n">42</span> Lock · larger text</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>
+            The lock · the phone’s own unlock, and a forgotten passcode
+            <span class="tag">Answered (136, 138)</span>
+          </h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-09-lock-biometric.png"
+                ><img
+                  src="shots/first-run-lock-backup-09-lock-biometric.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="9 · Lock · the phone’s own unlock. A convenience over the passcode, never instead of it"
+              /></a>
+              <figcaption><span class="n">9</span> Lock · the phone’s own unlock</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-50-lock-passcode-day.png"
+                ><img
+                  src="shots/first-run-lock-backup-50-lock-passcode-day.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="50 · Lock · the phone’s own unlock, a passcode day. The days the passcode itself is typed"
+              /></a>
+              <figcaption>
+                <span class="n">50</span> Lock · the phone’s own unlock, a passcode day
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-43-lock-forgotten.png"
+                ><img
+                  src="shots/first-run-lock-backup-43-lock-forgotten.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="43 · Lock · the passcode is forgotten. What can still be done, said before anything is done"
+              /></a>
+              <figcaption><span class="n">43</span> Lock · the passcode is forgotten</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-44-lock-start-again.png"
+                ><img
+                  src="shots/first-run-lock-backup-44-lock-start-again.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="44 · Start again. The confirm step, with no colour"
+              /></a>
+              <figcaption><span class="n">44</span> Start again</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>Settings · an index <span class="tag chosen">Chosen (134)</span></h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-12-settings-a.png"
+                ><img
+                  src="shots/first-run-lock-backup-12-settings-a.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="12 · Settings. An index: six rows, three choices"
+              /></a>
+              <figcaption><span class="n">12</span> Settings</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-14-settings-white.png"
+                ><img
+                  src="shots/first-run-lock-backup-14-settings-white.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="14 · Settings · white, not taken. The same index on white"
+              /></a>
+              <figcaption><span class="n">14</span> Settings · white, not taken</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-41-settings-larger-text.png"
+                ><img
+                  src="shots/first-run-lock-backup-41-settings-larger-text.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="41 · Settings · larger text. Rows grow, and the list scrolls"
+              /></a>
+              <figcaption><span class="n">41</span> Settings · larger text</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-49-settings-320.png"
+                ><img
+                  src="shots/first-run-lock-backup-49-settings-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="49 · Settings · 320 by 568. The same index on the smallest screen"
+              /></a>
+              <figcaption><span class="n">49</span> Settings · 320 by 568</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>Passcode</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-15-passcode-off.png"
+                ><img
+                  src="shots/first-run-lock-backup-15-passcode-off.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="15 · Passcode · off. What it does, what it cannot, and the one warning"
+              /></a>
+              <figcaption><span class="n">15</span> Passcode · off</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-16-passcode-set.png"
+                ><img
+                  src="shots/first-run-lock-backup-16-passcode-set.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="16 · Set a passcode. Two fields and the phone’s number pad"
+              /></a>
+              <figcaption><span class="n">16</span> Set a passcode</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-17-passcode-set-mismatch.png"
+                ><img
+                  src="shots/first-run-lock-backup-17-passcode-set-mismatch.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="17 · Set a passcode · the two differ. The reason, in place"
+              /></a>
+              <figcaption><span class="n">17</span> Set a passcode · the two differ</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-18-passcode-on.png"
+                ><img
+                  src="shots/first-run-lock-backup-18-passcode-on.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="18 · Passcode · on. Four rows, Lock now and one switch"
+              /></a>
+              <figcaption><span class="n">18</span> Passcode · on</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-52-passcode-on-end.png"
+                ><img
+                  src="shots/first-run-lock-backup-52-passcode-on-end.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="52 · Passcode · on, scrolled to the end. The Lock Screen says less, unless the person chooses"
+              /></a>
+              <figcaption><span class="n">52</span> Passcode · on, scrolled to the end</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-19-passcode-change.png"
+                ><img
+                  src="shots/first-run-lock-backup-19-passcode-change.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="19 · Change passcode. Three fields, the first build’s labels"
+              /></a>
+              <figcaption><span class="n">19</span> Change passcode</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-20-passcode-when-it-locks.png"
+                ><img
+                  src="shots/first-run-lock-backup-20-passcode-when-it-locks.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="20 · When it locks. Five minutes away is the default"
+              /></a>
+              <figcaption><span class="n">20</span> When it locks</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-21-passcode-remove.png"
+                ><img
+                  src="shots/first-run-lock-backup-21-passcode-remove.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="21 · Remove passcode. The current passcode, and what removing means"
+              /></a>
+              <figcaption><span class="n">21</span> Remove passcode</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>Backups</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-22-backups-none.png"
+                ><img
+                  src="shots/first-run-lock-backup-22-backups-none.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="22 · Backups · none yet. What the person is told about the phone’s cloud backup"
+              /></a>
+              <figcaption><span class="n">22</span> Backups · none yet</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-23-backup-save.png"
+                ><img
+                  src="shots/first-run-lock-backup-23-backup-save.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="23 · Save a backup. A passphrase, typed once and shown as typed"
+              /></a>
+              <figcaption><span class="n">23</span> Save a backup</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-24-backup-save-problem.png"
+                ><img
+                  src="shots/first-run-lock-backup-24-backup-save-problem.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="24 · Save a backup · a passphrase that would not hold. The first build’s reason, in place of the hint"
+              /></a>
+              <figcaption>
+                <span class="n">24</span> Save a backup · a passphrase that would not hold
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-25-backup-share.png"
+                ><img
+                  src="shots/first-run-lock-backup-25-backup-share.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="25 · Save a backup · the phone’s share sheet. Drawn by the phone, not by the app"
+              /></a>
+              <figcaption>
+                <span class="n">25</span> Save a backup · the phone’s share sheet
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-26-backups-saved.png"
+                ><img
+                  src="shots/first-run-lock-backup-26-backups-saved.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="26 · Backups · after saving. What the app can truthfully say afterwards"
+              /></a>
+              <figcaption><span class="n">26</span> Backups · after saving</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-27-restore.png"
+                ><img
+                  src="shots/first-run-lock-backup-27-restore.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="27 · Restore from a backup. The file, its passphrase, and the promise that it adds"
+              /></a>
+              <figcaption><span class="n">27</span> Restore from a backup</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-28-restore-wrong.png"
+                ><img
+                  src="shots/first-run-lock-backup-28-restore-wrong.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="28 · Restore · a passphrase that did not open it, and a long name. Nothing has changed, and the page says so"
+              /></a>
+              <figcaption>
+                <span class="n">28</span> Restore · a passphrase that did not open it, and a long
+                name
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-29-backups-restored.png"
+                ><img
+                  src="shots/first-run-lock-backup-29-backups-restored.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="29 · Backups · after restoring. The merge, counted in the first build’s words"
+              /></a>
+              <figcaption><span class="n">29</span> Backups · after restoring</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-46-backups-320-top.png"
+                ><img
+                  src="shots/first-run-lock-backup-46-backups-320-top.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="46 · Backups · 320 by 568, as it opens. The first screen is the statement"
+              /></a>
+              <figcaption><span class="n">46</span> Backups · 320 by 568, as it opens</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-40-backups-320.png"
+                ><img
+                  src="shots/first-run-lock-backup-40-backups-320.png"
+                  width="160"
+                  height="273"
+                  loading="lazy"
+                  alt="40 · Backups · 320 by 568, scrolled. The buttons, one scroll down"
+              /></a>
+              <figcaption><span class="n">40</span> Backups · 320 by 568, scrolled</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-51-backups-child.png"
+                ><img
+                  src="shots/first-run-lock-backup-51-backups-child.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="51 · Backups · with a child’s profile. One more line, once a child has been added"
+              /></a>
+              <figcaption><span class="n">51</span> Backups · with a child’s profile</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>The fortnightly line · on Me <span class="tag chosen">Chosen (135)</span></h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-11-me-backup-line.png"
+                ><img
+                  src="shots/first-run-lock-backup-11-me-backup-line.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="11 · Me · the fortnightly line. Said where the person went to look"
+              /></a>
+              <figcaption><span class="n">11</span> Me · the fortnightly line</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>Alerts, only if the person set them</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-31-alerts-ask.png"
+                ><img
+                  src="shots/first-run-lock-backup-31-alerts-ask.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="31 · The permission moment. The app’s own sentence before the phone’s"
+              /></a>
+              <figcaption><span class="n">31</span> The permission moment</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-32-alerts-system.png"
+                ><img
+                  src="shots/first-run-lock-backup-32-alerts-system.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="32 · The phone’s own question. Drawn by the phone, in the phone’s words"
+              /></a>
+              <figcaption><span class="n">32</span> The phone’s own question</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-33-reminders.png"
+                ><img
+                  src="shots/first-run-lock-backup-33-reminders.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="33 · Reminders · many. Everything that can make the phone speak, in one list"
+              /></a>
+              <figcaption><span class="n">33</span> Reminders · many</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-34-reminders-refused.png"
+                ><img
+                  src="shots/first-run-lock-backup-34-reminders-refused.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="34 · Reminders · one, and the phone said no. Said plainly, with the way to change it"
+              /></a>
+              <figcaption>
+                <span class="n">34</span> Reminders · one, and the phone said no
+              </figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-35-reminders-empty.png"
+                ><img
+                  src="shots/first-run-lock-backup-35-reminders-empty.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="35 · Reminders · none. Empty, with no invitation to fill it"
+              /></a>
+              <figcaption><span class="n">35</span> Reminders · none</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="group">
+          <h3>Your data</h3>
+          <div class="shots">
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-36-your-data.png"
+                ><img
+                  src="shots/first-run-lock-backup-36-your-data.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="36 · Your data. Where it is, and the two ways to delete"
+              /></a>
+              <figcaption><span class="n">36</span> Your data</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-37-delete-tool.png"
+                ><img
+                  src="shots/first-run-lock-backup-37-delete-tool.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="37 · Delete one tool’s data. The first build’s question, less “in this space”"
+              /></a>
+              <figcaption><span class="n">37</span> Delete one tool’s data</figcaption>
+            </figure>
+            <figure class="shot">
+              <a href="shots/first-run-lock-backup-38-delete-everything.png"
+                ><img
+                  src="shots/first-run-lock-backup-38-delete-everything.png"
+                  width="160"
+                  height="332"
+                  loading="lazy"
+                  alt="38 · Delete everything. A backup offered first, and no colour"
+              /></a>
+              <figcaption><span class="n">38</span> Delete everything</figcaption>
+            </figure>
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

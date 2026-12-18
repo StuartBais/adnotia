@@ -66,6 +66,8 @@ Two families, system-provided, no font files. **The serif is the document's voic
 
 Interface headings carry weight and negative tracking, between −0.012 and −0.023 em by size. What the serif did by its shape, the sans has to do by weight: a system sans set at 30 px and weight normal reads as an operating system dialog rather than as a heading.
 
+**Note, 17 December 2026: the phone app bundles one font file.** Lantern, the design of the phone app (ADR-047), is set in Instrument Sans, and the app carries that one file with its licence beside it and requests it from nowhere. "No font files" above describes the first build, and still holds for anything a clinician is handed: the report and the observations sheet keep the system's sans for their body and the serif stack for their headings, on paper and on the phone. See `decisions/ADR-053-one-bundled-font-file.md`.
+
 Line height 1.45 body, 1.5 for anything a clinician reads. Minimum 12.5 px on screen. Tabular numerals on anything numeric.
 
 ## Layout
@@ -102,15 +104,18 @@ Almost none. Save confirmation fades its colour over 200 ms. Everything else is 
 
 ## Print
 
-`print.css` is part of the design system, not an afterthought. The `clinical`, `screening` and `observations` reports print; nothing else does.
+`print.css` is part of the design system, not an afterthought. The `clinical`, `screening` and `observations` reports print. One other thing does, since December 2026: a child's schedule, which is not a report (below). Nothing else prints. Five of the rules below are decided (ADR-052, ADR-054) and not yet in `print.css`, which changes when the report is rebuilt: the mark in its own colours, the focus dots in grey, the 82 mm cover chart, a legend kept with what is above it, and the child's schedule.
 
 **The sheet opens with a letterhead**: the mark, the app name, the title, what the record is about with its date range and coverage, and the reviewed provenance line. Before that existed, a clinician was handed a page that opened straight into "Daily record" and a line of dates — nothing said what the document was or that it is self-report, and the app was named exactly once, in the last paragraph. Somebody reading top to bottom met every figure before they met the caveat. The wording did not change; where it sits did.
 
 - Page margin 13 mm, portrait. Body 10 pt, tables 7.6 pt, headings 16 / 11.5 pt.
-- All colour goes to greys: cover band `#333`, sleep band `#C9C9C9`, severity ramp `#DDD` → `#999` → `#333`, lines black.
+- All colour goes to greys: cover band `#333`, sleep band `#C9C9C9`, severity ramp `#DDD` → `#999` → `#333`, the focus dots dark grey, lines black. The one exception is the mark in the letterhead, which prints in its own colours: it carries no information, so it loses nothing on a grey printer. See `decisions/ADR-054-what-the-clinicians-sheet-does-on-paper.md`.
+- "Cover across the day" is held to 82 mm tall, so that it follows "Dose over time" on the first page.
+- A legend stays with the chart or paragraph above it, and a heading stays with what follows it. "What changed in daily life" is kept whole with its heading and its two column headings.
 - Rows and dose blocks do not break across pages. Column headings repeat on every page a table spans (`thead { display: table-header-group }`): the day-by-day table runs to thirty rows and will break, and page two without headings is a grid of unlabelled numbers. Headings never strand at the foot of a page.
 - Everything that is not the report is `display: none`, including the mirror, the tabs, the masthead and the off-tab pages.
 - Text export mirrors print structure: `=` under h2, `-` under h3, tables as ` | `-separated rows, charts replaced by a bracketed note.
+- **A child's schedule prints as a plain page**, for the fridge or the bedroom door: the nickname, each routine's name and its steps, set large, in the parent's words. It has no letterhead, no footer, no date, no times and nothing to tick, and no word on it is the app's. It is not a clinician's page, so it may be set in the app's own face. See `decisions/ADR-052-what-a-parent-prints.md`.
 
 ## Iconography
 

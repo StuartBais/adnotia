@@ -12,6 +12,7 @@ import {
   capsuleMode,
   closeForgotten,
   dayBoundary,
+  draftsSince,
   drawerPositions,
   focusFoot,
   handleLabel,
@@ -26,9 +27,12 @@ import {
   present,
   restOfToday,
   restoreRule,
+  sameButPlace,
+  sameButPlaceAndDrafts,
   stepFacts,
   timeFacts,
   wake,
+  withDrafts,
   type BenchDomains,
   type NextLine,
   type NextResult,
@@ -1052,7 +1056,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
         closedByApp: { taskId: 'x', at: TUE_1005.toISOString() },
         ui: { at: TUE_1005.toISOString(), tab: 'tasks', stack: [], list: 'inbox', scroll: {} },
         drafts: { fields: { step: 'half a thought' } },
-        settings: { places: 'white', closedLabel: 'stopped', motion: 'reduced' },
+        settings: { places: 'white', motion: 'reduced' },
       },
     };
     const after = dayBoundary(marked, WED_0900);
@@ -1067,7 +1071,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
       passed: [],
       drawer: { running: 'folded', idle: 'half' },
       drafts: { fields: { step: 'half a thought' } },
-      settings: { places: 'white', closedLabel: 'stopped', motion: 'reduced' },
+      settings: { places: 'white', motion: 'reduced' },
     });
     expect(present(after, WED_0900).kind).toBe('none');
   });
@@ -1254,7 +1258,7 @@ describe('migrateBench', () => {
       bench: {
         day: '2026-11-24',
         passed: [1, 'a'],
-        drawer: { idle: 'sideways' },
+        drawer: { idle: 'sideways', later: 'kept' },
         settings: { places: 'white', extra: true },
         drafts: { fields: { note: 'kept', bad: 3 }, capture: { text: 'Ask Ana', to: 'nowhere' } },
         ui: { at: 'x', tab: 'nowhere' },
@@ -1266,8 +1270,8 @@ describe('migrateBench', () => {
       version: 1,
       day: '2026-11-24',
       passed: ['a'],
-      drawer: { running: 'folded', idle: 'half' },
-      settings: { places: 'white', closedLabel: 'paused', motion: 'system', extra: true },
+      drawer: { running: 'folded', idle: 'half', later: 'kept' },
+      settings: { places: 'white', motion: 'system', extra: true },
       drafts: { fields: { note: 'kept' }, capture: { text: 'Ask Ana', to: 'inbox' } },
       other: 'kept',
     });
@@ -1421,7 +1425,7 @@ describe('loading a scenario opens on its screen', () => {
       rewards: setOption(base.rewards, { kind: 'day' }, 'doneList', true),
       bench: {
         ...base.bench,
-        settings: { places: 'white', closedLabel: 'stopped', motion: 'reduced' },
+        settings: { places: 'white', motion: 'reduced' },
         drafts: { capture: { text: 'Ask Ana', to: 'today' }, fields: {} },
       },
     };
@@ -1429,5 +1433,89 @@ describe('loading a scenario opens on its screen', () => {
     expect(loaded.bench.settings).toEqual(owned.bench.settings);
     expect(loaded.bench.drafts).toEqual(owned.bench.drafts);
     expect(loaded.rewards).toEqual(owned.rewards);
+  });
+});
+
+// Two tabs of the prototype share one stored copy (ADR-016, the 27 November
+// 2026 note). Where the person was is each tab's own, and losing another
+// tab's copy of it loses nothing.
+describe('two copies that differ only in where the person was', () => {
+  const base = () => loadScenario(migrateBench(emptyDomains(), TUE_1005), 'example', TUE_1005);
+
+  it('are the same but for the place, when they went away and the drawer', () => {
+    const one = base();
+    // Keys in another order, as a copy built another way has them.
+    const reversed = Object.fromEntries(Object.entries(one.bench).reverse());
+    const other = {
+      ...one,
+      bench: {
+        ...reversed,
+        drawer: { running: 'open', idle: 'folded' },
+        away: { since: '2026-11-24T10:01:00.000Z' },
+        ui: { at: '2026-11-24T10:01:00.000Z', tab: 'tasks', stack: [], list: 'done', scroll: {} },
+      },
+    } as unknown as BenchDomains;
+    expect(Object.keys(other.bench)).not.toEqual(Object.keys(one.bench));
+    expect(sameButPlace(one, other)).toBe(true);
+  });
+
+  it('are not the same when a task, a draft or a setting differs', () => {
+    const one = base();
+    expect(sameButPlace(one, { ...one, tasks: one.tasks.slice(1) })).toBe(false);
+    expect(
+      sameButPlace(one, {
+        ...one,
+        bench: { ...one.bench, drafts: { capture: { text: 'Ask Ana', to: 'inbox' }, fields: {} } },
+      }),
+    ).toBe(false);
+    expect(
+      sameButPlace(one, {
+        ...one,
+        bench: { ...one.bench, settings: { ...one.bench.settings, places: 'white' } },
+      }),
+    ).toBe(false);
+    expect(sameButPlace(one, { ...one, bench: { ...one.bench, passed: ['a'] } })).toBe(false);
+  });
+
+  const typing = (state: BenchDomains, drafts: BenchDomains['bench']['drafts']): BenchDomains => ({
+    ...state,
+    bench: { ...state.bench, drafts },
+  });
+
+  it('are the same but for the place and drafts, when only words in a field differ', () => {
+    const one = base();
+    const typed = typing(one, { capture: { text: 'Ask Ana', to: 'inbox' }, fields: {} });
+    expect(sameButPlaceAndDrafts(one, typed)).toBe(true);
+    expect(sameButPlaceAndDrafts(one, { ...typed, tasks: one.tasks.slice(1) })).toBe(false);
+  });
+
+  it('finds the drafts typed since an older copy, and not one that was only let go', () => {
+    const before = typing(base(), {
+      capture: { text: 'Old', to: 'inbox' },
+      fields: { a: 'same', b: 'was', c: 'let go' },
+    });
+    expect(draftsSince(before, before)).toBeUndefined();
+    expect(draftsSince(before, typing(before, { fields: { a: 'same' } }))).toBeUndefined();
+    const after = typing(before, {
+      capture: { text: 'Ask Ana', to: 'today' },
+      fields: { a: 'same', b: 'now', d: 'new' },
+    });
+    expect(draftsSince(before, after)).toEqual({
+      capture: { text: 'Ask Ana', to: 'today' },
+      fields: { b: 'now', d: 'new' },
+    });
+  });
+
+  it('puts drafts into another copy, over its own for the same fields only', () => {
+    const theirs = typing(base(), {
+      capture: { text: 'Theirs', to: 'inbox' },
+      fields: { a: 'theirs', b: 'theirs' },
+    });
+    const put = withDrafts(theirs, { fields: { b: 'mine' } }) as BenchDomains;
+    expect(put.bench.drafts).toEqual({
+      capture: { text: 'Theirs', to: 'inbox' },
+      fields: { a: 'theirs', b: 'mine' },
+    });
+    expect(put.tasks).toBe(theirs.tasks);
   });
 });

@@ -132,7 +132,7 @@ describe('strings.ts, against SPEC 11', () => {
     expect(over.endsWith('27 minutes so far, estimate 25.')).toBe(true);
   });
 
-  it('says Paused on the capsule, as it draws, where Today says "Timer stopped"', () => {
+  it('says Stopped on the capsule, as it draws, where Today says "Timer stopped" (answer 16)', () => {
     expect(
       capsuleLabel({
         ...running,
@@ -141,7 +141,7 @@ describe('strings.ts, against SPEC 11', () => {
         minutes: { kind: 'over', soFar: 25, estimate: 25 },
       }),
     ).toBe(
-      'Paused: Write the question, step 2 of 3 of Write the school email. 25 minutes so far, estimate 25.',
+      'Timer stopped: Write the question, step 2 of 3 of Write the school email. 25 minutes so far, estimate 25.',
     );
   });
 
@@ -214,10 +214,10 @@ describe('strings.ts, against SPEC 11', () => {
       'Focus, Write the school email, step 2 of 3',
     );
     expect(focusContextLabel('Write the school email', { number: 2, count: 3 }, 'Paused')).toBe(
-      'Focus, Paused, Write the school email, step 2 of 3',
+      'Paused, Write the school email, step 2 of 3',
     );
     expect(focusContextLabel('Renew the parking permit', undefined, 'Paused')).toBe(
-      'Focus, Paused, Renew the parking permit',
+      'Paused, Renew the parking permit',
     );
     expect(nothingRunningLabel(new Date('2026-11-24T10:30:00'))).toBe(
       'Nothing running, free until 10:30',

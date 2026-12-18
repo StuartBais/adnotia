@@ -1,8 +1,9 @@
 # ADR-047: Lantern, with the Now capsule
 
-Status: proposed · November 2026 · The owner chose this direction; the board
-that develops it is waiting for their confirmation. When accepted, it
-supersedes ADR-045's direction and type and keeps ADR-045's palette.
+Status: accepted by the owner's delegation, 17 December 2026 (ADR-049) ·
+proposed November 2026 · The owner chose this direction and, asked to confirm
+the board, delegated the answer. It supersedes ADR-045's direction and type and
+keeps ADR-045's palette. See the note of 17 December 2026 at the foot.
 
 ## Context
 
@@ -151,3 +152,54 @@ confirmed it. What changed is that it can now be held.
   the script 52.2 kB, the stylesheet 9.0 kB, the crisis lines it shares with
   the app 5.9 kB and the page 0.6 kB. The home-screen icon is not counted,
   because it is fetched only when the page is added to the home screen.
+
+## Note, 16 December 2026: a round of fixes to the prototype
+
+The status above stands, and nothing in the design changed. This round fixed
+rough edges in `/bench/` that did not need the owner's decision. The note
+above is left as it was written.
+
+- **Keys and screen readers.** After a sheet closes, the focus ring shows for
+  a person using keys and not after a tap. A row's name now comes before its
+  tick ring. A ticked row in the rest of today says "done", as Tasks does,
+  and Home and End work on a switch.
+- **Small screens.** Every screen holds at 320 by 568 points, by rules the
+  specification does not draw: Pause as a circle, Today without its note
+  line, a smaller step in Focus. A long title is cut with an ellipsis and
+  keeps its Now tag. A capsule riding a sheet stays off the header row, a
+  page's title, the Tasks switcher and a place's helper line. Nothing at rest
+  moved at 390 by 844.
+- **Two tabs and stored data.** A tab that only went from page to page no
+  longer stops another, and a tab opening another's change keeps its own
+  place and the words being typed. Each stored task and routine is read on
+  the way in, so a damaged copy opens. The dated note on ADR-016 has the
+  detail.
+- **Settings.** The page is one list of four rows, which keeps it within
+  five choices, and a test now counts the choices on every screen.
+- **The prototype's budget.** `npm run budget` reports `/bench/` at 125.8 kB
+  gzipped, fonts as served, against a budget of 150.0 kB: the font 55.8 kB,
+  the script 54.2 kB, the stylesheet 9.3 kB, the crisis lines it shares with
+  the app 5.9 kB and the page 0.6 kB.
+
+What it leaves for the owner is in `design/lantern/QUESTIONS.md`, questions
+56 to 64, and what is still rough is under "Known, and left for later" there.
+Not checked in WebKit, with VoiceOver or on a phone.
+
+## Note, 17 December 2026: confirmed by delegation
+
+Asked to answer the questions in `design/lantern/QUESTIONS.md`, the owner said
+"Just answer them with what you think is best". ADR-049 records the answers.
+For this record they mean:
+
+- **The direction is confirmed** (question 43), as the board draws it. The
+  word "proposed" in the body above is left as it was written.
+- **Charcoal for the other places, with no switch in the app** (46). The white
+  pages (3b, 6b) stay on the board as the alternative not taken, and the
+  prototype keeps its White setting for comparing.
+- **The typeface is Instrument Sans, bundled** (44), subject to the phone
+  check in question 42.
+- **How the app behaves** follows section 14's proposals (55), with one
+  wording for a clock the app closed and no setting for it (16, 48).
+
+The owner has still not tried it on a phone, and may overturn any of this with
+a dated note here and on ADR-049.

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mount, press, unmount } from './mount';
+import { mount, press, settle, unmount } from './mount';
 
 // The screen stays awake while Focus is on it (design/lantern/PROTOTYPE-PLAN.md
 // section 11, "4. Focus"): a Screen Wake Lock, asked for when Focus shows,
@@ -69,6 +69,29 @@ describe('the screen stays awake in Focus', () => {
     expect(held[0]?.release).toHaveBeenCalledTimes(1);
     // Today does not hold it.
     expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds it only while the clock runs: Pause lets it go, Resume asks again (answer 6)', async () => {
+    stubWakeLock();
+    const m = await mount(TUE_1005);
+    press(m.container, LIT);
+    await settled();
+    settle(m);
+    press(m.container, 'Pause');
+    expect(m.container.dataset['focus']).toBe('open');
+    expect(held[0]?.release).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(1);
+    settle(m);
+    press(m.container, 'Resume');
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not ask when Focus opens on a paused task', async () => {
+    stubWakeLock();
+    const m = await mount('2026-11-24T13:20:00', 'pauseLeft');
+    press(m.container, /^Paused: Write the question\./);
+    expect(m.container.dataset['focus']).toBe('open');
+    expect(request).not.toHaveBeenCalled();
   });
 
   it('asks once, however often Focus is drawn while it holds', async () => {

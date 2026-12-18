@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { linkManifest } from '../../src/bench/install';
 
 // The prototype's page and what it loads (design/lantern/PROTOTYPE-PLAN.md
 // sections 9, 13 and 16). It is held on the owner's phone from the same origin
@@ -167,15 +168,22 @@ describe('src/bench', () => {
   const files = filesUnder(benchDir);
   const code = files.filter((path) => /\.(?:ts|js|mjs|css|html)$/.test(path));
 
-  it('names no address anywhere in its code', () => {
+  it('names one address in its code: the crisis page’s link out (answer 15)', () => {
     // Stricter than the no-network audit, which allows a link a person chooses
-    // to follow. The prototype has no reason to name any address at all.
+    // to follow. The prototype names the one address the app's own crisis page
+    // links, for someone outside the five regions, and nothing loads it: it is
+    // an <a> the person taps. No other address is named anywhere.
     expect(code.length).toBeGreaterThan(0);
+    const named: string[] = [];
     for (const path of code) {
-      expect(readFileSync(path, 'utf8'), relative(root, path)).not.toMatch(
-        /https?:|\/\/[a-z0-9-]+\./i,
-      );
+      const text = readFileSync(path, 'utf8');
+      const without = text.replaceAll("'https://findahelpline.com'", "''");
+      if (without !== text) named.push(relative(root, path));
+      expect(without, relative(root, path)).not.toMatch(/https?:|\/\/[a-z0-9-]+\./i);
     }
+    expect(named).toEqual(['src/bench/screens/places.ts']);
+    const places = readFileSync(join(benchDir, 'screens', 'places.ts'), 'utf8');
+    expect(places.split("'https://findahelpline.com'")).toHaveLength(2);
   });
 
   it('holds nothing but code and the typeface with its licence and provenance', () => {
@@ -184,9 +192,46 @@ describe('src/bench', () => {
     // a file nobody has reviewed here.
     const other = files.filter((path) => !code.includes(path)).map((p) => relative(benchDir, p));
     expect(other.sort()).toEqual([
+      'bench.webmanifest',
       'fonts/InstrumentSans-latin.woff2',
       'fonts/OFL.txt',
       'fonts/README.md',
     ]);
+  });
+
+  it('has a manifest of its own, for /bench/ and nothing else (answers 54 and 153)', () => {
+    const manifest = JSON.parse(readFileSync(join(benchDir, 'bench.webmanifest'), 'utf8')) as {
+      start_url: string;
+      scope: string;
+      id: string;
+      display: string;
+      icons: { src: string }[];
+    };
+    expect(manifest.start_url).toBe('/bench/');
+    expect(manifest.scope).toBe('/bench/');
+    expect(manifest.id).toBe('/bench/');
+    expect(manifest.display).toBe('standalone');
+    // Its pictures are files the site already serves from its own origin.
+    for (const icon of manifest.icons) expect(icon.src).toMatch(/^\/[a-z0-9.-]+$/);
+    expect(JSON.stringify(manifest)).not.toMatch(/https?:|\/\/[a-z0-9-]+\./i);
+  });
+
+  it('links it when the prototype starts, once, and keeps it out of the app', () => {
+    const doc = document.implementation.createHTMLDocument('');
+    linkManifest(doc);
+    linkManifest(doc);
+    const links = doc.querySelectorAll('link[rel="manifest"]');
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute('href')).toMatch(/bench[^/]*\.webmanifest/);
+    // The page itself names no manifest, so the build's check that it took
+    // the app's own link off this page still holds, and nothing in the app
+    // names this one. Its built name starts "bench-", which the app's
+    // service worker leaves out of what it keeps.
+    expect(readFileSync(resolve(root, 'bench/index.html'), 'utf8')).not.toMatch(/rel="manifest"/);
+    const elsewhere = filesUnder(resolve(root, 'src'))
+      .filter((path) => !path.startsWith(benchDir))
+      .filter((path) => /bench\.webmanifest/.test(readFileSync(path, 'utf8')));
+    expect(elsewhere).toEqual([]);
+    expect(readFileSync(resolve(root, 'vite.config.ts'), 'utf8')).toContain("'assets/bench-*'");
   });
 });

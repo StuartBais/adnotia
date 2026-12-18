@@ -13,6 +13,7 @@ import {
   frameNode,
   framePieces,
   freeze,
+  hastened,
   linearEasing,
   mapTo,
   scrub,
@@ -53,6 +54,53 @@ describe('the spring as an easing (SPEC 10)', () => {
     expect(springCurve(undefined, true).easing).toBe(linearEasing());
     expect(springCurve(undefined, false).easing).toBe(SPRING_FALLBACK);
     expect(springCurve().at(10_000)).toBe(1);
+  });
+});
+
+describe('a motion played in a share of its time', () => {
+  it('scales its length, its progress and its tracks’ fades, delays and lengths together', () => {
+    const el = document.createElement('div');
+    const curve = springCurve();
+    const plan = {
+      channel: 'drawer',
+      duration: curve.duration,
+      easing: curve.easing,
+      progress: curve.at,
+      marked: true,
+      tracks: [
+        { el, move: [NONE, NONE] as const },
+        {
+          el,
+          fade: [
+            [250, 1],
+            [350, 0],
+          ] as const,
+          duration: 200,
+          delay: 100,
+        },
+      ],
+    };
+    const quick = hastened(plan, 0.5);
+    expect(quick.duration).toBe(curve.duration / 2);
+    // The same easing over the shorter time, and the same place at each share of it.
+    expect(quick.easing).toBe(plan.easing);
+    for (const ms of [0, 40, 120, 200, curve.duration / 2]) {
+      expect(quick.progress(ms)).toBe(curve.at(ms * 2));
+    }
+    expect(quick.tracks[1]).toMatchObject({
+      fade: [
+        [125, 1],
+        [175, 0],
+      ],
+      duration: 100,
+      delay: 50,
+    });
+    // What it does not time is left as it was, and the plan it came from is untouched.
+    expect(quick.tracks[0]).toEqual(plan.tracks[0]);
+    expect(quick.marked).toBe(true);
+    expect(quick.channel).toBe('drawer');
+    expect(plan.duration).toBe(curve.duration);
+    expect(plan.tracks[1]!.fade?.[0]).toEqual([250, 1]);
   });
 });
 

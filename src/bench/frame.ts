@@ -57,20 +57,26 @@ export const TITLE = { id: 'p-head', tabindex: '-1', 'data-focus-title': true } 
  * Me, at the right of the header row on every screen: two taps from help. The
  * open drawer carries its own, over a screen made inert, so it has its own id.
  */
-export function meButton(onMe: () => void, id = 'b-me'): HTMLElement {
+export function meButton(onMe: () => void, id = 'b-me', current = false): HTMLElement {
   return h('button', {
     class: 'me',
     type: 'button',
     id,
     'data-geo': 'me',
+    // On a page under Me no tab is current: the Me pill is (answer 72).
+    'aria-current': current ? 'page' : undefined,
     'aria-describedby': HINT_IDS.me,
     text: SAY.me,
     onclick: onMe,
   });
 }
 
-/** A back pill naming where it goes: "‹ Today". */
-export function backPill(to: string, onBack: () => void): HTMLElement {
+/**
+ * A back pill naming where it goes: "‹ Today". One level under Me it reads
+ * "Back" and is spoken "Back to Me", so it and the Me pill beside it do not
+ * share a word (answer 72): `shown` is what it reads.
+ */
+export function backPill(to: string, onBack: () => void, shown = to): HTMLElement {
   return h(
     'button',
     {
@@ -81,7 +87,7 @@ export function backPill(to: string, onBack: () => void): HTMLElement {
       onclick: onBack,
     },
     icon('back', 20),
-    to,
+    shown,
   );
 }
 
@@ -153,7 +159,9 @@ export function dock(props: DockProps): Built {
               onclick: props.present.onResume,
             },
             icon('play', 20),
-            T.resume,
+            // In a span, so a narrow screen can keep the glyph and put the
+            // word away without losing the button's name (SPEC 11).
+            h('span', { class: 'pw', text: T.resume }),
           )
         : h(
             'button',
@@ -164,7 +172,7 @@ export function dock(props: DockProps): Built {
               onclick: props.present.onPause,
             },
             icon('pause', 20),
-            T.pause,
+            h('span', { class: 'pw', text: T.pause }),
           ),
     );
   } else if (props.focusPill) {
@@ -302,6 +310,8 @@ export interface HalfProps {
   onRow: (id: string) => void;
   onTick: (id: string) => void;
   onUntick: (id: string) => void;
+  /** The six seconds of Undo, on the handle's own row (answer 1). */
+  undo?: { line1: string; label: string; name: string; onUndo: () => void };
 }
 
 /**
@@ -310,32 +320,49 @@ export interface HalfProps {
  * wrap to end by x 286, so none is cut or faded beside the disc.
  */
 export function halfDrawer(props: HalfProps): Node[] {
+  // For six seconds after an undoable tap the handle's one row carries the
+  // first part of what the folded Next line would say, in place of "Rest of
+  // today", and Undo stands where the chevron does (answer 1). The second
+  // part is in the spoken label only, as on the one-line handle (answer 63).
+  const held = props.undo;
   const handle = h(
     'button',
     {
-      class: 'handle half',
+      class: held ? 'handle half with-undo' : 'handle half',
       type: 'button',
       id: 'b-handle',
-      'aria-label': SAY.handleHalf,
+      'aria-label': held ? held.label : SAY.handleHalf,
       'aria-describedby': HINT_IDS.rest,
       onclick: props.onOpen,
     },
     h(
       'span',
       { class: 'h-row t-control', 'aria-hidden': 'true' },
-      h('span', { text: T.restOfToday }),
-      icon('up', 20),
+      h('span', { class: 'h-words', text: held ? held.line1 : T.restOfToday }),
+      held ? null : icon('up', 20),
     ),
   );
+  // A sibling of the handle, never inside it: a button holds no button.
+  const undo = held
+    ? h('button', {
+        class: 'undo',
+        type: 'button',
+        id: 'b-undo',
+        'aria-label': held.name,
+        text: T.undo,
+        onclick: held.onUndo,
+      })
+    : null;
   const list = h('div', { class: 'list', 'data-scroll-key': 'half' }, ...dayListNodes(props, true));
   return [
     h('span', { class: 'grab', 'aria-hidden': 'true' }),
     handle,
+    ...(undo ? [undo] : []),
     h('div', { class: 'viewport' }, list, h('span', { class: 'covered', 'aria-hidden': 'true' })),
   ];
 }
 
-export interface OpenProps extends Omit<HalfProps, 'onOpen'> {
+export interface OpenProps extends Omit<HalfProps, 'onOpen' | 'undo'> {
   onMe: () => void;
 }
 
@@ -489,6 +516,22 @@ export function nowTag(lead: string): HTMLElement {
   });
 }
 
+/**
+ * A row's title with its Now or Paused tag. The two are separate parts, so
+ * where the row is too narrow the title is cut with an ellipsis and the tag
+ * keeps its place.
+ */
+function tagged(title: string, tag: string): HTMLElement {
+  return h('span', { class: 'tagged' }, h('span', { class: 'tt', text: title }), nowTag(tag));
+}
+
+/** What an Anytime today row is called where its own words are not enough. None where they are. */
+function anytimeLabel(title: string, tag: string | undefined, ticked: boolean): string | undefined {
+  const label = tag === undefined ? title : say.presentRow(tag, title);
+  if (ticked) return say.doneRow(label);
+  return tag === undefined ? undefined : label;
+}
+
 /** The day's list: Later today, Anytime today, and Done today when it is on. */
 export function dayListNodes(
   props: Pick<HalfProps, 'list' | 'onRow' | 'onTick' | 'onUntick'>,
@@ -522,7 +565,7 @@ export function dayListNodes(
               h(
                 'span',
                 { class: 'ti' },
-                row.tag === undefined ? row.title : h('span', {}, row.title, nowTag(row.tag)),
+                row.tag === undefined ? row.title : tagged(row.title, row.tag),
                 row.inLine === undefined ? null : h('small', { text: row.inLine }),
               ),
               durationTrack(row.minutes, row.length, list.slot),
@@ -545,6 +588,23 @@ export function dayListNodes(
               class: `row rrow${lane ? ' lane' : ''}${row.ticked ? ' done' : ''}`,
               'data-row': true,
             },
+            // The row first, then its ring: the order they are read and reached in
+            // (SPEC 11). The ring is drawn at the left whatever its place here.
+            h(
+              'button',
+              {
+                class: 'rowbtn',
+                type: 'button',
+                id: `r-${row.id}`,
+                // A ticked row says so, as it does in Tasks (SPEC 11, "Bins
+                // out, done"): its title turning muted is not the only sign.
+                'aria-label': anytimeLabel(row.title, row.tag, row.ticked),
+                onclick: () => props.onRow(row.id),
+              },
+              row.tag === undefined
+                ? h('span', { class: 'rt' }, h('span', { text: row.title }))
+                : h('span', { class: 'rt' }, tagged(row.title, row.tag)),
+            ),
             row.ticked
               ? h(
                   'button',
@@ -569,20 +629,6 @@ export function dayListNodes(
                   },
                   icon('ring', 24),
                 ),
-            h(
-              'button',
-              {
-                class: 'rowbtn',
-                type: 'button',
-                id: `r-${row.id}`,
-                'aria-label':
-                  row.tag === undefined ? undefined : say.presentRow(row.tag, row.title),
-                onclick: () => props.onRow(row.id),
-              },
-              row.tag === undefined
-                ? h('span', { class: 'rt', text: row.title })
-                : h('span', { class: 'rt' }, h('span', {}, row.title, nowTag(row.tag))),
-            ),
           ),
         ),
       ),
@@ -617,8 +663,11 @@ const TABS: readonly { tab: Tab; name: string; glyph: IconName }[] = [
   { tab: 'library', name: T.library, glyph: 'library' },
 ];
 
-/** Four equal tabs on stone. The current one: a white lozenge, a filled glyph, 700. */
-export function tabs(current: Tab, onTab: (tab: Tab) => void): Node[] {
+/**
+ * Four equal tabs on stone. The current one: a white lozenge, a filled glyph,
+ * 700. On Me and the pages under it none is current (answer 72).
+ */
+export function tabs(current: Tab | undefined, onTab: (tab: Tab) => void): Node[] {
   return [
     h('span', { class: 'hair', 'data-geo': 'hair', 'aria-hidden': 'true' }),
     h(
