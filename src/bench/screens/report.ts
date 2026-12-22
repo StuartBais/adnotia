@@ -12,12 +12,14 @@ import { REPORT } from '../../app/report-strings';
 import type { AppDomains, LogPage } from '../../app/state';
 import { LOG } from '../../app/strings';
 import { writtenDays } from '../../app/medication';
+import { library } from '../../modules/medication/library';
+import { strings as M } from '../../modules/medication/strings';
 import { writeToClipboard } from '../../kernel/reports/clipboard';
 import print from '../../styles/print.css?inline';
 import { TITLE, type Built } from '../frame';
 import { composing, h, icon, spoken } from '../ui';
-import type { LogDeps, LogKit } from './medication';
-import { aboutPage } from './medication-about';
+import type { DayKit, LogDeps } from './daykit';
+import { aboutPage } from './tool-about';
 import { shell, type ShellProps } from './sheets';
 import './report.css';
 
@@ -82,7 +84,7 @@ function options(
   };
 }
 
-export function reportBook(deps: LogDeps, kit: LogKit): ReportBook {
+export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
   const { header, titleOf, pageOf, row } = kit;
   const helper = (text: string) => h('p', { class: 't-meta soft', text });
 
@@ -430,7 +432,7 @@ export function reportBook(deps: LogDeps, kit: LogKit): ReportBook {
         case 'logPaper':
           return paperPage();
         case 'logAbout':
-          return aboutPage(kit);
+          return aboutPage(kit, 'log-about', M.name, LOG.medication, library);
       }
     },
     sheet(kind, given) {

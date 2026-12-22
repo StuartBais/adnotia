@@ -89,7 +89,7 @@ const SCENES: [string, (m: Mounted) => void][] = [
       press(m.container, 'Leaving the house, 4 steps');
     },
   ],
-  ['the Library', (m) => press(m.container, 'Library')],
+  ['Tools', (m) => press(m.container, 'Tools')],
 ];
 
 describe('every control shows it is pressed (plan section 13)', () => {

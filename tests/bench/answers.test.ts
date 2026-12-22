@@ -468,7 +468,7 @@ describe('where a place or a page ends (answer 68)', () => {
   it('ends every place and pushed page, with a capsule or without, and never Today', async () => {
     const m = await mount(TUE_1005);
     expect(edge(m).hidden).toBe(true);
-    for (const tab of ['Tasks', 'Routines', 'Library']) {
+    for (const tab of ['Tasks', 'Routines', 'Tools']) {
       press(m.container, tab);
       expect(edge(m).hidden, tab).toBe(false);
     }

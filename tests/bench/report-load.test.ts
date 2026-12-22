@@ -47,9 +47,9 @@ async function waiting() {
     ...state,
     bench: { ...(state as AppDomains).bench, medicationOn: true },
   }));
-  tap('b-me');
+  tap('t-tools');
   expect(load.asked).toBe(0);
-  tap('m-medication');
+  tap('tl-medication');
   expect(load.asked).toBe(1);
   tap('m-logSheet');
   const page = () => m.container.querySelector('.body.log')!;

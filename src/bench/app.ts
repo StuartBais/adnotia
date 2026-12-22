@@ -73,11 +73,22 @@
 //   history              one entry per level, and back closing the top one
 //   the page, go         hidden and shown, and moving between places
 
-import { ABOUT } from './words';
+import { ABOUT, NOT_LOADED } from './words';
 import { loadScenario } from './scenario';
 import { emptyDomains, type DomainsState, type KernelStore } from '../kernel/store';
 import * as act from '../app/actions';
-import { isOn } from '../app/medication';
+import {
+  TOOLS as TOOL_IDS,
+  add,
+  asked,
+  choose,
+  chosen,
+  has,
+  inView,
+  onToday,
+  remove,
+  tabsOf,
+} from '../app/tools';
 import type { ScenarioId } from './example';
 import {
   capsuleLook,
@@ -88,10 +99,13 @@ import {
   handleLabel,
   handleLines,
   isLogPage,
+  isMedicationPage,
+  isSleepPage,
   migrateApp,
   nextLine,
   passSlots,
   present,
+  restOfToday,
   sameButPlace,
   timeFacts,
   wake,
@@ -99,10 +113,13 @@ import {
   type AppState,
   type AppUi,
   type DrawerPosition,
+  type LogPage,
   type NextLine,
+  type OpenTool,
   type Page,
   type Tab,
   type TaskList,
+  type ToolId,
   type View,
 } from '../app/state';
 import { createTicker, type Ticker } from './clock';
@@ -112,8 +129,10 @@ import { DROP_MS, createMoves, type Scene } from './moves';
 import { KEYBOARD_GUESS, trackKeyboard } from './keyboard';
 import { watchModality } from './modality';
 import {
-  HINT_IDS,
+  TITLE,
+  backPill,
   dock,
+  meButton,
   foldedDrawer,
   halfDrawer,
   hideFoot,
@@ -126,10 +145,12 @@ import {
 import { lampOf, todayScreen } from './screens/today';
 import { BACK_TO, aboutScreen, crisisScreen, meScreen } from './screens/places';
 import { newRoutineScreen, routineScreen, routinesScreen } from './screens/routines';
-import { libraryScreen, topicScreen, libraryTopic } from './screens/library';
+import { chooseScreen, libraryTopic, toolScreen, toolsScreen, topicScreen } from './screens/tools';
+import type { LogDeps } from './screens/daykit';
 import { listScrollKey, tasksScreen } from './screens/tasks';
 import { taskScreen } from './screens/task';
-import { logBook, type LogSheetKind } from './screens/medication';
+import type { LogBooks, LogSheetKind } from './screens/logs';
+import { loadLogs, loadedLogs } from './screens/logs-load';
 import { deleteSheet, fieldSheet, moreSheet, whenSheet, type WhenChoice } from './screens/sheets';
 import type { CloseWay } from './screens/capture';
 import { addDays, loggingDay } from '../kernel/dates';
@@ -139,7 +160,7 @@ import type { When } from '../domains/tasks';
 import { settingsScreen, type SettingsView } from './screens/settings';
 import { fitStep, focusFoot, focusKey, focusScreen, type FocusActions } from './screens/focus';
 import { captureSheet, type CaptureTo } from './screens/capture';
-import { ANNOUNCE, HINT, T, say } from '../app/strings';
+import { ANNOUNCE, T, TOOLS, say } from '../app/strings';
 import { h, icon, injectSprite } from './ui';
 import { resolve as rewardOptions, setOption } from '../domains/options';
 import {
@@ -437,11 +458,15 @@ export function mountBench(options: BenchOptions): Bench {
     const t = now();
     const stored = store.document().domains;
     // Nothing stored at all: an empty day, because this is what the site opens
-    // (ADR-056). The board's day is a button in About this prototype.
+    // (ADR-056), and the question which tools are wanted (ADR-057). The board's day
+    // is a button in About this prototype.
     const firstOpen = stored['bench'] === undefined && stored.tasks.length === 0;
     let state = migrateApp(placed(stored, options.place, t), t);
     if (firstOpen) state = loadScenario(state, 'empty', t);
     const woken = wake(state, t, { boot: true });
+    // The first open's question draws none of the day, and one that cannot be read
+    // has to be found out now, while boot.ts can still say so.
+    restOfToday(woken.state, t);
     // A tab that found nothing to put in order saves nothing as it opens: a
     // save from a tab opened in the background would make the one being
     // looked at stale (ADR-016). Where the person was is held in memory, and
@@ -811,11 +836,25 @@ export function mountBench(options: BenchOptions): Bench {
         return `lib-${page.topic}`;
       case 'me':
         return 'b-me';
-      // A day is opened from the log's own page and from its records.
+      case 'choose':
+        return 'tl-choose';
+      case 'tool':
+        return `tl-${page.id}`;
+      case 'sleep':
+      case 'medication':
+        return `tl-${page.kind}`;
+      // A day is opened from Today, from its tool's own page and from its records.
+      case 'sleepDay':
       case 'logDay':
-        return nav.stack[nav.stack.length - 1]?.kind === 'logRecords'
-          ? `ld-${page.date}`
-          : 'm-logDay';
+        switch (nav.stack[nav.stack.length - 1]?.kind) {
+          case undefined:
+            return page.kind === 'logDay' ? 'td-medication' : 'td-sleep';
+          case 'logRecords':
+          case 'sleepRecords':
+            return `ld-${page.date}`;
+          default:
+            return `m-${page.kind}`;
+        }
       default:
         return `m-${page.kind}`;
     }
@@ -920,6 +959,8 @@ export function mountBench(options: BenchOptions): Bench {
   function viewOf(): View {
     const top = nav.stack[nav.stack.length - 1];
     if (top) return { kind: 'page', page: top };
+    // Nothing has been chosen yet: the question stands where Today will.
+    if (!asked(read())) return { kind: 'page', page: { kind: 'choose' } };
     return nav.tab === 'today' ? { kind: 'today' } : { kind: 'place' };
   }
 
@@ -935,17 +976,20 @@ export function mountBench(options: BenchOptions): Bench {
       if (page.kind === 'routine') return routines.has(page.id);
       if (page.kind === 'library') return libraryTopic(page.topic) !== undefined;
       // With the log off, all that is left of it is its door and its evidence.
-      if (isLogPage(page)) {
-        return page.kind === 'medication' || page.kind === 'logAbout' || isOn(state);
+      if (isMedicationPage(page)) {
+        return page.kind === 'medication' || page.kind === 'logAbout' || has(state, 'medication');
       }
+      if (isSleepPage(page)) return has(state, 'sleep');
+      if (page.kind === 'tool') return !has(state, page.id);
       return true;
     });
+    if (!tabsOf(state).includes(nav.tab)) nav = { ...nav, tab: 'today', stack: kept };
     if (kept.length !== nav.stack.length) nav = { ...nav, stack: kept };
   }
 
   // ---------------------------------------------------------------- the medication log
 
-  const book = logBook({
+  const deps: LogDeps = {
     read,
     write: commit,
     now,
@@ -955,6 +999,7 @@ export function mountBench(options: BenchOptions): Bench {
     announce,
     onMe: openMe,
     onBack: back,
+    root: () => (nav.stack.length <= 1 ? BACK_TO[nav.tab] : undefined),
     onPush: push,
     onSheet: openTaskSheet,
     onCloseSheet: closeTaskSheet,
@@ -969,6 +1014,45 @@ export function mountBench(options: BenchOptions): Bench {
       } else delete container.dataset['typing'];
     },
     refresh: () => render(),
+  };
+
+  let logsAsked = false;
+  let lastLogPage: string | undefined;
+  let books: LogBooks | undefined;
+  let notLoaded = false;
+  /** Their pages, or undefined while their code is on its way. */
+  const logs = (): LogBooks | undefined => (books ??= loadedLogs()?.logBooks(deps));
+
+  function bringLogs(): void {
+    if (loadedLogs()) return;
+    const came = (failed: boolean) => () => {
+      notLoaded = failed;
+      if (!destroyed) render();
+    };
+    void loadLogs().then(came(false), came(true));
+  }
+
+  /** The page's name, and that it did not come if it did not. */
+  const waitingPage = (page: LogPage): Built => ({
+    nodes: [
+      h(
+        'header',
+        { class: 'hdr' },
+        backPill(deps.root() ?? T.back, back),
+        h('span', { class: 'grow' }),
+        meButton(openMe),
+      ),
+      h(
+        'div',
+        { class: 'body page log', 'data-scroll-key': 'waiting' },
+        h('h1', {
+          class: 'page-title t-idle',
+          ...TITLE,
+          text: TOOLS.names[isSleepPage(page) ? 'sleep' : 'medication'],
+        }),
+        notLoaded ? h('p', { class: 't-meta soft', text: NOT_LOADED }) : null,
+      ),
+    ],
   });
 
   // ---------------------------------------------------------------- render
@@ -981,16 +1065,25 @@ export function mountBench(options: BenchOptions): Bench {
       drag.finish();
       return;
     }
-    const state = read();
+    const state = inView(read());
     const t = now();
     tidyNav(state);
     const view = viewOf();
+    const asking = !asked(state);
+    // The day tools' code comes once one is chosen, or could be.
+    const where = view.kind === 'page' ? view.page : undefined;
+    const wantsLogs = onToday(state).length > 0 || nav.tab === 'tools' || asking;
+    const arrivedAt = where && isLogPage(where) ? where.kind : undefined;
+    if (wantsLogs && (!logsAsked || (notLoaded && arrivedAt && arrivedAt !== lastLogPage))) {
+      logsAsked = true;
+      bringLogs();
+    }
+    lastLogPage = arrivedAt;
     // Nothing about medication is ever said outside the log's own pages.
-    book.onPage(!focusOpen && view.kind === 'page' && isLogPage(view.page) ? view.page : undefined);
+    logs()?.onPage(
+      !focusOpen && view.kind === 'page' && isLogPage(view.page) ? view.page : undefined,
+    );
     if (undo?.undo.log && (focusOpen || view.kind !== 'page' || !isLogPage(view.page))) dropUndo();
-    const meHint = isOn(state) ? HINT.meWithLog : HINT.me;
-    const hint = document.getElementById(HINT_IDS.me);
-    if (hint && hint.textContent !== meHint) hint.textContent = meHint;
     const current = present(state, t);
     // Focus goes with the present: after Done, Set aside, or the day's end, it
     // folds back to where it was opened, as "⌄ Today" would.
@@ -1096,6 +1189,12 @@ export function mountBench(options: BenchOptions): Bench {
     if (anim) container.dataset['anim'] = '';
     else delete container.dataset['anim'];
 
+    // Before anything is chosen there is nowhere to go: no tabs, no dock, no drawer.
+    if (asking) container.dataset['asking'] = '';
+    else delete container.dataset['asking'];
+    // With no capture, a place runs down to the tabs.
+    if (has(state, 'tasks')) delete container.dataset['bare'];
+    else container.dataset['bare'] = '';
     container.dataset['drawer'] = position;
     container.dataset['ground'] = ground;
     container.dataset['places'] = places;
@@ -1156,7 +1255,7 @@ export function mountBench(options: BenchOptions): Bench {
       else under.removeAttribute('inert');
     }
     for (const under of [layer.foot, layer.tabs]) {
-      if (showFocus || modal) under.setAttribute('inert', '');
+      if (showFocus || modal || asking) under.setAttribute('inert', '');
       else under.removeAttribute('inert');
     }
 
@@ -1208,7 +1307,7 @@ export function mountBench(options: BenchOptions): Bench {
         !sheetOpen &&
         state.bench.drafts.capture !== undefined &&
         state.bench.drafts.capture.text.trim() !== '',
-      onCapture: openCapture,
+      ...(has(state, 'tasks') ? { onCapture: openCapture } : {}),
     };
     const slot = props.present
       ? 'present'
@@ -1224,7 +1323,7 @@ export function mountBench(options: BenchOptions): Bench {
       lastSlot !== undefined && lastSlot !== slot && (slot === 'capsule' || lastSlot === 'capsule');
     guardArrival(props, view, open, showFocus);
     paint(layer.dock, dockKey(props), () => dock(props));
-    if (modal) layer.dock.setAttribute('inert', '');
+    if (modal || asking) layer.dock.setAttribute('inert', '');
     else layer.dock.removeAttribute('inert');
     // With motion on, moves.ts draws the way between them over this, and the
     // class stays so the page is the same either way.
@@ -1245,7 +1344,7 @@ export function mountBench(options: BenchOptions): Bench {
 
     // The drawer, and Hide at its foot when it is open. While the drawer
     // travels, what it carries is left as it is until it comes to rest.
-    if (position === 'lip' || showFocus || modal) layer.drawer.setAttribute('inert', '');
+    if (position === 'lip' || showFocus || modal || asking) layer.drawer.setAttribute('inert', '');
     else layer.drawer.removeAttribute('inert');
     const moreShown = layer.drawer.querySelector(':scope > .handle.folded .h-more') !== null;
     const hideShown = layer.foot.querySelector('.handle.hide .h-more') !== null;
@@ -1272,7 +1371,10 @@ export function mountBench(options: BenchOptions): Bench {
     // The tabs.
     // On Me and the pages under it no tab is current (answer 72).
     const tabNow = nav.stack.some((page) => page.kind === 'me') ? undefined : nav.tab;
-    paint(layer.tabs, tabNow ?? 'me', () => ({ nodes: tabs(tabNow, chooseTab) }));
+    const tabsNow = tabsOf(state);
+    paint(layer.tabs, JSON.stringify([tabNow, tabsNow]), () => ({
+      nodes: tabs(tabsNow, tabNow, chooseTab),
+    }));
 
     // Capture's sheet (SPEC 5.5). Over Today or Focus, what is lit stays lit
     // above it; over a place, the capsule rides the sheet's top edge, as a
@@ -1446,7 +1548,7 @@ export function mountBench(options: BenchOptions): Bench {
     // Only while the clock runs (answer 6): paused, the screen is left to
     // the phone's own auto-lock.
     holdAwake(showFocus && current.kind === 'running');
-    if (pendingScroll) {
+    if (pendingScroll && !(where && isLogPage(where) && !logs())) {
       const restore = pendingScroll;
       pendingScroll = undefined;
       for (const node of container.querySelectorAll<HTMLElement>('[data-scroll-key]')) {
@@ -1526,6 +1628,7 @@ export function mountBench(options: BenchOptions): Bench {
         'today',
         today.kind,
         today.date,
+        chosen(read()),
         today.kind === 'lit'
           ? presentKey(today.present)
           : today.kind === 'idle'
@@ -1549,13 +1652,26 @@ export function mountBench(options: BenchOptions): Bench {
       return JSON.stringify(['page', view.page, nav.tab, routinePageView(read(), view.page.id)]);
     }
     if (view.kind === 'page' && isLogPage(view.page)) {
-      return JSON.stringify(['page', view.page, nav.tab, book.pageKey(view.page)]);
+      return JSON.stringify([
+        'page',
+        view.page,
+        nav.tab,
+        logs()?.pageKey(view.page) ?? ['waiting', notLoaded],
+      ]);
     }
     // "Ran today" goes at 04:00, so the list is part of its key.
     if (view.kind === 'place' && nav.tab === 'routines') {
       return JSON.stringify(['routines', routinesView(read(), now())]);
     }
-    return JSON.stringify([view.kind, view.kind === 'page' ? view.page : nav.tab, nav.tab]);
+    if (view.kind === 'place' && nav.tab === 'tools') {
+      return JSON.stringify(['tools', chosen(read())]);
+    }
+    return JSON.stringify([
+      view.kind,
+      view.kind === 'page' ? view.page : nav.tab,
+      nav.tab,
+      nav.stack.length === 0,
+    ]);
   }
 
   /**
@@ -1609,8 +1725,14 @@ export function mountBench(options: BenchOptions): Bench {
             inboxToEnd = true;
             go({ tab: 'tasks', stack: [], list: 'inbox' });
           },
+          onTool: (id) => {
+            const date = loggingDay(now());
+            push(id === 'sleep' ? { kind: 'sleepDay', date } : { kind: 'logDay', date });
+          },
+          onTools: () => push({ kind: 'choose' }),
         },
-        () => todayView(read(), now()),
+        () => todayView(inView(read()), now()),
+        { tasks: has(read(), 'tasks'), day: onToday(read()) },
       );
     }
     const actions = {
@@ -1621,10 +1743,10 @@ export function mountBench(options: BenchOptions): Bench {
       onDeleteAll: deleteAll,
     };
     if (view.kind === 'page') {
-      if (isLogPage(view.page)) return book.page(view.page);
+      if (isLogPage(view.page)) return logs()?.page(view.page) ?? waitingPage(view.page);
       switch (view.page.kind) {
         case 'me':
-          return meScreen(actions);
+          return meScreen(actions, !asked(read()));
         case 'crisis':
           return crisisScreen(actions);
         case 'about':
@@ -1646,6 +1768,16 @@ export function mountBench(options: BenchOptions): Bench {
           const topic = libraryTopic(view.page.topic);
           if (!topic) return { nodes: [] };
           return topicScreen(topic.name, BACK_TO[nav.tab], { onBack: back, onMe: openMe });
+        }
+        case 'choose':
+          return choosePage();
+        case 'tool': {
+          const { id } = view.page;
+          return toolScreen(id, BACK_TO[nav.tab], {
+            onBack: back,
+            onMe: openMe,
+            onAdd: () => addTool(id),
+          });
         }
         case 'task': {
           const id = view.page.id;
@@ -1688,11 +1820,19 @@ export function mountBench(options: BenchOptions): Bench {
         onNew: () => push({ kind: 'newRoutine' }),
       });
     }
-    if (nav.tab === 'library') {
-      return libraryScreen({
-        onMe: openMe,
-        onOpen: (topic) => push({ kind: 'library', topic }),
-      });
+    if (nav.tab === 'tools') {
+      const state = read();
+      return toolsScreen(
+        chosen(state),
+        TOOL_IDS.filter((id) => !has(state, id)),
+        {
+          onMe: openMe,
+          onOpen: openTool,
+          onAdd: (id) => push(id === 'medication' ? { kind: id } : { kind: 'tool', id }),
+          onChoose: () => push({ kind: 'choose' }),
+          onTopic: (topic) => push({ kind: 'library', topic }),
+        },
+      );
     }
     return { nodes: [] };
   }
@@ -1720,6 +1860,7 @@ export function mountBench(options: BenchOptions): Bench {
             : ['none'],
       props.captureOnLight,
       props.draftKept,
+      props.onCapture !== undefined,
     ]);
   }
 
@@ -1947,7 +2088,7 @@ export function mountBench(options: BenchOptions): Bench {
     return {
       nodes: built.nodes,
       patch() {
-        const again = nextLine(read(), now(), lines);
+        const again = nextLine(inView(read()), now(), lines);
         if (again.kind === 'line') built.set(again);
       },
     };
@@ -1961,7 +2102,7 @@ export function mountBench(options: BenchOptions): Bench {
    * morph and a second before they take a tap (SPEC 5.1).
    */
   function openFocus(from: 'lantern' | 'capsule'): void {
-    if (focusOpen || !presentView(read(), now())) return;
+    if (focusOpen || !presentView(inView(read()), now())) return;
     together(() => {
       // Opened from the open drawer's capsule, "⌄ Today" and back return to
       // the open drawer, and Hide there to where it rested before (answer 7).
@@ -2309,7 +2450,7 @@ export function mountBench(options: BenchOptions): Bench {
     const after = slot.undo.inverse(before, t);
     commit(reopen ? withDraft(after, reopen) : after);
     if (read() === before) render();
-    const view = presentView(read(), t);
+    const view = presentView(inView(read()), t);
     announce(ANNOUNCE.undoneThen(view ? `${view.lead}: ${view.step}` : T.nothingRunning));
     // After Save: the item is gone and the sheet is back, the text in it.
     if (reopen) return openCapture();
@@ -2387,7 +2528,7 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   function go(next: Nav): void {
-    book.flush();
+    books?.flush();
     nav = next;
     render();
   }
@@ -2494,6 +2635,59 @@ export function mountBench(options: BenchOptions): Bench {
     together(() => {
       if (isOpen()) foldDrawer(false);
       push({ kind: 'task', id });
+    });
+  }
+
+  // ---------------------------------------------------------------- the tools
+
+  /** What has been picked on the first open, before Done. */
+  let picks: ToolId[] = [];
+
+  function openTool(id: ToolId): void {
+    if (id === 'tasks' || id === 'routines') chooseTab(id);
+    else push({ kind: id });
+  }
+
+  /** Added: the page that said what it is gives way to the tool. */
+  function addTool(id: OpenTool): void {
+    together(() => {
+      nav = { ...nav, stack: nav.stack.slice(0, -1) };
+      commit(add(read(), id));
+      openTool(id);
+    });
+  }
+
+  function choosePage(): Built {
+    // Under Tools or Today's own button it is a page; before anything is chosen it
+    // is all there is.
+    const first = nav.stack.length === 0;
+    return chooseScreen(TOOL_IDS, BACK_TO[nav.tab], () => (first ? picks : chosen(read())), {
+      onMe: openMe,
+      onBack: back,
+      onToggle: (id) => {
+        if (first) {
+          picks = picks.includes(id) ? picks.filter((held) => held !== id) : [...picks, id];
+          render();
+        } else if (has(read(), id)) commit(remove(read(), id, now()));
+        else if (id === 'medication') push({ kind: 'medication' });
+        else commit(add(read(), id));
+      },
+      ...(first ? { onDone: donePicking } : {}),
+    });
+  }
+
+  /**
+   * The question is answered. Medication asks its own before it turns on, so
+   * picking it leads there.
+   */
+  function donePicking(): void {
+    const asks = picks.includes('medication');
+    const open = picks.filter((id): id is OpenTool => id !== 'medication');
+    picks = [];
+    together(() => {
+      commit(choose(read(), open));
+      go(asks ? { ...TODAY, tab: 'tools', stack: [{ kind: 'medication' }] } : { ...TODAY });
+      landFocus();
     });
   }
 
@@ -3114,7 +3308,7 @@ export function mountBench(options: BenchOptions): Bench {
     const ride = !fits && layer.sheet.querySelector('.c-ride') !== null;
     if (ride) container.dataset['ride'] = '';
     else delete container.dataset['ride'];
-    if (ride && present(read(), now()).kind === 'running') {
+    if (ride && present(inView(read()), now()).kind === 'running') {
       barRunning = true;
       ticker?.refresh();
     }
@@ -3372,7 +3566,7 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   function flushSheetText(): void {
-    book.flush();
+    books?.flush();
     if (tsheetTimer !== undefined) clearTimeout(tsheetTimer);
     tsheetTimer = undefined;
     const open = tsheet;
@@ -3441,7 +3635,8 @@ export function mountBench(options: BenchOptions): Bench {
     open: TaskSheet,
     ride: { view: PresentView; live: PresentLive; look: 'lifted' | 'plain' } | undefined,
   ): Built {
-    if (isLogSheet(open.kind)) return book.sheet(open.kind, open.taskId, { ride });
+    if (isLogSheet(open.kind))
+      return logs()?.sheet(open.kind, open.taskId, { ride }) ?? { nodes: [] };
     const task = read().tasks.find((item) => item.id === open.taskId);
     if (!task) return { nodes: [] };
     const id = task.id;
@@ -3784,7 +3979,7 @@ export function mountBench(options: BenchOptions): Bench {
    * moment after the typing stops.
    */
   function keepTyped(): void {
-    book.flush();
+    books?.flush();
     if (sheet && sheetField) keepDraft(sheetField.value, sheet.to);
     flushSheetText();
     const field = layer.screen.querySelector<HTMLInputElement>('#p-stepfield');
@@ -3853,7 +4048,7 @@ export function mountBench(options: BenchOptions): Bench {
    */
   function sessionMinute(): number | undefined {
     const t = now();
-    const current = present(read(), t);
+    const current = present(inView(read()), t);
     if (current.kind !== 'running') return undefined;
     const worked = Math.round(timeFacts(current.task, t).worked * MINUTE_MS);
     return t.getTime() + (MINUTE_MS - (worked % MINUTE_MS));
@@ -3971,8 +4166,8 @@ export function mountBench(options: BenchOptions): Bench {
   };
 
   function teardown(): void {
-    if (!destroyed) book.flush();
-    book.onPage(undefined);
+    if (!destroyed) books?.flush();
+    books?.onPage(undefined);
     destroyed = true;
     if (announcing !== undefined) clearTimeout(announcing);
     if (leaving !== undefined) clearTimeout(leaving);

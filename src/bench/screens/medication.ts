@@ -1,4 +1,4 @@
-// The medication log's pages and sheets, behind Me's Medication row
+// The medication log's pages and sheets, behind Medication in Tools and on Today
 // (design/lantern/app/medication-sleep.md, sections 3 and 4). Nothing of it is
 // anywhere else in the app: no dose, no field and no word of it shows before the
 // person says yes, or outside these pages.
@@ -8,13 +8,11 @@
 // Every answer is saved as it is made. Nothing here says what to do about any of
 // it, counts days, or marks one that is missing.
 
-import type { Changed, Undo } from '../../app/actions';
-import { longDate, shortDate } from '../../app/format';
+import { longDate } from '../../app/format';
 import * as log from '../../app/medication';
-import type { AppDomains, LogPage, Page } from '../../app/state';
+import type { AppDomains, MedicationPage } from '../../app/state';
 import { LOG, T } from '../../app/strings';
-import { formatClockTime, isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
-import { tierWording } from '../../kernel/library/tiers';
+import { formatClockTime, type IsoDate } from '../../kernel/dates';
 import {
   BASELINE_STRINGS,
   FOCUS_ANCHORS,
@@ -48,233 +46,54 @@ import {
   valueRow,
   wordsField,
 } from '../controls';
-import { TITLE, backPill, meButton, type Built } from '../frame';
-import { h, icon, sep } from '../ui';
+import type { Built } from '../frame';
+import { h, icon } from '../ui';
 import { NOT_LOADED } from '../words';
-import type { CloseWay } from './capture';
+import {
+  dated,
+  partNodes,
+  tierLines,
+  type DayKit,
+  type LogDeps,
+  type Part as DayPart,
+} from './daykit';
 import { loadReport, loadedReport } from './report-load';
 import type { ReportBook, ReportPage, ReportSheet } from './report';
 import { shell, type ShellProps } from './sheets';
 
 /** The sheets the log raises. */
-export type LogSheetKind = 'logTake' | 'logTimes' | 'logMore' | 'logDelete' | ReportSheet;
+export type MedicationSheet = 'logTake' | 'logTimes' | 'logMore' | 'logDelete' | ReportSheet;
 
 const REPORT_SHEETS: readonly string[] = ['logCover', 'logQuestion', 'logMarked'];
-const isReportSheet = (kind: LogSheetKind): kind is ReportSheet => REPORT_SHEETS.includes(kind);
+const isReportSheet = (kind: MedicationSheet): kind is ReportSheet => REPORT_SHEETS.includes(kind);
 
-export interface LogDeps {
-  read: () => AppDomains;
-  write: (next: AppDomains) => void;
-  now: () => Date;
-  offer: (undo: Undo) => void;
-  /** The Undo on the Next line goes: what it would bring back is deleted. */
-  drop: () => void;
-  /** The Undo on the Next line now, if there is one. */
-  live: () => Undo | undefined;
-  announce: (text: string) => void;
-  onMe: () => void;
-  onBack: () => void;
-  onPush: (page: Page) => void;
-  onSheet: (kind: LogSheetKind, date: IsoDate, opener: string) => void;
-  onCloseSheet: (way: CloseWay) => void;
-  /** Focus on the page's title, after a tap that took what had it. */
-  onTitle: () => void;
-  /** A field on the page has the keyboard, or has let it go. */
-  onTyping: (on: boolean) => void;
-  /** Something the page waited for is here: draw it. */
-  refresh: () => void;
-}
+type Part = DayPart<log.LogDay>;
 
-/** What the clinician's sheet, in its own file, is built with. */
-export interface LogKit {
-  today: () => IsoDate;
-  header: (back: string) => HTMLElement;
-  titleOf: (text: string) => HTMLElement;
-  pageOf: (key: string, head: HTMLElement, title: HTMLElement, ...body: Node[]) => Built;
-  tierLines: (notice: string) => HTMLElement[];
-  row: (
-    id: string,
-    text: string,
-    line: (Node | string)[] | string | undefined,
-    onOpen: () => void,
-  ) => HTMLElement;
-  change: (make: (state: AppDomains) => Changed) => void;
-  later: (id: string, change: (state: AppDomains) => AppDomains) => void;
-  flush: () => void;
-}
-
-export interface LogBook {
-  pageKey: (page: LogPage) => unknown;
-  page: (page: LogPage) => Built;
-  sheet: (kind: LogSheetKind, date: IsoDate, props: Omit<ShellProps, 'title' | 'onClose'>) => Built;
-  /** Takes what is typed into the store now. */
-  flush: () => void;
+export interface MedicationBook {
+  pageKey: (page: MedicationPage) => unknown;
+  page: (page: MedicationPage) => Built;
+  sheet: (
+    kind: MedicationSheet,
+    date: IsoDate,
+    props: Omit<ShellProps, 'title' | 'onClose'>,
+  ) => Built;
   /** Said at each draw: the page the person is on, when it is one of these. */
-  onPage: (page: LogPage | undefined) => void;
+  onPage: (page: MedicationPage | undefined) => void;
 }
-
-/** What is typed is kept this soon after it stops (ms), as capture's draft is. */
-const TYPED_AFTER = 300;
 
 const LIFE = KERNEL_TODAY[0]!;
 const NOTES = KERNEL_TODAY[1]!;
 const words = (id: string): string =>
   [...LIFE.fields, ...NOTES.fields].find((field) => field.id === id)?.label ?? '';
 
-/** A date in words, with its year only when that is not this one. */
-const dated = (date: IsoDate, today: IsoDate): string =>
-  longDate(date) + (date.slice(0, 4) === today.slice(0, 4) ? '' : ` ${date.slice(0, 4)}`);
-
-/** "24 Nov, Tue", with its year under the same rule. */
-function shortDated(date: IsoDate, today: IsoDate): string {
-  const { day, weekday } = shortDate(date);
-  return `${day}${date.slice(0, 4) === today.slice(0, 4) ? '' : ` ${date.slice(0, 4)}`}, ${weekday}`;
-}
-
-/**
- * A record's parts on one line, each of the app's own kept whole (section 3.6).
- * The separator stays with the part before it, so no line begins with one.
- */
-function partNodes(parts: readonly { text: string; typed: boolean }[]): (Node | string)[] {
-  return parts.flatMap((part, index) => {
-    const after = index === parts.length - 1 ? [] : ['\u00a0', sep()];
-    const nodes = part.typed
-      ? [part.text, ...after]
-      : [h('span', { class: 'nb' }, part.text, ...after)];
-    return index === 0 ? nodes : [' ', ...nodes];
-  });
-}
-
-/** The tier in the rubric's words, its first one marked, and what it is worth yet. */
-function tierLines(notice: string): HTMLElement[] {
-  const [first = '', ...rest] = tierWording(library.tier, 'adult').split(' ');
-  return [
-    h('p', { class: 't-meta soft tier' }, h('b', { text: first }), ` ${rest.join(' ')}`),
-    h('p', { class: 't-meta soft proposed', text: notice }),
-  ];
-}
-
-export function logBook(deps: LogDeps): LogBook {
-  // ------------------------------------------------------------ changing it
-
-  const pending = new Map<string, (state: AppDomains) => AppDomains>();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  function flush(): void {
-    if (timer !== undefined) clearTimeout(timer);
-    timer = undefined;
-    if (pending.size === 0) return;
-    const typed = [...pending.values()];
-    pending.clear();
-    deps.write(typed.reduce((state, change) => change(state), deps.read()));
-  }
-
-  function later(id: string, change: (state: AppDomains) => AppDomains): void {
-    pending.set(id, change);
-    if (timer !== undefined) clearTimeout(timer);
-    timer = setTimeout(flush, TYPED_AFTER);
-  }
-
-  /** The last answer, so that the stops of one picker are one thing to undo. */
-  let last: { key: string; undo: Undo; since: AppDomains } | undefined;
-
-  function change(
-    make: (state: AppDomains, since: AppDomains) => Changed,
-    options: { key?: string; also?: string | undefined } = {},
-  ): void {
-    flush();
-    const live = deps.live();
-    const before = deps.read();
-    const same = options.key !== undefined && last?.key === options.key && last.undo === live;
-    const since = same && last ? last.since : before;
-    const result = make(before, since);
-    if (result.undo) {
-      deps.offer(result.undo);
-      last = { key: options.key ?? '', undo: result.undo, since };
-    }
-    deps.write(result.state);
-    // "Saved." is said once for a run of answers, not after each of them.
-    const said = result.announce === LOG.saved && live?.log === true ? undefined : result.announce;
-    const text = [said, options.also].filter(Boolean).join(' ');
-    if (text !== '') deps.announce(text);
-  }
-
-  const answer = (
-    date: IsoDate,
-    what: Readonly<Partial<log.LogDay>>,
-    question: string,
-    options: { key?: string; also?: string | undefined } = {},
-  ): void =>
-    change((state, since) => log.answer(state, date, what, question, deps.now(), since), options);
-
-  const typed = (date: IsoDate, id: string, what: (day: log.LogDay) => Partial<log.LogDay>) =>
-    later(id, (state) => log.type(state, date, what(log.dayOf(state, date)), deps.now()));
+export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
+  const { today, header, titleOf, pageOf, row, change, later, watchTyping } = kit;
+  const { answer, typed, timePart, hoursPart } = kit.questions<log.LogDay>(log);
 
   // ------------------------------------------------------------ pages
 
-  const today = (): IsoDate => loggingDay(deps.now());
-
-  function header(back: string, more = false, shown = back): HTMLElement {
-    return h(
-      'header',
-      { class: 'hdr' },
-      backPill(back, deps.onBack, shown),
-      h('span', { class: 'grow' }),
-      more
-        ? h(
-            'button',
-            {
-              class: 'circ',
-              type: 'button',
-              id: 'b-more',
-              'aria-label': T.more,
-              onclick: () => deps.onSheet('logMore', today(), 'b-more'),
-            },
-            icon('more', 24),
-          )
-        : null,
-      meButton(deps.onMe, 'b-me', true),
-    );
-  }
-
-  function pageOf(key: string, head: HTMLElement, title: HTMLElement, ...body: Node[]): Built {
-    return {
-      nodes: [
-        head,
-        h('div', { class: `body page log ${key}`, 'data-scroll-key': key }, title, ...body),
-      ],
-    };
-  }
-
-  const titleOf = (text: string): HTMLElement =>
-    h('h1', { class: 'page-title t-idle', ...TITLE, text });
-
-  /** A title over a second line that may run on, and a chevron. */
-  function row(
-    id: string,
-    text: string,
-    line: (Node | string)[] | string | undefined,
-    onOpen: () => void,
-  ): HTMLElement {
-    return h(
-      'li',
-      { class: 'lrow row', 'data-row': true },
-      h(
-        'button',
-        { class: 'rowbtn', type: 'button', id, onclick: onOpen },
-        h(
-          'span',
-          { class: 'rt' },
-          h('span', { text }),
-          line === undefined ? null : h('small', {}, ...(typeof line === 'string' ? [line] : line)),
-        ),
-        icon('right', 20),
-      ),
-    );
-  }
-
   const aboutRow = (): HTMLElement =>
-    row('m-logAbout', LOG.aboutTool, LOG.aboutToolLine, () => deps.onPush({ kind: 'logAbout' }));
+    kit.aboutRow('m-logAbout', () => deps.onPush({ kind: 'logAbout' }));
 
   /** The door: what the log is, how well founded, and one question (3.2). */
   function offPage(): Built {
@@ -282,10 +101,10 @@ export function logBook(deps: LogDeps): LogBook {
       h('button', { class: `pill ${look}`, type: 'button', id, text, onclick });
     return pageOf(
       'log-off',
-      header(T.me, false, T.back),
+      header(T.tools),
       titleOf(M.name),
       h('p', { class: 't-meta soft', text: M.summary }),
-      ...tierLines(LOG.tierProposed),
+      ...tierLines(library.tier, LOG.tierProposed),
       h('h2', { class: 'eligible', text: M.eligibility }),
       h(
         'div',
@@ -308,9 +127,9 @@ export function logBook(deps: LogDeps): LogBook {
     const line = partNodes([...parts, ...said.map((text) => ({ text, typed: true }))]);
     return pageOf(
       'log-index',
-      header(T.me, true, T.back),
+      header(T.tools, 'logMore'),
       titleOf(M.name),
-      ...tierLines(LOG.tierProposed),
+      ...tierLines(library.tier, LOG.tierProposed),
       h('h2', { class: 't-label soft sofar', text: LOG.soFarToday }),
       h(
         'ul',
@@ -329,25 +148,6 @@ export function logBook(deps: LogDeps): LogBook {
   }
 
   // ------------------------------------------------------------ the entry
-
-  interface Part {
-    el: HTMLElement;
-    show: (day: log.LogDay) => void;
-  }
-
-  /** A time beside its question, saved at each stop and undone as one. */
-  function timePart(
-    date: IsoDate,
-    id: string,
-    text: string,
-    read: (day: log.LogDay) => string | undefined,
-    write: (day: log.LogDay, time: string) => Partial<log.LogDay>,
-  ): Part {
-    const pill = timePill(`l-${id}`, text, (time) =>
-      answer(date, write(log.dayOf(deps.read(), date), time), text, { key: `${date} ${id}` }),
-    );
-    return { el: valueRow(`l-${id}`, text, pill.el), show: (day) => pill.set(read(day)) };
-  }
 
   const dayTime = (date: IsoDate, id: 'onset' | 'woreOff' | 'reboundTime' | 'bed' | 'wake'): Part =>
     timePart(
@@ -471,19 +271,7 @@ export function logBook(deps: LogDeps): LogBook {
 
   /** The log's own night. It is not Sleep's, in either direction (ADR-044). */
   function nightPart(date: IsoDate): Part {
-    const field = numberField({ id: 'l-hours', class: 'vnum' }, (text) =>
-      typed(date, 'hours', () => ({ hours: text })),
-    );
-    const hours: Part = {
-      el: h(
-        'div',
-        {},
-        valueRow('l-hours', M.hours, field.el),
-        h('p', { class: 'hint13', id: 'l-hours-h', text: M.hoursHint }),
-      ),
-      show: (day) => field.set(day.hours),
-    };
-    field.el.setAttribute('aria-describedby', 'l-hours-h');
+    const hours = hoursPart(date, M.hours, M.hoursHint);
     return together(M.night, LOG.nightSub, dayTime(date, 'bed'), dayTime(date, 'wake'), hours);
   }
 
@@ -516,22 +304,6 @@ export function logBook(deps: LogDeps): LogBook {
     }
   }
 
-  /** Typing on the page: the keys, and what is typed kept as the field is left. */
-  function watchTyping(body: HTMLElement, show: () => void): void {
-    const isTyped = (target: EventTarget | null) =>
-      target instanceof HTMLElement && target.dataset['typed'] !== undefined;
-    body.addEventListener('focusin', (event) => deps.onTyping(isTyped(event.target)));
-    body.addEventListener('input', (event) => {
-      if (isTyped(event.target)) deps.onTyping(true);
-    });
-    body.addEventListener('focusout', (event) => {
-      if (!isTyped(event.target) || !body.isConnected) return;
-      flush();
-      show();
-      if (!isTyped(event.relatedTarget)) deps.onTyping(false);
-    });
-  }
-
   /** One day, on one page (section 4). */
   function dayPage(date: IsoDate): Built {
     // Which questions stand outside the row, and its number, are as the page
@@ -561,29 +333,6 @@ export function logBook(deps: LogDeps): LogBook {
       icon('right', 20),
     );
 
-    const fold = h(
-      'div',
-      { class: 'questions', id: 'l-rest', hidden: true, 'data-list': 'questions' },
-      ...behind.map((part) => part.el),
-    );
-    const turn = h(
-      'button',
-      {
-        class: 'morerow',
-        type: 'button',
-        id: 'l-more',
-        'aria-expanded': 'false',
-        'aria-controls': 'l-rest',
-        onclick: () => {
-          fold.hidden = !fold.hidden;
-          turn.setAttribute('aria-expanded', String(!fold.hidden));
-          show();
-        },
-      },
-      h('span', { text: TODAY_STRINGS.more(sorted.count) }),
-      icon('down', 20),
-    );
-
     let drawn: AppDomains['medication'] | null = null;
     const show = (): void => {
       const state = deps.read();
@@ -605,7 +354,11 @@ export function logBook(deps: LogDeps): LogBook {
         { class: 'questions', 'data-list': 'questions' },
         ...[...daily, ...out].map((part) => part.el),
       ),
-      ...(sorted.count === 0 ? [] : [turn, fold]),
+      ...kit.foldRow(
+        TODAY_STRINGS.more(sorted.count),
+        behind.map((part) => part.el),
+        () => show(),
+      ),
     );
     const body = built.nodes[1] as HTMLElement;
     watchTyping(body, show);
@@ -622,54 +375,17 @@ export function logBook(deps: LogDeps): LogBook {
 
   function recordsPage(): Built {
     const state = deps.read();
-    const dates = log.writtenDays(state);
-    const open = (date: IsoDate) => deps.onPush({ kind: 'logDay', date });
-    const rows = dates.map((date) => {
-      const { parts, words: said } = log.recordRow(state, date);
-      const lines: (Node | string)[] = [h('span', { class: 'ln' }, ...partNodes(parts))];
-      const own = partNodes(said.map((text) => ({ text, typed: true })));
-      if (own.length > 0) lines.push(h('span', { class: 'ln' }, ...own));
-      return row(`ld-${date}`, shortDated(date, today()), lines, () => open(date));
+    return kit.recordsPage({
+      key: 'log-records',
+      back: LOG.medication,
+      dates: log.writtenDays(state),
+      lines: (date) => {
+        const { parts, words: said } = log.recordRow(state, date);
+        return [partNodes(parts), partNodes(said.map((text) => ({ text, typed: true })))];
+      },
+      empty: LOG.noRecordsLine,
+      onOpen: (date) => deps.onPush({ kind: 'logDay', date }),
     });
-
-    // The phone's own date field lies over the row, so one tap opens its picker.
-    const input = h('input', {
-      type: 'date',
-      id: 'l-addday',
-      'aria-label': LOG.addDay,
-      max: today(),
-      onclick: openPicker,
-    }) as HTMLInputElement;
-    const choose = (): void => {
-      const date = input.value;
-      // A year being typed is a date at each of its digits: 0002 is not a day.
-      if (!isIsoDate(date) || date < '2000' || !log.mayOpen(date, today())) return;
-      input.value = '';
-      open(date);
-    };
-    // An iPhone's calendar reports a day as soon as it is touched and stays open;
-    // the day is taken when it closes. Every other picker closes on its choice.
-    const waits = typeof CSS !== 'undefined' && CSS.supports?.('-webkit-touch-callout', 'none');
-    input.addEventListener(waits ? 'blur' : 'change', choose);
-
-    return pageOf(
-      'log-records',
-      header(LOG.medication),
-      titleOf(LOG.records),
-      ...(rows.length > 0
-        ? [h('ul', { class: 'llist', 'data-list': true }, ...rows)]
-        : [
-            h('p', { class: 'none', text: LOG.noRecords }),
-            h('p', { class: 't-meta soft', text: LOG.noRecordsLine }),
-          ]),
-      h(
-        'label',
-        { class: 'addstep over' },
-        icon('plus', 24),
-        h('span', { text: LOG.addDay }),
-        input,
-      ),
-    );
   }
 
   // ------------------------------------------------------------ the pages in their own file
@@ -681,17 +397,7 @@ export function logBook(deps: LogDeps): LogBook {
   function reportPages(): ReportBook | undefined {
     const area = loadedReport();
     if (!reports && area) {
-      reports = area.reportBook(deps, {
-        today,
-        header: (back) => header(back),
-        titleOf,
-        pageOf,
-        tierLines,
-        row,
-        change: (make) => change(make),
-        later,
-        flush,
-      });
+      reports = area.reportBook(deps, kit);
     }
     return reports;
   }
@@ -846,8 +552,8 @@ export function logBook(deps: LogDeps): LogBook {
       ],
       () => {
         const held = log.takenOn(deps.read(), date);
-        if (!pending.has('med')) name.value = held.values.med ?? '';
-        if (!pending.has('dose')) dose.set(held.values.dose);
+        if (!kit.holds('med')) name.value = held.values.med ?? '';
+        if (!kit.holds('dose')) dose.set(held.values.dose);
         units.set(held.values.unit);
         const set = (held.values.times ?? []).filter((time) => time !== '');
         times.textContent = set.length === 0 ? T.notSet : set.map(formatClockTime).join(', ');
@@ -923,57 +629,9 @@ export function logBook(deps: LogDeps): LogBook {
     );
   }
 
-  function moreSheet(props: ShellProps): Built {
-    return shell(props, 'logmore', [
-      h(
-        'div',
-        { class: 'opts' },
-        h(
-          'button',
-          {
-            class: 'opt',
-            type: 'button',
-            id: 'l-off',
-            onclick: () => {
-              deps.onCloseSheet('close');
-              change(log.turnOff);
-            },
-          },
-          h('span', { text: LOG.turnOff }),
-        ),
-      ),
-      h('p', { class: 'ts-line t-meta', text: LOG.turnOffLine }),
-      h('button', {
-        class: 'textbtn quiet m-delete',
-        type: 'button',
-        id: 'l-delete',
-        text: LOG.deleteData,
-        onclick: () => deps.onSheet('logDelete', today(), 'b-more'),
-      }),
-    ]);
-  }
-
-  function deleteSheet(props: ShellProps): Built {
-    return shell(props, 'delete', [
-      h('p', { class: 'ts-line t-meta', text: LOG.deleteQuestion(M.name) }),
-      h('button', {
-        class: 'pill quiet pad',
-        type: 'button',
-        id: 'l-delete-yes',
-        text: LOG.deleteData,
-        onclick: () => {
-          deps.onCloseSheet('close');
-          deps.drop();
-          change(log.deleteLog);
-        },
-      }),
-    ]);
-  }
-
-  let on: LogPage | undefined;
+  let on: MedicationPage | undefined;
 
   return {
-    flush,
     onPage(page) {
       // Asked for as a page is arrived at, so that one that failed is not asked
       // for again at every draw.
@@ -1037,9 +695,9 @@ export function logBook(deps: LogDeps): LogBook {
         case 'logTimes':
           return timesSheet(date, props(M.times));
         case 'logMore':
-          return moreSheet(props(M.name));
+          return kit.moreSheet(props(M.name), () => change(log.turnOff), 'logDelete');
         case 'logDelete':
-          return deleteSheet(props(LOG.deleteData));
+          return kit.deleteSheet(props(LOG.deleteData), M.name, log.deleteLog);
       }
     },
   };

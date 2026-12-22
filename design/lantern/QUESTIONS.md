@@ -650,6 +650,8 @@ Why: Text resting in the fade measured as low as 1.2:1, and snapping would make 
 
 Why: First run asks for nothing, so a row that appears only once asked for has no place to be asked from, and a row that looks the same on and off tells someone glancing at Me nothing about treatment.
 
+**Changed, 22 December 2026 (ADR-057):** Medication has left Me for Tools, and is named on Today once it is on. Family is still to be placed.
+
 **70. The capsule behind the two doors.** It is drawn on pages under Medication and on the parent's Family pages, as on every place. The alternative for Family is a quiet room with no capsule, as the crisis page is. Should it show under Medication at all, and in Family? See `medication-sleep-03-index`, `family-05-child-page` and `family-07-child-page-no-capsule`.
 
 **Answer, 17 December 2026:** The capsule shows on pages under Medication and on the parent's Family pages, as on every place. It is absent only where it already is: the crisis page and the child's surface.
@@ -736,11 +738,15 @@ Why: The sheet's "What changed in daily life" and "In their words" are built fro
 
 Why: A row on Today that waits to be filled is a reminder nobody set and would show a medication word to anyone glancing at the phone.
 
+**Changed, 22 December 2026 (ADR-057):** The owner has chosen the shorter way. Today opens the log in one tap, under its name alone: no mark, no count and nothing about whether it is filled in.
+
 **84. Sleep with no question first.** Sleep is open to everyone from the Library. Agreed? See `medication-sleep-09-sleep`.
 
 **Answer, 17 December 2026:** Agreed. Sleep is open to everyone from the Library with no question first, and the first build's "Would you like to keep a note of how you sleep?" is dropped. The same holds for Exercise, Mindfulness and Preparing for an assessment.
 
 Why: A question in front of a harmless log is one more decision for no protection; the door stays only where it guards something, which is Medication and Family.
+
+**Changed, 22 December 2026 (ADR-057):** Sleep still asks nothing first. The tab is Tools now, and a tool is added before it is used.
 
 **85. The carried date.** "Carried from Monday 23 November." in words, where the first build wrote 2026-11-23. Better? See `medication-sleep-05a-entry`.
 
@@ -842,6 +848,8 @@ Why: A reminder that appears at the moment a person is preparing for an appointm
 
 Why: The tier belongs where a person decides to use a tool, and B puts a list of tools one tap from the tiers, which is where a ranking would grow.
 
+**Changed, 22 December 2026 (ADR-057):** The entry still lives with its tool. Its tier in words is also read under the tool’s name wherever it can be added. Tools stand in one fixed order and are not sorted by tier.
+
 **101. The entry.** A, one reading page (recommended). B, its parts folded into rows, which puts "What it will not do" behind a tap. Which? See `library-08-entry-a-top` and `library-12-entry-b`.
 
 **Answer, 17 December 2026:** A. One reading page, top to bottom, nothing folded.
@@ -923,6 +931,8 @@ Why: "Nothing in the app that could send it" is no longer exactly true with an e
 Note, 18 December 2026: one of the three accepted sentences, About's fifth point, ended "so the only copy is the one on this phone". That states an outcome, which answer 67 and ADR-055 rule out, because leaving the copy out of the phone's cloud backup is a request the phone may not honour. The point now takes the Backups statement from `first-run-lock-backup.md` word for word. See `library.md`, About.
 
 ### Family and the child's surface
+
+**Changed, 22 December 2026 (ADR-057):** About stays as answered. The tools’ names are on the first open and in Tools.
 
 **114. Choosing a child.** B, a page for each child (recommended). A, one page with the child in a switch, which holds six things to tap. Which? See `family-03-family-b` and `family-04-family-a`.
 

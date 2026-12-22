@@ -51,7 +51,7 @@ const MON_0912 = '2026-12-14T09:12:00';
 
 afterEach(unmount);
 
-const TABS = ['Today', 'Tasks', 'Routines', 'Library'];
+const TABS = ['Today', 'Tasks', 'Routines', 'Tools'];
 const id = (m: Mounted, key: string) => m.container.querySelector<HTMLElement>(`#${key}`);
 const emailOf = (state: AppDomains) =>
   state.tasks.find((task) => task.title === EMAIL && task.parentId === undefined)!;
@@ -990,34 +990,27 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
   const nameOfGroup = (m: Mounted, group: Element) =>
     m.container.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent;
 
-  it('has four rows: help first, then Settings, Medication and About', async () => {
+  it('has three rows: help first, then Settings and About', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Me');
     const names = readingOrder(m.container);
     expect(
-      inOrder(names, [
-        'Me',
-        'If things are bad right now',
-        'Settings',
-        'Medication',
-        'About this prototype',
-      ]),
+      inOrder(names, ['Me', 'If things are bad right now', 'Settings', 'About this prototype']),
     ).toEqual([
       // The title, then the Me pill, the current place here (answer 72).
       'Me',
       'Me',
       'If things are bad right now',
       'Settings',
-      'Medication',
       'About this prototype',
     ]);
-    // Those four and no others.
+    // Those three and no others.
     expect(
       [...m.container.querySelectorAll('.screen .menu li')].map((row) =>
         nameOf(row.querySelector('button')!),
       ),
-    ).toEqual(['If things are bad right now', 'Settings', 'Medication', 'About this prototype']);
-    expect(visibleText(m.container)).not.toMatch(/Family/);
+    ).toEqual(['If things are bad right now', 'Settings', 'About this prototype']);
+    expect(visibleText(m.container)).not.toMatch(/Family|Medication/);
   });
 
   it('offers three choices while something runs, and two with nothing (SPEC 3)', async () => {
@@ -1477,7 +1470,7 @@ describe('where focus lands as a page comes and goes (SPEC 11, reading order)', 
     }
   });
 
-  it('lands back on the row a page was opened from, in Tasks, Routines and the Library', async () => {
+  it('lands back on the row a page was opened from, in Tasks, Routines and Tools', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Tasks');
     pressFocused(m, 'Fix the bike light');
@@ -1490,10 +1483,10 @@ describe('where focus lands as a page comes and goes (SPEC 11, reading order)', 
     pressFocused(m, 'Back to Routines');
     expect(nameOf(focused()!)).toBe('Leaving the house, 4 steps');
 
-    press(m.container, 'Library');
-    pressFocused(m, 'Sleep, Bedtimes, waking and winding down');
-    pressFocused(m, 'Back to Library');
-    expect(nameOf(focused()!)).toBe('Sleep, Bedtimes, waking and winding down');
+    press(m.container, 'Tools');
+    pressFocused(m, 'How we know, Why each tool is here, and how sure we are');
+    pressFocused(m, 'Back to Tools');
+    expect(nameOf(focused()!)).toBe('How we know, Why each tool is here, and how sure we are');
   });
 
   it('lands on the row after the edge swipe back too', async () => {
@@ -1578,7 +1571,7 @@ describe('the Now capsule (SPEC 4)', () => {
       ...state,
       tasks: model.setEstimate(state.tasks, emailOf(state).id, undefined),
     }));
-    press(m.container, 'Library');
+    press(m.container, 'Tools');
     const capsule = capsuleOf(m)!;
     expect(capsule.querySelector('.c2 b')?.textContent).toBe('7 min so far');
     expect(capsule.querySelector('.bar')?.className).toBe('bar bar-capsule is-countUp');
@@ -1714,13 +1707,13 @@ describe('the frame (SPEC 3)', () => {
     press(m.container, 'About this prototype');
     press(m.container, ABOUT.deleteAll);
     expect(stateOf(m).tasks).toEqual([]);
-    expect(visibleText(m.container)).toContain('Nothing planned for today');
+    expect(visibleText(m.container)).toContain('What would you like help with?');
   });
 
-  it('opens on an empty day the first time, with nothing stored (ADR-056)', async () => {
+  it('asks what is wanted the first time, with nothing stored (ADR-056, ADR-057)', async () => {
     const m = await mount(TUE_1005, 'nothing');
     expect(stateOf(m).tasks).toEqual([]);
-    expect(visibleText(m.container)).toContain('Nothing planned for today');
+    expect(visibleText(m.container)).toContain('What would you like help with?');
     // The board's day is still a press away, for trying things.
     press(m.container, 'Me');
     press(m.container, 'About this prototype');
@@ -4541,85 +4534,6 @@ describe('a routine’s own page, without running (SPEC 12; owner default 10)', 
   });
 });
 
-describe('the Library (SPEC 12)', () => {
-  const ROWS = [
-    'Sleep, Bedtimes, waking and winding down',
-    'Exercise, Moving more, in small ways',
-    'Mindfulness, Short practices, a few minutes each',
-    'Thinking tools, If-then phrases and problem-solving',
-    'Preparing for an assessment, Examples to take to a first appointment',
-    'How we know, Why each tool is here, and how sure we are',
-  ];
-
-  it('is a place of six rows, each a name over one plain line (answers 21, 73, 105), and the capsule rides it', async () => {
-    const m = await mount(TUE_1005);
-    press(m.container, 'Library');
-    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Library');
-    expect(id(m, 't-library')?.getAttribute('aria-current')).toBe('page');
-    const rows = [...m.container.querySelectorAll<HTMLElement>('.screen [data-row]')];
-    expect(rows.map((row) => drawnText(row.querySelector('.rt > span')!))).toEqual([
-      'Sleep',
-      'Exercise',
-      'Mindfulness',
-      'Thinking tools',
-      'Preparing for an assessment',
-      'How we know',
-    ]);
-    expect(rows.map((row) => nameOf(row.querySelector('.rowbtn')!))).toEqual(ROWS);
-    // No tier as a letter or a badge, and no line borrows the word evidence.
-    expect(visibleText(m.container)).not.toMatch(/\bTier\b|evidence/i);
-    expect(m.container.querySelector('.capsule')?.classList.contains('lift')).toBe(true);
-  });
-
-  it('offers three choices, and reads top to bottom', async () => {
-    const m = await mount(TUE_1005);
-    press(m.container, 'Library');
-    expect(choices(m.container)).toBe(3);
-    expect(readingOrder(m.container)).toEqual([
-      'Library',
-      'Me',
-      ...ROWS,
-      'Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23.',
-      'Capture',
-      'Next, in 25 minutes: 10:30, Call the dentist. Rest of today',
-      ...TABS,
-    ]);
-  });
-
-  it('opens each row’s page pushed on Library, saying it is not in this prototype', async () => {
-    const m = await mount(TUE_1005);
-    press(m.container, 'Library');
-    for (const [index, name] of ROWS.entries()) {
-      press(m.container, name);
-      const title = name.split(', ')[0];
-      expect(m.container.querySelector('.screen h1')?.textContent, name).toBe(title);
-      expect(id(m, 't-library')?.getAttribute('aria-current')).toBe('page');
-      expect(drawnText(m.container.querySelector('.page .sentence')!)).toBe(
-        'Not in this prototype.',
-      );
-      expect(choices(m.container)).toBe(2);
-      expect(historyDepth()).toBe(1);
-      // Back by the edge swipe for some, by the back pill for the rest.
-      if (index % 2 === 0) goBack();
-      else press(m.container, 'Back to Library');
-      vi.advanceTimersByTime(1);
-      expect(m.container.querySelector('.screen h1')?.textContent).toBe('Library');
-      expect(historyDepth()).toBe(0);
-    }
-  });
-
-  it('on white places: the same rows, the capsule plain charcoal', async () => {
-    const m = await mount(TUE_1005, 'example', (state) => ({
-      ...state,
-      bench: { ...state.bench, settings: { ...state.bench.settings, places: 'white' } },
-    }));
-    press(m.container, 'Library');
-    expect(m.container.dataset['places']).toBe('white');
-    expect(m.container.querySelector('.capsule')?.classList.contains('lift')).toBe(false);
-    expect(choices(m.container)).toBe(3);
-  });
-});
-
 describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
   // Under 15 minutes away, exactly where the person was, level by level: the
   // tab, its list and its scroll, the pages pushed on it, Focus, and what an
@@ -4679,18 +4593,18 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     onToday(await reload(again, 30));
   });
 
-  it('two pages deep: Me over a Library topic, each back a page', async () => {
+  it('two pages deep: Me over a page of Tools, each back a page', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Library');
-    press(m.container, 'Sleep, Bedtimes, waking and winding down');
+    press(m.container, 'Tools');
+    press(m.container, 'How we know, Why each tool is here, and how sure we are');
     press(m.container, 'Me');
     const again = await reload(m, 5);
     expect(title(again)).toBe('Me');
     expect(historyDepth()).toBe(2);
     goBack();
-    expect(title(again)).toBe('Sleep');
+    expect(title(again)).toBe('How we know');
     goBack();
-    expect(title(again)).toBe('Library');
+    expect(title(again)).toBe('Tools');
   });
 
   it('the open drawer, over Today, a place or a page, with its entry, so back folds it first', async () => {
@@ -4875,17 +4789,17 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     // The words are the task's, kept however long the person was away.
     expect(titled(stateOf(later), 'Fix the bike light').notes).toBe('The front one');
 
-    press(later.container, 'Library');
-    press(later.container, 'Sleep, Bedtimes, waking and winding down');
+    press(later.container, 'Tools');
+    press(later.container, 'How we know, Why each tool is here, and how sure we are');
     press(later.container, 'Me');
     expect(historyDepth()).toBe(2);
     onToday(await reload(later, 15));
   });
 
-  it('leaves out a restored Library topic this build does not have, and opens on the Library', async () => {
+  it('leaves out a restored topic this build does not have, and opens on Tools', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Library');
-    press(m.container, 'Sleep, Bedtimes, waking and winding down');
+    press(m.container, 'Tools');
+    press(m.container, 'How we know, Why each tool is here, and how sure we are');
     const again = await reload(m, 5, {
       edit: (state) => ({
         ...state,
@@ -4895,8 +4809,8 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
         },
       }),
     });
-    expect(title(again)).toBe('Library');
-    expect(id(again, 't-library')?.getAttribute('aria-current')).toBe('page');
+    expect(title(again)).toBe('Tools');
+    expect(id(again, 't-tools')?.getAttribute('aria-current')).toBe('page');
     expect(historyDepth()).toBe(0);
   });
 
@@ -4911,7 +4825,7 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     expect(title(again)).toBe('New routine');
     press(again.container, 'Back to Routines');
     vi.advanceTimersByTime(1);
-    press(again.container, 'Library');
+    press(again.container, 'Tools');
     vi.advanceTimersByTime(500);
     onToday(await reload(again, 15, { hide: false }));
   });

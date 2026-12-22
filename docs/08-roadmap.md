@@ -103,7 +103,7 @@ record. Where things stand now, refreshed 22 December 2026:
   fails on a GPL or AGPL dependency.
 - The medication log is in the prototype, 22 December 2026, the first area of the
   rest of the app built in Lantern (`design/lantern/app/medication-sleep.md`). It
-  is behind Medication in Me and off until the person says yes. The prototype has
+  is behind Medication in Tools and off until the person says yes. The prototype has
   no passcode, and About says what that means for a log.
 - The clinician's sheet is in the prototype, 22 December 2026, under Daily record in
   the log (`design/lantern/app/report.md`). It is the first build's report engine and
@@ -112,6 +112,12 @@ record. Where things stand now, refreshed 22 December 2026:
   On Letter the cover chart does not fit under the dose chart and starts page two,
   in both builds; ADR-054 aimed for page one. The area is loaded when Medication is
   opened and not before, which is how the next areas can be added within the budget.
+- The person chooses their tools, 22 December 2026 (ADR-057), because the prototype read
+  as a task app. The first open asks what they would like help with; the Library tab is
+  Tools; Today opens the chosen tools by name; Medication has left Me. Sleep is built
+  with it. Next in this line: Mindfulness, Exercise, Thinking tools, Preparing for an
+  assessment, and running a routine. Family is last, and needs the owner to approve
+  what a child sees. Routines has no evidence tier for adults, and the app says so.
 - Next: the route. It needs the owner to try `/bench/` on the iPhone. The owner has
   said yes to a Capacitor trial for Android (149); it is on a branch of its own and
   builds, and has not been seen running: the only emulator available here cannot run

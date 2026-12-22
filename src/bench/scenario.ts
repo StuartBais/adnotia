@@ -2,7 +2,7 @@
 // Not part of the app, which is why it is not beside the rules it uses.
 
 import type { AppDomains, AppState } from '../app/state';
-import { DEFAULT_DRAWER, wake } from '../app/state';
+import { DEFAULT_DRAWER, OPEN_TOOLS, wake } from '../app/state';
 import { buildScenario, type ScenarioId } from './example';
 
 /**
@@ -21,5 +21,11 @@ export function loadScenario(state: AppDomains, id: ScenarioId, now: Date): AppD
     drawer: { ...DEFAULT_DRAWER },
     ...(built.away === undefined ? {} : { away: built.away }),
   };
+  // An example day is a day of tasks, so Tasks and Routines are there to see it in.
+  // An empty one takes nothing away and adds nothing.
+  if (id !== 'empty') {
+    const tools = kept.tools ?? [];
+    bench.tools = OPEN_TOOLS.filter((tool) => tool !== 'sleep' || tools.includes(tool));
+  }
   return wake({ ...state, tasks: built.tasks, routines: built.routines, bench }, now).state;
 }

@@ -124,7 +124,8 @@ export interface DockProps {
   captureOnLight: boolean;
   /** A draft is kept: a white dot at the disc's top right, and its name says so. */
   draftKept: boolean;
-  onCapture: () => void;
+  /** Absent while Tasks is not chosen: capture writes to its inbox. */
+  onCapture?: () => void;
 }
 
 export function dock(props: DockProps): Built {
@@ -202,6 +203,7 @@ export function dock(props: DockProps): Built {
     };
   }
 
+  if (props.onCapture === undefined) return { nodes, ...(patch ? { patch } : {}) };
   nodes.push(
     h(
       'button',
@@ -660,20 +662,25 @@ const TABS: readonly { tab: Tab; name: string; glyph: IconName }[] = [
   { tab: 'today', name: T.today, glyph: 'today' },
   { tab: 'tasks', name: T.tasks, glyph: 'tasks' },
   { tab: 'routines', name: T.routines, glyph: 'routines' },
-  { tab: 'library', name: T.library, glyph: 'library' },
+  { tab: 'tools', name: T.tools, glyph: 'tools' },
 ];
 
 /**
- * Four equal tabs on stone. The current one: a white lozenge, a filled glyph,
+ * Equal tabs on stone: Today, Tools, and between them Tasks and Routines while
+ * they are chosen (ADR-057). The current one: a white lozenge, a filled glyph,
  * 700. On Me and the pages under it none is current (answer 72).
  */
-export function tabs(current: Tab | undefined, onTab: (tab: Tab) => void): Node[] {
+export function tabs(
+  shown: readonly Tab[],
+  current: Tab | undefined,
+  onTab: (tab: Tab) => void,
+): Node[] {
   return [
     h('span', { class: 'hair', 'data-geo': 'hair', 'aria-hidden': 'true' }),
     h(
       'nav',
       { 'aria-label': 'Main', 'data-geo': 'tabs' },
-      ...TABS.map(({ tab, name, glyph }) =>
+      ...TABS.filter(({ tab }) => shown.includes(tab)).map(({ tab, name, glyph }) =>
         h(
           'button',
           {

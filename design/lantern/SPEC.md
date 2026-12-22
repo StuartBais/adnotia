@@ -1687,6 +1687,8 @@ The running task's own page was described here in draft 1 and is drawn as screen
 
 **What Pause means for a routine** (answer 53). Pause freezes the current step's minutes, with Resume and Set aside as for a task, so Pause has one meaning across the app. Starting a routine stops the running task, which keeps its place. Running routines are not in the prototype's first round, and are not needed before the build route is chosen.
 
+**Changed, 22 December 2026.** The Library tab is Tools. It lists the tools the person has, then the ones not added with their tier in words, then "How we know". Tasks and Routines have a tab, and capture is there, only while they are chosen. Today has the names of the chosen tools that keep a day: a row of 44 pt pills under the header, or beside Me in place of the date under 740 pt high. Medication is no longer in Me. What follows describes the place as it was drawn. See `docs/decisions/ADR-057-the-person-chooses-their-tools.md`.
+
 **Library.** A place with "Library", Me, and six rows, each a name in white 17/22 over one plain line in ash 15/20, the row 64 tall (section 9.7). The second lines say in a few plain words what is behind each name, and none makes a claim about evidence (answers 21, 73 and 105):
 
 - "Sleep", over "Bedtimes, waking and winding down";

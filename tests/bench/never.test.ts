@@ -112,7 +112,7 @@ describe('never', () => {
         holdsNothing(m, 'the rest of today');
         press(m.container, 'Hide the rest of today');
       }
-      for (const tab of ['Tasks', 'Routines', 'Library']) {
+      for (const tab of ['Tasks', 'Routines', 'Tools']) {
         press(m.container, tab);
         holdsNothing(m, tab);
       }
@@ -308,7 +308,7 @@ describe('never', () => {
       const m = await mount(at, scenario);
       for (const [tab, opens] of [
         ['Routines', 'Back to Routines'],
-        ['Library', 'Back to Library'],
+        ['Tools', 'Back to Tools'],
       ] as const) {
         press(m.container, tab);
         holdsNothing(m, tab);
@@ -317,6 +317,8 @@ describe('never', () => {
           .map(nameOf);
         if (tab === 'Routines') names.push('New routine');
         for (const name of names) {
+          // These two go to their own tabs.
+          if (/^(Tasks|Routines), /.test(name)) continue;
           press(m.container, name);
           holdsNothing(m, `the page of ${name}`);
           press(m.container, opens);

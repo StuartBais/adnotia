@@ -1,6 +1,7 @@
 // Mounting the prototype in a test, and reading it the way a person and a
 // screen reader do. Shared by screens.test.ts and never.test.ts.
 
+import { loadLogs } from '../../src/bench/screens/logs-load';
 import { loadReport } from '../../src/bench/screens/report-load';
 import { loadScenario } from '../../src/bench/scenario';
 import { vi } from 'vitest';
@@ -47,7 +48,10 @@ export async function mount(
 ): Promise<Mounted> {
   return start(new Date(at), (state, now) => {
     if (scenario === 'nothing') return undefined;
-    const loaded = loadScenario(migrateApp(state, now), scenario, now);
+    const opened = migrateApp(state, now);
+    // Somebody who has chosen Tasks and Routines, unless the test says otherwise.
+    const begun = { ...opened, bench: { ...opened.bench, tools: ['tasks', 'routines'] as const } };
+    const loaded = loadScenario(begun, scenario, now);
     return edit ? edit(loaded, now) : loaded;
   });
 }
@@ -76,7 +80,7 @@ export async function reload(
 
 // The clinician's sheet is loaded when Medication is opened. Here it is loaded
 // already, so a test can tap through it; report.test.ts holds the waiting.
-await loadReport();
+await Promise.all([loadReport(), loadLogs()]);
 
 async function start(
   at: Date,
