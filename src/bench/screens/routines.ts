@@ -15,9 +15,9 @@
 // a step is timed. "+ New routine" opens a page that says making one is not
 // in this prototype either.
 
-import { duration, stepCount } from '../format';
+import { duration, stepCount } from '../../app/format';
 import { HINT_IDS, TITLE, backPill, meButton, type Built } from '../frame';
-import { T, say } from '../strings';
+import { T, say } from '../../app/strings';
 import { h, icon } from '../ui';
 import type { RoutinePageView, RoutineRow } from '../view';
 

@@ -18,7 +18,7 @@ import {
   type DragHost,
   type Stop,
 } from '../../src/bench/drawer';
-import type { DrawerPosition } from '../../src/bench/state';
+import type { DrawerPosition } from '../../src/app/state';
 
 // The board's resting places at 390 × 844 (SPEC 9.8).
 const OPEN: Stop = { position: 'open', y: 60 };

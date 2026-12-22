@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import * as format from '../../src/bench/format';
-import * as strings from '../../src/bench/strings';
+import * as format from '../../src/app/format';
+import * as strings from '../../src/app/strings';
 import {
   ANNOUNCE,
   HINT,
@@ -15,7 +15,7 @@ import {
   say,
   startInsteadSentence,
   type SpokenNow,
-} from '../../src/bench/strings';
+} from '../../src/app/strings';
 
 // The words the prototype shows and says, held to design/lantern/SPEC.md.
 // Format rules: PROTOTYPE-PLAN.md section 7. Spoken words: SPEC section 11,

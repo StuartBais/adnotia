@@ -18,6 +18,7 @@
 // it opens the newer copy quietly, at its own place, with any words it had
 // in a field (ADR-016, the notes of 27 November and 16 December 2026).
 
+import { FAILED, CHANGED } from './words';
 import {
   createStore,
   isLocalStorageAvailable,
@@ -34,13 +35,13 @@ import { guardedStorageAdapter, StorageChangedError } from '../kernel/store/adap
 import { mountBench, type Bench, type BenchPlace } from './app';
 import {
   draftsSince,
-  migrateBench,
+  migrateApp,
   sameButPlace,
   sameButPlaceAndDrafts,
   wake,
   withDrafts,
-  type BenchDrafts,
-} from './state';
+  type AppDrafts,
+} from '../app/state';
 import { h } from './ui';
 
 export const KEY = 'adnotia-bench';
@@ -62,27 +63,6 @@ async function domainsOf(raw: string | null): Promise<DomainsState | undefined> 
     return undefined;
   }
 }
-
-export const FAILED = {
-  title: 'This prototype could not read what it saved',
-  body:
-    'Nothing has been changed. Start again clears what the prototype keeps in this ' +
-    'browser, and nothing else.',
-  again: 'Start again',
-  confirm: 'Clear what the prototype keeps in this browser and start again?',
-} as const;
-
-/**
- * Another tab of the prototype saved after this one read what was stored.
- * This tab stops saving rather than write its older copy over that, and says so.
- */
-export const CHANGED = {
-  title: 'This prototype was changed in another tab',
-  body:
-    'This tab has stopped saving, so that it does not write over that change. ' +
-    'What was done in this tab since it last saved is not kept.',
-  again: 'Open the newer copy',
-} as const;
 
 export interface StartOptions {
   container: HTMLElement;
@@ -140,7 +120,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
     return base !== undefined && theirs !== undefined && sameButPlace(base, theirs);
   }
 
-  async function open(place?: BenchPlace, drafts?: BenchDrafts): Promise<void> {
+  async function open(place?: BenchPlace, drafts?: AppDrafts): Promise<void> {
     let candidate: KernelStore | undefined;
     try {
       const source = await adapter.read(KEY);
@@ -197,7 +177,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
   function inOrder(domains: DomainsState): DomainsState | undefined {
     try {
       const t = now();
-      return wake(migrateBench(domains, t), t).state;
+      return wake(migrateApp(domains, t), t).state;
     } catch {
       return undefined;
     }
@@ -207,7 +187,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
    * Takes the prototype down and opens what is stored now, without a word,
    * where this tab was: the stored copy says where the other tab was.
    */
-  function reopen(drafts?: BenchDrafts): Promise<void> {
+  function reopen(drafts?: AppDrafts): Promise<void> {
     const place = bench?.place();
     bench?.destroy();
     bench = undefined;

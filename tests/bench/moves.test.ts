@@ -20,7 +20,7 @@ import {
   TAP_MS,
   TAP_RATE,
 } from '../../src/bench/moves';
-import type { BenchDomains } from '../../src/bench/state';
+import type { AppDomains } from '../../src/app/state';
 import {
   BOARD_STOPS,
   button,
@@ -105,7 +105,7 @@ function layDrawer(m: () => Mounted | undefined): { drawn: number | undefined } 
   return at;
 }
 
-const reduced = (state: BenchDomains): BenchDomains => ({
+const reduced = (state: AppDomains): AppDomains => ({
   ...state,
   bench: { ...state.bench, settings: { ...state.bench.settings, motion: 'reduced' } },
 });

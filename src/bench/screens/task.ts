@@ -16,10 +16,10 @@
 // What it is made of is fixed when it is built. The bar, the minutes, "7 min
 // so far" and the when pill's "in 25 min" follow the clock and move in place.
 
-import { T, say, startInsteadSentence } from '../strings';
+import { T, say, startInsteadSentence } from '../../app/strings';
 import { backPill, meButton, type Built } from '../frame';
 import { bar, composing, h, icon, patchBar, sep, spoken } from '../ui';
-import { inDuration, clock24, duration } from '../format';
+import { inDuration, clock24, duration } from '../../app/format';
 import { meter } from './focus';
 import {
   estimateOf,

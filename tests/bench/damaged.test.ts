@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { loadScenario } from '../../src/bench/scenario';
 import type { Task } from '../../src/domains/tasks';
 import type { DomainsState } from '../../src/kernel/store';
 import { emptyDomains } from '../../src/kernel/store';
-import { loadScenario, migrateBench, type BenchDomains } from '../../src/bench/state';
+import { migrateApp, type AppDomains } from '../../src/app/state';
 import { routinesView } from '../../src/bench/view';
 import { controls, mount, nameOf, press, pressTab, settle, unmount, type Mounted } from './mount';
 
@@ -18,7 +19,7 @@ const NOW = '2026-11-24T10:05:00';
 const loose = (value: unknown) => value as never;
 
 /** The example day with records a damaged copy might hold. */
-function damage(state: BenchDomains): BenchDomains {
+function damage(state: AppDomains): AppDomains {
   const by = (title: string) => state.tasks.find((task) => task.title === title)!;
   const change = (title: string, fields: Record<string, unknown>): Task =>
     ({ ...by(title), ...fields }) as Task;
@@ -107,11 +108,11 @@ function damage(state: BenchDomains): BenchDomains {
   };
 }
 
-const example = (now: Date) => loadScenario(migrateBench(emptyDomains(), now), 'example', now);
+const example = (now: Date) => loadScenario(migrateApp(emptyDomains(), now), 'example', now);
 
 describe('reading a damaged copy', () => {
   const now = new Date(NOW);
-  const read = () => migrateBench(damage(example(now)), now);
+  const read = () => migrateApp(damage(example(now)), now);
   const task = (state: DomainsState, title: string) =>
     state.tasks.find((item) => item.title === title)!;
 
@@ -178,18 +179,18 @@ describe('reading a damaged copy', () => {
   it('takes routines or runs that were never stored as none', () => {
     const state = example(now);
     const bare = { ...state, routines: loose({ routines: state.routines.routines, runs: null }) };
-    expect(migrateBench(bare, now).routines.runs).toEqual([]);
+    expect(migrateApp(bare, now).routines.runs).toEqual([]);
     const none = { ...state, routines: loose({ kept: 1 }) };
-    expect(migrateBench(none, now).routines).toEqual({ kept: 1, routines: [], runs: [] });
+    expect(migrateApp(none, now).routines).toEqual({ kept: 1, routines: [], runs: [] });
   });
 
   it('hands back a whole copy as it was, and is safe to run twice', () => {
     const whole = example(now);
-    const once = migrateBench(whole, now);
+    const once = migrateApp(whole, now);
     expect(once.tasks).toBe(whole.tasks);
     expect(once.routines).toBe(whole.routines);
     const repaired = read();
-    const twice = migrateBench(repaired, now);
+    const twice = migrateApp(repaired, now);
     expect(twice.tasks).toBe(repaired.tasks);
     expect(twice.routines).toBe(repaired.routines);
   });
@@ -197,14 +198,14 @@ describe('reading a damaged copy', () => {
   it('leaves a domain of the wrong shape altogether to fail plainly, as before', () => {
     // boot.ts says it cannot open it, and writes nothing over what was stored.
     const wrong = { ...example(now), tasks: loose({}) };
-    expect(() => migrateBench(wrong, now)).toThrow();
+    expect(() => migrateApp(wrong, now)).toThrow();
   });
 
   it('fails as plainly on routines that are something other than a list', () => {
     const state = example(now);
     for (const wrong of [{ a: 1 }, 'x', 5]) {
       const routines = { ...state, routines: loose({ ...state.routines, routines: wrong }) };
-      expect(() => migrateBench(routines, now), `routines ${JSON.stringify(wrong)}`).toThrow();
+      expect(() => migrateApp(routines, now), `routines ${JSON.stringify(wrong)}`).toThrow();
     }
   });
 
@@ -214,7 +215,7 @@ describe('reading a damaged copy', () => {
     const state = example(now);
     for (const wrong of [{ a: 1 }, 'x', 5]) {
       const damaged = { ...state, routines: loose({ ...state.routines, runs: wrong }) };
-      const read = migrateBench(damaged, now);
+      const read = migrateApp(damaged, now);
       expect(read.routines.runs, JSON.stringify(wrong)).toEqual([]);
       expect(read.routines.routines).toEqual(state.routines.routines);
       expect(read.tasks).toEqual(state.tasks);

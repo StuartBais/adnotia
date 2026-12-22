@@ -1,8 +1,7 @@
 // When a logging day begins and ends, as moments: 04:00, the kernel's
 // after-midnight rule (SMALL_HOURS_UNTIL). One definition, shared by the
-// rules in state.ts and the example day in example.ts, so the two cannot
-// disagree about when a day turns. It lives apart from both because state.ts
-// imports example.ts for the scenario buttons.
+// rules in state.ts and the prototype's example day, so the two cannot
+// disagree about when a day turns.
 
 import { SMALL_HOURS_UNTIL, addDays, parseIsoDate, type IsoDate } from '../kernel/dates';
 

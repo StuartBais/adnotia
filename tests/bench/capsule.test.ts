@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { loadScenario } from '../../src/bench/scenario';
 import * as model from '../../src/domains/tasks';
 import { emptyDomains } from '../../src/kernel/store';
 import { EMAIL } from '../../src/bench/example';
 import { capsule, offersName } from '../../src/bench/capsule';
-import { loadScenario, migrateBench, type BenchDomains } from '../../src/bench/state';
+import { migrateApp, type AppDomains } from '../../src/app/state';
 import type { ScenarioId } from '../../src/bench/example';
 import { presentLive, presentView } from '../../src/bench/view';
 
@@ -14,12 +15,12 @@ import { presentLive, presentView } from '../../src/bench/view';
 const TUE_1005 = new Date('2026-11-24T10:05:00');
 const TUE_1320 = new Date('2026-11-24T13:20:00');
 
-const scene = (id: ScenarioId, now: Date): BenchDomains =>
-  loadScenario(migrateBench(emptyDomains(), now), id, now);
-const emailOf = (state: BenchDomains) =>
+const scene = (id: ScenarioId, now: Date): AppDomains =>
+  loadScenario(migrateApp(emptyDomains(), now), id, now);
+const emailOf = (state: AppDomains) =>
   state.tasks.find((task) => task.title === EMAIL && task.parentId === undefined)!;
 
-function draw(state: BenchDomains, now: Date, mode: 'button' | 'picture' = 'button') {
+function draw(state: AppDomains, now: Date, mode: 'button' | 'picture' = 'button') {
   const view = presentView(state, now)!;
   const live = presentLive(view, now, false);
   return { view, live, built: capsule({ view, live, look: 'lifted', mode, hintId: 'hint' }) };

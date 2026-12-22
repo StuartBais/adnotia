@@ -1,5 +1,6 @@
-// Every word the prototype shows or says, in design/lantern/SPEC.md's own
+// Every word the app shows or says, in design/lantern/SPEC.md's own
 // wording, so the tests can hold the screens to it (PROTOTYPE-PLAN.md section 5).
+// Words about the prototype itself are in src/bench/words.ts.
 //
 // Sentence case, no exclamation marks, and none of the words the design rules
 // out: nothing is overdue, missed or late, nothing counts what was not done, and
@@ -36,6 +37,7 @@ export const T = {
   startsWith: 'Starts with:',
   nextBooked: 'Next booked',
   bookedNow: 'Booked now',
+  nothingElsePlanned: 'Nothing else planned for today',
   nothingPlanned: 'Nothing planned for today',
   inboxHelp: 'Anything without a date is in the inbox.',
   openInbox: 'Open the inbox',
@@ -371,7 +373,7 @@ export function idleItemLabel(item: {
   const parts: string[] = [];
   if (item.stepsLeft > 0) parts.push(item.stepsLeft === 1 ? '1 step' : `${item.stepsLeft} steps`);
   if (item.minutes !== undefined) parts.push(durationSpoken(item.minutes));
-  if (item.endsAbout !== undefined) parts.push(`would end about ${clock24(item.endsAbout)}`);
+  if (item.endsAbout !== undefined) parts.push(wouldEndAbout(item.endsAbout));
   const starts = item.firstStep ? ` Starts with ${item.firstStep}.` : '';
   const meta = parts.length > 0 ? ` ${parts.join(', ')}` : '';
   return `${T.firstOnList}: ${item.title}.${starts}${meta}`.trimEnd();
@@ -389,3 +391,63 @@ export function deleteLine(hasSteps: boolean, hasNote = false): string {
   );
   return parts.length === 0 ? 'The task goes.' : `The task goes, with ${parts.join(' and ')}.`;
 }
+
+/** The Settings page. */
+export const SETTINGS = {
+  places: 'Places',
+  placesHelp: 'Tasks, Routines, Library and Me. Today and Focus stay charcoal.',
+  charcoal: 'Charcoal',
+  white: 'White',
+  doneList: 'List what got done today',
+  doneListHelp: 'Adds Done today to the rest of today, after Anytime today.',
+  off: 'Off',
+  on: 'On',
+  motion: 'Motion',
+  motionHelp:
+    'Reduced fades where things would move, and steps the bar once a minute, whatever the phone is set to.',
+  asPhone: 'As the phone',
+  reduced: 'Reduced',
+} as const;
+
+/**
+ * The six rows of the Library (SPEC 12; answers 21, 73 and 105). The names
+ * are SPEC's; the lines under them are proposals, which say in a few plain
+ * words what is behind the name and make no claim about evidence.
+ * "Preparing for an assessment" is the fifth row, its line the one
+ * design/lantern/app/library.md proposes. "How we know" no longer borrows
+ * the word "evidence", which a fourth tier, "Widely used", may not. Each
+ * opens a page that says it is not in this prototype.
+ */
+export const LIBRARY: readonly { topic: string; name: string; line: string }[] = [
+  { topic: 'sleep', name: 'Sleep', line: 'Bedtimes, waking and winding down' },
+  { topic: 'exercise', name: 'Exercise', line: 'Moving more, in small ways' },
+  { topic: 'mindfulness', name: 'Mindfulness', line: 'Short practices, a few minutes each' },
+  { topic: 'thinking', name: 'Thinking tools', line: 'If-then phrases and problem-solving' },
+  {
+    topic: 'assessment',
+    name: 'Preparing for an assessment',
+    line: 'Examples to take to a first appointment',
+  },
+  { topic: 'evidence', name: 'How we know', line: 'Why each tool is here, and how sure we are' },
+];
+
+/**
+ * What the app's page calls its link out, and where it goes. The app's page
+ * (src/kernel/shell/crisis.ts) writes both inline; tests/bench holds these to
+ * it word for word.
+ */
+export const CRISIS_LINK = {
+  text: 'Open findahelpline.com',
+  href: 'https://findahelpline.com',
+} as const;
+
+// ------------------------------------------------- the idle lantern's sentences
+
+/** "Free until 14:00", the sentence when nothing is planned before then. */
+export const freeUntil = (at: Date) => `Free until ${clock24(at)}`;
+/** "Pick up Sam at 15:30", under it. */
+export const taskAt = (title: string, at: Date) => `${title} at ${clock24(at)}`;
+export const wouldEndAbout = (at: Date) => `would end about ${clock24(at)}`;
+export const untilSpoken = (end: Date) => `until ${clock24(end)}`;
+export const startsSpoken = (start: Date, inMinutes: number) =>
+  `starts at ${clock24(start)}, in ${durationSpoken(inMinutes)}`;

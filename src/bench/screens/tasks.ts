@@ -17,11 +17,11 @@
 // ticked row stays where it was, its disc the way back, until the list is
 // next opened.
 
-import { duration, durationSpoken } from '../format';
-import { T, say } from '../strings';
+import { duration, durationSpoken } from '../../app/format';
+import { T, say } from '../../app/strings';
 import { TITLE, dayListNodes, meButton, type Built } from '../frame';
 import { durationTrack, h, icon, sep } from '../ui';
-import type { TaskList } from '../state';
+import type { TaskList } from '../../app/state';
 import type { TaskRow, TasksView } from '../view';
 
 export interface TasksActions {

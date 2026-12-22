@@ -12,7 +12,7 @@ import type { Task } from '../domains/tasks';
 import * as routineModel from '../domains/routines';
 import type { Shelf } from '../domains/routines';
 import { fromMinutes, loggingDay, parseIsoDate, type IsoDate } from '../kernel/dates';
-import { loggingDayStart } from './day';
+import { loggingDayStart } from '../app/day';
 
 const MINUTE = 60_000;
 

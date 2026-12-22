@@ -1,6 +1,7 @@
 // Mounting the prototype in a test, and reading it the way a person and a
 // screen reader do. Shared by screens.test.ts and never.test.ts.
 
+import { loadScenario } from '../../src/bench/scenario';
 import { vi } from 'vitest';
 import {
   createStore,
@@ -18,7 +19,7 @@ import {
   mountBench,
 } from '../../src/bench/app';
 import type { ScenarioId } from '../../src/bench/example';
-import { loadScenario, migrateBench, type BenchDomains } from '../../src/bench/state';
+import { migrateApp, type AppDomains } from '../../src/app/state';
 
 export interface Mounted {
   store: KernelStore;
@@ -41,11 +42,11 @@ let current: Mounted | undefined;
 export async function mount(
   at: string,
   scenario: ScenarioId | 'nothing' = 'example',
-  edit?: (state: BenchDomains, now: Date) => BenchDomains,
+  edit?: (state: AppDomains, now: Date) => AppDomains,
 ): Promise<Mounted> {
   return start(new Date(at), (state, now) => {
     if (scenario === 'nothing') return undefined;
-    const loaded = loadScenario(migrateBench(state, now), scenario, now);
+    const loaded = loadScenario(migrateApp(state, now), scenario, now);
     return edit ? edit(loaded, now) : loaded;
   });
 }
@@ -59,7 +60,7 @@ export async function mount(
 export async function reload(
   mounted: Mounted,
   minutesAway: number,
-  options: { hide?: boolean; edit?: (state: BenchDomains) => BenchDomains } = {},
+  options: { hide?: boolean; edit?: (state: AppDomains) => AppDomains } = {},
 ): Promise<Mounted> {
   if (options.hide ?? true) window.dispatchEvent(new Event('pagehide'));
   // Let what pagehide sent to storage land. Only promises stand between the
@@ -69,7 +70,7 @@ export async function reload(
   if (current === mounted) unmount();
   else mounted.destroy();
   const { edit } = options;
-  return start(at, (state) => (edit ? edit(state as BenchDomains) : undefined), mounted.storage);
+  return start(at, (state) => (edit ? edit(state as AppDomains) : undefined), mounted.storage);
 }
 
 async function start(
@@ -284,7 +285,7 @@ export function fly(mounted: Mounted, ms = 800): void {
 /** How many levels above the tab the current history entry stands for. */
 export const historyDepth = (): unknown => (history.state as { depth?: unknown } | null)?.depth;
 
-const state = (mounted: Mounted) => mounted.store.document().domains as BenchDomains;
+const state = (mounted: Mounted) => mounted.store.document().domains as AppDomains;
 export { state as stateOf };
 
 // ---------------------------------------------------------------- reading it

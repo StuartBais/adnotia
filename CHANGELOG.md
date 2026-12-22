@@ -27,6 +27,8 @@ waiting on a person.
 
 ### Added
 
+- The backup file has a written specification, enough to open one without Adnotia, in
+  `docs/10-backup-format.md`.
 - Adnotia now says what a browser extension can see, and offers a passcode at the start.
   An extension allowed to read the pages you visit can read what any website stores, and no
   website can tell you which extensions you have — there is no way for a page to ask. So the

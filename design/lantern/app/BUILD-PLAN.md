@@ -141,7 +141,7 @@ Three things in that table are easy to miss.
 
 ## 3. What Lantern needs that a web page cannot give
 
-The list is from "About this prototype" in `src/bench/screens/places.ts`, section 20 of `PROTOTYPE-PLAN.md`, SPEC section 6, and the area specs in this folder.
+The list is from "About this prototype" in `src/bench/words.ts`, section 20 of `PROTOTYPE-PLAN.md`, SPEC section 6, and the area specs in this folder.
 
 ### 3.1 One fact that is the same on every route
 
@@ -336,6 +336,8 @@ An Android phone should get the same trial. The prototype cannot be installed fu
 The order is the same for every route up to **the fork**. Everything before the fork is TypeScript with no page in it, or a document. On routes 1 and 2 it ships as written. On route 3 it becomes the specification and the shared test data, so it is not wasted, but it is not shipped.
 
 ### Before the fork: can start now
+
+**State, 22 December 2026.** Steps 1, 3 and 7 to 14 are done. Step 2's rules are answered and in `src/app/state.ts`, but what they keep is still stored under the prototype's own key, `domains.bench`; moving it is a schema version and needs a decision record. Of steps 4 to 6, the records are in their domains (ADR-051) and the pure code still sits in `src/modules`, where the first build uses it. `src/app/` holds steps 7, 10, 11 and 12; `docs/10-backup-format.md` is step 9. What is left before the fork is section G, which needs a Mac.
 
 **A. Decisions written down first.** Each is an ADR before code, as `CLAUDE.md` requires.
 

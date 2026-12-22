@@ -12,8 +12,15 @@
 // Like Today, what it is made of is fixed when it is built, and the ticker
 // moves the bar, the minutes and the spoken figures in place.
 
-import { focusFootParts, type NextLine } from '../state';
-import { SAY, T, focusContextLabel, minutesSpoken, say, type SpokenMinutes } from '../strings';
+import { focusFootParts, type NextLine } from '../../app/state';
+import {
+  SAY,
+  T,
+  focusContextLabel,
+  minutesSpoken,
+  say,
+  type SpokenMinutes,
+} from '../../app/strings';
 import { HINT_IDS, meButton, type Built } from '../frame';
 import { bar, dottedNodes, h, icon, patchBar, spoken } from '../ui';
 import type { PresentLive, PresentView } from '../view';

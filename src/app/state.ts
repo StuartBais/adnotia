@@ -1,12 +1,16 @@
-// The prototype's rules, as pure functions of the stored document and an
-// injected moment (design/lantern/PROTOTYPE-PLAN.md section 7). No DOM, no
-// clock of their own: every screen and every test asks these.
+// The app's rules, as pure functions of the stored document and an injected
+// moment (design/lantern/PROTOTYPE-PLAN.md section 7). No DOM, no clock of
+// their own: every screen and every test asks these. Written in the prototype
+// and moved out of it (BUILD-PLAN.md section 10, step 7), because the phone app
+// uses them whatever draws its screens.
 //
-// What is the prototype's own lives in `domains.bench`, one versioned object
+// What the shared domains have no place for lives in `domains.bench`, one versioned object
 // beside the shared domains, written in the same write as the task it goes
 // with (plan section 4). The task model has no paused state, no set aside and
 // no order for passed slots (gaps G1, G3 and G4); those are worked out here,
-// and the phone app will need real answers to them.
+// and the phone app will need real answers to them. The key keeps the
+// prototype's name because people have data under it: a place of its own in the
+// record is a schema version, with a decision record first.
 
 import * as model from '../domains/tasks';
 import type { Task, When } from '../domains/tasks';
@@ -21,7 +25,6 @@ import {
   type IsoDate,
 } from '../kernel/dates';
 import type { DomainsState } from '../kernel/store';
-import { buildScenario, type ScenarioId } from './example';
 import { lastInstantOf, loggingDayStart } from './day';
 import {
   clock24,
@@ -66,7 +69,7 @@ export type Page =
   | { kind: 'about' };
 
 /** Where the person was, written on hide and on a page change. */
-export interface BenchUi {
+export interface AppUi {
   at: string;
   tab: Tab;
   stack: Page[];
@@ -79,17 +82,17 @@ export interface BenchUi {
  * The owner's switches (plan section 4). There were four: what a session the
  * app closed reads is no longer one (answers 16 and 48).
  */
-export interface BenchSettings {
+export interface AppSettings {
   places: 'charcoal' | 'white';
   motion: 'system' | 'reduced';
 }
 
-export interface BenchDrafts {
+export interface AppDrafts {
   capture?: { text: string; to: 'inbox' | 'today' };
   fields: Record<string, string>;
 }
 
-export interface BenchState {
+export interface AppState {
   [key: string]: unknown;
   version: 1;
   /** The logging day the day-scoped fields belong to. */
@@ -104,19 +107,22 @@ export interface BenchState {
   passed: string[];
   /** Day-scoped, kept separately for running and idle. */
   drawer: { running: 'folded' | 'open'; idle: 'half' | 'folded' | 'open' };
-  ui?: BenchUi;
-  drafts: BenchDrafts;
-  settings: BenchSettings;
+  ui?: AppUi;
+  drafts: AppDrafts;
+  settings: AppSettings;
 }
 
-export type BenchDomains = DomainsState & { bench: BenchState };
+export type AppDomains = DomainsState & { bench: AppState };
 
-export const DEFAULT_SETTINGS: Readonly<BenchSettings> = Object.freeze({
+export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
   places: 'charcoal',
   motion: 'system',
 });
 
-const DEFAULT_DRAWER: BenchState['drawer'] = Object.freeze({ running: 'folded', idle: 'half' });
+export const DEFAULT_DRAWER: AppState['drawer'] = Object.freeze({
+  running: 'folded',
+  idle: 'half',
+});
 
 /**
  * A day no logging day can equal, so the day boundary runs once on data that
@@ -124,7 +130,7 @@ const DEFAULT_DRAWER: BenchState['drawer'] = Object.freeze({ running: 'folded', 
  */
 const NO_DAY = '';
 
-export function defaultBench(day: IsoDate): BenchState {
+export function defaultApp(day: IsoDate): AppState {
   return {
     version: 1,
     day,
@@ -177,7 +183,7 @@ function startedOn(task: Task, day: IsoDate): boolean {
 }
 
 /** Whether anything at all has today's date, done or not. */
-function hasToday(state: BenchDomains, day: IsoDate): boolean {
+function hasToday(state: AppDomains, day: IsoDate): boolean {
   return state.tasks.some(
     (task) => isTop(task) && task.when.kind !== 'none' && task.when.date === day,
   );
@@ -199,7 +205,7 @@ export type Present =
  * ended once that other task is done), and when it is set aside (SPEC 4 "What
  * paused means"). Ticking a task off is not working on it: no session, no stop.
  */
-export function present(state: BenchDomains, now: Date): Present {
+export function present(state: AppDomains, now: Date): Present {
   const running = model.running(state.tasks);
   if (running) return { kind: 'running', task: running };
 
@@ -407,11 +413,7 @@ export interface RestOptions {
   done?: boolean;
 }
 
-export function restOfToday(
-  state: BenchDomains,
-  now: Date,
-  options: RestOptions = {},
-): RestOfToday {
+export function restOfToday(state: AppDomains, now: Date, options: RestOptions = {}): RestOfToday {
   const today = loggingDay(now);
   const keep = options.keep ?? new Set<string>();
   const current = present(state, now);
@@ -514,7 +516,7 @@ function line(row: NextRow, fields: Partial<Omit<NextLine, 'kind' | 'row'>> & { 
  * rests at its lip. The present task is in no list, so the line names the true
  * next item, even on that item's own page.
  */
-export function nextLine(state: BenchDomains, now: Date, undo?: UndoLines): NextResult {
+export function nextLine(state: AppDomains, now: Date, undo?: UndoLines): NextResult {
   if (undo) return line('undo', { undo: undo.line1, title: undo.line2 });
 
   const today = loggingDay(now);
@@ -697,7 +699,7 @@ export type IdleLantern =
   | { rule: 3; task: TimedTask; at: Date }
   | { rule: 4; somethingDone: boolean };
 
-export function idleLantern(state: BenchDomains, now: Date): IdleLantern {
+export function idleLantern(state: AppDomains, now: Date): IdleLantern {
   const today = loggingDay(now);
   const at = now.getTime();
   const rest = restOfToday(state, now);
@@ -801,7 +803,7 @@ export function capsuleMode(
 
 /** Lifted on a charcoal place; plain charcoal on a white place and on the stone drawer. */
 export function capsuleLook(
-  places: BenchSettings['places'],
+  places: AppSettings['places'],
   drawer: DrawerPosition,
 ): 'lifted' | 'plain' {
   return drawer !== 'open' && places === 'charcoal' ? 'lifted' : 'plain';
@@ -833,7 +835,7 @@ export interface DrawerOptions {
  * it would hold nothing (undrawn; a proposal).
  */
 export function drawerPositions(
-  state: BenchDomains,
+  state: AppDomains,
   now: Date,
   options: DrawerOptions = {},
 ): DrawerRule {
@@ -864,9 +866,9 @@ export function drawerPositions(
  * went away, nothing is closed. Nothing records or shows the time away.
  */
 export function closeForgotten(
-  state: BenchDomains,
+  state: AppDomains,
   now: Date,
-): { state: BenchDomains; closed: string | undefined } {
+): { state: AppDomains; closed: string | undefined } {
   const unchanged = { state, closed: undefined };
   const running = model.running(state.tasks);
   const away = state.bench.away;
@@ -905,7 +907,7 @@ export function closeForgotten(
  * task's steps ticked. With none of those, the session's own start, so a
  * session nobody saw end counts nothing it cannot vouch for.
  */
-function lastSeen(state: BenchDomains, task: Task, started: number): number {
+function lastSeen(state: AppDomains, task: Task, started: number): number {
   const moments = [
     state.bench.away?.since,
     state.bench.ui?.at,
@@ -937,10 +939,10 @@ function lastSeen(state: BenchDomains, task: Task, started: number): number {
  * is the prototype's reading of it.
  */
 export function dayBoundary(
-  state: BenchDomains,
+  state: AppDomains,
   now: Date,
   options: { holding?: boolean } = {},
-): BenchDomains {
+): AppDomains {
   const today = loggingDay(now);
   if (state.bench.day === today) return state;
   const boundary = loggingDayStart(today).getTime();
@@ -1002,7 +1004,7 @@ export function dayBoundary(
  * slot order, the earlier first; each is added after those that passed before.
  * The present task is never moved, and neither is one started today.
  */
-export function passSlots(state: BenchDomains, now: Date): BenchDomains {
+export function passSlots(state: AppDomains, now: Date): AppDomains {
   const today = loggingDay(now);
   const current = present(state, now);
   const presentId = current.kind === 'none' ? undefined : current.task.id;
@@ -1044,7 +1046,7 @@ export function passSlots(state: BenchDomains, now: Date): BenchDomains {
  * screen from `ui` and needs it, falls back to when `ui` was written, for a
  * page killed before it could say it went away.
  */
-export function restoreRule(bench: BenchState, now: Date, boot = false): 'exact' | 'today' {
+export function restoreRule(bench: AppState, now: Date, boot = false): 'exact' | 'today' {
   if (boot && !bench.ui) return 'today';
   const record = bench.away?.since ?? (boot ? bench.ui?.at : undefined);
   if (record === undefined) return 'exact';
@@ -1060,10 +1062,10 @@ export function restoreRule(bench: BenchState, now: Date, boot = false): 'exact'
  * unchanged, the same object, when nothing moved.
  */
 export function wake(
-  state: BenchDomains,
+  state: AppDomains,
   now: Date,
   options: { boot?: boolean } = {},
-): { state: BenchDomains; restore: 'exact' | 'today'; closed: string | undefined } {
+): { state: AppDomains; restore: 'exact' | 'today'; closed: string | undefined } {
   const forgotten = closeForgotten(state, now);
   const turned = dayBoundary(forgotten.state, now);
   const passed = passSlots(turned, now);
@@ -1081,7 +1083,7 @@ export function wake(
   return { state: { ...rested, bench }, restore, closed: forgotten.closed };
 }
 
-function restDrawer(state: BenchDomains): BenchDomains {
+function restDrawer(state: AppDomains): AppDomains {
   const { running, idle } = state.bench.drawer;
   if (running !== 'open' && idle !== 'open') return state;
   const drawer = {
@@ -1126,7 +1128,7 @@ function isMark(value: unknown): value is { taskId: string; at: string } {
   return isRecord(value) && typeof value['taskId'] === 'string' && typeof value['at'] === 'string';
 }
 
-function readUi(value: unknown): BenchUi | undefined {
+function readUi(value: unknown): AppUi | undefined {
   if (!isRecord(value) || typeof value['at'] !== 'string') return undefined;
   if (!TABS.includes(value['tab'] as Tab) || !LISTS.includes(value['list'] as TaskList)) {
     return undefined;
@@ -1140,7 +1142,7 @@ function readUi(value: unknown): BenchUi | undefined {
     }
   }
   const focus = value['focus'];
-  const ui: BenchUi = {
+  const ui: AppUi = {
     at: value['at'],
     tab: value['tab'] as Tab,
     stack: [...stack],
@@ -1154,8 +1156,8 @@ function readUi(value: unknown): BenchUi | undefined {
 }
 
 /** A stored bench object made whole, keeping any key it does not know. */
-function readBench(value: unknown): BenchState {
-  if (!isRecord(value)) return defaultBench(NO_DAY);
+function readApp(value: unknown): AppState {
+  if (!isRecord(value)) return defaultApp(NO_DAY);
   const drawer = isRecord(value['drawer']) ? value['drawer'] : {};
   const drafts = isRecord(value['drafts']) ? value['drafts'] : {};
   const settings = isRecord(value['settings']) ? value['settings'] : {};
@@ -1199,7 +1201,7 @@ function readBench(value: unknown): BenchState {
   const ui = readUi(value['ui']);
   if (ui) bench['ui'] = ui;
   else delete bench['ui'];
-  return bench as BenchState;
+  return bench as AppState;
 }
 
 // What follows reads the records inside the shared domains. A stored copy
@@ -1399,9 +1401,9 @@ function readRecords(domains: DomainsState, now: Date): DomainsState {
  * and wake agree. The record of going away is left for the boot's wake, whose
  * restore rule reads it. Safe to run twice.
  */
-export function migrateBench(domains: DomainsState, now: Date): BenchDomains {
+export function migrateApp(domains: DomainsState, now: Date): AppDomains {
   const { focus: _focus, ...rest } = readRecords(domains, now);
-  const read = { ...rest, bench: readBench(domains['bench']) } as BenchDomains;
+  const read = { ...rest, bench: readApp(domains['bench']) } as AppDomains;
   return dayBoundary(closeForgotten(read, now).state, now);
 }
 
@@ -1465,7 +1467,7 @@ function draftsIn(domains: Readonly<DomainsState>): Record<string, unknown> {
 export function draftsSince(
   base: Readonly<DomainsState>,
   mine: Readonly<DomainsState>,
-): BenchDrafts | undefined {
+): AppDrafts | undefined {
   const before = draftsIn(base);
   const now = draftsIn(mine);
   const fields: Record<string, string> = {};
@@ -1485,30 +1487,11 @@ export function draftsSince(
 }
 
 /** A copy with those drafts put into it, over the ones it holds for the same fields. */
-export function withDrafts(domains: Readonly<DomainsState>, drafts: BenchDrafts): DomainsState {
+export function withDrafts(domains: Readonly<DomainsState>, drafts: AppDrafts): DomainsState {
   const bench = domains['bench'];
   if (!isRecord(bench)) return domains;
   const held = draftsIn(domains);
   const fields = { ...(isRecord(held['fields']) ? held['fields'] : {}), ...drafts.fields };
   const next = { ...held, ...(drafts.capture ? { capture: drafts.capture } : {}), fields };
   return { ...domains, bench: { ...bench, drafts: next } };
-}
-
-/**
- * A scenario button (plan section 11). The records and the day are replaced;
- * the owner's settings, drafts and rewards are kept; then the app wakes, so a
- * forgotten clock closes, the day turns and slots pass as they would on a phone.
- * It opens on Today.
- */
-export function loadScenario(state: BenchDomains, id: ScenarioId, now: Date): BenchDomains {
-  const built = buildScenario(id, now);
-  const { setAside: _a, closedByApp: _c, ui: _u, away: _w, ...kept } = state.bench;
-  const bench: BenchState = {
-    ...kept,
-    day: built.day,
-    passed: [],
-    drawer: { ...DEFAULT_DRAWER },
-    ...(built.away === undefined ? {} : { away: built.away }),
-  };
-  return wake({ ...state, tasks: built.tasks, routines: built.routines, bench }, now).state;
 }

@@ -6,6 +6,7 @@
 // a part is rebuilt only when what it holds changes, never because a second
 // passed.
 
+import { freeUntil, taskAt, wouldEndAbout, untilSpoken, startsSpoken } from '../app/strings';
 import * as model from '../domains/tasks';
 import type { Task } from '../domains/tasks';
 import { runsOn } from '../domains/routines';
@@ -21,14 +22,14 @@ import {
   restOfToday,
   stepFacts,
   timeFacts,
-  type BenchDomains,
+  type AppDomains,
   type IdleLantern,
   type Present,
   type StepFacts,
   type TimeFacts,
   type TimedTask,
-} from './state';
-import { clock24, dotted, duration, durationSpoken, longDate, stepCount } from './format';
+} from '../app/state';
+import { clock24, dotted, duration, durationSpoken, longDate, stepCount } from '../app/format';
 import {
   T,
   idleItemLabel,
@@ -36,7 +37,7 @@ import {
   say,
   type SpokenMinutes,
   type SpokenNow,
-} from './strings';
+} from '../app/strings';
 import type { BarLook } from './ui';
 
 // ---------------------------------------------------------------- the present
@@ -62,7 +63,7 @@ export interface PresentLive {
   spoken: SpokenNow;
 }
 
-export function presentView(state: BenchDomains, now: Date): PresentView | undefined {
+export function presentView(state: AppDomains, now: Date): PresentView | undefined {
   const current = present(state, now);
   if (current.kind === 'none') return undefined;
   const steps = stepFacts(state.tasks, current.task);
@@ -154,7 +155,7 @@ export interface IdleView {
   start: boolean;
 }
 
-export function todayView(state: BenchDomains, now: Date): TodayView {
+export function todayView(state: AppDomains, now: Date): TodayView {
   const date = longDate(loggingDay(now));
   const lit = presentView(state, now);
   if (lit) return { kind: 'lit', date, present: lit };
@@ -165,7 +166,7 @@ export function todayView(state: BenchDomains, now: Date): TodayView {
       date,
       // Undrawn: everything dated today is done. "Nothing planned" would be
       // untrue of a day that had a plan, so it says nothing else is.
-      heading: idle.somethingDone ? 'Nothing else planned for today' : T.nothingPlanned,
+      heading: idle.somethingDone ? T.nothingElsePlanned : T.nothingPlanned,
     };
   }
   return { kind: 'idle', date, idle: idleView(idle) };
@@ -177,8 +178,8 @@ function idleView(idle: Exclude<IdleLantern, { rule: 4 }>): IdleView {
     case 1: {
       const label = idle.underway ? T.bookedNow : T.nextBooked;
       const statusSpoken = idle.underway
-        ? `until ${clock24(idle.end)}`
-        : `starts at ${clock24(idle.start)}, in ${durationSpoken(idle.inMinutes)}`;
+        ? untilSpoken(idle.end)
+        : startsSpoken(idle.start, idle.inMinutes);
       return {
         rule: 1,
         status,
@@ -197,7 +198,7 @@ function idleView(idle: Exclude<IdleLantern, { rule: 4 }>): IdleView {
       const meta = dotted(
         idle.stepsLeft > 0 ? stepCount(idle.stepsLeft) : undefined,
         idle.minutes === undefined ? undefined : duration(idle.minutes),
-        idle.endsAbout === undefined ? undefined : `would end about ${clock24(idle.endsAbout)}`,
+        idle.endsAbout === undefined ? undefined : wouldEndAbout(idle.endsAbout),
       );
       return {
         rule: 2,
@@ -220,8 +221,8 @@ function idleView(idle: Exclude<IdleLantern, { rule: 4 }>): IdleView {
       };
     }
     case 3: {
-      const sentence = `Free until ${clock24(idle.at)}`;
-      const under = `${idle.task.title} at ${clock24(idle.at)}`;
+      const sentence = freeUntil(idle.at);
+      const under = taskAt(idle.task.title, idle.at);
       return {
         rule: 3,
         status: undefined,
@@ -315,7 +316,7 @@ const timedRow = (task: TimedTask, inMinutes: number | undefined): TimedRow => {
 };
 
 export function dayList(
-  state: BenchDomains,
+  state: AppDomains,
   now: Date,
   options: {
     exclude?: string;
@@ -406,7 +407,7 @@ const isTop = (task: Task) => task.parentId === undefined;
  * A row's facts. In Done the row is the title alone: what is left of a task
  * that is finished is not a thing to show.
  */
-function taskRow(state: BenchDomains, task: Task, bare = false): TaskRow {
+function taskRow(state: AppDomains, task: Task, bare = false): TaskRow {
   const left = stepFacts(state.tasks, task).left;
   const timed = task.when.kind === 'timed' ? task.when : undefined;
   const minutes = timed ? timed.durationMinutes : task.estimateMinutes;
@@ -451,7 +452,7 @@ export interface TasksOptions {
  * says how many, and none says how long anything waited.
  */
 export function tasksView(
-  state: BenchDomains,
+  state: AppDomains,
   now: Date,
   list: 'inbox' | 'today' | 'coming' | 'done',
   options: TasksOptions = {},
@@ -579,7 +580,7 @@ export interface TaskPageView {
   present: PresentView | undefined;
 }
 
-export function taskPageView(state: BenchDomains, now: Date, id: string): TaskPageView | undefined {
+export function taskPageView(state: AppDomains, now: Date, id: string): TaskPageView | undefined {
   const task = state.tasks.find((item) => item.id === id);
   if (!task) return undefined;
   const lit = presentView(state, now);
@@ -634,7 +635,7 @@ export interface RoutineRow {
 }
 
 /** Which routines ran today: a run of theirs finished on today's logging day. */
-function ranToday(state: BenchDomains, now: Date): Set<string> {
+function ranToday(state: AppDomains, now: Date): Set<string> {
   return new Set(
     runsOn(state.routines.runs, loggingDay(now))
       .filter((run) => run.finishedAt !== undefined)
@@ -643,7 +644,7 @@ function ranToday(state: BenchDomains, now: Date): Set<string> {
 }
 
 /** The adult's routines, in their own order, with nothing counted but their steps. */
-export function routinesView(state: BenchDomains, now: Date): RoutineRow[] {
+export function routinesView(state: AppDomains, now: Date): RoutineRow[] {
   const ran = ranToday(state, now);
   return state.routines.routines.map((routine) => ({
     id: routine.id,
@@ -673,7 +674,7 @@ export interface RoutinePageView {
   instead: { title: string; step: number | undefined } | undefined;
 }
 
-export function routinePageView(state: BenchDomains, id: string): RoutinePageView | undefined {
+export function routinePageView(state: AppDomains, id: string): RoutinePageView | undefined {
   const routine = state.routines.routines.find((item) => item.id === id);
   if (!routine) return undefined;
   const running = model.running(state.tasks);
@@ -690,32 +691,6 @@ export function routinePageView(state: BenchDomains, id: string): RoutinePageVie
       : undefined,
   };
 }
-
-// ---------------------------------------------------------------- Library
-
-/**
- * The six rows of the Library (SPEC 12; answers 21, 73 and 105). The names
- * are SPEC's; the lines under them are proposals, which say in a few plain
- * words what is behind the name and make no claim about evidence.
- * "Preparing for an assessment" is the fifth row, its line the one
- * design/lantern/app/library.md proposes. "How we know" no longer borrows
- * the word "evidence", which a fourth tier, "Widely used", may not. Each
- * opens a page that says it is not in this prototype.
- */
-export const LIBRARY: readonly { topic: string; name: string; line: string }[] = [
-  { topic: 'sleep', name: 'Sleep', line: 'Bedtimes, waking and winding down' },
-  { topic: 'exercise', name: 'Exercise', line: 'Moving more, in small ways' },
-  { topic: 'mindfulness', name: 'Mindfulness', line: 'Short practices, a few minutes each' },
-  { topic: 'thinking', name: 'Thinking tools', line: 'If-then phrases and problem-solving' },
-  {
-    topic: 'assessment',
-    name: 'Preparing for an assessment',
-    line: 'Examples to take to a first appointment',
-  },
-  { topic: 'evidence', name: 'How we know', line: 'Why each tool is here, and how sure we are' },
-];
-
-export const libraryTopic = (topic: string) => LIBRARY.find((item) => item.topic === topic);
 
 /** Estimates, for the running page's meta line: the one the bar measures. */
 export { estimateOf };

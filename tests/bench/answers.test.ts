@@ -1,21 +1,16 @@
+import { CRISIS_LINK } from '../../src/app/strings';
 import { readFileSync } from 'node:fs';
+import { loadScenario } from '../../src/bench/scenario';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CRISIS_STRINGS, crisisPage } from '../../src/kernel/shell/crisis';
 import { fitStep } from '../../src/bench/screens/focus';
-import { CRISIS_LINK } from '../../src/bench/screens/places';
 import * as model from '../../src/domains/tasks';
-import * as act from '../../src/bench/actions';
+import * as act from '../../src/app/actions';
 import { LIGHTING_MS, TAP_GUARD } from '../../src/bench/app';
 import { EMAIL } from '../../src/bench/example';
-import {
-  loadScenario,
-  migrateBench,
-  nextBookable,
-  slotStart,
-  type BenchDomains,
-} from '../../src/bench/state';
-import { deleteLine } from '../../src/bench/strings';
+import { migrateApp, nextBookable, slotStart, type AppDomains } from '../../src/app/state';
+import { deleteLine } from '../../src/app/strings';
 import { emptyDomains } from '../../src/kernel/store';
 import {
   advance,
@@ -211,9 +206,9 @@ describe('Delete (answer 11)', () => {
 
   it('takes back a delete in the model: the task, its steps, its marks and its draft', () => {
     const now = new Date(TUE_1005);
-    const base = loadScenario(migrateBench(emptyDomains(), now), 'example', now);
+    const base = loadScenario(migrateApp(emptyDomains(), now), 'example', now);
     const email = base.tasks.find((task) => task.title === EMAIL)!;
-    const state: BenchDomains = {
+    const state: AppDomains = {
       ...base,
       bench: {
         ...base.bench,
@@ -235,7 +230,7 @@ describe('Delete (answer 11)', () => {
 
   it('brings a running task back stopped if something else has started since', () => {
     const now = new Date(TUE_1005);
-    const state = loadScenario(migrateBench(emptyDomains(), now), 'example', now);
+    const state = loadScenario(migrateApp(emptyDomains(), now), 'example', now);
     const email = state.tasks.find((task) => task.title === EMAIL)!;
     const gone = act.remove(state, email.id);
     const other = gone.state.tasks.find((task) => task.parentId === undefined)!;
