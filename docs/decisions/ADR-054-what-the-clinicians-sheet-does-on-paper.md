@@ -64,3 +64,16 @@ meaning still goes to grey.
   rules.
 - `src/styles/print.css` changes when the report is rebuilt, with the print
   snapshot updated on purpose. Nothing in `src/` is changed by this record.
+
+## Note, 22 December 2026: done, with the year and page numbers
+
+The four rules are in `src/styles/print.css`. So are the page numbers of answer
+161, as a page margin box, which a browser that does not support one leaves out.
+The year is on the three dates of the letterhead, and so on the Family space's
+reports, which share it. The heart-rate clause no field could fill is removed
+(answer 86).
+
+The Sleep section still prints its table in the first build, because the first
+build still asks the questions that fill it. A record holding only times prints
+the two lines of answers 81 and 163, and a test holds that. The table goes when
+the medication log has its own night (ADR-051).

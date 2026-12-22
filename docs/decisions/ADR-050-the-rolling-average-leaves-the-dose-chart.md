@@ -81,3 +81,9 @@ the qualified reviewer, as a courtesy and not a gate.
 - `design/lantern/app/report-sheet-without-average.html` becomes the sheet.
   The sheet with the average is kept only as the record of what was drawn.
 - A clinician loses a line they could see by eye from the dots.
+
+## Note, 22 December 2026: done
+
+The dashed series, its legend sentence and its styles are gone from the code,
+and the flat-focus note has its new ending. The chart helper lost its trend line
+altogether, so nothing else can draw one by accident.

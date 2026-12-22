@@ -70,16 +70,10 @@ export interface DosesContext {
   days: Readonly<Record<IsoDate, MedicationDay>>;
 }
 
-/** How many days the rolling average of focus looks back over. */
-const WINDOW = 7;
-/** Fewer ratings than this in the window and the average is noise. */
-const MIN_IN_WINDOW = 3;
-
 export interface DoseSeries {
   columns: StepColumn[];
   first: IsoDate;
   last: IsoDate;
-  hasTrend: boolean;
 }
 
 /** The columns of the chart: one per day that recorded a dose. */
@@ -94,24 +88,14 @@ export function doseSeries(context: DosesContext): DoseSeries | undefined {
   const last = points[points.length - 1];
   if (first === undefined || last === undefined || points.length < 2) return undefined;
 
-  let hasTrend = false;
-  const columns = points.map((point, index) => {
-    const column: StepColumn = { step: point.dose };
-    if (typeof point.day.focus === 'number') column.point = point.day.focus;
-    if (point.day.rebound === 'rough') column.flag = true;
-
-    const window = points
-      .slice(Math.max(0, index - (WINDOW - 1)), index + 1)
-      .map((other) => other.day.focus)
-      .filter((value): value is number => typeof value === 'number');
-    if (window.length >= MIN_IN_WINDOW) {
-      column.trend = window.reduce((a, b) => a + b, 0) / window.length;
-      hasTrend = true;
-    }
+  const columns = points.map(({ day, dose }) => {
+    const column: StepColumn = { step: dose };
+    if (typeof day.focus === 'number') column.point = day.focus;
+    if (day.rebound === 'rough') column.flag = true;
     return column;
   });
 
-  return { columns, first: first.date, last: last.date, hasTrend };
+  return { columns, first: first.date, last: last.date };
 }
 
 const DOSE_HEADING = 'Dose over time';
@@ -139,23 +123,14 @@ function doseSummary(series: {
   );
 }
 
-function doseLegend(hasTrend: boolean): string {
-  return (
-    "Solid line: daily dose (left scale). Dots: each day's focus rating (right scale). " +
-    // Describes, never instructs. The monolith said "read this, not the dots",
-    // which tells a clinician how to weigh a derived series rather than saying
-    // what it is. See the regulatory review in docs/03-scope.md: the MHRA's
-    // monitoring guidance excepts a symptom diary but warns that "the addition
-    // of features that enhance the data presented" can change the answer, and a
-    // rolling average carrying an instruction is the clearest example of that in
-    // this app. The fact that justified the advice is kept; the advice is not.
-    (hasTrend
-      ? 'Dashed line: 7-day rolling average of focus. A single day’s rating moves more ' +
-        'than the underlying picture does. '
-      : '') +
-    'Bars below the axis: rough crash days.'
-  );
-}
+/**
+ * Every mark is a number the person entered. A rolling average of focus was
+ * drawn here once, and ADR-050 took it out: it was the one series on the sheet
+ * nobody had entered, and putting it back needs a qualified reviewer first.
+ */
+const DOSE_LEGEND =
+  "Solid line: daily dose (left scale). Dots: each day's focus rating (right scale). " +
+  'Bars below the axis: rough crash days.';
 
 export const doseOverTimeSection: ReportSection = {
   report: 'clinical',
@@ -174,7 +149,7 @@ export const doseOverTimeSection: ReportSection = {
       startLabel: formatShortDate(series.first),
       endLabel: formatShortDate(series.last),
       title: 'Dose over time with daily focus ratings',
-      legend: doseLegend(series.hasTrend),
+      legend: DOSE_LEGEND,
     });
     return chart === ''
       ? ''
@@ -190,7 +165,7 @@ export const doseOverTimeSection: ReportSection = {
       '-'.repeat(DOSE_HEADING.length),
       chartNote('dose chart'),
       doseSummary(series),
-      doseLegend(series.hasTrend),
+      DOSE_LEGEND,
     ].join('\n');
   },
 };

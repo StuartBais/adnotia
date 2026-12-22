@@ -50,7 +50,7 @@ Everything a person has is one JSON document. It is persisted whole on every deb
           "heart": "fine",
           "side": ["dry"],
           "detail": {
-            "dry": { "sev": "mild", "time": "11:00", "note": "", "bpm": "" }
+            "dry": { "sev": "mild", "time": "11:00", "note": "" }
           }
         }
       }

@@ -32,9 +32,14 @@ function n(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
-function svg(viewBox: string, title: string, body: string, height?: string): string {
+function svg(
+  viewBox: string,
+  title: string,
+  body: string,
+  { height, className }: { height?: string; className?: string } = {},
+): string {
   return (
-    `<svg viewBox="${viewBox}" width="100%"${height === undefined ? '' : ` height="${height}"`}` +
+    `<svg${className === undefined ? '' : ` class="${className}"`} viewBox="${viewBox}" width="100%"${height === undefined ? '' : ` height="${height}"`}` +
     ` role="img" aria-label="${escape(title.slice(0, NS_TITLE_LIMIT))}">${body}</svg>`
   );
 }
@@ -46,15 +51,13 @@ export interface StepColumn {
   step: number;
   /** A dot on the right scale. */
   point?: number | null;
-  /** A dashed-line value on the right scale. */
-  trend?: number | null;
   /** A bar below the axis. */
   flag?: boolean;
 }
 
 export interface StepChartOptions {
   columns: readonly StepColumn[];
-  /** The right-hand scale the dots and the trend line are drawn against. */
+  /** The right-hand scale the dots are drawn against. */
   pointScale: { min: number; max: number; label: string };
   startLabel: string;
   endLabel: string;
@@ -64,8 +67,8 @@ export interface StepChartOptions {
 }
 
 /**
- * A stair line on a left scale with dots, a dashed trend and flag bars on a
- * right one. Two columns is the least that makes a line; below that the caller
+ * A stair line on a left scale with dots on a right one and flag bars below the
+ * axis. Two columns is the least that makes a line; below that the caller
  * gets an empty string and says something in words instead.
  */
 export function stepChart(options: StepChartOptions): string {
@@ -101,18 +104,12 @@ export function stepChart(options: StepChartOptions): string {
   });
 
   let marks = '';
-  let trend = '';
-  let segments = 0;
   columns.forEach((column, index) => {
     if (typeof column.point === 'number') {
       marks += `<circle class="dot" cx="${n(x(index))}" cy="${n(yPoint(column.point))}" r="2"/>`;
     }
     if (column.flag === true) {
       marks += `<rect class="rb" x="${n(x(index) - 1.5)}" y="${n(H - PB + 3)}" width="3" height="5"/>`;
-    }
-    if (typeof column.trend === 'number') {
-      trend += `${segments === 0 ? 'M' : ' L'}${n(x(index))} ${n(yPoint(column.trend))}`;
-      segments++;
     }
   });
 
@@ -123,13 +120,11 @@ export function stepChart(options: StepChartOptions): string {
     `<text class="tick" x="${W - PR + 5}" y="${n(yPoint(max) + 3)}">${escape(options.pointScale.label)}</text>` +
     `<text class="tick" x="${W - PR + 5}" y="${n(yPoint(min) + 3)}">${escape(String(min))}</text>` +
     `<path class="stair" d="${path}"/>` +
-    // One point is not a trend. Two is the least that draws as a line.
-    (segments >= 2 ? `<path class="trend" d="${trend}"/>` : '') +
     marks +
     `<text class="tick" x="${PL}" y="${H - 4}">${escape(options.startLabel)}</text>` +
     `<text class="tick" x="${W - PR}" y="${H - 4}" text-anchor="end">${escape(options.endLabel)}</text>`;
 
-  return svg(`0 0 ${W} ${H}`, options.title, body, '120') + legend(options.legend);
+  return svg(`0 0 ${W} ${H}`, options.title, body, { height: '120' }) + legend(options.legend);
 }
 
 /** Whether `stepChart` would draw anything for this many columns. */
@@ -233,7 +228,11 @@ export function dayTimeline(options: DayTimelineOptions): string {
       `${escape(names[index] ?? '')}</text>`;
   });
 
-  return svg(`0 0 ${W} ${H}`, options.title, ticks + body + labels) + legend(options.legend);
+  // Named so that print.css can hold it to a height (ADR-054).
+  const drawn = svg(`0 0 ${W} ${H}`, options.title, ticks + body + labels, {
+    className: 'daytimeline',
+  });
+  return drawn + legend(options.legend);
 }
 
 // ------------------------------------------------------------ severity grid

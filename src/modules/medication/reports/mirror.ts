@@ -75,7 +75,7 @@ export function observations(context: MirrorContext): MirrorObservation[] {
         text:
           `It averaged ${oneDecimal(early)} over the first half of your time on ${label} and ` +
           `${oneDecimal(late)} over the second. If it feels like more has changed than that, ` +
-          'it is worth deciding whether what you want adjusted is the dose or the timing.',
+          'it is worth saying so at the appointment.',
       });
     }
   }

@@ -252,6 +252,7 @@ export function formatDuration(minutes: number | null): string {
 export function formatLongDate(date: IsoDate): string {
   return parseIsoDate(date).toLocaleDateString(undefined, {
     weekday: 'long',
+    year: 'numeric',
     month: 'long',
     day: 'numeric',
   });

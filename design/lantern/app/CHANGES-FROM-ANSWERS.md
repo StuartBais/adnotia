@@ -415,7 +415,12 @@ Decision records first, before the code that needs them.
 
 ## 4. The first route-independent code
 
-State: left for the next round. Nothing here is started. The decision records
+State: the report is done, 22 December 2026, except two parts. The Sleep
+section still prints its table while the first build asks the questions that
+fill it (a record of times alone prints the two lines), and the report as data
+(156) is not started, because the HTML it would draw is what every route uses
+already. The flat-focus note (96) and Daily record's line (94) are done with it.
+Nothing else here is started. The decision records
 it waits on now exist (ADR-050 to ADR-055), so none of it is blocked on a
 document.
 

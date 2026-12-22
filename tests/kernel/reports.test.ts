@@ -487,11 +487,11 @@ describe('the whole clinical report, built from the real modules', () => {
     );
   });
 
-  it('still says what the rolling average is', () => {
-    // The rule is describe, not go quiet. Removing the instruction must not
-    // remove the fact that made it good advice.
-    expect(report.html).toContain('7-day rolling average of focus');
-    expect(report.html).toContain('moves more than the underlying picture does');
+  it('carries no series the person did not enter, on paper or as text (ADR-050)', () => {
+    for (const out of [report.html, report.text]) {
+      expect(out).not.toMatch(/rolling average|dashed line|underlying picture/i);
+      expect(out).toContain('Bars below the axis: rough crash days.');
+    }
   });
 });
 

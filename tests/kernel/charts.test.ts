@@ -54,15 +54,6 @@ describe('the step chart', () => {
     expect(ys[1]).toBeLessThan(ys[0] as number);
   });
 
-  it('will not draw a trend line from a single point', () => {
-    expect(chart({ columns: columns([30, 30, 50], [{ trend: 3 }, {}, {}]) })).not.toContain(
-      'trend',
-    );
-    expect(chart({ columns: columns([30, 30, 50], [{ trend: 3 }, { trend: 4 }, {}]) })).toContain(
-      'class="trend"',
-    );
-  });
-
   it('puts a bar below the axis for a flagged column', () => {
     expect(chart({ columns: columns([30, 30, 50], [{}, {}, { flag: true }]) })).toContain(
       'class="rb"',

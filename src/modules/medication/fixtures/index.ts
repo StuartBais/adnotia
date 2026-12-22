@@ -32,7 +32,7 @@ export const threeDays = slice({
     appetite: 'reduced',
     heart: 'fine',
     side: ['dry'],
-    detail: { dry: { sev: 'mild', time: '11:00', note: '', bpm: '' } },
+    detail: { dry: { sev: 'mild', time: '11:00', note: '' } },
   },
   // A day where the dose was taken late and little else was filled in.
   '2026-09-03': {
@@ -59,8 +59,8 @@ export const threeDays = slice({
     heart: 'fine',
     side: ['dry', 'jitters'],
     detail: {
-      dry: { sev: 'mild', time: '11:00', note: '', bpm: '' },
-      jitters: { sev: 'moderate', time: '10:00', note: 'Worst in the first hour', bpm: '' },
+      dry: { sev: 'mild', time: '11:00', note: '' },
+      jitters: { sev: 'moderate', time: '10:00', note: 'Worst in the first hour' },
     },
   },
 });

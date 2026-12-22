@@ -146,7 +146,7 @@ Against that, the things that keep it on the right side are structural rather th
 
 #### Note, 17 December 2026: the rolling average is removed
 
-`decisions/ADR-050-the-rolling-average-leaves-the-dose-chart.md` removes the 7-day rolling average and its legend sentence from the dose chart, by the owner's delegation (ADR-049). Item 1 in the list above is gone: every mark left on that chart is a number the person entered. The removal, and the new ending of the "Before you go" note below, are decided by ADR-050 and are not yet in the code: the first build, which is what the site serves, still draws the average with its legend sentence and still shows the old sentence, until the report is rebuilt. The text above is left as it was written, as the record of the review.
+`decisions/ADR-050-the-rolling-average-leaves-the-dose-chart.md` removes the 7-day rolling average and its legend sentence from the dose chart, by the owner's delegation (ADR-049). Item 1 in the list above is gone: every mark left on that chart is a number the person entered. The removal, and the new ending of the "Before you go" note below, are decided by ADR-050 and have been in the code since 22 December 2026. The text above is left as it was written, as the record of the review.
 
 Nothing here has been reviewed since, and the assessment is not changed by this note. The questions for a qualified person now start at item 2, the dose chart's juxtaposition of dose and focus. The other two stand: whether the `clinical` report's name and its framing as a document for an appointment make an implied medical claim, and whether the position differs under EU MDR Rule 11. Putting the average back would need that person to say so first.
 

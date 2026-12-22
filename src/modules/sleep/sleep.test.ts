@@ -114,3 +114,24 @@ describe('sleep: the Library entry', () => {
     expect(manifest.contributes.library.nextReview).toBe('2027-03');
   });
 });
+
+describe('sleep: the section from times alone', () => {
+  // What the medication log will hold: lights out, awake and hours. The section
+  // is then two lines and no table (answers 81 and 163).
+  const section = manifest.contributes.reports!.find((one) => one.report === 'clinical')!;
+  const night = { bed: '23:00', wake: '07:00', hours: '7.5' };
+
+  it('prints two lines and no table', () => {
+    const context = { dates: ['2026-09-01', '2026-09-02'], days: { '2026-09-01': night } };
+    const html = section.render(context);
+    expect(html.match(/<p /g)).toHaveLength(2);
+    expect(html).toContain('1 of 2 nights recorded.');
+    expect(html).toContain('<b>7.5h</b> recorded as time asleep');
+    expect(html).not.toContain('<table');
+    expect(section.renderText(context).split('\n')).toHaveLength(4);
+  });
+
+  it('is left out when there are no nights', () => {
+    expect(section.when?.({ dates: ['2026-09-01'], days: {} })).toBe(false);
+  });
+});
