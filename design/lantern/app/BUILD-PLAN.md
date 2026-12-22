@@ -1,6 +1,26 @@
 # Building the real app: a plan for three routes
 
-Status: draft 1 · 16 December 2026 · For the owner. Nothing here is decided.
+Status: draft 1 · 16 December 2026, with the answers of 17 December added on 22 December 2026.
+
+## Where this stands after the answers
+
+The plan below is left as it was written, so the reasons stay readable. The owner delegated its questions (ADR-049), and this is what the answers settle. Where the two disagree, this part wins. The numbers in brackets are the questions in `QUESTIONS.md`.
+
+- **The route is wrap, provisionally (147).** It stands on two conditions. The home-screen copy of `/bench/` feels like an app on the iPhone, by section 9, items 1 to 5. And the app's text follows the phone's text size and holds at the largest sizes (148), so partial following is not acceptable, though Bold Text not reaching the app is. If either fails, the route is React Native.
+- **No trial yet (149).** Nothing is installed, and the throwaway wrap waits for the owner's own yes.
+- **Plugins (150).** Printing, the Lock Screen bridge and the key store with biometrics are small plugins written in this repository. Capacitor's official ones may be used for haptics, alerts, sharing, files and the keyboard, each read, licence-checked and approved by the owner first.
+- **The phone's own unlock is in the first version (136),** off until the person turns it on, so the key store is first-version work.
+- **Words outside the encrypted record (139)** exist only while the person has turned on the switch that shows them on the Lock Screen. With a passcode set the default is minutes and a bar, with no words.
+- **The stored record goes to schema version 3 (151).** ADR-051 records it. Step A1 below is settled by it.
+- **The rolling average goes (90).** ADR-050 records it. Step C8 below needs no switch.
+- **Android has no internet permission (154),** and the build fails if the finished app lists it. If Google's purchase library needs it, there are no paid extensions on Android.
+- **Reminders on Android (155)** ask for exact timing when the person sets their first timed reminder. Without it, a reminder is described as "about that time". How late that is has to be measured on a phone before the words are fixed.
+- **Android before the route is final (153):** the same five things, and the back gesture against the drawer. The prototype has a manifest of its own for this.
+- **The sheet for a clinician (156)** is drawn from the existing report HTML on every route.
+- **What the app must do on any route:** never run two copies against one store (56), honour Reduce Transparency (33), be held upright (25) and follow the phone's 12 or 24-hour clock (50).
+- **A Mac and an Android phone (152, 54)** are assumed not to be to hand, so section 10 G and every check on a phone wait.
+
+No check on a phone has been run, so there are no results to record. Test counts below are from 16 December.
 
 The owner has decided to build the phone app in Lantern with the Now capsule. The owner has not decided how. The three routes are:
 

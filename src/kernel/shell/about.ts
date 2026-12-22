@@ -78,8 +78,9 @@ export const ABOUT_STRINGS = {
       'It cannot protect what is on the screen while you are using the app, and nothing that ' +
       'runs in a browser can.',
     'If that matters to you, the surest answers are a browser profile with no extensions in ' +
-      'it, or the one-file version below opened from your own disk — extensions have to be ' +
-      'given permission for files separately, and are not given it by default.',
+      'it, or the one-file version below opened from your own disk. In Chrome an extension ' +
+      'has to be given permission for files separately, and is not given it by default. ' +
+      'Other browsers may not ask.',
   ],
   siteTitle: 'The website is a different thing from the app',
   site: [
@@ -111,8 +112,8 @@ export const ABOUT_STRINGS = {
   singleFile:
     'Adnotia is also built as a single HTML file with everything inside it. It runs from ' +
     'any address you put it at, and it is the easiest way to satisfy yourself that nothing ' +
-    'is being fetched from anywhere. Encryption needs a secure address, so opening it ' +
-    'straight from disk works except for the passcode, and the app says so when it does.',
+    'is being fetched from anywhere. Opened straight from disk, it can still be locked with ' +
+    'a passcode in Chrome and Firefox. If a browser cannot encrypt there, the app says so.',
   singleFileAction: 'Releases and downloads',
   leaves: 'Opening either of these leaves Adnotia and uses the internet.',
 } as const;

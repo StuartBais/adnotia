@@ -7,10 +7,9 @@ documents, then the first code that depends on no build route. The numbers in
 brackets are the questions behind each change.
 
 **Where it stands, 18 December 2026.** Sections 1 to 3 were worked through in
-one round, on the branch `claude/intelligent-darwin-488bx6`, and each part
-below now opens with a line beginning "State:". Three parts of them were not
-reached and are marked not done: `BUILD-PLAN.md`, `QUESTIONS.md`, and the
-review packets in `docs/review/`. Section 4 is left for the next round. The
+one round, since merged into `main`, and each part below now opens with a line
+beginning "State:". The three parts that round did not reach (`BUILD-PLAN.md`,
+`QUESTIONS.md` and the review packets) were done on 22 December 2026. Section 4 is left for the next round. The
 states were checked against the tree and its history, not taken from the
 accounts of the agents that did the work. A reviewer of each area was another
 agent; no person has read any of it.
@@ -276,8 +275,8 @@ could not be read" are proposed wording, for the owner.
 
 ### `BUILD-PLAN.md`
 
-State: not done. The file has not changed since before the answers; no part of
-the round was given it. Next round.
+State: done, 22 December 2026. A section at the top of the file says what the
+answers settle; the plan under it is left as written.
 
 - Route 1 recorded as the provisional choice, with its two conditions
   (147, 148). The plugins decision (150). The key store and biometrics in the
@@ -294,11 +293,9 @@ the round was given it. Next round.
 
 ### `QUESTIONS.md`
 
-State: not done; the file was not touched in the round. It also needs two
-things this list did not foresee. Its opening still says nothing has been
-built from the answers. And the "See" lines of some questions name shots that
-were deleted with the directions set aside; the questions are the record of
-what was asked, so those lines want a note, not new shots. Next round.
+State: done, 22 December 2026. The opening says what has been built since, the
+pictures that were deleted are named with the commit that holds them, and the
+seven phone checks are listed under "Phone checks".
 
 `index.html`, `README.md` and `shots/index.png` in this folder, which this
 list did not name, are done: they show only what the boards now draw.
@@ -314,7 +311,7 @@ list did not name, are done: they show only what the boards now draw.
 ## 2. The prototype (`src/bench/`, `tests/bench/`)
 
 State: done, each with a test, except the two groups marked below. The
-changes reach the site when the branch is merged into `main`.
+changes are in `main` and on the site.
 
 Each with a test.
 
@@ -399,13 +396,15 @@ Decision records first, before the code that needs them.
   needs the internet permission (154). Done: ADR-055.
 - **`docs/review/claims.md`.** The family-routines entry first, with the old
   Established and ADR-044's proposals side by side (125). The tier notice's
-  sentence (78, 104). "First entries for Widely used" (105). Not done: the
-  file was not touched. Next round.
+  sentence (78, 104). "First entries for Widely used" (105). Done, in
+  `docs/review/notes-from-the-answers.md`, because this file is generated.
 - **`docs/review/crisis-numbers.md`.** For each line: takes texts, yes or no,
   and on which number (110). The page's new order, for whoever confirms the
-  numbers (15, 108). Not done: the file was not touched. Next round.
+  numbers (15, 108). Done, in
+  `docs/review/notes-from-the-answers.md`, because this file is generated.
 - **The paediatric guidance packet in `docs/review/`.** The paragraph on why a
-  child's medication is absent (126). Not done. Next round.
+  child's medication is absent (126). Done, in
+  `docs/review/notes-from-the-answers.md`.
 - **A dated note on ADR-048** when the owner answers 149, recording the
   permission and its limits. Not due: 149 was answered for the owner as "not
   now", and nothing is installed.

@@ -1,14 +1,16 @@
 # Questions for the owner
 
-This is every question the prototype at `/bench/` leaves for you, in one place and in plain words. Each one says what the prototype does now and where to see it, so you can try it before you answer. The days the questions need are set up from Me › About this prototype, under "Prototype". "Load the example day" puts the board's day around the current time, with "Write the school email" running at step 2 of 3 and "Call the dentist" next, and the other buttons load the other days the board draws. Nothing here holds the build up: it went ahead on the defaults listed near the end, and each can be changed. Answer by number, in a word where a word will do. The one the rest hang on is 43: whether to confirm ADR-047, the direction itself. Questions 56 to 64 were added on 16 December 2026, after a round of fixes. Each sits in its own group below and keeps the number it was given, so the numbers no longer run in order through the groups. Questions 65 to 170 were added the same day, when the rest of the app was drawn in Lantern (`design/lantern/app/`, ADR-048). They are about drawings, not the prototype, and sit in two groups of their own: "The whole app" and "Wording to approve".
+This is every question the prototype at `/bench/` leaves for you, in one place and in plain words. Each one says what the prototype does now and where to see it, so you can try it before you answer. The days the questions need are set up from Me › About this prototype, under "Prototype". "Load the example day" puts the board's day around the current time, with "Write the school email" running at step 2 of 3 and "Call the dentist" next, and the other buttons load the other days the board draws. This page is the record of what was asked: each "Now" describes the prototype on the day of the question, before the answers were applied. Nothing here holds the build up: it went ahead on the defaults listed near the end, and each can be changed. Answer by number, in a word where a word will do. The one the rest hang on is 43: whether to confirm ADR-047, the direction itself. Questions 56 to 64 were added on 16 December 2026, after a round of fixes. Each sits in its own group below and keeps the number it was given, so the numbers no longer run in order through the groups. Questions 65 to 170 were added the same day, when the rest of the app was drawn in Lantern (`design/lantern/app/`, ADR-048). They are about drawings, not the prototype, and sit in two groups of their own: "The whole app" and "Wording to approve".
 
 ## Answered by delegation, 17 December 2026
 
-On 17 December 2026 the owner was asked to answer these questions and said: "Just answer them with what you think is best". So every question from 1 to 170 now carries an answer taken by best judgement on the owner's behalf, on a line beginning "**Answer, 17 December 2026:**", with one sentence of why. `docs/decisions/ADR-049-the-open-questions-answered-by-delegation.md` records it, and `design/lantern/app/CHANGES-FROM-ANSWERS.md` lists the work the answers imply. Nothing has been built from them yet.
+On 17 December 2026 the owner was asked to answer these questions and said: "Just answer them with what you think is best". So every question from 1 to 170 now carries an answer taken by best judgement on the owner's behalf, on a line beginning "**Answer, 17 December 2026:**", with one sentence of why. `docs/decisions/ADR-049-the-open-questions-answered-by-delegation.md` records it, and `design/lantern/app/CHANGES-FROM-ANSWERS.md` lists the work the answers imply. The specifications, the boards, the prototype and the decision records have been brought up to them since, and that list says what is done; the app itself has not been built from them.
 
 **Every answer stands until the owner says otherwise.** To overturn one, say its number and what you want instead; it is recorded as a dated note under that answer and on ADR-049.
 
-Three things no answer does. None assigns or changes an evidence tier, which needs a reader other than the author. None installs a dependency. None changes a word in `src/`.
+Three things no answer does by itself. None assigns or changes an evidence tier, which needs a reader other than the author. None installs a dependency. None changes a word of the first build, in `src/kernel/` or `src/modules/`: that waits for the area to be rebuilt.
+
+**Pictures that have gone.** The boards now show only the directions chosen. A question that names one of these pictures was asked while it existed: `family-04-family-a`, `family-07-child-page-no-capsule`, `family-12-observation-write-b`, `family-26-child-home-b`, `family-31-child-schedule-capsule`, `first-run-lock-backup-03-first-run-b-1`, `first-run-lock-backup-04-first-run-b-2`, `first-run-lock-backup-08-lock-b`, `first-run-lock-backup-13-settings-b`, `first-run-lock-backup-30-backup-line-today`, `first-run-lock-backup-47-delete-everything-passcode`, `library-05-how-we-know-b`, `library-12-entry-b`, `library-25-crisis-family-b`, `library-34-crisis-lane`, `medication-sleep-05b-step-taking`, `report-10-sheet-dose-with-average`, `report-13-sheet-pages`, `report-16-path-b`. The drawing is in git history, in commit `dcadb92`, under `design/lantern/app/shots/`. The questions are left as they were asked.
 
 **Look at these first.** They are the answers that change something you might mind.
 
@@ -499,6 +501,18 @@ Why: Every measurement in SPEC 8 and the capsule's width assume this face, so th
 **Answer, 17 December 2026:** Needs a phone. Provisional: keep it as built, a white ring for someone using keys and none after a tap, in capture and after a sheet closes with Escape. A tap followed by Return on a hardware keyboard showing no ring until the next Tab is accepted. If Safari differs, the prototype sets the ring by its own record of the last kind of input.
 
 Why: Visible focus is required for keyboard use and a ring on every finger tap would be noise, but Safari decides for itself when a keypress counts as keyboard use.
+
+**Added 22 December 2026, from the answers.** Seven more things only a phone can settle. They ask for a look, not a decision.
+
+- **A Library entry in a dark room (75).** Read one for two minutes. If the white lines shimmer or glare, the reading ink drops.
+- **The capsule at its narrowest (77).** At 320 points wide, and at the largest ordinary text size: is the running step still clear when it is cut short?
+- **Calling from the lock (112).** Does a number on the crisis page dial before the app is unlocked, on both platforms?
+- **A child on the child's surface (116).** Watch one use the four rows without help.
+- **How long opening takes (137).** Time "Opening your data." on the oldest phone to hand.
+- **A cancelled share (142).** Does Android's share sheet tell the app when a person backs out?
+- **Voice Control under Me (72).** With no tab lit, can every place still be opened by saying its name?
+
+The first can be tried in `/bench/` now. The rest wait for the app.
 
 ## Answered by default for this round
 

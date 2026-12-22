@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { mountApplication } from '../../src/kernel/shell/application';
 import { createDocument, DOCUMENT_KEY } from '../../src/kernel/store/document';
 import { memoryStorageAdapter } from '../../src/kernel/store/adapters';
+import { mountShell } from '../../src/kernel/shell/shell';
+import { createStore } from '../../src/kernel/store/store';
 import { envelopeOf, unseal } from '../../src/kernel/crypto/envelope';
 
 describe('the passcode workflow', () => {
@@ -75,5 +77,79 @@ describe('the passcode workflow', () => {
     } finally {
       application.destroy();
     }
+  });
+});
+
+describe('a passcode set during first run', () => {
+  const click = (root: HTMLElement, text: string) =>
+    [...root.querySelectorAll('button')].find((node) => node.textContent === text)!.click();
+
+  const type = (root: HTMLElement, label: string, value: string) => {
+    (root.querySelector(`[aria-label="${label}"]`) as HTMLInputElement).value = value;
+  };
+
+  /**
+   * Waits on real turns of the event loop. `vi.waitFor` moves fake timers on as
+   * it waits, which would fire the very debounce these tests hold still.
+   */
+  async function until(done: () => boolean | Promise<boolean>): Promise<void> {
+    for (let turn = 0; turn < 2000; turn += 1) {
+      if (await done()) return;
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    throw new Error('Waited, and it did not happen.');
+  }
+
+  it('saves that first run is finished without waiting for the debounce', async () => {
+    const adapter = memoryStorageAdapter();
+    const root = document.createElement('div');
+    const application = await mountApplication({ container: root, adapter, iterations: 1000 });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      click(root, 'This is for me');
+      click(root, 'Continue');
+      type(root, 'Passcode', '123456');
+      type(root, 'Type it again', '123456');
+      click(root, 'Set a passcode');
+      await until(() => root.querySelectorAll('[role="tab"]').length === 4);
+
+      await until(async () => {
+        const envelope = envelopeOf((await adapter.read(DOCUMENT_KEY))!)!;
+        return (
+          JSON.parse(await unseal('123456', envelope)).kernel.settings.firstRunComplete === true
+        );
+      });
+    } finally {
+      vi.useRealTimers();
+      application.destroy();
+    }
+  });
+
+  it('does not offer the step again when a passcode is already set', async () => {
+    // What a reload used to leave: encrypted, with first run unfinished.
+    const data = createDocument();
+    data.kernel.settings.passcodeEnabled = true;
+    const store = createStore({
+      adapter: memoryStorageAdapter({ [DOCUMENT_KEY]: JSON.stringify(data) }),
+      debounceMs: 0,
+    });
+    await store.load();
+    const root = document.createElement('div');
+    mountShell({
+      container: root,
+      store,
+      security: {
+        change: async () => {
+          throw new Error('The empty string is not the current passcode.');
+        },
+        remove: async () => undefined,
+        lock: async () => undefined,
+      },
+    });
+    click(root, 'This is for me');
+    click(root, 'Continue');
+
+    expect(root.textContent).not.toContain('Lock this with a passcode?');
+    expect(root.querySelectorAll('[role="tab"]')).toHaveLength(4);
   });
 });

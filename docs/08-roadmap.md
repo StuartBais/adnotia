@@ -7,7 +7,7 @@ Status: draft 0.1 · September 2026 · Milestones are sequential. Each has a def
 **Superseded in direction, 14 November 2026.** ADR-043 and ADR-044 record the
 owner's decision to rebuild as a phone app around shared domains, and what the
 research settled. Everything below describes the first build and stays as its
-record. Where things stand now, refreshed 18 December 2026:
+record. Where things stand now, refreshed 22 December 2026:
 
 - Done: the decisions (ADR-043, ADR-044), the research report and its notes,
   the full licence text, and two corrections to the evidence documents.
@@ -35,9 +35,7 @@ record. Where things stand now, refreshed 18 December 2026:
 - A round of fixes on 16 December 2026 dealt with the rough edges that did
   not need the owner: keys and reading order, small screens, two tabs and
   damaged stored data, and the count of choices on Settings. A dated note on
-  ADR-047 lists them. They are on the branch
-  `claude/intelligent-darwin-488bx6` and reach the site when it is merged
-  into `main`.
+  ADR-047 lists them. They are in `main` and on the site.
 - The rest of the app is drawn in Lantern, 16 December 2026: the medication
   log and sleep, the report for a clinician, the Library and its evidence,
   Family and the child's surface, and first run, the lock and backups.
@@ -55,9 +53,8 @@ record. Where things stand now, refreshed 18 December 2026:
   and ADR-048 are confirmed on those terms. Every answer stands until the
   owner overturns it. `design/lantern/app/CHANGES-FROM-ANSWERS.md` lists what
   they change.
-- Most of that list is done, 18 December 2026, on the branch
-  `claude/intelligent-darwin-488bx6`, which is not merged, so the site still
-  serves the prototype as it was. Lantern's specification and first board,
+- That list is done as far as its first three sections, 18 and 22 December
+  2026, and is in `main` and on the site. Lantern's specification and first board,
   and the five areas' specifications and boards, are redrawn to the answers:
   each choice shows the direction chosen, and the direction set aside is off
   its board with one line left to say it was drawn (git history holds it).
@@ -69,34 +66,33 @@ record. Where things stand now, refreshed 18 December 2026:
   the numbered documents amended to match. Those records decide; the first
   build's report, stylesheet and data model are unchanged, and each document
   says so where it applies. The change list carries a state for every item.
-- Not done from that list, and next: `BUILD-PLAN.md` and `QUESTIONS.md`
-  brought up to the answers (the questions' opening and some of their "See"
-  lines are now stale); the three packets in `docs/review/`; and the larger-text
-  layout in the prototype.
+- Finished on 22 December 2026: `BUILD-PLAN.md` opens with what the answers
+  settle, `QUESTIONS.md` says what has been built and which pictures have gone,
+  and `docs/review/notes-from-the-answers.md` gives the reviewers what the
+  answers add. The three faults this page listed as known and not corrected are
+  corrected too (below). Still owed from the list: the larger-text layout in
+  the prototype (148), which decides nothing until a phone has been tried.
 - Found in doing it, for the owner: on the clinician's sheet the system's
   sans and "four pages" do not both hold on every machine (answers 158 and
   159), so the page count wants taking from a real phone; answers 52 and 72
   disagree on whether a tab is current under Me, and the specification follows
   72; and each area's specification lists the wording that no answer gave
   word for word, marked as proposed.
-- Waiting on the owner, and much shorter than it was: reading the answers
-  listed under "Look at these first" at the top of `QUESTIONS.md`, which
-  change what a clinician is handed, what a child sees, a privacy claim or
-  the reading of a hard rule; trying `/bench/` on the iPhone, in Safari and
-  from the home screen, for the eighteen answers only a phone can settle;
-  and three facts or permissions only the owner has: whether an Android phone
-  is to hand (54), whether there is a Mac (152), and a yes or no on installing
-  Capacitor on a branch that is never merged (149).
+- Waiting on the owner: reading the answers listed under "Look at these first"
+  at the top of `QUESTIONS.md`, which change what a clinician is handed, what a
+  child sees, a privacy claim or the reading of a hard rule; and trying
+  `/bench/` on the iPhone, in Safari and from the home screen. Three facts were
+  answered on the owner's behalf and stand until corrected: no Android phone to
+  hand (54), no Mac (152), and Capacitor not installed for now (149).
 - The build route is provisional: wrap the web code (item 2, question 147).
   It holds if the home-screen copy feels like an app and the text follows the
   phone's text size (148); otherwise React Native. What a web page cannot show
   at all is listed in About this prototype and in section 20 of the plan.
-- Next: what the change list marks not done, above; then its section 4, the
-  code that is the same on every route (`BUILD-PLAN.md` section 10, steps A to
-  F): the report without the average and with its print rules, the 2 to 3
-  migration, and the strings, each after its decision record, which now
-  exists. No phone check has been run, and whether an Android phone or a Mac
-  is to hand is still answered only on the owner's behalf (54, 152).
+- Next: section 4 of the change list, the code that is the same on every route
+  (`BUILD-PLAN.md` section 10, steps A to F). First is the report without the
+  rolling average (ADR-050), because the site still serves a sheet with it, then
+  its print rules (ADR-054), the 2 to 3 migration (ADR-051) and the strings.
+  No phone check has been run.
 - Waiting on a person: a second reader for evidence tiers, who now has
   `docs/review/claims.md` to work through, and for the tier Family's routines
   entry prints (125) and the fourth tier's first entries (105); someone to confirm the crisis
@@ -168,36 +164,20 @@ cannot go stale.
   branch is `release` and its build command no longer re-runs the gates.
   Confirmed 2026-09-09.
 
-### Known wrong, not yet corrected
+### Known wrong, and corrected 22 December 2026
 
-Found in the September 2026 review and still in the tree. Each is small. Each is
-user-facing wording about privacy, which is the one kind of wording this project
-cannot afford to have wrong.
+Three faults found in the September 2026 review.
 
-- **About says the passcode does not work from disk. It does.** Headless Chromium
-  opening a page over `file://` reports `isSecureContext` true and
-  `crypto.subtle` present, and the Secure Contexts specification lists `file:` as
-  potentially trustworthy, so Firefox and Safari agree. The claim is in
-  `src/kernel/shell/about.ts` (`singleFile`), `05-architecture.md` "Build",
-  ADR-003, and a comment in `src/kernel/crypto/envelope.ts`. It matters more
-  since ADR-039, which sends the extension-conscious to the one-file build and
-  then tells them it is the one place they cannot lock. The code path is already
-  right, because `isCryptoAvailable()` decides at runtime; only the words are
-  wrong. Confirm in Firefox, which is on the development machine, before
-  rewording, and amend ADR-003 with a dated note rather than a new ADR, since
-  nothing is being decided.
-- **The extension claim about file URLs is Chrome-specific.** ADR-039 and About
-  say extensions must be granted file access separately and are not by default.
-  That is Chrome's "Allow access to file URLs" toggle. Firefox lets an extension
-  with the all-URLs host permission run on file pages with no separate step.
-  Name Chrome, or soften to "in some browsers", and say so in ADR-039.
-- **A reload in the debounce window after setting a passcode at first run**
-  stores an encrypted document with first run incomplete. On the next open the
-  person unlocks, meets first run again, is offered the passcode step again, and
-  Set fails with "nothing has been encrypted", which is untrue. The hide flush
-  narrows the window and does not close it. Two changes in
-  `src/kernel/shell/shell.ts`: flush the store at the end of `onDone`, and omit
-  `setPasscode` when `passcodeEnabled` is already true. A test for each.
+- **About said the passcode does not work from disk.** It does. Confirmed in
+  Firefox 162 and in Chromium, and by setting a passcode in the built single file
+  opened from disk, reloading and unlocking. Safari has not been tried. See the
+  note on ADR-003.
+- **The extension claim about file URLs was Chrome's alone.** About now names
+  Chrome. See the note on ADR-039.
+- **A reload just after setting a passcode at first run** could leave an
+  encrypted document with first run unfinished, and the step then said, untruly,
+  that nothing had been encrypted. First run is now saved at once, and the step
+  is not offered when a passcode is already set. A test holds each.
 
 ### Still incomplete
 
@@ -256,8 +236,7 @@ In the recommended order, and each sized so it can be picked up cold. The
 dashboard settings that made ADR-040 true were the entry above this one and are
 done; what is left is a choice.
 
-1. **Close "Known wrong".** An agent, about an hour. Three small changes, each
-   with a test, and dated amendments to ADR-003 and ADR-039.
+1. **Close "Known wrong".** Done, 22 December 2026.
 2. **A release workflow.** An agent, a session. On a `v*` tag: run the gates,
    build both outputs, create a GitHub release with `adnotia.html` and a zip of
    `dist/` attached, and move the changelog's "Unreleased" under the version.

@@ -384,7 +384,14 @@ export function mountShell(options: ShellOptions): Shell {
              * there is none, so the empty string is right: `verify` returns
              * immediately when encryption is off.
              */
-            ...(security === undefined
+            /*
+             * Absent, too, when a passcode is already set. Somebody whose page
+             * went away between setting one and first run being saved unlocks
+             * and meets first run again; `change` with an empty current code
+             * then fails, and the step says nothing was encrypted, which is
+             * untrue.
+             */
+            ...(security === undefined || settings.passcodeEnabled
               ? {}
               : { setPasscode: (code: string) => security.change('', code) }),
             onDone: ({ space: chosen, enabled }) => {
@@ -395,6 +402,12 @@ export function mountShell(options: ShellOptions): Shell {
                 moduleOrder: [...enabled],
                 settings: { ...kernel.settings, firstRunComplete: true },
               }));
+              // Setting a passcode has just written the document with first run
+              // unfinished. Say it is finished now, not half a second from now.
+              // A failure shows in the save status, which has its own retry.
+              if (store.document().kernel.settings.passcodeEnabled) {
+                void store.flush().catch(() => undefined);
+              }
               refresh();
             },
           }),

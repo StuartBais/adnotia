@@ -76,8 +76,10 @@ export class CryptoUnavailableError extends Error {
 }
 
 /**
- * `crypto.subtle` exists only in a secure context. The single file opened as
- * file:// is the case that matters; the UI says so rather than failing silently.
+ * `crypto.subtle` exists only in a secure context. https is one, and so is a
+ * file:// page in Chrome and Firefox, so the single file can be locked from disk;
+ * plain http to another machine is not. Asked at runtime, and the UI says so
+ * rather than failing silently.
  * See ADR-003 and ADR-007.
  */
 export function isCryptoAvailable(): boolean {
