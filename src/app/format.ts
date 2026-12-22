@@ -16,9 +16,15 @@ const LONG_DATE = new Intl.DateTimeFormat('en-GB', {
   month: 'long',
 });
 
-/** "Tuesday 24 November". */
+/**
+ * "Tuesday 24 November". Put together from its parts: a phone with older language
+ * data (Android's web view 124, for one) writes a comma after the weekday.
+ */
 export function longDate(day: IsoDate | Date): string {
-  return LONG_DATE.format(typeof day === 'string' ? parseIsoDate(day) : day);
+  return LONG_DATE.formatToParts(typeof day === 'string' ? parseIsoDate(day) : day)
+    .filter((part) => part.type !== 'literal')
+    .map((part) => part.value)
+    .join(' ');
 }
 
 /** "24 Nov" and "Tue", for a list of days. */
