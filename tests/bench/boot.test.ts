@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   SCHEMA_VERSION,
+  createDocument,
   emptyDomains,
   memoryStorageAdapter,
   type StorageAdapter,
@@ -14,6 +15,7 @@ import {
   type Started,
 } from '../../src/bench/boot';
 import { ABOUT } from '../../src/bench/screens/places';
+import { loadScenario, migrateBench } from '../../src/bench/state';
 
 // Starting the prototype (PROTOTYPE-PLAN.md section 5): its own key, a codec
 // that migrates what was stored, and one plain screen when what was stored
@@ -219,6 +221,17 @@ describe('starting', () => {
 // not write it over a newer one (ADR-016), and coming back to a tab whose copy
 // is older, with nothing of its own waiting, opens the newer one quietly.
 describe('another tab', () => {
+  /**
+   * A phone the example day was loaded on, at the time these tests begin. The
+   * first open is an empty day (ADR-056), which has nothing for two tabs to
+   * disagree about.
+   */
+  const holdingTheExampleDay = (): StorageAdapter => {
+    const now = new Date('2026-11-24T10:05:00');
+    const stored = createDocument({ now });
+    const domains = loadScenario(migrateBench(stored.domains, now), 'example', now);
+    return memoryStorageAdapter({ [KEY]: JSON.stringify({ ...stored, domains }) });
+  };
   const tap = (name: string | RegExp) =>
     [...container.querySelectorAll('button')]
       .find((b) =>
@@ -250,7 +263,7 @@ describe('another tab', () => {
   };
 
   it('opens what another tab saved when it is come back to', async () => {
-    const adapter = memoryStorageAdapter();
+    const adapter = holdingTheExampleDay();
     await start(adapter);
     await away();
     await otherTabSaves(adapter);
@@ -263,7 +276,7 @@ describe('another tab', () => {
   });
 
   it('does not write over what another tab saved, and says so', async () => {
-    const adapter = memoryStorageAdapter();
+    const adapter = holdingTheExampleDay();
     await start(adapter);
     await away();
     await back();
@@ -291,7 +304,7 @@ describe('another tab', () => {
   });
 
   it('opens the newer copy quietly when a refused save held only where the person was', async () => {
-    const adapter = memoryStorageAdapter();
+    const adapter = holdingTheExampleDay();
     await start(adapter);
     await away();
     await back();
@@ -309,7 +322,7 @@ describe('another tab', () => {
   });
 
   it('saves nothing as it opens on a copy it has nothing to put in order in', async () => {
-    const adapter = memoryStorageAdapter();
+    const adapter = holdingTheExampleDay();
     await start(adapter);
     tap('Tasks');
     await away();
@@ -367,7 +380,7 @@ describe('another tab', () => {
   };
 
   it('opens the newer copy where this tab was, not where the other tab was', async () => {
-    const adapter = memoryStorageAdapter();
+    const adapter = holdingTheExampleDay();
     await start(adapter);
     tap('Me');
     tap('About this prototype');
@@ -390,7 +403,7 @@ describe('another tab', () => {
   });
 
   it('opens the newer copy on Today when the page this tab was on has gone', async () => {
-    const adapter = memoryStorageAdapter();
+    const adapter = holdingTheExampleDay();
     await start(adapter);
     await away();
     // This tab is on a task's own page.
@@ -420,7 +433,7 @@ describe('another tab', () => {
   });
 
   it('keeps words typed into capture when a window is come back to and reopens', async () => {
-    const adapter = memoryStorageAdapter();
+    const adapter = holdingTheExampleDay();
     await start(adapter);
     await away();
     await back();
@@ -450,7 +463,7 @@ describe('another tab', () => {
   });
 
   it('saves over another tab that only moved, and is not rebuilt for it', async () => {
-    const adapter = memoryStorageAdapter();
+    const adapter = holdingTheExampleDay();
     await start(adapter);
     await away();
     await back();
@@ -473,7 +486,7 @@ describe('another tab', () => {
   it('opens the newer copy quietly when all a refused save held was a slot that passed', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      const adapter = memoryStorageAdapter();
+      const adapter = holdingTheExampleDay();
       const clock = { now: new Date('2026-11-24T10:05:00') };
       container = document.createElement('div');
       document.body.append(container);
@@ -498,7 +511,7 @@ describe('another tab', () => {
   it('keeps words typed into capture when a slot passes while another window has saved', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      const adapter = memoryStorageAdapter();
+      const adapter = holdingTheExampleDay();
       const clock = { now: new Date('2026-11-24T10:05:00') };
       container = document.createElement('div');
       document.body.append(container);
@@ -537,7 +550,7 @@ describe('another tab', () => {
   });
 
   it('still lets About rewrite the day in a tab of its own', async () => {
-    const adapter = memoryStorageAdapter();
+    const adapter = holdingTheExampleDay();
     await start(adapter);
     tap('Me');
     tap('About this prototype');
@@ -569,7 +582,7 @@ describe('another tab', () => {
       },
     });
     try {
-      const adapter = memoryStorageAdapter();
+      const adapter = holdingTheExampleDay();
       await start(adapter);
       tap('Tasks');
       window.dispatchEvent(new Event('pagehide'));

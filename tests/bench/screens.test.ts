@@ -1710,8 +1710,14 @@ describe('the frame (SPEC 3)', () => {
     expect(visibleText(m.container)).toContain('Nothing planned for today');
   });
 
-  it('opens on the example day the first time, with nothing stored', async () => {
+  it('opens on an empty day the first time, with nothing stored (ADR-056)', async () => {
     const m = await mount(TUE_1005, 'nothing');
+    expect(stateOf(m).tasks).toEqual([]);
+    expect(visibleText(m.container)).toContain('Nothing planned for today');
+    // The board's day is still a press away, for trying things.
+    press(m.container, 'Me');
+    press(m.container, 'About this prototype');
+    press(m.container, 'Load the example day');
     expect(button(m.container, /^Now: Write the question\./)).toBeTruthy();
   });
 

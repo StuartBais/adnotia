@@ -125,6 +125,11 @@ for (const [what, page, shouldHave] of [
 const swPath = join(dist, 'sw.js');
 if (existsSync(swPath)) {
   const sw = readFileSync(swPath, 'utf8');
+  // Without both, a new worker waits until every tab is closed, and a phone that
+  // keeps a tab open is served the build it first opened for good (ADR-056).
+  if (!/self\.skipWaiting\(\),/.test(sw) || !/clientsClaim\(\)/.test(sw)) {
+    fail('The service worker does not take over at once, so old builds stay in use.');
+  }
   const list = /\{denylist:(\[.*?\])\}\)/.exec(sw)?.[1];
   if (list === undefined) {
     fail(

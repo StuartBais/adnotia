@@ -237,6 +237,16 @@ export default defineConfig(({ mode }) => {
             },
             workbox: {
               /*
+               * Take over at once. The plugin leaves a new worker waiting until
+               * every tab is closed unless the page tells it otherwise, and
+               * nothing here does. A phone keeps a tab for weeks, so a person
+               * went on being served the build they first opened, and an old
+               * worker, whose denylist has no /bench, answered the prototype's
+               * address with the first build (ADR-056).
+               */
+              skipWaiting: true,
+              clientsClaim: true,
+              /*
                * The app's files, not the site's. Without the `app/` prefix this
                * sweeps the welcome page into the app's precache and versions it
                * with the app.

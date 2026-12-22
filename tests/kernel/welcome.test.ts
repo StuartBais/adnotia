@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 // The welcome page. See docs/decisions/ADR-036.
 //
@@ -128,6 +128,44 @@ describe('what the site opens', () => {
     // Absolute: the host answers any address that matches nothing with this page.
     expect(visit()).toBe('/bench/');
     expect(visit('?from=somewhere')).toBe('/bench/');
+  });
+
+  it('brings an old offline worker up to date before going on', async () => {
+    // An old worker answers /bench/ with the first build, for as long as it lives.
+    const heard: (() => void)[] = [];
+    const next = {
+      state: 'installing',
+      addEventListener: (_type: string, run: () => void) => heard.push(run),
+    };
+    const update = vi.fn(async () => undefined);
+    const went: string[] = [];
+    const run = (getRegistration: () => Promise<unknown>) => {
+      const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] as string;
+      const sandbox = {
+        location: { search: '', replace: (to: string) => went.push(to) },
+        document: { documentElement: { style: {} } },
+        navigator: { serviceWorker: { getRegistration } },
+        setTimeout: () => 0,
+      };
+      vm.createContext(sandbox);
+      vm.runInContext(script, sandbox);
+    };
+    const turn = () => new Promise((resolve) => setImmediate(resolve));
+
+    run(async () => ({ update, installing: next, waiting: null }));
+    await turn();
+    expect(update).toHaveBeenCalledOnce();
+    expect(went).toEqual([]);
+    next.state = 'activated';
+    heard.forEach((tell) => tell());
+    await turn();
+    expect(went).toEqual(['/bench/']);
+
+    // None there, or the browser refusing to say: straight on.
+    run(async () => undefined);
+    run(() => Promise.reject(new Error('blocked')));
+    await turn();
+    expect(went).toEqual(['/bench/', '/bench/', '/bench/']);
   });
 
   it('stays put for anyone who asked for this page', () => {
