@@ -41,6 +41,12 @@ export interface Undo {
    * the text still in it (SPEC 5.5). The sheet is the app's to open.
    */
   reopen?: { text: string; to: 'inbox' | 'today' };
+  /**
+   * A change to the medication log. Its words are shown only on the log's own
+   * pages, so this Undo goes when they are left: nothing about medication is
+   * ever on Today, in Focus or on any other place.
+   */
+  log?: true;
 }
 
 export interface Changed {

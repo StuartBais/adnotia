@@ -77,6 +77,7 @@ import { ABOUT } from './words';
 import { loadScenario } from './scenario';
 import { emptyDomains, type DomainsState, type KernelStore } from '../kernel/store';
 import * as act from '../app/actions';
+import { isOn } from '../app/medication';
 import type { ScenarioId } from './example';
 import {
   capsuleLook,
@@ -86,6 +87,7 @@ import {
   drawerPositions,
   handleLabel,
   handleLines,
+  isLogPage,
   migrateApp,
   nextLine,
   passSlots,
@@ -110,6 +112,7 @@ import { DROP_MS, createMoves, type Scene } from './moves';
 import { KEYBOARD_GUESS, trackKeyboard } from './keyboard';
 import { watchModality } from './modality';
 import {
+  HINT_IDS,
   dock,
   foldedDrawer,
   halfDrawer,
@@ -126,6 +129,7 @@ import { newRoutineScreen, routineScreen, routinesScreen } from './screens/routi
 import { libraryScreen, topicScreen, libraryTopic } from './screens/library';
 import { listScrollKey, tasksScreen } from './screens/tasks';
 import { taskScreen } from './screens/task';
+import { logBook, type LogSheetKind } from './screens/medication';
 import { deleteSheet, fieldSheet, moreSheet, whenSheet, type WhenChoice } from './screens/sheets';
 import type { CloseWay } from './screens/capture';
 import { addDays, loggingDay } from '../kernel/dates';
@@ -135,7 +139,7 @@ import type { When } from '../domains/tasks';
 import { settingsScreen, type SettingsView } from './screens/settings';
 import { fitStep, focusFoot, focusKey, focusScreen, type FocusActions } from './screens/focus';
 import { captureSheet, type CaptureTo } from './screens/capture';
-import { ANNOUNCE, T, say } from '../app/strings';
+import { ANNOUNCE, HINT, T, say } from '../app/strings';
 import { h, icon, injectSprite } from './ui';
 import { resolve as rewardOptions, setOption } from '../domains/options';
 import {
@@ -305,10 +309,13 @@ export const SCROLL_GUARD = 150;
 const FIELD_LINE = 22;
 
 /** The sheets a task's page raises (SPEC 12; plan section 11). */
-type TaskSheetKind = 'when' | 'more' | 'note' | 'rename' | 'delete';
+type TaskSheetKind = 'when' | 'more' | 'note' | 'rename' | 'delete' | LogSheetKind;
+
+const isLogSheet = (kind: TaskSheetKind): kind is LogSheetKind => kind.startsWith('log');
 
 interface TaskSheet {
   kind: TaskSheetKind;
+  /** Whose sheet it is: a task's id, or the day of the medication log. */
   taskId: string;
   /** The control that raised it, where focus goes back when it closes. */
   opener: string;
@@ -800,6 +807,11 @@ export function mountBench(options: BenchOptions): Bench {
         return `lib-${page.topic}`;
       case 'me':
         return 'b-me';
+      // A day is opened from the log's own page and from its records.
+      case 'logDay':
+        return nav.stack[nav.stack.length - 1]?.kind === 'logRecords'
+          ? `ld-${page.date}`
+          : 'm-logDay';
       default:
         return `m-${page.kind}`;
     }
@@ -918,10 +930,41 @@ export function mountBench(options: BenchOptions): Bench {
       if (page.kind === 'task') return ids.has(page.id);
       if (page.kind === 'routine') return routines.has(page.id);
       if (page.kind === 'library') return libraryTopic(page.topic) !== undefined;
+      // With the log off, all that is left of it is its door and its evidence.
+      if (isLogPage(page)) {
+        return page.kind === 'medication' || page.kind === 'logAbout' || isOn(state);
+      }
       return true;
     });
     if (kept.length !== nav.stack.length) nav = { ...nav, stack: kept };
   }
+
+  // ---------------------------------------------------------------- the medication log
+
+  const book = logBook({
+    read,
+    write: commit,
+    now,
+    offer: offerUndo,
+    drop: dropUndo,
+    live: () => undo?.undo,
+    announce,
+    onMe: openMe,
+    onBack: back,
+    onPush: push,
+    onSheet: openTaskSheet,
+    onCloseSheet: closeTaskSheet,
+    onTitle: () => {
+      const title = layer.screen.querySelector<HTMLElement>('[data-focus-title]');
+      if (title) focusOn(title, true);
+    },
+    onTyping: (on) => {
+      if (on) {
+        container.dataset['typing'] = '';
+        keepFieldInView();
+      } else delete container.dataset['typing'];
+    },
+  });
 
   // ---------------------------------------------------------------- render
 
@@ -937,6 +980,11 @@ export function mountBench(options: BenchOptions): Bench {
     const t = now();
     tidyNav(state);
     const view = viewOf();
+    // Nothing about medication is ever said outside the log's own pages.
+    if (undo?.undo.log && (focusOpen || view.kind !== 'page' || !isLogPage(view.page))) dropUndo();
+    const meHint = isOn(state) ? HINT.meWithLog : HINT.me;
+    const hint = document.getElementById(HINT_IDS.me);
+    if (hint && hint.textContent !== meHint) hint.textContent = meHint;
     const current = present(state, t);
     // Focus goes with the present: after Done, Set aside, or the day's end, it
     // folds back to where it was opened, as "⌄ Today" would.
@@ -1494,6 +1542,9 @@ export function mountBench(options: BenchOptions): Bench {
     if (view.kind === 'page' && view.page.kind === 'routine') {
       return JSON.stringify(['page', view.page, nav.tab, routinePageView(read(), view.page.id)]);
     }
+    if (view.kind === 'page' && isLogPage(view.page)) {
+      return JSON.stringify(['page', view.page, nav.tab, book.pageKey(view.page)]);
+    }
     // "Ran today" goes at 04:00, so the list is part of its key.
     if (view.kind === 'place' && nav.tab === 'routines') {
       return JSON.stringify(['routines', routinesView(read(), now())]);
@@ -1564,6 +1615,7 @@ export function mountBench(options: BenchOptions): Bench {
       onDeleteAll: deleteAll,
     };
     if (view.kind === 'page') {
+      if (isLogPage(view.page)) return book.page(view.page);
       switch (view.page.kind) {
         case 'me':
           return meScreen(actions);
@@ -2329,6 +2381,7 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   function go(next: Nav): void {
+    book.flush();
     nav = next;
     render();
   }
@@ -3230,8 +3283,9 @@ export function mountBench(options: BenchOptions): Bench {
    * title above it. The frame stays where it is, behind the keyboard.
    */
   function keepFieldInView(): void {
-    const field = layer.screen.querySelector<HTMLElement>('#p-stepfield');
-    if (!field || document.activeElement !== field) return;
+    const field = document.activeElement;
+    if (!(field instanceof HTMLElement) || !layer.screen.contains(field)) return;
+    if (!field.matches('#p-stepfield, [data-typed]')) return;
     const scroller = field.closest<HTMLElement>('.body');
     const box = container.getBoundingClientRect();
     if (!scroller || box.height === 0) return;
@@ -3285,6 +3339,13 @@ export function mountBench(options: BenchOptions): Bench {
     if (!tsheet) return;
     flushSheetText();
     const closing = tsheet;
+    // The times are a step inside "What you take", and close back to it.
+    if (closing.kind === 'logTimes') {
+      openTaskSheet('logTake', closing.taskId, closing.opener);
+      const row = document.getElementById('lt-times');
+      if (row) focusOn(row, way !== 'escape');
+      return;
+    }
     tsheet = undefined;
     tsheetField = undefined;
     if (closing.kind === 'note' || closing.kind === 'rename') keyboard.release();
@@ -3304,6 +3365,7 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   function flushSheetText(): void {
+    book.flush();
     if (tsheetTimer !== undefined) clearTimeout(tsheetTimer);
     tsheetTimer = undefined;
     const open = tsheet;
@@ -3315,6 +3377,7 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** What the sheet is made of, for its key. The words typed in it are never part of it. */
   function tsheetKey(state: AppDomains, t: Date, open: TaskSheet): unknown[] {
+    if (isLogSheet(open.kind)) return [open.kind, open.serial];
     const task = state.tasks.find((item) => item.id === open.taskId);
     const base = [open.kind, open.serial, task === undefined];
     if (!task) return base;
@@ -3371,6 +3434,7 @@ export function mountBench(options: BenchOptions): Bench {
     open: TaskSheet,
     ride: { view: PresentView; live: PresentLive; look: 'lifted' | 'plain' } | undefined,
   ): Built {
+    if (isLogSheet(open.kind)) return book.sheet(open.kind, open.taskId, { ride });
     const task = read().tasks.find((item) => item.id === open.taskId);
     if (!task) return { nodes: [] };
     const id = task.id;
@@ -3441,6 +3505,8 @@ export function mountBench(options: BenchOptions): Bench {
           hasNote: task.notes !== undefined && task.notes.trim() !== '',
           onDelete: () => deleteTask(id),
         });
+      default:
+        return { nodes: [] };
     }
   }
 
@@ -3711,6 +3777,7 @@ export function mountBench(options: BenchOptions): Bench {
    * moment after the typing stops.
    */
   function keepTyped(): void {
+    book.flush();
     if (sheet && sheetField) keepDraft(sheetField.value, sheet.to);
     flushSheetText();
     const field = layer.screen.querySelector<HTMLInputElement>('#p-stepfield');
@@ -3897,6 +3964,7 @@ export function mountBench(options: BenchOptions): Bench {
   };
 
   function teardown(): void {
+    if (!destroyed) book.flush();
     destroyed = true;
     if (announcing !== undefined) clearTimeout(announcing);
     if (leaving !== undefined) clearTimeout(leaving);

@@ -990,37 +990,44 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
   const nameOfGroup = (m: Mounted, group: Element) =>
     m.container.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent;
 
-  it('has three rows: help first, then Settings and About', async () => {
+  it('has four rows: help first, then Settings, Medication and About', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Me');
     const names = readingOrder(m.container);
     expect(
-      inOrder(names, ['Me', 'If things are bad right now', 'Settings', 'About this prototype']),
+      inOrder(names, [
+        'Me',
+        'If things are bad right now',
+        'Settings',
+        'Medication',
+        'About this prototype',
+      ]),
     ).toEqual([
       // The title, then the Me pill, the current place here (answer 72).
       'Me',
       'Me',
       'If things are bad right now',
       'Settings',
+      'Medication',
       'About this prototype',
     ]);
-    // Those three and no others.
+    // Those four and no others.
     expect(
       [...m.container.querySelectorAll('.screen .menu li')].map((row) =>
         nameOf(row.querySelector('button')!),
       ),
-    ).toEqual(['If things are bad right now', 'Settings', 'About this prototype']);
-    expect(visibleText(m.container)).not.toMatch(/Medication|Family/);
+    ).toEqual(['If things are bad right now', 'Settings', 'Medication', 'About this prototype']);
+    expect(visibleText(m.container)).not.toMatch(/Family/);
   });
 
-  it('offers five choices while something runs, and four with nothing (SPEC 3)', async () => {
+  it('offers three choices while something runs, and two with nothing (SPEC 3)', async () => {
     for (const [scenario, count] of [
-      ['example', 5],
-      ['empty', 4],
+      ['example', 3],
+      ['empty', 2],
     ] as const) {
       const m = await mount(TUE_1005, scenario);
       press(m.container, 'Me');
-      // The three rows, the capsule while something runs, and capture.
+      // The rows, which are one list, the capsule while something runs, and capture.
       expect(choices(m.container), scenario).toBe(count);
       unmount();
     }
