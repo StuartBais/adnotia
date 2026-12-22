@@ -1,0 +1,433 @@
+{
+  "comment": "What opens each file, and the document inside it. See docs/10-backup-format.md. These stand for backups people have made: add files, never edit one.",
+  "files": [
+    {
+      "file": "schema-1.json",
+      "secret": "four ordinary words here",
+      "document": {
+        "schemaVersion": 1,
+        "createdAt": "2026-09-04T21:30:00.000Z",
+        "space": "adult",
+        "kernel": {
+          "enabledModules": [
+            "medication",
+            "sleep"
+          ],
+          "moduleOrder": [
+            "medication",
+            "sleep"
+          ],
+          "questions": [
+            {
+              "id": "q1",
+              "text": "Is the dip the dose?",
+              "added": "2026-09-01"
+            }
+          ],
+          "days": {
+            "2026-09-04": {
+              "createdAt": "2026-09-04T21:30:00.000Z",
+              "win": "Got out on time — näïve ☀"
+            }
+          },
+          "settings": {
+            "passcodeEnabled": false
+          },
+          "baseline": {
+            "focus": 2,
+            "mood": 2,
+            "sleep": "6",
+            "note": ""
+          }
+        },
+        "modules": {
+          "medication": {
+            "version": 3,
+            "days": {
+              "2026-09-04": {
+                "med": "Elvanse",
+                "dose": "50",
+                "unit": "mg",
+                "times": [
+                  "08:00"
+                ],
+                "focus": 4
+              }
+            }
+          },
+          "sleep": {
+            "version": 1,
+            "days": {
+              "2026-09-04": {
+                "bed": "23:40",
+                "wake": "07:00"
+              }
+            }
+          }
+        },
+        "family": {
+          "children": {
+            "c_8f2a": {
+              "nickname": "Sam",
+              "ageBand": "6-11",
+              "createdAt": "2026-09-04T21:30:00.000Z",
+              "modules": {
+                "family-observations": {
+                  "version": 1,
+                  "days": {
+                    "2026-09-04": {
+                      "entries": [
+                        {
+                          "id": "e1",
+                          "where": "home",
+                          "what": "Shoes took twenty minutes"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "file": "schema-2.json",
+      "secret": "  spaces count, at both ends ",
+      "document": {
+        "schemaVersion": 2,
+        "createdAt": "2026-09-04T21:30:00.000Z",
+        "space": "adult",
+        "kernel": {
+          "enabledModules": [
+            "medication",
+            "sleep"
+          ],
+          "moduleOrder": [
+            "medication",
+            "sleep"
+          ],
+          "questions": [
+            {
+              "id": "q1",
+              "text": "Is the dip the dose?",
+              "added": "2026-09-01"
+            }
+          ],
+          "days": {
+            "2026-09-04": {
+              "createdAt": "2026-09-04T21:30:00.000Z",
+              "win": "Got out on time — näïve ☀"
+            }
+          },
+          "settings": {
+            "passcodeEnabled": false
+          },
+          "baseline": {
+            "focus": 2,
+            "mood": 2,
+            "sleep": "6",
+            "note": ""
+          }
+        },
+        "modules": {
+          "medication": {
+            "version": 3,
+            "days": {
+              "2026-09-04": {
+                "med": "Elvanse",
+                "dose": "50",
+                "unit": "mg",
+                "times": [
+                  "08:00"
+                ],
+                "focus": 4
+              }
+            }
+          },
+          "sleep": {
+            "version": 1,
+            "days": {
+              "2026-09-04": {
+                "bed": "23:40",
+                "wake": "07:00"
+              }
+            }
+          }
+        },
+        "family": {
+          "children": {
+            "c_8f2a": {
+              "nickname": "Sam",
+              "ageBand": "6-11",
+              "createdAt": "2026-09-04T21:30:00.000Z",
+              "modules": {
+                "family-observations": {
+                  "version": 1,
+                  "days": {
+                    "2026-09-04": {
+                      "entries": [
+                        {
+                          "id": "e1",
+                          "where": "home",
+                          "what": "Shoes took twenty minutes"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "domains": {
+          "tasks": [
+            {
+              "id": "task-1",
+              "title": "Write the school email",
+              "createdAt": "2026-09-04T21:30:00.000Z",
+              "order": 0,
+              "sessions": [],
+              "when": {
+                "kind": "none"
+              }
+            }
+          ],
+          "routines": {
+            "routines": [],
+            "runs": []
+          },
+          "completions": [],
+          "reminders": []
+        }
+      }
+    },
+    {
+      "file": "schema-3.json",
+      "secret": "pâté, naïve café and 日本語",
+      "document": {
+        "schemaVersion": 3,
+        "createdAt": "2026-09-04T21:30:00.000Z",
+        "space": "adult",
+        "kernel": {
+          "enabledModules": [
+            "medication",
+            "sleep"
+          ],
+          "moduleOrder": [
+            "medication",
+            "sleep"
+          ],
+          "questions": [],
+          "days": {},
+          "settings": {
+            "passcodeEnabled": false
+          }
+        },
+        "modules": {},
+        "domains": {
+          "tasks": [
+            {
+              "id": "task-1",
+              "title": "Write the school email",
+              "createdAt": "2026-09-04T21:30:00.000Z",
+              "order": 0,
+              "sessions": [],
+              "when": {
+                "kind": "none"
+              }
+            }
+          ],
+          "routines": {
+            "routines": [],
+            "runs": []
+          },
+          "completions": [],
+          "reminders": [],
+          "medication": {
+            "days": {
+              "2026-09-04": {
+                "createdAt": "2026-09-04T21:30:00.000Z",
+                "med": "Elvanse",
+                "dose": "50",
+                "unit": "mg",
+                "times": [
+                  "08:00"
+                ],
+                "focus": 4,
+                "bed": "23:50",
+                "wake": "07:10",
+                "hours": "7.25",
+                "win": "Got out on time — näïve ☀"
+              }
+            },
+            "baseline": {
+              "focus": 2,
+              "mood": 2,
+              "sleep": "6",
+              "note": ""
+            },
+            "questions": [
+              {
+                "id": "q1",
+                "text": "Is the dip the dose?",
+                "added": "2026-09-01"
+              }
+            ]
+          },
+          "sleep": {
+            "days": {
+              "2026-09-04": {
+                "bed": "23:40",
+                "wake": "07:00"
+              }
+            }
+          }
+        },
+        "family": {
+          "children": {
+            "c_8f2a": {
+              "nickname": "Sam",
+              "ageBand": "6-11",
+              "createdAt": "2026-09-04T21:30:00.000Z",
+              "modules": {},
+              "observations": {
+                "days": {
+                  "2026-09-04": {
+                    "entries": [
+                      {
+                        "id": "e1",
+                        "where": "home",
+                        "what": "Shoes took twenty minutes"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "file": "older-rounds.json",
+      "secret": "four ordinary words here",
+      "document": {
+        "schemaVersion": 3,
+        "createdAt": "2026-09-04T21:30:00.000Z",
+        "space": "adult",
+        "kernel": {
+          "enabledModules": [
+            "medication",
+            "sleep"
+          ],
+          "moduleOrder": [
+            "medication",
+            "sleep"
+          ],
+          "questions": [],
+          "days": {},
+          "settings": {
+            "passcodeEnabled": false
+          }
+        },
+        "modules": {},
+        "domains": {
+          "tasks": [
+            {
+              "id": "task-1",
+              "title": "Write the school email",
+              "createdAt": "2026-09-04T21:30:00.000Z",
+              "order": 0,
+              "sessions": [],
+              "when": {
+                "kind": "none"
+              }
+            }
+          ],
+          "routines": {
+            "routines": [],
+            "runs": []
+          },
+          "completions": [],
+          "reminders": [],
+          "medication": {
+            "days": {
+              "2026-09-04": {
+                "createdAt": "2026-09-04T21:30:00.000Z",
+                "med": "Elvanse",
+                "dose": "50",
+                "unit": "mg",
+                "times": [
+                  "08:00"
+                ],
+                "focus": 4,
+                "bed": "23:50",
+                "wake": "07:10",
+                "hours": "7.25",
+                "win": "Got out on time — näïve ☀"
+              }
+            },
+            "baseline": {
+              "focus": 2,
+              "mood": 2,
+              "sleep": "6",
+              "note": ""
+            },
+            "questions": [
+              {
+                "id": "q1",
+                "text": "Is the dip the dose?",
+                "added": "2026-09-01"
+              }
+            ]
+          },
+          "sleep": {
+            "days": {
+              "2026-09-04": {
+                "bed": "23:40",
+                "wake": "07:00"
+              }
+            }
+          }
+        },
+        "family": {
+          "children": {
+            "c_8f2a": {
+              "nickname": "Sam",
+              "ageBand": "6-11",
+              "createdAt": "2026-09-04T21:30:00.000Z",
+              "modules": {},
+              "observations": {
+                "days": {
+                  "2026-09-04": {
+                    "entries": [
+                      {
+                        "id": "e1",
+                        "where": "home",
+                        "what": "Shoes took twenty minutes"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "refused": [
+    {
+      "file": "header-edited.json",
+      "secret": "four ordinary words here",
+      "why": "changed"
+    },
+    {
+      "file": "version-1.json",
+      "secret": "four ordinary words here",
+      "why": "version"
+    }
+  ]
+}

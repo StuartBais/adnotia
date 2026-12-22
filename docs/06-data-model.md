@@ -136,7 +136,8 @@ When a passcode is set, `localStorage["adnotia-v1"]` holds this instead of the d
 
 ## Backup file
 
-Filename `adnotia-YYYY-MM-DD.json`. Content is either the raw document (only if encryption is unavailable in the browser, and the UI says so) or the envelope above. Restore:
+`10-backup-format.md` specifies the file byte by byte, with fixed files to test
+against. Filename `adnotia-YYYY-MM-DD.json`. Content is either the raw document (only if encryption is unavailable in the browser, and the UI says so) or the envelope above. Restore:
 
 1. Detect envelope; if present, ask for the passphrase and decrypt. Wrong passphrase changes nothing.
 2. Run kernel migration on the restored document to the current `schemaVersion`.

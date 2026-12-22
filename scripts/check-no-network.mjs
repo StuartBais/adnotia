@@ -3,8 +3,15 @@
 // The CSP enforces this in the browser and tests/harness/no-network.ts enforces it
 // under test. This catches it earlier: at `npm run check`, before anything runs.
 //
-// Scope is deliberately narrow — the served documents and src/ — because tests/
-// and reference/ mention these APIs legitimately.
+// Scope is deliberately narrow — the served documents, src/, and the phone app's
+// native sources once they exist — because tests/ and reference/ mention these
+// APIs legitimately.
+//
+// The native half is written before there is anything for it to read, so the
+// first Swift or Kotlin file in the repository is held to the rule. It covers
+// what the app must never contain. It cannot see inside a compiled dependency:
+// Android leaves the internet permission out for that (answer 154), and iOS has
+// no such switch, so its dependencies are read by hand.
 //
 // Part of `npm run check`, alongside the contrast check. Linting is the one
 // piece of `check` still missing; it needs a linter, which is a dependency
@@ -13,34 +20,18 @@
 import { readFileSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
+import { FORBIDDEN_WEB, nativeRules, violations } from './network-rules.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 
-const FORBIDDEN = [
-  [/\bfetch\s*\(/, 'fetch()'],
-  [/\bXMLHttpRequest\b/, 'XMLHttpRequest'],
-  [/\bsendBeacon\b/, 'navigator.sendBeacon'],
-  [/\bWebSocket\b/, 'WebSocket'],
-  [/\bEventSource\b/, 'EventSource'],
-  [/\bimportScripts\s*\(/, 'importScripts()'],
-  /*
-   * A resource the document *loads*. Deliberately not every `href`: an <a> to
-   * the source repository fetches nothing until a person chooses to leave, and
-   * the About page has carried such links since it was written. What must never
-   * appear is a stylesheet, script, font, image or preload from somewhere else.
-   */
-  [/\bsrc\s*=\s*["'](?:https?:)?\/\//i, 'an external URL loaded by the page'],
-  [
-    /<link\b(?![^>]*\brel\s*=\s*["'](?:noreferrer|noopener)?["'])[^>]*\bhref\s*=\s*["'](?:https?:)?\/\//i,
-    'an external stylesheet, font or preload',
-  ],
-  [/url\(\s*["']?(?:https?:)?\/\//i, 'an external URL in CSS'],
-  [/@import\s+(?:url\()?["']?(?:https?:)?\/\//i, 'an external CSS import'],
-];
-
 const EXTENSIONS = ['.ts', '.js', '.mjs', '.css', '.html'];
 
-async function filesUnder(dir) {
+/** Where native code may sit. `plugins` is for the ones written here (answer 150). */
+const NATIVE = ['ios', 'android', 'plugins'];
+/** Built or fetched, not written here. */
+const SKIPPED = new Set(['node_modules', 'Pods', 'build', '.gradle', 'DerivedData']);
+
+async function filesUnder(dir, wanted = (name) => EXTENSIONS.some((ext) => name.endsWith(ext))) {
   const found = [];
   let entries;
   try {
@@ -50,8 +41,9 @@ async function filesUnder(dir) {
   }
   for (const entry of entries) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) found.push(...(await filesUnder(path)));
-    else if (EXTENSIONS.some((ext) => entry.name.endsWith(ext))) found.push(path);
+    if (entry.isDirectory()) {
+      if (!SKIPPED.has(entry.name)) found.push(...(await filesUnder(path, wanted)));
+    } else if (wanted(entry.name)) found.push(path);
   }
   return found;
 }
@@ -74,7 +66,18 @@ const REQUIRED = [
   join(root, 'bench', 'index.html'),
 ];
 const targets = [...REQUIRED, ...(await filesUnder(join(root, 'src')))];
+const native = (
+  await Promise.all(
+    NATIVE.map((dir) => filesUnder(join(root, dir), (name) => nativeRules(name) !== undefined)),
+  )
+).flat();
 const failures = [];
+
+function report(path, found) {
+  for (const { line, what, text } of found) {
+    failures.push(`${relative(root, path)}:${line}  ${what}\n    ${text}`);
+  }
+}
 
 for (const path of targets) {
   let source;
@@ -89,14 +92,9 @@ for (const path of targets) {
     }
     continue;
   }
-  source.split('\n').forEach((line, index) => {
-    for (const [pattern, what] of FORBIDDEN) {
-      if (pattern.test(line)) {
-        failures.push(`${relative(root, path)}:${index + 1}  ${what}\n    ${line.trim()}`);
-      }
-    }
-  });
+  report(path, violations(source, FORBIDDEN_WEB));
 }
+for (const path of native) report(path, violations(readFileSync(path, 'utf8'), nativeRules(path)));
 
 if (failures.length > 0) {
   console.error('No-network audit failed. Adnotia sends nothing anywhere.\n');
@@ -105,4 +103,7 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`No-network audit passed across ${targets.length} file(s).`);
+console.log(
+  `No-network audit passed across ${targets.length} web file(s) and ` +
+    `${native.length} native file(s).`,
+);

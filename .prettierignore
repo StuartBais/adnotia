@@ -12,3 +12,6 @@ reference/
 # The design documents are prose and are the source of truth. A formatter
 # rewrapping a table or a list is churn in the one place churn is expensive.
 *.md
+
+# Backups as people will have made them. Never edited, formatting included.
+tests/fixtures/backups/
