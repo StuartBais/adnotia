@@ -10,8 +10,8 @@ import {
   formatClockTime,
   fromMinutes,
   type IsoDate,
-  type ReportSection,
 } from '../../../kernel/index';
+import { reportSection } from '../../../kernel/reports/section';
 import type { MedicationDay } from '../records';
 
 interface NightContext {
@@ -53,16 +53,16 @@ export function summarise(context: NightContext): NightSummary {
   return summary;
 }
 
-export const sleepSection: ReportSection = {
+export const sleepSection = reportSection({
   report: 'clinical',
   id: 'medication.sleep',
   title: () => 'Sleep',
   weight: 50,
 
-  when: (context) => summarise(context as NightContext).nights > 0,
+  when: (context: NightContext) => summarise(context).nights > 0,
+  data: summarise,
 
-  render: (context) => {
-    const night = summarise(context as NightContext);
+  render: (night) => {
     const typical =
       night.typicalBed === undefined || night.typicalWake === undefined
         ? ''
@@ -78,8 +78,7 @@ export const sleepSection: ReportSection = {
     );
   },
 
-  renderText: (context) => {
-    const night = summarise(context as NightContext);
+  renderText: (night) => {
     const lines = ['Sleep', '-----', `${night.nights} of ${night.ofNights} nights recorded.`];
     if (night.typicalBed !== undefined && night.typicalWake !== undefined) {
       lines.push(
@@ -90,4 +89,4 @@ export const sleepSection: ReportSection = {
     }
     return lines.join('\n');
   },
-};
+});

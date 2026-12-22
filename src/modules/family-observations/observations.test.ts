@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { drawn } from '../../../tests/harness/section';
 import { smokeTest } from '../../../tests/harness/smoke';
 import manifest from './manifest';
 import { allEntries, coverage, record, remove, settingsPhrase } from './entries';
@@ -42,7 +43,7 @@ const press = (host: HTMLElement, text: string): void => {
   button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 };
 
-const section = () => manifest.contributes.reports![0]!;
+const section = () => drawn(manifest.contributes.reports![0]!);
 const context = {
   dates: Object.keys(thirtyDays.days ?? {}).sort(),
   days: thirtyDays.days ?? {},

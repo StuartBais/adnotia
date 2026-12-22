@@ -132,8 +132,9 @@ The first named report is `clinical`: one page for a prescriber. Its header (ide
   title: (ctx) => "Where things stand on " + ctx.currentDoseLabel,
   weight: 10,                    // lower prints earlier
   when: (ctx) => ctx.days.length >= 3,
-  render: (ctx) => "<table>…</table>",      // print HTML
-  renderText: (ctx) => "Efficacy: …"       // plain-text export
+  data: (ctx) => ({ … }),                  // every figure and word, as plain JSON
+  render: (data) => "<table>…</table>",    // print HTML, from the data alone
+  renderText: (data) => "Efficacy: …"      // plain-text export, from the same data
 }
 ```
 

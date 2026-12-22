@@ -8,12 +8,8 @@
 // The footer comes free: it is the kernel's, and it is the same one, which is
 // the point of it being the kernel's.
 
-import {
-  escapeHtml,
-  formatShortDate,
-  type IsoDate,
-  type ReportSection,
-} from '../../../kernel/index';
+import { escapeHtml, formatShortDate, type IsoDate } from '../../../kernel/index';
+import { reportSection } from '../../../kernel/reports/section';
 import { REPORT_STRINGS, WHERE_LABELS } from '../strings';
 import {
   allEntries,
@@ -56,20 +52,31 @@ function inRange(context: ObservationsContext): DatedObservation[] {
   return allEntries(context.slice).filter((entry) => dates.has(entry.date));
 }
 
-export const observationsSection: ReportSection = {
+export const observationsSection = reportSection({
   report: 'observations',
   id: 'family-observations.entries',
   weight: 10,
   title: () => REPORT_STRINGS.title,
 
-  when: (context) => inRange(context as ObservationsContext).length > 0,
+  when: (context: ObservationsContext) => inRange(context).length > 0,
 
-  render: (context) => {
-    const entries = inRange(context as ObservationsContext);
-    if (entries.length === 0) return '';
+  data: (context) => {
+    const entries = inRange(context);
+    if (entries.length === 0) return null;
     const cover = coverage(entries);
+    return {
+      coverage: REPORT_STRINGS.coverage(cover.entries, cover.weeks, settingsPhrase(cover.settings)),
+      groups: bySetting(entries).map((group) => ({
+        label: group.label,
+        entries: group.entries.map((entry) => ({ date: entry.date, lines: describe(entry) })),
+      })),
+    };
+  },
 
-    const groups = bySetting(entries)
+  render: (data) => {
+    if (data === null) return '';
+
+    const groups = data.groups
       .map(
         (group) =>
           `<h4>${escapeHtml(group.label)}</h4>` +
@@ -77,7 +84,7 @@ export const observationsSection: ReportSection = {
             .map(
               (entry) =>
                 `<p class="noteline"><b>${escapeHtml(formatShortDate(entry.date))}</b> ` +
-                `${describe(entry).map(escapeHtml).join('<br>')}</p>`,
+                `${entry.lines.map(escapeHtml).join('<br>')}</p>`,
             )
             .join(''),
       )
@@ -85,31 +92,23 @@ export const observationsSection: ReportSection = {
 
     return (
       `<h3>${escapeHtml(REPORT_STRINGS.title)}</h3>` +
-      `<p class="meta">${escapeHtml(
-        REPORT_STRINGS.coverage(cover.entries, cover.weeks, settingsPhrase(cover.settings)),
-      )}</p>` +
+      `<p class="meta">${escapeHtml(data.coverage)}</p>` +
       groups +
       `<p class="legend">${escapeHtml(REPORT_STRINGS.legend)}</p>`
     );
   },
 
-  renderText: (context) => {
-    const entries = inRange(context as ObservationsContext);
-    if (entries.length === 0) return '';
-    const cover = coverage(entries);
+  renderText: (data) => {
+    if (data === null) return '';
 
-    const out = [
-      REPORT_STRINGS.title,
-      '-'.repeat(REPORT_STRINGS.title.length),
-      REPORT_STRINGS.coverage(cover.entries, cover.weeks, settingsPhrase(cover.settings)),
-    ];
-    for (const group of bySetting(entries)) {
+    const out = [REPORT_STRINGS.title, '-'.repeat(REPORT_STRINGS.title.length), data.coverage];
+    for (const group of data.groups) {
       out.push('', `${group.label}:`);
       for (const entry of group.entries) {
-        out.push(`${formatShortDate(entry.date)} ${describe(entry).join(' — ')}`);
+        out.push(`${formatShortDate(entry.date)} ${entry.lines.join(' — ')}`);
       }
     }
     out.push('', REPORT_STRINGS.legend);
     return out.join('\n');
   },
-};
+});
