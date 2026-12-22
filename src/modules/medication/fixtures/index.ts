@@ -4,7 +4,8 @@
 // one: gaps, a dose change part-way through, days where only some of it was
 // filled in, and a stretch of flat ratings.
 
-import { hoursBetween, type ModuleFixtures } from '../../../kernel/index';
+import { hoursBetween } from '../../../kernel/dates/index';
+import type { ModuleFixtures } from '../../../kernel/registry/types';
 import type { MedicationDay } from '../records';
 
 function slice(days: Record<string, MedicationDay>): {

@@ -70,6 +70,13 @@ export const ABOUT = {
       ],
     },
     {
+      title: 'The clinician’s sheet',
+      items: [
+        'In the medication log, Daily record, Read the sheet, then Print or save as PDF: whether the phone’s print sheet opens, in a tab and from the home screen, and how many pages it says.',
+        'The printed pages, or the PDF: the day by day table’s headings on every page it crosses, and a page number at the foot of each.',
+      ],
+    },
+    {
       title: 'The look',
       items: [
         'Charcoal against white places, in daylight and at night. From the home screen, whether the clock and battery show over white places.',
@@ -90,7 +97,7 @@ export const ABOUT = {
   ],
   leftOutTitle: 'Left out',
   leftOut:
-    'Family is not in the prototype, and nor is the medication log’s sheet for a clinician. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
+    'Family is not in the prototype. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
   /** The first build keeps its own address and everything recorded in it (ADR-056). */
   firstTitle: 'The first version',
   first:
@@ -106,6 +113,6 @@ export const ABOUT = {
   deleteConfirm: 'Delete everything the prototype keeps in this browser?',
 } as const;
 
-/** Where the medication log's sheet for a clinician will be. */
-export const SHEET_NOT_YET =
-  'The sheet is not in the prototype yet. What you write in the log is kept in the shape it reads.';
+/** The clinician's sheet is loaded when the log is opened, and did not come. */
+export const NOT_LOADED =
+  'This page did not load. Check the connection, then close the prototype and open it again.';

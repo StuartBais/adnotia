@@ -4,15 +4,10 @@
 // medication and sleep together without either module reaching into the other.
 // See docs/05-architecture.md "Reports engine".
 
-import {
-  chartNote,
-  escapeHtml,
-  formatShortDate,
-  stepChart,
-  type IsoDate,
-  type StepColumn,
-  type TimelineContribution,
-} from '../../../kernel/index';
+import { formatShortDate, type IsoDate } from '../../../kernel/dates/index';
+import { escapeHtml } from '../../../kernel/reports/html';
+import type { TimelineContribution } from '../../../kernel/registry/types';
+import { chartNote, stepChart, type StepColumn } from '../../../kernel/ui/charts';
 import { reportSection } from '../../../kernel/reports/section';
 import { hasDoseDay, type MedicationDay } from '../records';
 

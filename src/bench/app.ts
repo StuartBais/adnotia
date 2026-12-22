@@ -313,6 +313,10 @@ type TaskSheetKind = 'when' | 'more' | 'note' | 'rename' | 'delete' | LogSheetKi
 
 const isLogSheet = (kind: TaskSheetKind): kind is LogSheetKind => kind.startsWith('log');
 
+/** The sheets that are a field, and open with the keyboard. */
+const isTyped = (kind: TaskSheetKind): boolean =>
+  kind === 'note' || kind === 'rename' || kind === 'logQuestion';
+
 interface TaskSheet {
   kind: TaskSheetKind;
   /** Whose sheet it is: a task's id, or the day of the medication log. */
@@ -964,6 +968,7 @@ export function mountBench(options: BenchOptions): Bench {
         keepFieldInView();
       } else delete container.dataset['typing'];
     },
+    refresh: () => render(),
   });
 
   // ---------------------------------------------------------------- render
@@ -981,6 +986,7 @@ export function mountBench(options: BenchOptions): Bench {
     tidyNav(state);
     const view = viewOf();
     // Nothing about medication is ever said outside the log's own pages.
+    book.onPage(!focusOpen && view.kind === 'page' && isLogPage(view.page) ? view.page : undefined);
     if (undo?.undo.log && (focusOpen || view.kind !== 'page' || !isLogPage(view.page))) dropUndo();
     const meHint = isOn(state) ? HINT.meWithLog : HINT.me;
     const hint = document.getElementById(HINT_IDS.me);
@@ -3307,15 +3313,16 @@ export function mountBench(options: BenchOptions): Bench {
   function openTaskSheet(kind: TaskSheetKind, taskId: string, opener: string): void {
     if (destroyed || sheet) return;
     flushSheetText();
-    const typing = kind === 'note' || kind === 'rename';
+    const typing = isTyped(kind);
     const was = tsheet;
     if (typing) keyboard.expect();
-    else if (was && (was.kind === 'note' || was.kind === 'rename')) keyboard.release();
+    else if (was && isTyped(was.kind)) keyboard.release();
     tsheet = { kind, taskId, opener: was?.opener ?? opener, serial: ++sheetSerial };
     tsheetField = undefined;
     together(() => render());
-    // Set by the build that render ran.
-    const field = tsheetField as HTMLInputElement | HTMLTextAreaElement | undefined;
+    // Set by the build that render ran; the log keeps its own field's words.
+    const field = (tsheetField ?? layer.tsheet.querySelector('#ts-field')) as
+      HTMLInputElement | HTMLTextAreaElement | null;
     if (typing && field) {
       field.focus({ preventScroll: true });
       const end = field.value.length;
@@ -3348,7 +3355,7 @@ export function mountBench(options: BenchOptions): Bench {
     }
     tsheet = undefined;
     tsheetField = undefined;
-    if (closing.kind === 'note' || closing.kind === 'rename') keyboard.release();
+    if (isTyped(closing.kind)) keyboard.release();
     render();
     const spot = document.getElementById(closing.opener);
     if (spot && spot.closest('[inert]') === null) focusOn(spot, way !== 'escape');
@@ -3965,6 +3972,7 @@ export function mountBench(options: BenchOptions): Bench {
 
   function teardown(): void {
     if (!destroyed) book.flush();
+    book.onPage(undefined);
     destroyed = true;
     if (announcing !== undefined) clearTimeout(announcing);
     if (leaving !== undefined) clearTimeout(leaving);

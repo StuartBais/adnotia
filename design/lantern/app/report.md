@@ -85,6 +85,7 @@ The rows:
 
 **States.**
 - **Nothing logged** (17). The helper line, then the heading "Nothing to summarise yet" and "Log a few days first. Aim for at least a week at each dose before the appointment — that is usually the shortest stretch a prescriber can read a pattern from." There is no pill. The list has one row, "Questions to ask". 2 choices. No appointment is marked on this screen, so it is where the board shows the helper line's new words; the other Daily record screens show the example's appointment line.
+- **Days logged, but none in the range** (added 22 December 2026, when it was built). This is what stands just after "Mark today" once the Undo has gone. The heading and body are the ones above, and the Cover row stays, so the person can choose earlier days again. Without it the sheet they had just handed over could not be opened.
 - **One to six days in range.** The "Before you go" row is absent, because there is nothing to reflect on yet. That is intended, and nothing explains the absence (answer 93).
 - **320 pt wide** (21). Titles and second lines wrap whole. Two of the four rows rest above the edge and two are a scroll away. The capsule stays one line and one height: it drops the task's name whole and its step ends in an ellipsis ("Write the ques…"), with the whole step in its spoken label and one tap away in Focus (answer 77).
 - **Larger text** (23). Rows and the pill grow with their text. The page scrolls under the edge.

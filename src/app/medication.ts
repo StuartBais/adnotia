@@ -379,8 +379,19 @@ export function turnOff(state: AppDomains): Changed {
   };
 }
 
+/** Where the words of a question not added yet are kept. */
+export const QUESTION_DRAFT = 'log:question';
+
 /** Everything the log holds goes. It stays on, empty, and there is no Undo. */
 export function deleteLog(state: AppDomains): Changed {
   const { medication: _gone, ...rest } = state;
-  return { state: rest as AppDomains, announce: LOG.deleted };
+  const { logCover: _cover, ...bench } = state.bench;
+  const { [QUESTION_DRAFT]: _question, ...fields } = bench.drafts.fields;
+  return {
+    state: {
+      ...rest,
+      bench: { ...bench, drafts: { ...bench.drafts, fields } },
+    } as unknown as AppDomains,
+    announce: LOG.deleted,
+  };
 }

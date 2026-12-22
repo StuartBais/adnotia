@@ -8,7 +8,8 @@
 // person can check for themselves against the same report, and says why it might
 // matter in the room. Ported from the monolith's mirrorNotes.
 
-import type { IsoDate, MirrorContribution, MirrorObservation } from '../../../kernel/index';
+import type { IsoDate } from '../../../kernel/dates/index';
+import type { MirrorContribution, MirrorObservation } from '../../../kernel/registry/types';
 import { SEVERITY_RANK } from '../strings';
 import { hasDoseDay, type MedicationDay } from '../records';
 import { doseLabel, groupByDose } from './doses';

@@ -13,12 +13,12 @@ import {
   formatClockTime,
   formatDuration,
   fromMinutes,
-  escapeHtml,
-  overallLabel,
   spanMinutes,
-  type FrameContribution,
   type IsoDate,
-} from '../../../kernel/index';
+} from '../../../kernel/dates/index';
+import { escapeHtml } from '../../../kernel/reports/html';
+import { overallLabel } from '../../../kernel/reports/strings';
+import type { FrameContribution } from '../../../kernel/registry/types';
 import { reportSection } from '../../../kernel/reports/section';
 import { LABELS, SEVERITY_RANK } from '../strings';
 import { hasDoseDay, type MedicationDay } from '../records';

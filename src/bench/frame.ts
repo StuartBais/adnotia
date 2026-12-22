@@ -415,7 +415,7 @@ export function openDrawer(props: OpenProps): Opened {
         list,
         h('span', { class: 'covered', 'aria-hidden': 'true' }),
       ),
-      h('span', { class: 'coverband', 'aria-hidden': 'true' }),
+      h('span', { class: 'drawercover', 'aria-hidden': 'true' }),
     ],
     set(next) {
       for (const row of next.later) {
