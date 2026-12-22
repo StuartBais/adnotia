@@ -15,3 +15,7 @@ reference/
 
 # Backups as people will have made them. Never edited, formatting included.
 tests/fixtures/backups/
+
+# The Android trial: copied in, or written by Capacitor and Android Studio.
+android/
+www/

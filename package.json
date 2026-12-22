@@ -23,6 +23,7 @@
     "shots": "node scripts/shots.mjs"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.0",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^24.13.3",
     "jsdom": "^30.0.1",
@@ -33,5 +34,9 @@
     "vite-plugin-singlefile": "^2.3.3",
     "vitest": "^5.0.0",
     "wrangler": "^4.129.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0"
   }
 }
