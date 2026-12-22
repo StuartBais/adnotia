@@ -40,8 +40,8 @@ export const BASELINE_STRINGS = {
  * is kernel data and the kernel does not read a module's wording; the ends are
  * the same two words the monolith's baseline page used.
  */
-const FOCUS_ANCHORS = ['', 'Scattered', '', '', '', 'Locked in'];
-const MOOD_ANCHORS = ['', 'Short-fused, low', '', '', '', 'Steady'];
+export const FOCUS_ANCHORS = ['', 'Scattered', '', '', '', 'Locked in'];
+export const MOOD_ANCHORS = ['', 'Short-fused, low', '', '', '', 'Steady'];
 
 const EMPTY: Baseline = { focus: null, mood: null, sleep: '', note: '' };
 

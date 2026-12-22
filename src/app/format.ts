@@ -21,6 +21,15 @@ export function longDate(day: IsoDate | Date): string {
   return LONG_DATE.format(typeof day === 'string' ? parseIsoDate(day) : day);
 }
 
+/** "24 Nov" and "Tue", for a list of days. */
+export function shortDate(day: IsoDate): { day: string; weekday: string } {
+  const at = parseIsoDate(day);
+  return {
+    day: at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+    weekday: at.toLocaleDateString('en-GB', { weekday: 'short' }),
+  };
+}
+
 /** "9:58", "10:30", "14:00", from a moment or from a stored time of day. */
 export function clock24(at: Date | ClockTime): string {
   if (typeof at === 'string') {

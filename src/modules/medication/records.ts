@@ -3,15 +3,17 @@
 // One line per day, in the person's own words. Read-only: nothing here computes
 // anything they have not already seen on the day they wrote it.
 
+// Named from where they live rather than from the kernel's front door: the phone
+// app reads this file too, and the door brings the whole first build with it.
 import {
-  el,
   formatClockTime,
   formatDuration,
   formatShortDate,
   formatWeekday,
   spanMinutes,
   type IsoDate,
-} from '../../kernel/index';
+} from '../../kernel/dates/index';
+import { el } from '../../kernel/ui/dom';
 import { LABELS } from './strings';
 
 export interface SideDetail {
@@ -139,6 +141,36 @@ export function bodyLines(day: MedicationDay | undefined): string[] {
   return out;
 }
 
+/** One part of a day's line. `typed` is true where the words are partly the person's own. */
+export interface RecordPart {
+  text: string;
+  typed: boolean;
+}
+
+/** A day's line, part by part, in the order History has always given them. */
+export function recordParts(day: MedicationDay): RecordPart[] {
+  const parts: RecordPart[] = [];
+  const add = (text: string, typed = false): void => {
+    if (text !== '') parts.push({ text, typed });
+  };
+  add(describePrescription(day), true);
+  if ((day.adherence ?? '') !== '') add(LABELS.get(day.adherence as string) ?? '');
+
+  // What the day was actually like, which is the part a person scans for.
+  if (typeof day.focus === 'number') add(`focus ${day.focus}`);
+  if (typeof day.mood === 'number') add(`mood ${day.mood}`);
+  add(describeCover(day));
+  if ((day.rebound ?? '') !== '' && day.rebound !== 'none') {
+    add(`${(LABELS.get(day.rebound as string) ?? '').toLowerCase()} crash`);
+  }
+  // The same builder the day-by-day table uses, so History and the report
+  // cannot describe the same effect in two different ways.
+  for (const line of bodyLines(day)) add(line, true);
+  // The night's own parts, each of which stays whole on a line.
+  for (const part of describeNight(day).split(' \u00b7 ')) add(part);
+  return parts;
+}
+
 export function renderRecords(
   container: HTMLElement,
   context: { dates: readonly IsoDate[]; days: Readonly<Record<IsoDate, MedicationDay>> },
@@ -149,27 +181,7 @@ export function renderRecords(
     const day = context.days[date];
     if (day === undefined) continue;
 
-    const lines: string[] = [];
-    const prescription = describePrescription(day);
-    if (prescription !== '') lines.push(prescription);
-    if ((day.adherence ?? '') !== '') lines.push(LABELS.get(day.adherence as string) ?? '');
-
-    // What the day was actually like, which is the part a person scans for.
-    if (typeof day.focus === 'number') lines.push(`focus ${day.focus}`);
-    if (typeof day.mood === 'number') lines.push(`mood ${day.mood}`);
-
-    const cover = describeCover(day);
-    if (cover !== '') lines.push(cover);
-
-    if ((day.rebound ?? '') !== '' && day.rebound !== 'none') {
-      lines.push(`${(LABELS.get(day.rebound as string) ?? '').toLowerCase()} crash`);
-    }
-    // The same builder the day-by-day table uses, so History and the report
-    // cannot describe the same effect in two different ways.
-    lines.push(...bodyLines(day));
-    const night = describeNight(day);
-    if (night !== '') lines.push(night);
-
+    const lines = recordParts(day).map((part) => part.text);
     if (lines.length === 0) continue;
     container.append(
       el('div', { class: 'entry' }, [

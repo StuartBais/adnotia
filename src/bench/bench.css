@@ -3936,3 +3936,460 @@ svg.i28 {
     box-shadow: none;
   }
 }
+
+/* ═════════════ The medication log (design/lantern/app/medication-sleep.md) ═════════════
+   Behind Me's Medication row. Built from what is above: rows, pills, the switch,
+   the rail and the sheets. The one new control is the choice chip. */
+
+.body.log .page-title {
+  margin-bottom: 0;
+}
+.log .soft {
+  margin-top: 12px;
+  color: var(--ash);
+}
+.log .proposed {
+  margin-top: 4px;
+}
+.log .soft b {
+  font-weight: 650;
+  color: var(--white);
+}
+.log .ask {
+  margin-top: 32px;
+  font-size: calc(22 * var(--pt));
+  line-height: calc(28 * var(--pt));
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.yesno {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.yesno .pill {
+  min-width: 96px;
+}
+.log-off .llist {
+  margin-top: 20px;
+}
+.nb {
+  white-space: nowrap;
+}
+
+/* A title over a line that may run on: 64 tall with one line of it (answer 76). */
+.log .lrow {
+  margin: 0;
+}
+.log .lrow .rowbtn {
+  min-height: 64px;
+  padding: 11px 0;
+}
+.log .lrow .rt small {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.log .lrow .rt small[hidden] {
+  display: none;
+}
+.log .ln {
+  display: block;
+}
+.log .none {
+  margin-top: 16px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 500;
+}
+.log .none + .soft {
+  margin-top: 4px;
+}
+.log-day .lrow,
+.log-records .llist {
+  margin-top: 4px;
+}
+
+/* A row whose whole width is the phone's own time or date field, unseen. */
+.addstep.over {
+  position: relative;
+}
+.addstep.over input,
+.vpill input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: calc(17 * var(--pt));
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+/* The field over the pill is unseen, and so is its ring: the pill wears it. */
+:is(.vpill, .addstep.over):has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 22px;
+}
+
+/* The entry's questions: 14 apart, 5 between a label and its control. */
+.questions {
+  display: grid;
+  gap: 14px;
+  margin-top: 6px;
+}
+.questions[hidden],
+.follow[hidden] {
+  display: none;
+}
+.log-before .questions {
+  gap: 20px;
+  margin: 20px 0 8px;
+}
+.qlabel {
+  display: block;
+  margin-bottom: 5px;
+}
+.qgroup,
+.qgroups {
+  display: grid;
+  gap: 14px;
+}
+.qgroups,
+.qgroup.named {
+  margin-top: 14px;
+}
+.qgroup.named > .soft {
+  margin-top: -10px;
+}
+.qgroups > .qgroup.named:first-child {
+  margin-top: 0;
+}
+.follow {
+  display: grid;
+  gap: 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--ash-30);
+  margin-left: 14px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 4px 16px 4px 12px;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px rgba(169, 175, 171, 0.36);
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 600;
+  text-align: left;
+  color: var(--white);
+}
+/* The glyph's place: a ring, or the check once the chip is chosen. */
+.chip .g {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1.5px var(--ash);
+}
+.chip .g svg {
+  visibility: hidden;
+}
+.chip[aria-checked='true'] {
+  background: var(--ash-20);
+  box-shadow: none;
+  font-weight: 700;
+}
+.chip[aria-checked='true'] .g {
+  box-shadow: none;
+}
+.chip[aria-checked='true'] .g svg {
+  visibility: visible;
+}
+/* The words keep their room at 700, so nothing moves with the choice. */
+.chip .ct {
+  display: inline-grid;
+}
+.chip .ct::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 700;
+}
+
+.seg.five {
+  display: grid;
+}
+.seg.five .seg-part {
+  min-width: 44px;
+  padding: 0;
+}
+.anchors {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: calc(20 * var(--pt));
+  margin-top: 5px;
+  font-size: calc(13 * var(--pt));
+  line-height: calc(18 * var(--pt));
+  font-weight: 500;
+  color: var(--ash);
+}
+.anchors.sel {
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 600;
+  color: var(--white);
+}
+
+.vrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.vrow > label {
+  flex: 1 1 8em;
+}
+.vpill {
+  position: relative;
+  flex: none;
+}
+.vpill > span,
+.vnum {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 88px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(169, 175, 171, 0.36);
+  font-family: inherit;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--white);
+}
+.vpill.unset > span {
+  color: var(--ash);
+}
+.vnum {
+  width: 88px;
+  /* Sixteen at least, or an iPhone zooms the page to the field. */
+  font-size: calc(17 * var(--pt));
+  text-align: center;
+  caret-color: currentColor;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.hint13 {
+  margin-top: 4px;
+  font-size: calc(13 * var(--pt));
+  line-height: calc(18 * var(--pt));
+  font-weight: 500;
+  color: var(--ash);
+}
+
+/* The person's own words, on ash-8, growing with them. */
+.words {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ash-8);
+  color: var(--white);
+  caret-color: currentColor;
+  font-family: inherit;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(23 * var(--pt));
+  font-weight: 500;
+  resize: none;
+  overflow: hidden;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.words::placeholder {
+  color: var(--ash);
+  opacity: 1;
+}
+
+/* "12 more questions, if they apply": its chevron turns up when it is open. */
+.morerow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 2px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 500;
+  text-align: left;
+  color: var(--ash);
+}
+.morerow svg {
+  flex: none;
+  margin-right: -4px;
+}
+.morerow[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.prose.entry {
+  margin-top: 8px;
+  gap: 6px;
+}
+.prose.entry h2 {
+  margin-top: 18px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 650;
+  color: var(--white);
+}
+.prose.entry .refs {
+  display: grid;
+  gap: 8px;
+}
+.prose.entry .refs li {
+  color: var(--ash);
+  overflow-wrap: anywhere;
+}
+
+/* The page under a page's sheet dims, so the capsule on the sheet's edge reads as
+   part of the sheet (SPEC 9.9, answer 71). */
+.sheet-layer:not([data-capture]) .c-above {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* The log's sheets. What they hold scrolls where the keys leave less room. */
+.ts-scroll {
+  max-height: calc(100dvh - max(var(--kb, 0px), var(--sa-bot)) - 170px);
+  margin: 0 -24px;
+  padding: 0 24px 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ts-take .qlabel {
+  margin: 12px 0 5px;
+  color: var(--muted);
+}
+.ts-take .c-field {
+  margin: 0;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 500;
+}
+.ts-scroll .seg {
+  background: var(--tint-stone);
+}
+.ts-scroll .seg-part {
+  color: var(--muted);
+}
+.ts-scroll .seg-part[aria-checked='true'] {
+  color: var(--charcoal);
+}
+.ts-scroll .seg-part[aria-checked='true']::before {
+  background: var(--white);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.12),
+    0 3px 1px rgba(0, 0, 0, 0.04);
+}
+.opt.two {
+  width: 100%;
+  min-height: 62px;
+  margin-top: 8px;
+  text-align: left;
+}
+.opt.two small {
+  color: var(--muted);
+}
+.opt.two > svg {
+  color: var(--muted);
+  margin-right: -4px;
+}
+.ts-line[hidden] {
+  display: none;
+}
+.times {
+  margin-top: 8px;
+}
+.times:empty {
+  display: none;
+}
+.ts-scroll .vpill > span {
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--hair-light);
+  color: var(--charcoal);
+}
+.ts-scroll .addstep {
+  color: var(--muted);
+}
+.ts-delete .ts-line {
+  color: var(--charcoal);
+}
+
+/* White places: the light inks, and stone where charcoal had ash. */
+.app[data-places='white'][data-ground='place']
+  .screen
+  :is(.log .soft, .log .lrow .rowbtn > svg, .log .lrow .rt small, .hint13, .morerow, .anchors),
+.app[data-places='white'][data-ground='place'] .screen :is(.vpill.unset > span, .refs li) {
+  color: var(--muted);
+}
+.app[data-places='white'][data-ground='place']
+  .screen
+  :is(.log .soft b, .anchors.sel, .prose.entry h2, .chip, .words, .vnum),
+.app[data-places='white'][data-ground='place'] .screen .vpill:not(.unset) > span {
+  color: var(--charcoal);
+}
+.app[data-places='white'][data-ground='place'] .screen .chip .g {
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+.app[data-places='white'][data-ground='place'] .screen .chip[aria-checked='true'] {
+  background: var(--stone);
+  box-shadow: inset 0 0 0 1px var(--hair-light);
+}
+.app[data-places='white'][data-ground='place'] .screen .chip[aria-checked='true'] .g {
+  box-shadow: none;
+}
+.app[data-places='white'][data-ground='place'] .screen .words {
+  background: var(--stone);
+}
+.app[data-places='white'][data-ground='place'] .screen .words::placeholder {
+  color: var(--muted);
+}
+.app[data-places='white'][data-ground='place'] .screen .yesno .pill.white {
+  background: var(--charcoal);
+  color: var(--white);
+}
+.app[data-places='white'][data-ground='place'] .screen .yesno .pill.ash {
+  background: var(--tint-stone);
+  color: var(--charcoal);
+}

@@ -138,6 +138,8 @@ export const HINT = {
   opensNewest: 'Opens at the newest items.',
   opensRoutine: 'Opens the routine.',
   me: 'Settings and help.',
+  /** Once the medication log is on, and only then (SPEC 11). A proposal. */
+  meWithLog: 'Settings, the medication log and help.',
   meKeepsDraft: 'Keeps your draft.',
 } as const;
 
@@ -451,3 +453,61 @@ export const wouldEndAbout = (at: Date) => `would end about ${clock24(at)}`;
 export const untilSpoken = (end: Date) => `until ${clock24(end)}`;
 export const startsSpoken = (start: Date, inMinutes: number) =>
   `starts at ${clock24(start)}, in ${durationSpoken(inMinutes)}`;
+
+/**
+ * The medication log's own words that the first build did not have
+ * (design/lantern/app/medication-sleep.md section 14). Its questions, answers and
+ * anchors are the module's, in src/modules/medication/strings.ts. Read only
+ * behind Me's Medication row, by the person alone.
+ */
+export const LOG = {
+  medication: 'Medication',
+  yes: 'Yes',
+  no: 'No',
+  aboutTool: 'About this tool',
+  aboutToolLine: 'What it is, what the evidence says, and what it will not do',
+  aboutToolSpoken: (name: string) => `About this tool: ${name}`,
+  tierProposed: 'Every tier here is a proposal.',
+  tierNotice:
+    'Every tier here is a proposal. The rubric requires that a tier is assigned by someone ' +
+    'other than the person who wrote the tool, and that has not happened yet.',
+
+  soFarToday: 'So far today',
+  nothingYet: 'Nothing to record yet',
+  records: 'Records',
+  sheet: 'Daily record',
+  sheetLine: 'What you logged, set out for your prescriber to read.',
+  before: 'Before medication',
+
+  carriedFrom: (date: string) => `Carried from ${date}.`,
+  carriedBack: (date: string) => `Carried back from ${date}, because there is nothing earlier.`,
+  setTime: 'Set a time',
+  nightSub:
+    'For this log’s own chart. It is kept apart from Sleep in the Library, so a night ' +
+    'written there is not copied here.',
+
+  noRecords: 'Nothing recorded yet',
+  noRecordsLine: 'What you write in an entry shows up here, day by day.',
+  addDay: 'Add a day',
+  better: (text: string) => `Better: ${text}`,
+  fellApart: (text: string) => `Fell apart: ${text}`,
+
+  clearThis: 'Clear this',
+  cleared: 'Cleared.',
+  clearedNote: 'The report will stop comparing against it.',
+
+  turnOff: 'Turn this off',
+  turnOffLine: 'Its data is still here if you turn it on again.',
+  turnedOff: 'Tool disabled.',
+  stillHere: 'Its data is still here.',
+  deleteData: 'Delete data',
+  deleteQuestion: (name: string) => `Delete all ${name} data? This cannot be undone here.`,
+  deleted: 'Data deleted.',
+
+  /** Said after an answer; and, over the question's name, on the Next line. */
+  saved: 'Saved.',
+  savedLine: 'Saved',
+  undo: (what: string) => `Undo: ${what}`,
+  /** A follow-up as it appears: "Roughly when, time, not set." */
+  followUp: (label: string) => `${label}, time, not set.`,
+} as const;

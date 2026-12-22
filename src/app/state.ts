@@ -66,7 +66,32 @@ export type Page =
   | { kind: 'me' }
   | { kind: 'crisis' }
   | { kind: 'settings' }
-  | { kind: 'about' };
+  | { kind: 'about' }
+  | LogPage;
+
+/**
+ * The medication log's pages, all behind Me's "Medication" row. `medication` is
+ * the door while the log is off and its index once it is on; the rest are
+ * under it (design/lantern/app/medication-sleep.md).
+ */
+export type LogPage =
+  | { kind: 'medication' }
+  | { kind: 'logDay'; date: IsoDate }
+  | { kind: 'logRecords' }
+  | { kind: 'logSheet' }
+  | { kind: 'logBefore' }
+  | { kind: 'logAbout' };
+
+const LOG_PAGES: readonly string[] = [
+  'medication',
+  'logDay',
+  'logRecords',
+  'logSheet',
+  'logBefore',
+  'logAbout',
+];
+
+export const isLogPage = (page: Page): page is LogPage => LOG_PAGES.includes(page.kind);
 
 /** Where the person was, written on hide and on a page change. */
 export interface AppUi {
@@ -110,6 +135,11 @@ export interface AppState {
   ui?: AppUi;
   drafts: AppDrafts;
   settings: AppSettings;
+  /**
+   * The person said yes to the medication log. Absent until then and once it is
+   * turned off, which leaves the log itself where it is.
+   */
+  medicationOn?: boolean;
 }
 
 export type AppDomains = DomainsState & { bench: AppState };
@@ -1118,7 +1148,14 @@ function isPage(value: unknown): value is Page {
     case 'crisis':
     case 'settings':
     case 'about':
+    case 'medication':
+    case 'logRecords':
+    case 'logSheet':
+    case 'logBefore':
+    case 'logAbout':
       return true;
+    case 'logDay':
+      return isIsoDate(value['date']);
     default:
       return false;
   }
@@ -1367,6 +1404,16 @@ function readRecords(domains: DomainsState, now: Date): DomainsState {
     const ids = new Set<string>();
     const tasks = readList(domains.tasks, (task, index) => readTask(task, index, now, ids));
     if (tasks !== domains.tasks) next = { ...next, tasks };
+  }
+  // The log is the one record here a clinician may be handed, so a damaged one is
+  // never made whole by guessing: boot.ts says it cannot be opened, and nothing
+  // is written over it.
+  const log: unknown = domains.medication;
+  if (log !== undefined) {
+    const days = isRecord(log) ? (log['days'] ?? {}) : undefined;
+    if (!isRecord(days) || !Object.values(days).every(isRecord)) {
+      throw new TypeError('The stored medication log is not whole.');
+    }
   }
   const shelf: unknown = domains.routines;
   if (isRecord(shelf)) {

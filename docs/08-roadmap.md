@@ -101,10 +101,17 @@ record. Where things stand now, refreshed 22 December 2026:
   moved out of the prototype, and `phone.ts`, the list of what the app asks a
   phone for. `npm run check` reads Swift and Kotlin once there is any, and
   fails on a GPL or AGPL dependency.
+- The medication log is in the prototype, 22 December 2026, the first area of the
+  rest of the app built in Lantern (`design/lantern/app/medication-sleep.md`). It
+  is behind Medication in Me and off until the person says yes. The sheet for a
+  clinician is not in it, and the page where it will be says so. The prototype has
+  no passcode, and About says what that means for a log. The prototype's download
+  is now within 2 kB of its budget, so the next area has to be loaded when it is
+  opened, or the typeface subset further.
 - Next: the route. It needs the owner to try `/bench/` on the iPhone and to say
   yes or no to a Capacitor trial (149). Until then, the next code that wastes
-  nothing is an area of the app in Lantern, the medication log first. No phone
-  check has been run.
+  nothing is the clinician's sheet in Lantern, or another area. No phone check
+  has been run.
 - Waiting on a person: a second reader for evidence tiers, who now has
   `docs/review/claims.md` to work through, and for the tier Family's routines
   entry prints (125) and the fourth tier's first entries (105); someone to confirm the crisis

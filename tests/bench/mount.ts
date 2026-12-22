@@ -387,7 +387,7 @@ export function controls(container: HTMLElement): HTMLElement[] {
  */
 export function choices(container: HTMLElement): number {
   let lists = 0;
-  const seen = new Set<Element>();
+  const seen = new Set<Element | string>();
   let count = 0;
   for (const node of controls(container)) {
     if (node.closest('nav') || node.classList.contains('me')) continue;
@@ -399,8 +399,11 @@ export function choices(container: HTMLElement): number {
     const list =
       node.closest('[data-list]') ?? node.closest('.list, [role="radiogroup"], [role="tablist"]');
     if (list) {
-      if (!seen.has(list)) {
-        seen.add(list);
+      // Questions answered in place are one choice (answer 65), though a page
+      // may hold some of them behind a row of their own.
+      const one = list.getAttribute('data-list') || list;
+      if (!seen.has(one)) {
+        seen.add(one);
         lists++;
       }
       continue;
