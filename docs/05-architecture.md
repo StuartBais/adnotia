@@ -170,7 +170,7 @@ The service worker precaches the app shell and serves it offline. It never fetch
 
 The welcome page's screenshots are generated, not drawn: `npm run shots` drives the built app in headless Chromium against the modules' own fixtures and writes `assets/shots/`. It needs Chromium and ImageMagick, it is deliberately not part of `npm run build`, and the images are committed so the site deploys without either. See `decisions/ADR-037`.
 
-- `build` → `dist/` with **two documents**: `index.html`, the welcome page a stranger lands on, and `app/index.html`, the app — plus manifest, service worker and hashed assets. Same origin, so `localStorage` is untouched by the split; see `decisions/ADR-036`. Deploy to any static host with a dedicated origin (see `03-scope.md` on `localStorage` scoping).
+- `build` → `dist/` with **two documents**: `index.html`, the welcome page kept at `/?welcome` while `/` opens the prototype at `/bench/` (ADR-056), and `app/index.html`, the app — plus manifest, service worker and hashed assets. Same origin, so `localStorage` is untouched by the split; see `decisions/ADR-036`. Deploy to any static host with a dedicated origin (see `03-scope.md` on `localStorage` scoping).
 - `build:single` → `dist-single/adnotia.html`, all CSS and JS inlined, icon as data URI, no service worker. Offered as a download from the Library's "About" page and works when opened over `https` or from any static host; opened as `file://` it works, encryption included, in Chromium and Firefox, which treat a file as a secure context; where a browser does not, the app says so. Corrected December 2026, see the note on ADR-003.
 
 Both builds run in CI on every push. The single-file output is a release artefact.

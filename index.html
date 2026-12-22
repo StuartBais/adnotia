@@ -28,25 +28,14 @@
     />
     <title>Adnotia — a notebook for ADHD</title>
     <script>
-      // Somebody who already has a record does not need to be introduced to the
-      // app again: send them straight in. localStorage is scoped to the origin
-      // and not to the path, so /app/ reads the very same key this checks.
+      // The site opens the prototype of the phone app, for everybody (ADR-056).
+      // This page describes the first build, which is still at /app/.
       //
       // In the head, before anything paints, so there is no flash of a page that
-      // was not meant for them. `replace` rather than `href` so Back does not
-      // bounce them here again.
-      //
-      // The try/catch is not defensive habit: reading localStorage *throws* when
-      // a browser is set to block site data, and in that case this page is
-      // exactly what should be shown. `?welcome` forces it, so the page stays
-      // readable and shareable by somebody who does have a record.
-      try {
-        if (!location.search.includes('welcome') && localStorage.getItem('adnotia-v1')) {
-          location.replace('./app/');
-        }
-      } catch {
-        /* No storage to read. Show the page. */
-      }
+      // was not meant to be seen. `replace` rather than `href` so Back does not
+      // bounce a person here again. Absolute, because this page also answers
+      // addresses that match nothing, at any depth. `?welcome` keeps the page.
+      if (!location.search.includes('welcome')) location.replace('/bench/');
     </script>
     <link rel="stylesheet" href="./src/styles/tokens.css" />
     <link rel="stylesheet" href="./src/styles/development.css" />

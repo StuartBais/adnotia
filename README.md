@@ -82,8 +82,9 @@ changed.
 - Backup export and merge-restore with counts, import of a record kept by the
   original single-file version, visible save failures with retry, and refusal
   to save from a tab that has gone stale.
-- Two builds from one source: an installable web app, with the welcome page at
-  `/` and the app at `/app/`, and one self-contained HTML file.
+- Two builds from one source: an installable web app, with the
+  prototype of the phone app opening at `/`, the first build at `/app/` and its
+  welcome page at `/?welcome`, and one self-contained HTML file.
 
 ## Still incomplete
 

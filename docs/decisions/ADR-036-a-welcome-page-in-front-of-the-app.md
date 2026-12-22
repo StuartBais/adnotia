@@ -2,6 +2,9 @@
 
 Status: accepted · September 2026 · Amends ADR-009, follows ADR-035
 
+Note, 22 December 2026: `/` now sends everybody to the prototype at `/bench/`,
+and this page is kept at `/?welcome`. See `ADR-056-the-site-opens-the-prototype.md`.
+
 ## Context
 
 Somebody who found `adnotia.com` got the app shell: a first-run question with no

@@ -163,7 +163,7 @@ export function crisisScreen(actions: PlaceActions): Built {
 }
 
 export const ABOUT = {
-  what: 'A prototype of the phone app, made to be held and tried. It is not the app, and nothing links to it.',
+  what: 'A prototype of the phone app, made to be held and tried. It is not the finished app.',
   data: 'What you do here stays in this browser, unencrypted, under its own name. A copy added to the home screen keeps its data apart from Safari’s. In a Private Browsing tab, it lasts only until the tab is closed.',
   keepsNothing:
     'This browser is not letting the prototype keep anything, so it starts again on every reload. Blocking all cookies does this.',
@@ -228,6 +228,11 @@ export const ABOUT = {
   leftOutTitle: 'Left out',
   leftOut:
     'Medication and Family are not in the prototype. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
+  /** The first build keeps its own address and everything recorded in it (ADR-056). */
+  firstTitle: 'The first version',
+  first:
+    'The first version of Adnotia, with the medication log, the report and Family, is still here, and so is anything you kept in it. The prototype does not read it.',
+  firstAction: 'Open the first version',
   /** Safari's own page zoom, the "aA" menu, which is not the phone's text size (answer 23). */
   zoom: 'With Safari’s own page zoom, under “aA”, Today, Focus and capture can be used up to 200%, where a long step is reached by scrolling it. Past 150% the other screens crowd, and that is not in this round.',
   limits:
@@ -274,6 +279,18 @@ export function aboutScreen(actions: PlaceActions, keepsNothing = false): Built 
           h('p', { class: 't-meta', text: ABOUT.zoom }),
           h('p', { class: 't-meta', text: ABOUT.limits }),
           h('p', { class: 't-meta', text: ABOUT.font }),
+          h('h2', { class: 't-label', text: ABOUT.firstTitle }),
+          h('p', { class: 't-meta', text: ABOUT.first }),
+          h(
+            'p',
+            { class: 'out' },
+            h('a', {
+              class: 'pill ash p44',
+              id: 'm-first',
+              href: '/app/',
+              text: ABOUT.firstAction,
+            }),
+          ),
           h('h2', { class: 't-label', text: ABOUT.prototype }),
           h(
             'div',

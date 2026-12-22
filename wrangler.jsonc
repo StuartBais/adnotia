@@ -18,11 +18,9 @@
   "assets": {
     "directory": "./dist",
 
-    // Unmatched paths fall back to /index.html, which is the welcome page now
-    // rather than the app. That is the right fallback and not a compromise: a
-    // stranger following a broken link gets the introduction, and somebody who
-    // already has a record is sent straight on to /app/ by the redirect in that
-    // page's head. A mistyped app URL heals itself.
+    // Unmatched paths fall back to /index.html, whose head sends everybody on
+    // to the prototype at /bench/ (ADR-056), so a broken link opens what the
+    // site opens.
     //
     // The app itself has no deep links — it routes in memory and never touches
     // history — so nothing under /app/ depends on this.

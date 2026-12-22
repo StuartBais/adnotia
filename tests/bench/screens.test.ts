@@ -1184,8 +1184,11 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       expect(text).toContain(words);
     }
     // The scenario buttons are one list (SPEC 3, "a list counts once"):
-    // the list, Delete everything, the capsule and capture.
-    expect(choices(m.container)).toBe(4);
+    // the list, Delete everything, the capsule, capture and the first version.
+    expect(choices(m.container)).toBe(5);
+    // The first build is a link of its own, at its own address (ADR-056).
+    expect(text).toContain(ABOUT.first);
+    expect(id(m, 'm-first')?.getAttribute('href')).toBe('/app/');
     // What this round leaves out: the layout at larger text sizes, where the
     // type now follows the phone (answer 148), and offline use.
     expect(ABOUT.leftOut).toMatch(/type follows the phone’s text size/);

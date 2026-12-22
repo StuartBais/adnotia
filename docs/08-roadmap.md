@@ -27,11 +27,11 @@ record. Where things stand now, refreshed 22 December 2026:
   tests in `tests/bench/`, and it is served at `/bench/` on the site, merged
   into `main` on 27 November 2026. It holds Today, the rest of today, Focus, capture, Tasks, a task's own
   page and its sheets, Routines, the Library and Me, on the real task model,
-  with a Reduce Motion path and an animated one. Running a routine is left out
+  with a Reduce Motion path and an animated one. Since 22 December 2026 it is
+  what `adnotia.com` opens (ADR-056); the first build stays at `/app/`. Running a routine is left out
   of this round. It bundles Instrument Sans as a trial, recorded in a dated
   note on ADR-047. It is still plain web code with no framework, so trying it
-  commits to nothing, and it keeps its data under its own storage key and is
-  linked from nowhere.
+  commits to nothing, and it keeps its data under its own storage key.
 - A round of fixes on 16 December 2026 dealt with the rough edges that did
   not need the owner: keys and reading order, small screens, two tabs and
   damaged stored data, and the count of choices on Settings. A dated note on
