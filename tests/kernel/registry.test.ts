@@ -322,6 +322,7 @@ describe('a child module', () => {
           id: 'child.thing',
           title: () => 'Thing',
           weight: 10,
+          data: () => null,
           render: () => '',
           renderText: () => '',
         },
@@ -345,6 +346,7 @@ describe('report sections', () => {
       id: 'medication.standing',
       title: () => 'Where things stand',
       weight: 10,
+      data: () => null,
       render: () => '<table></table>',
       renderText: () => 'Efficacy: …',
       ...overrides,
@@ -363,6 +365,13 @@ describe('report sections', () => {
         valid({ contributes: { reports: [section({ weight: 'first' })], library: library() } }),
       ),
     ).toContain('reports');
+  });
+
+  it('need data, because the drawings are handed nothing else', () => {
+    const issues = validateManifest(
+      valid({ contributes: { reports: [section({ data: undefined })], library: library() } }),
+    );
+    expect(issues.some((issue) => issue.rule === 'reports')).toBe(true);
   });
 
   it('need renderText, because the text export is not optional', () => {

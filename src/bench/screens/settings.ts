@@ -10,13 +10,14 @@
 // for it; a list is what SPEC 3 counts once however many rows it has, which
 // keeps the page within five choices with the capsule and capture beside it.
 
-import { T } from '../strings';
+import { SETTINGS } from '../../app/strings';
+import { T } from '../../app/strings';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, segmented, type SegmentOption } from '../ui';
-import type { BenchSettings } from '../state';
+import type { AppSettings } from '../../app/state';
 
 /** What the page shows: the bench's own settings, and the real doneList. */
-export interface SettingsView extends BenchSettings {
+export interface SettingsView extends AppSettings {
   doneList: boolean;
 }
 
@@ -25,22 +26,6 @@ export interface SettingsActions {
   onMe: () => void;
   onChange: (change: Partial<SettingsView>) => void;
 }
-
-export const SETTINGS = {
-  places: 'Places',
-  placesHelp: 'Tasks, Routines, Library and Me. Today and Focus stay charcoal.',
-  charcoal: 'Charcoal',
-  white: 'White',
-  doneList: 'List what got done today',
-  doneListHelp: 'Adds Done today to the rest of today, after Anytime today.',
-  off: 'Off',
-  on: 'On',
-  motion: 'Motion',
-  motionHelp:
-    'Reduced fades where things would move, and steps the bar once a minute, whatever the phone is set to.',
-  asPhone: 'As the phone',
-  reduced: 'Reduced',
-} as const;
 
 function setting<V extends string>(
   key: string,

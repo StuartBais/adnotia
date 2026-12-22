@@ -10,10 +10,10 @@ import {
   formatShortDate,
   stepChart,
   type IsoDate,
-  type ReportSection,
   type StepColumn,
   type TimelineContribution,
 } from '../../../kernel/index';
+import { reportSection } from '../../../kernel/reports/section';
 import { hasDoseDay, type MedicationDay } from '../records';
 
 export interface DoseGroup {
@@ -132,17 +132,17 @@ const DOSE_LEGEND =
   "Solid line: daily dose (left scale). Dots: each day's focus rating (right scale). " +
   'Bars below the axis: rough crash days.';
 
-export const doseOverTimeSection: ReportSection = {
+export const doseOverTimeSection = reportSection({
   report: 'clinical',
   id: 'medication.doses',
   weight: 20,
   title: () => DOSE_HEADING,
 
-  when: (context) => doseSeries(context as DosesContext) !== undefined,
+  when: (context: DosesContext) => doseSeries(context) !== undefined,
+  data: (context) => doseSeries(context) ?? null,
 
-  render: (context) => {
-    const series = doseSeries(context as DosesContext);
-    if (series === undefined) return '';
+  render: (series) => {
+    if (series === null) return '';
     const chart = stepChart({
       columns: series.columns,
       pointScale: { min: 1, max: 5, label: 'focus 5' },
@@ -157,9 +157,8 @@ export const doseOverTimeSection: ReportSection = {
           `<p class="meta">${escapeHtml(doseSummary(series))}</p>`;
   },
 
-  renderText: (context) => {
-    const series = doseSeries(context as DosesContext);
-    if (series === undefined) return '';
+  renderText: (series) => {
+    if (series === null) return '';
     return [
       DOSE_HEADING,
       '-'.repeat(DOSE_HEADING.length),
@@ -168,7 +167,7 @@ export const doseOverTimeSection: ReportSection = {
       DOSE_LEGEND,
     ].join('\n');
   },
-};
+});
 
 // ------------------------------------------------- the shared day timeline
 

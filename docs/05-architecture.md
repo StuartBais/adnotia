@@ -55,6 +55,10 @@ adnotia/
       family/                   profiles, parentGate, child surface host
       registry.ts               static list of all module manifests
       kernel.ts                 the object handed to modules
+    domains/                    tasks, routines and options, shared by the phone app's parts
+    app/                        the phone app, less its screens: its rules, its words, its
+                                design values, and phone.ts, the list of what it asks a phone for
+    bench/                      the prototype that draws them, at /bench/
     modules/
       medication/
         manifest.ts
@@ -181,6 +185,8 @@ Both builds run in CI on every push. The single-file output is a release artefac
 - **Module smoke tests:** generated from a shared helper; a module cannot opt out.
 - **No parity tests.** They existed, they did their job through Milestone 1, and ADR-042 removed them: the report, the history and the text export are covered directly by `tests/kernel/reports.test.ts` and the module suites, and a second implementation kept running to be compared against is a cost with a finished purpose.
 - **No-network guard:** the test harness stubs `fetch`, `XMLHttpRequest`, `navigator.sendBeacon`, `WebSocket` and `EventSource` to throw; any test that trips one fails.
+- **Native code and licences:** `npm run check` also reads Swift and Kotlin, once there is any, for anything that could reach a network, and fails on a dependency under the GPL or AGPL. What ships is held to permissive licences only. `scripts/network-rules.mjs` and `scripts/check-licences.mjs`, both made to fail in `tests/kernel/source-checks.test.ts`.
+- **Backup files:** fixed backups in `tests/fixtures/backups/` are opened by the app and by a second implementation written from `10-backup-format.md`.
 - **Contrast check:** a script reads `tokens.css` and asserts every text-on-surface pair used by the design system is ≥ 4.5:1.
 - **Print snapshot:** the `clinical` report for the thirtyDays fixture is rendered with `print.css` applied and snapshotted as text; layout changes must be intentional.
 

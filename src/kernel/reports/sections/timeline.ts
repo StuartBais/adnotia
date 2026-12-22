@@ -10,7 +10,7 @@
 // dots, and neither has to know the other exists.
 // See docs/decisions/ADR-013-shared-day-timeline.md.
 
-import type { ReportSection } from '../../registry/types';
+import { reportSection } from '../section';
 import { chartNote, dayTimeline } from '../../ui/index';
 import type { ReportContext } from '../types';
 
@@ -19,16 +19,16 @@ const HEADING = 'Cover across the day';
 /** Below this the rows are a list, not a shape, and the picture says nothing. */
 const MIN_ROWS = 3;
 
-export const timelineSection: ReportSection = {
+export const timelineSection = reportSection({
   report: 'clinical',
   id: 'kernel.timeline',
   weight: 30,
   title: () => HEADING,
 
-  when: (context) => (context as ReportContext).timeline.length >= MIN_ROWS,
+  when: (context: ReportContext) => context.timeline.length >= MIN_ROWS,
+  data: ({ timeline, timelineLegend }) => ({ timeline, timelineLegend }),
 
-  render: (context) => {
-    const { timeline, timelineLegend } = context as ReportContext;
+  render: ({ timeline, timelineLegend }) => {
     const chart = dayTimeline({
       rows: timeline,
       title:
@@ -39,8 +39,7 @@ export const timelineSection: ReportSection = {
     return chart === '' ? '' : `<h3>${HEADING}</h3>${chart}`;
   },
 
-  renderText: (context) => {
-    const { timeline, timelineLegend } = context as ReportContext;
+  renderText: ({ timeline, timelineLegend }) => {
     return [
       HEADING,
       '-'.repeat(HEADING.length),
@@ -48,4 +47,4 @@ export const timelineSection: ReportSection = {
       `${timeline.length} days drawn. Each row is one day, running from 6pm to 6pm. ${timelineLegend}`.trim(),
     ].join('\n');
   },
-};
+});

@@ -3,8 +3,8 @@
 // nodes and, where something on it changes by the second, a patch the ticker
 // calls in place of a rebuild.
 
-import type { Tab } from './state';
-import { HINT, SAY, T, say } from './strings';
+import type { Tab } from '../app/state';
+import { HINT, SAY, T, say } from '../app/strings';
 import { capsule } from './capsule';
 import { durationTrack, h, icon } from './ui';
 import type { DayList, PresentLive, PresentView } from './view';

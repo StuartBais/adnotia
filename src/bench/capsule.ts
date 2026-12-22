@@ -8,7 +8,7 @@
 // it does not fit it wraps out of sight whole. It follows the font, the width
 // and the text size without any measuring here.
 
-import { T, capsuleLabel } from './strings';
+import { T, capsuleLabel } from '../app/strings';
 import { bar, h, patchBar, sep } from './ui';
 import type { PresentLive, PresentView } from './view';
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { drawn } from '../../../tests/harness/section';
 import { smokeTest } from '../../../tests/harness/smoke';
 import manifest from './manifest';
 import { allEntries, coverage, describe as describeEntry, settingsPhrase } from './entries';
@@ -12,7 +13,7 @@ smokeTest(manifest);
 function section(id: string) {
   const found = manifest.contributes.reports?.find((entry) => entry.id === id);
   if (found === undefined) throw new Error(`no section ${id}`);
-  return found;
+  return drawn(found);
 }
 
 const dates = Object.keys(thirtyDays.days ?? {}).sort();

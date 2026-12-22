@@ -166,7 +166,9 @@ describe("the prototype's typeface", () => {
 
 describe('src/bench', () => {
   const files = filesUnder(benchDir);
-  const code = files.filter((path) => /\.(?:ts|js|mjs|css|html)$/.test(path));
+  const code = [...files, ...filesUnder(resolve(root, 'src/app'))].filter((path) =>
+    /\.(?:ts|js|mjs|css|html)$/.test(path),
+  );
 
   it('names one address in its code: the crisis page’s link out (answer 15)', () => {
     // Stricter than the no-network audit, which allows a link a person chooses
@@ -181,9 +183,9 @@ describe('src/bench', () => {
       if (without !== text) named.push(relative(root, path));
       expect(without, relative(root, path)).not.toMatch(/https?:|\/\/[a-z0-9-]+\./i);
     }
-    expect(named).toEqual(['src/bench/screens/places.ts']);
-    const places = readFileSync(join(benchDir, 'screens', 'places.ts'), 'utf8');
-    expect(places.split("'https://findahelpline.com'")).toHaveLength(2);
+    expect(named).toEqual(['src/app/strings.ts']);
+    const words = readFileSync(resolve(root, 'src/app/strings.ts'), 'utf8');
+    expect(words.split("'https://findahelpline.com'")).toHaveLength(2);
   });
 
   it('holds nothing but code and the typeface with its licence and provenance', () => {

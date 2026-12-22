@@ -255,10 +255,14 @@ export function validateManifest(
         if (typeof section?.weight !== 'number') {
           fail('reports', `Section "${section?.id ?? '?'}" needs a weight.`);
         }
-        if (typeof section?.render !== 'function' || typeof section?.renderText !== 'function') {
+        if (
+          typeof section?.data !== 'function' ||
+          typeof section?.render !== 'function' ||
+          typeof section?.renderText !== 'function'
+        ) {
           fail(
             'reports',
-            `Section "${section?.id ?? '?'}" needs both render and renderText; the text export is not optional.`,
+            `Section "${section?.id ?? '?'}" needs data, render and renderText; the text export is not optional.`,
           );
         }
         // The clinical report is adult-only. See docs/04-family-space.md.

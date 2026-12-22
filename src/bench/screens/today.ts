@@ -11,7 +11,7 @@
 // The lantern's falloff sits behind every one of them (screen.today in
 // bench.css); the screen tells it where the block stands.
 
-import { T, litLabel, say } from '../strings';
+import { T, litLabel, say } from '../../app/strings';
 import { HINT_IDS, meButton, type Built } from '../frame';
 import { bar, dottedNodes, h, icon, patchBar, sep, spoken } from '../ui';
 import type { IdleView, PresentLive, PresentView, TodayView } from '../view';

@@ -14,8 +14,8 @@ import {
   formatShortDate,
   severityGrid,
   type IsoDate,
-  type ReportSection,
 } from '../../../kernel/index';
+import { reportSection } from '../../../kernel/reports/section';
 import { LABELS, SEVERITY_RANK } from '../strings';
 import { hasDoseDay, type MedicationDay } from '../records';
 
@@ -258,16 +258,21 @@ const TRAJECTORY_LEGEND =
   'The range split in two. Severity is the average of the days it was rated, in the ' +
   'words the person chose.';
 
-export const sideEffectsSection: ReportSection = {
+export const sideEffectsSection = reportSection({
   report: 'clinical',
   id: 'medication.side',
   title: () => 'Side effects over time',
   weight: 60,
 
-  when: (context) => summarise(context as SideEffectsContext).rows.length > 0,
+  when: (context: SideEffectsContext) => summarise(context).rows.length > 0,
 
-  render: (context) => {
-    const summary = summarise(context as SideEffectsContext);
+  data: (context) => ({
+    summary: summarise(context),
+    grid: grid(context) ?? null,
+    halves: trajectory(context) ?? null,
+  }),
+
+  render: ({ summary, grid: shape, halves }) => {
     const rows = summary.rows
       .map(
         (row) =>
@@ -278,9 +283,8 @@ export const sideEffectsSection: ReportSection = {
       )
       .join('');
 
-    const shape = grid(context as SideEffectsContext);
     const picture =
-      shape === undefined
+      shape === null
         ? ''
         : severityGrid({
             rowLabels: shape.rowLabels,
@@ -298,32 +302,28 @@ export const sideEffectsSection: ReportSection = {
       '<div class="scroll"><table><thead><tr>' +
       '<th>Reported</th><th>Days</th><th>Worst rated</th><th>Moderate or worse</th>' +
       `</tr></thead><tbody>${rows}</tbody></table></div>` +
-      halvesHtml(context as SideEffectsContext)
+      halvesHtml(halves)
     );
   },
 
-  renderText: (context) => {
-    const summary = summarise(context as SideEffectsContext);
+  renderText: ({ summary, grid: shape, halves }) => {
     return [
       'Side effects over time',
       '----------------------',
       `${summary.daysRecorded} of ${summary.ofDays} days recorded.`,
-      ...(grid(context as SideEffectsContext) === undefined
-        ? []
-        : [chartNote('severity grid'), GRID_LEGEND]),
+      ...(shape === null ? [] : [chartNote('severity grid'), GRID_LEGEND]),
       'Reported | Days | Worst rated | Moderate or worse',
       ...summary.rows.map(
         (row) =>
           `${row.label} | ${row.days} of ${summary.daysRecorded} | ${row.worst} | ${row.moderateOrWorse}`,
       ),
-      ...halvesText(context as SideEffectsContext),
+      ...halvesText(halves),
     ].join('\n');
   },
-};
+});
 
-function halvesHtml(context: SideEffectsContext): string {
-  const halves = trajectory(context);
-  if (halves === undefined) return '';
+function halvesHtml(halves: Trajectory | null): string {
+  if (halves === null) return '';
 
   const rows = halves.rows
     .map(
@@ -343,9 +343,8 @@ function halvesHtml(context: SideEffectsContext): string {
   );
 }
 
-function halvesText(context: SideEffectsContext): string[] {
-  const halves = trajectory(context);
-  if (halves === undefined) return [];
+function halvesText(halves: Trajectory | null): string[] {
+  if (halves === null) return [];
 
   return [
     '',

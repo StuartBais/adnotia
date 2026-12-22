@@ -17,8 +17,8 @@ import {
   spanMinutes,
   toMinutes,
   type IsoDate,
-  type ReportSection,
 } from '../../../kernel/index';
+import { reportSection } from '../../../kernel/reports/section';
 import { LABELS } from '../strings';
 import type { MedicationDay } from '../records';
 import { doseLabel, groupByDose, type DoseGroup } from './doses';
@@ -208,68 +208,77 @@ export function baselineLine(context: LevelsContext): string | undefined {
   return bits.join(' · ');
 }
 
+/** One block of the section: which prescription, when, and its lines. */
+interface LevelBlock {
+  label: string;
+  from: IsoDate;
+  to: IsoDate;
+  days: number;
+  lines: string[];
+}
+
 const HEADING = 'How each dose performed';
 
-function block(stats: LevelStats): string {
+function block(stats: LevelBlock): string {
   return (
     '<div class="lvl">' +
     `<div class="h"><b>${escapeHtml(stats.label)}</b>` +
     `<span>${escapeHtml(formatShortDate(stats.from))}–${escapeHtml(formatShortDate(stats.to))}, ` +
     `${stats.days} ${stats.days === 1 ? 'day' : 'days'}</span></div>` +
-    lines(stats)
-      .map((line) => `<div class="stats">${escapeHtml(line)}</div>`)
-      .join('') +
+    stats.lines.map((line) => `<div class="stats">${escapeHtml(line)}</div>`).join('') +
     '</div>'
   );
 }
 
-export const levelsSection: ReportSection = {
+export const levelsSection = reportSection({
   report: 'clinical',
   id: 'medication.levels',
   weight: 40,
   title: () => HEADING,
-  when: (context) => summarise(context as LevelsContext).length > 0,
+  when: (context: LevelsContext) => summarise(context).length > 0,
 
-  render: (context) => {
-    const typed = context as LevelsContext;
-    const stats = summarise(typed);
-    if (stats.length === 0) return '';
+  data: (context) => ({
+    baseline: baselineLine(context) ?? null,
+    note: context.baseline?.note ?? '',
+    levels: summarise(context).map((stats) => ({
+      label: stats.label,
+      from: stats.from,
+      to: stats.to,
+      days: stats.days,
+      lines: lines(stats),
+    })),
+  }),
 
-    const baseline = baselineLine(typed);
-    const note = typed.baseline?.note ?? '';
+  render: ({ baseline, note, levels }) => {
+    if (levels.length === 0) return '';
     const head =
-      baseline === undefined && note === ''
+      baseline === null && note === ''
         ? ''
         : '<div class="lvl lv-base"><div class="h"><b>Before medication</b>' +
           '<span>self-rated baseline</span></div>' +
-          (baseline === undefined ? '' : `<div class="stats">${escapeHtml(baseline)}</div>`) +
+          (baseline === null ? '' : `<div class="stats">${escapeHtml(baseline)}</div>`) +
           (note === '' ? '' : `<div class="stats">${escapeHtml(note)}</div>`) +
           '</div>';
 
-    return `<h3>${escapeHtml(HEADING)}</h3>${head}${stats.map(block).join('')}`;
+    return `<h3>${escapeHtml(HEADING)}</h3>${head}${levels.map(block).join('')}`;
   },
 
-  renderText: (context) => {
-    const typed = context as LevelsContext;
-    const stats = summarise(typed);
-    if (stats.length === 0) return '';
-
+  renderText: ({ baseline, note, levels }) => {
+    if (levels.length === 0) return '';
     const out = [HEADING, '-'.repeat(HEADING.length)];
-    const baseline = baselineLine(typed);
-    const note = typed.baseline?.note ?? '';
-    if (baseline !== undefined || note !== '') {
+    if (baseline !== null || note !== '') {
       out.push('', 'Before medication, self-rated baseline:');
-      if (baseline !== undefined) out.push(baseline);
+      if (baseline !== null) out.push(baseline);
       if (note !== '') out.push(note);
     }
-    for (const level of stats) {
+    for (const level of levels) {
       out.push(
         '',
         `${level.label} — ${formatShortDate(level.from)}–${formatShortDate(level.to)}, ` +
           `${level.days} ${level.days === 1 ? 'day' : 'days'}:`,
-        ...lines(level),
+        ...level.lines,
       );
     }
     return out.join('\n');
   },
-};
+});

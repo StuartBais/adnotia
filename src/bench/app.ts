@@ -73,8 +73,10 @@
 //   history              one entry per level, and back closing the top one
 //   the page, go         hidden and shown, and moving between places
 
+import { ABOUT } from './words';
+import { loadScenario } from './scenario';
 import { emptyDomains, type DomainsState, type KernelStore } from '../kernel/store';
-import * as act from './actions';
+import * as act from '../app/actions';
 import type { ScenarioId } from './example';
 import {
   capsuleLook,
@@ -84,24 +86,23 @@ import {
   drawerPositions,
   handleLabel,
   handleLines,
-  loadScenario,
-  migrateBench,
+  migrateApp,
   nextLine,
   passSlots,
   present,
   sameButPlace,
   timeFacts,
   wake,
-  type BenchDomains,
-  type BenchState,
-  type BenchUi,
+  type AppDomains,
+  type AppState,
+  type AppUi,
   type DrawerPosition,
   type NextLine,
   type Page,
   type Tab,
   type TaskList,
   type View,
-} from './state';
+} from '../app/state';
 import { createTicker, type Ticker } from './clock';
 import { dragDrawer, type DrawerDrag, type Stop } from './drawer';
 import { END_PAD, animateNative, canAnimate, springDuration } from './motion';
@@ -120,21 +121,21 @@ import {
   type DockProps,
 } from './frame';
 import { lampOf, todayScreen } from './screens/today';
-import { BACK_TO, aboutScreen, crisisScreen, meScreen, ABOUT } from './screens/places';
+import { BACK_TO, aboutScreen, crisisScreen, meScreen } from './screens/places';
 import { newRoutineScreen, routineScreen, routinesScreen } from './screens/routines';
-import { libraryScreen, topicScreen } from './screens/library';
+import { libraryScreen, topicScreen, libraryTopic } from './screens/library';
 import { listScrollKey, tasksScreen } from './screens/tasks';
 import { taskScreen } from './screens/task';
 import { deleteSheet, fieldSheet, moreSheet, whenSheet, type WhenChoice } from './screens/sheets';
 import type { CloseWay } from './screens/capture';
 import { addDays, loggingDay } from '../kernel/dates';
-import { loggingDayStart } from './day';
-import { duration } from './format';
+import { loggingDayStart } from '../app/day';
+import { duration } from '../app/format';
 import type { When } from '../domains/tasks';
 import { settingsScreen, type SettingsView } from './screens/settings';
 import { fitStep, focusFoot, focusKey, focusScreen, type FocusActions } from './screens/focus';
 import { captureSheet, type CaptureTo } from './screens/capture';
-import { ANNOUNCE, T, say } from './strings';
+import { ANNOUNCE, T, say } from '../app/strings';
 import { h, icon, injectSprite } from './ui';
 import { resolve as rewardOptions, setOption } from '../domains/options';
 import {
@@ -142,7 +143,6 @@ import {
   estimateOf,
   idleKey,
   idleLitId,
-  libraryTopic,
   presentKey,
   presentLive,
   presentView,
@@ -183,8 +183,8 @@ export interface BenchOptions {
 
 /** Where a tab is: its place and where its drawer rests. */
 export interface BenchPlace {
-  ui: BenchUi;
-  drawer: BenchState['drawer'];
+  ui: AppUi;
+  drawer: AppState['drawer'];
 }
 
 export interface Bench {
@@ -368,7 +368,7 @@ function placed(stored: Readonly<DomainsState>, place: BenchPlace | undefined, t
     return true;
   });
   const at = t.toISOString();
-  const ui: BenchUi = here
+  const ui: AppUi = here
     ? { ...place.ui, at }
     : { at, tab: 'today', stack: [], list: place.ui.list, scroll: {} };
   const { away: _away, ...rest } = bench as Record<string, unknown>;
@@ -409,8 +409,8 @@ export function mountBench(options: BenchOptions): Bench {
   const confirm = options.confirm ?? ((question: string) => window.confirm(question));
   const monotonic = options.monotonic ?? (() => performance.now());
 
-  const read = () => store.document().domains as BenchDomains;
-  const commit = (next: BenchDomains) => {
+  const read = () => store.document().domains as AppDomains;
+  const commit = (next: AppDomains) => {
     if (next !== read()) store.updateDomains(() => next);
   };
 
@@ -428,7 +428,7 @@ export function mountBench(options: BenchOptions): Bench {
     // Nothing stored at all: an empty day, because this is what the site opens
     // (ADR-056). The board's day is a button in About this prototype.
     const firstOpen = stored['bench'] === undefined && stored.tasks.length === 0;
-    let state = migrateBench(placed(stored, options.place, t), t);
+    let state = migrateApp(placed(stored, options.place, t), t);
     if (firstOpen) state = loadScenario(state, 'empty', t);
     const woken = wake(state, t, { boot: true });
     // A tab that found nothing to put in order saves nothing as it opens: a
@@ -701,11 +701,11 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   /** Full motion, in a browser that can play it: the animated path (moves.ts). */
-  function animated(state: BenchDomains): boolean {
+  function animated(state: AppDomains): boolean {
     return !destroyed && motion(state) === 'full' && canAnimate();
   }
 
-  function motion(state: BenchDomains): 'full' | 'reduced' {
+  function motion(state: AppDomains): 'full' | 'reduced' {
     if (state.bench.settings.motion === 'reduced') return 'reduced';
     const query =
       typeof window.matchMedia === 'function'
@@ -911,7 +911,7 @@ export function mountBench(options: BenchOptions): Bench {
    * A page whose task or routine has gone (deleted, or from an old restore),
    * or a Library topic this build does not have, is not shown.
    */
-  function tidyNav(state: BenchDomains): void {
+  function tidyNav(state: AppDomains): void {
     const ids = new Set(state.tasks.map((task) => task.id));
     const routines = new Set(state.routines.routines.map((routine) => routine.id));
     const kept = nav.stack.filter((page) => {
@@ -1671,7 +1671,7 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   function drawerKey(
-    state: BenchDomains,
+    state: AppDomains,
     t: Date,
     position: DrawerPosition,
     today: ReturnType<typeof todayView> | undefined,
@@ -1704,7 +1704,7 @@ export function mountBench(options: BenchOptions): Bench {
    * no timer of any kind (SPEC 12), and a figure that counts down, or the end
    * of a slot under way, is one (answers 15 and 109).
    */
-  function handleLine(state: BenchDomains, t: Date, lines?: act.Undo['lines']) {
+  function handleLine(state: AppDomains, t: Date, lines?: act.Undo['lines']) {
     const next = nextLine(state, t, lines);
     const calm = nav.stack.some((page) => page.kind === 'crisis');
     if (!calm || next.kind !== 'line') return next;
@@ -1745,7 +1745,7 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   function drawer(
-    state: BenchDomains,
+    state: AppDomains,
     t: Date,
     position: DrawerPosition,
     today: ReturnType<typeof todayView> | undefined,
@@ -1872,13 +1872,13 @@ export function mountBench(options: BenchOptions): Bench {
     };
   }
 
-  function footKey(state: BenchDomains, t: Date): string {
+  function footKey(state: AppDomains, t: Date): string {
     const next = nextLine(state, t, undo?.undo.lines);
     return JSON.stringify(['foot', lineShape(next), undo?.undo.name]);
   }
 
   /** Focus's foot: the Next line's rows on one line, and its six-second Undo. */
-  function footOf(state: BenchDomains, t: Date): Built {
+  function footOf(state: AppDomains, t: Date): Built {
     const lines = undo?.undo.lines;
     const next = nextLine(state, t, lines);
     if (next.kind === 'lip') return { nodes: [] };
@@ -2117,10 +2117,7 @@ export function mountBench(options: BenchOptions): Bench {
 
   // ---------------------------------------------------------------- actions
 
-  function run(
-    change: (state: BenchDomains, id: string, at: Date) => act.Changed,
-    id: string,
-  ): void {
+  function run(change: (state: AppDomains, id: string, at: Date) => act.Changed, id: string): void {
     const result = change(read(), id, now());
     if (result.undo) offerUndo(result.undo);
     commit(result.state);
@@ -2270,7 +2267,7 @@ export function mountBench(options: BenchOptions): Bench {
    * The text Save filed, back as the draft the sheet opens with. A draft kept
    * since is not lost: it follows the text.
    */
-  function withDraft(state: BenchDomains, reopen: NonNullable<act.Undo['reopen']>): BenchDomains {
+  function withDraft(state: AppDomains, reopen: NonNullable<act.Undo['reopen']>): AppDomains {
     const kept = state.bench.drafts.capture?.text.trim();
     const text = kept && kept !== reopen.text ? `${reopen.text} ${kept}` : reopen.text;
     return {
@@ -2448,13 +2445,13 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   /** Which of the day's two remembered positions applies now: running or idle. */
-  function drawerKeyNow(state: BenchDomains): 'running' | 'idle' | undefined {
+  function drawerKeyNow(state: AppDomains): 'running' | 'idle' | undefined {
     const rule = drawerPositions(state, now(), { view: viewOf(), largeText: !halfFits() });
     if (rule.mode === 'lip') return undefined;
     return rule.mode === 'present' ? 'running' : 'idle';
   }
 
-  function writeDrawer(state: BenchDomains, key: 'running' | 'idle', position: DrawerPosition) {
+  function writeDrawer(state: AppDomains, key: 'running' | 'idle', position: DrawerPosition) {
     commit({
       ...state,
       bench: { ...state.bench, drawer: { ...state.bench.drawer, [key]: position } },
@@ -2794,7 +2791,7 @@ export function mountBench(options: BenchOptions): Bench {
     setTimeout(() => picture.remove(), HANDOVER_MS + 50);
   }
 
-  function settingsView(state: BenchDomains): SettingsView {
+  function settingsView(state: AppDomains): SettingsView {
     return {
       ...state.bench.settings,
       doneList: rewardOptions(state.rewards, { kind: 'day' }).doneList,
@@ -2844,7 +2841,7 @@ export function mountBench(options: BenchOptions): Bench {
       const t = now();
       moves.endAll();
       moves.quietly(() => {
-        commit(migrateBench(emptyDomains(), t));
+        commit(migrateApp(emptyDomains(), t));
         ticked.clear();
         go({ ...TODAY });
       });
@@ -3317,7 +3314,7 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   /** What the sheet is made of, for its key. The words typed in it are never part of it. */
-  function tsheetKey(state: BenchDomains, t: Date, open: TaskSheet): unknown[] {
+  function tsheetKey(state: AppDomains, t: Date, open: TaskSheet): unknown[] {
     const task = state.tasks.find((item) => item.id === open.taskId);
     const base = [open.kind, open.serial, task === undefined];
     if (!task) return base;
@@ -3336,7 +3333,7 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   /** The when sheet's state, from the task as it is, and a day being picked. */
-  function whenForm(task: BenchDomains['tasks'][number], t: Date, open?: TaskSheet) {
+  function whenForm(task: AppDomains['tasks'][number], t: Date, open?: TaskSheet) {
     const today = loggingDay(t);
     const tomorrow = addDays(today, 1);
     const when = task.when;
@@ -3695,7 +3692,7 @@ export function mountBench(options: BenchOptions): Bench {
     if (meta && meta.getAttribute('content') !== colour) meta.setAttribute('content', colour);
   }
 
-  function uiRecord(at: Date): BenchUi {
+  function uiRecord(at: Date): AppUi {
     return {
       at: at.toISOString(),
       tab: nav.tab,

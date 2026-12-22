@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadScenario } from '../../src/bench/scenario';
 import * as model from '../../src/domains/tasks';
 import type { Task } from '../../src/domains/tasks';
 import { runsOn } from '../../src/domains/routines';
@@ -19,8 +20,7 @@ import {
   handleLines,
   idleLantern,
   idleStatus,
-  loadScenario,
-  migrateBench,
+  migrateApp,
   minutesWords,
   nextLine,
   passSlots,
@@ -33,11 +33,11 @@ import {
   timeFacts,
   wake,
   withDrafts,
-  type BenchDomains,
+  type AppDomains,
   type NextLine,
   type NextResult,
   type Present,
-} from '../../src/bench/state';
+} from '../../src/app/state';
 import type { ScenarioId } from '../../src/bench/example';
 
 // The prototype's rules, as pure functions, at the scenes design/lantern/SPEC.md
@@ -206,10 +206,10 @@ describe('buildScenario', () => {
 
 const minute = 60_000;
 const plus = (time: Date, minutes: number) => new Date(time.getTime() + minutes * minute);
-const fresh = (now: Date): BenchDomains => migrateBench(emptyDomains(), now);
-const scene = (id: ScenarioId, now: Date): BenchDomains => loadScenario(fresh(now), id, now);
-const idOf = (state: BenchDomains, title: string) => byTitle(state.tasks, title).id;
-const withTasks = (state: BenchDomains, tasks: readonly Task[]): BenchDomains => ({
+const fresh = (now: Date): AppDomains => migrateApp(emptyDomains(), now);
+const scene = (id: ScenarioId, now: Date): AppDomains => loadScenario(fresh(now), id, now);
+const idOf = (state: AppDomains, title: string) => byTitle(state.tasks, title).id;
+const withTasks = (state: AppDomains, tasks: readonly Task[]): AppDomains => ({
   ...state,
   tasks,
 });
@@ -218,7 +218,7 @@ const line = (result: NextResult): NextLine => {
   return result;
 };
 /** Every task dated today done, except the ones named. */
-const allDoneBut = (state: BenchDomains, keep: readonly string[], at: Date): BenchDomains =>
+const allDoneBut = (state: AppDomains, keep: readonly string[], at: Date): AppDomains =>
   withTasks(
     state,
     state.tasks
@@ -249,7 +249,7 @@ describe('present', () => {
   it('goes when set aside, and comes back when paused again after a resume', () => {
     const paused = scene('pauseLeft', TUE_1320);
     const email = idOf(paused, EMAIL);
-    const aside: BenchDomains = {
+    const aside: AppDomains = {
       ...paused,
       bench: { ...paused.bench, setAside: { taskId: email, at: TUE_1320.toISOString() } },
     };
@@ -342,7 +342,7 @@ describe('stepFacts', () => {
 });
 
 describe('timeFacts', () => {
-  const email = (state: BenchDomains) => byTitle(state.tasks, EMAIL);
+  const email = (state: AppDomains) => byTitle(state.tasks, EMAIL);
 
   it('reads 18 of 25 minutes left, ending 10:23, at 10:05 (screen 1)', () => {
     const facts = timeFacts(email(scene('example', TUE_1005)), TUE_1005);
@@ -846,7 +846,7 @@ describe('drawer positions (SPEC 9.8)', () => {
       });
     }
     expect(drawerPositions(idle, TUE_0958, { view: { kind: 'today' } }).position).toBe('half');
-    const opened: BenchDomains = {
+    const opened: AppDomains = {
       ...idle,
       bench: { ...idle.bench, drawer: { running: 'folded', idle: 'open' } },
     };
@@ -858,7 +858,7 @@ describe('drawer positions (SPEC 9.8)', () => {
 
   it('keeps where the person left it for the day, separately for running and idle', () => {
     const idle = scene('notStarted', TUE_0958);
-    const chosen: BenchDomains = {
+    const chosen: AppDomains = {
       ...idle,
       bench: { ...idle.bench, drawer: { running: 'open', idle: 'folded' } },
     };
@@ -878,7 +878,7 @@ describe('drawer positions (SPEC 9.8)', () => {
 });
 
 describe('a forgotten clock (SPEC 4)', () => {
-  const awayFrom = (state: BenchDomains, since: string): BenchDomains => ({
+  const awayFrom = (state: AppDomains, since: string): AppDomains => ({
     ...state,
     bench: { ...state.bench, away: { since: at(since).toISOString() } },
   });
@@ -977,7 +977,7 @@ describe('slots that pass unstarted (SPEC 9.8)', () => {
 
 describe('slots in the small hours', () => {
   /** The board's day at 9:58, with the bank call moved to `time` for `minutes`. */
-  const bankAt = (time: string, minutes: number): BenchDomains => {
+  const bankAt = (time: string, minutes: number): AppDomains => {
     const state = scene('notStarted', TUE_0958);
     return withTasks(
       state,
@@ -989,7 +989,7 @@ describe('slots in the small hours', () => {
       }),
     );
   };
-  const bank = (state: BenchDomains) => byTitle(state.tasks, 'Ring the bank');
+  const bank = (state: AppDomains) => byTitle(state.tasks, 'Ring the bank');
 
   it('a slot that crosses midnight is under way until it ends, on its own day', () => {
     const state = bankAt('23:50', 20);
@@ -1046,7 +1046,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
 
   it('sends the past day back to the inbox, closes its clock and starts the day afresh', () => {
     const before = scene('example', TUE_1005);
-    const marked: BenchDomains = {
+    const marked: AppDomains = {
       ...before,
       bench: {
         ...before.bench,
@@ -1087,7 +1087,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
     const base = scene('example', TUE_1005);
     return withTasks(base, model.setEstimate(base.tasks, idOf(base, EMAIL), undefined));
   };
-  const lastStop = (state: BenchDomains) => byTitle(state.tasks, EMAIL).sessions.at(-1)?.stop;
+  const lastStop = (state: AppDomains) => byTitle(state.tasks, EMAIL).sessions.at(-1)?.stop;
 
   it('closes a clock with no estimate at the last moment the app was open', () => {
     const open = noEstimate();
@@ -1100,7 +1100,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
 
   it('with no record of going away, closes it at the last page change', () => {
     const open = noEstimate();
-    const seen: BenchDomains = {
+    const seen: AppDomains = {
       ...open,
       bench: {
         ...open.bench,
@@ -1167,7 +1167,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
    * Started at 3:48, on Tuesday's logging day, with 25 minutes, and left at
    * 3:56: the estimate runs out at 4:13, on Wednesday's.
    */
-  const acrossFour = (): BenchDomains => {
+  const acrossFour = (): AppDomains => {
     const base = scene('example', TUE_1005);
     const email = idOf(base, EMAIL);
     return {
@@ -1190,7 +1190,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
   });
 
   it('closes a forgotten clock before turning the day on boot too', () => {
-    const booted = migrateBench(acrossFour(), WED_0900);
+    const booted = migrateApp(acrossFour(), WED_0900);
     expect(lastStop(booted)).toBe(at('2026-11-25T04:13:00').toISOString());
     const woken = wake(booted, WED_0900, { boot: true });
     expect(present(woken.state, WED_0900)).toMatchObject({ kind: 'paused', closedByApp: true });
@@ -1228,7 +1228,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
   });
 });
 
-describe('migrateBench', () => {
+describe('migrateApp', () => {
   const old = () => {
     const built = exampleDay(TUE_1005);
     return {
@@ -1240,7 +1240,7 @@ describe('migrateBench', () => {
   };
 
   it('drops the old focus box and adds the bench; a running session keeps running', () => {
-    const migrated = migrateBench(old(), TUE_1005);
+    const migrated = migrateApp(old(), TUE_1005);
     expect('focus' in migrated).toBe(false);
     expect(migrated['future']).toEqual({ kept: true });
     expect(migrated.bench).toMatchObject({ version: 1, day: '2026-11-24', passed: [] });
@@ -1248,8 +1248,8 @@ describe('migrateBench', () => {
   });
 
   it('is safe to run twice', () => {
-    const once = migrateBench(old(), TUE_1005);
-    expect(migrateBench(once, TUE_1005)).toEqual(once);
+    const once = migrateApp(old(), TUE_1005);
+    expect(migrateApp(once, TUE_1005)).toEqual(once);
   });
 
   it('keeps keys it does not know and repairs the ones it does', () => {
@@ -1265,7 +1265,7 @@ describe('migrateBench', () => {
         other: 'kept',
       },
     };
-    const bench = migrateBench(domains, TUE_1005).bench;
+    const bench = migrateApp(domains, TUE_1005).bench;
     expect(bench).toEqual({
       version: 1,
       day: '2026-11-24',
@@ -1278,7 +1278,7 @@ describe('migrateBench', () => {
   });
 
   it('puts data from another day in order: past items back to the inbox', () => {
-    const migrated = migrateBench(old(), at('2026-11-26T09:00:00'));
+    const migrated = migrateApp(old(), at('2026-11-26T09:00:00'));
     expect(byTitle(migrated.tasks, EMAIL).when).toEqual({ kind: 'none' });
     expect(model.running(migrated.tasks)).toBeUndefined();
   });
@@ -1309,7 +1309,7 @@ describe('wake (plan section 12)', () => {
 
   it('restores exactly under 15 minutes away, and opens on Today after that', () => {
     const state = scene('example', TUE_1005);
-    const left: BenchDomains = {
+    const left: AppDomains = {
       ...state,
       bench: {
         ...state.bench,
@@ -1327,7 +1327,7 @@ describe('wake (plan section 12)', () => {
     // Window focus alone, as when Control Centre is pulled down over Focus on
     // iOS: the page was never hidden, so the person never left.
     const state = scene('example', TUE_1005);
-    const inFocus: BenchDomains = {
+    const inFocus: AppDomains = {
       ...state,
       bench: {
         ...state.bench,
@@ -1347,7 +1347,7 @@ describe('wake (plan section 12)', () => {
 
   it('on boot with no record of going away, goes by the last page change', () => {
     const state = scene('example', TUE_1005);
-    const killed: BenchDomains = {
+    const killed: AppDomains = {
       ...state,
       bench: {
         ...state.bench,
@@ -1420,7 +1420,7 @@ describe('loading a scenario opens on its screen', () => {
 
   it("keeps the owner's settings, drafts and rewards", () => {
     const base = fresh(TUE_1005);
-    const owned: BenchDomains = {
+    const owned: AppDomains = {
       ...base,
       rewards: setOption(base.rewards, { kind: 'day' }, 'doneList', true),
       bench: {
@@ -1440,7 +1440,7 @@ describe('loading a scenario opens on its screen', () => {
 // 2026 note). Where the person was is each tab's own, and losing another
 // tab's copy of it loses nothing.
 describe('two copies that differ only in where the person was', () => {
-  const base = () => loadScenario(migrateBench(emptyDomains(), TUE_1005), 'example', TUE_1005);
+  const base = () => loadScenario(migrateApp(emptyDomains(), TUE_1005), 'example', TUE_1005);
 
   it('are the same but for the place, when they went away and the drawer', () => {
     const one = base();
@@ -1454,7 +1454,7 @@ describe('two copies that differ only in where the person was', () => {
         away: { since: '2026-11-24T10:01:00.000Z' },
         ui: { at: '2026-11-24T10:01:00.000Z', tab: 'tasks', stack: [], list: 'done', scroll: {} },
       },
-    } as unknown as BenchDomains;
+    } as unknown as AppDomains;
     expect(Object.keys(other.bench)).not.toEqual(Object.keys(one.bench));
     expect(sameButPlace(one, other)).toBe(true);
   });
@@ -1477,7 +1477,7 @@ describe('two copies that differ only in where the person was', () => {
     expect(sameButPlace(one, { ...one, bench: { ...one.bench, passed: ['a'] } })).toBe(false);
   });
 
-  const typing = (state: BenchDomains, drafts: BenchDomains['bench']['drafts']): BenchDomains => ({
+  const typing = (state: AppDomains, drafts: AppDomains['bench']['drafts']): AppDomains => ({
     ...state,
     bench: { ...state.bench, drafts },
   });
@@ -1511,7 +1511,7 @@ describe('two copies that differ only in where the person was', () => {
       capture: { text: 'Theirs', to: 'inbox' },
       fields: { a: 'theirs', b: 'theirs' },
     });
-    const put = withDrafts(theirs, { fields: { b: 'mine' } }) as BenchDomains;
+    const put = withDrafts(theirs, { fields: { b: 'mine' } }) as AppDomains;
     expect(put.bench.drafts).toEqual({
       capture: { text: 'Theirs', to: 'inbox' },
       fields: { a: 'theirs', b: 'mine' },

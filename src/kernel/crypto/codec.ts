@@ -34,7 +34,7 @@ export interface CreatePasscodeCodecOptions {
 /**
  * A codec that seals the document under `passcode`.
  *
- * Deriving the key is deliberately slow (500 000 PBKDF2 iterations), so this is
+ * Deriving the key is deliberately slow (1 200 000 PBKDF2 iterations), so this is
  * done once at unlock and the key held for the page's life, never per write.
  */
 export async function createPasscodeCodec(

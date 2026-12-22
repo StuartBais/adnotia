@@ -415,11 +415,25 @@ Decision records first, before the code that needs them.
 
 ## 4. The first route-independent code
 
-State, 22 December 2026: the report is done, with the Sleep section in its
-two-line form from the log's own night, the flat-focus note (96) and Daily
-record's line (94). The 2 to 3 migration is done (151, 131). The report as data
-(156) is not started. The decision records it waits on exist (ADR-050 to
-ADR-055), so none of it is blocked on a document.
+State, 22 December 2026: everything here that can be written before the route is
+chosen is done.
+
+- The report, with the Sleep section in its two-line form from the log's own
+  night, the flat-focus note (96) and Daily record's line (94). It is assembled
+  as data and drawn from that alone (156).
+- The 2 to 3 migration (151, 131).
+- The backup format, in `docs/10-backup-format.md`, with fixed files.
+- The interfaces for the phone and their fakes (150), in `src/app/phone.ts`,
+  with what a locked phone may say (139). The plugins behind them are not
+  written: they need the route and a Mac.
+- The app's rules, words and design values, moved out of `src/bench` to
+  `src/app`. The stored key is still `domains.bench`; giving it a place of its
+  own is a schema version and needs a decision record.
+- The scan of native code, and the licence check.
+
+Not started, because each says "when built" or waits on the owner: the strings
+that belong to areas not yet built, Family, the lock and backups, and the
+Capacitor trial (149).
 
 These are `BUILD-PLAN.md` section 10's steps A to F, with what the answers add
 to them. None starts before its decision record.

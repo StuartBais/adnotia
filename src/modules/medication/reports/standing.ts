@@ -18,8 +18,8 @@ import {
   spanMinutes,
   type FrameContribution,
   type IsoDate,
-  type ReportSection,
 } from '../../../kernel/index';
+import { reportSection } from '../../../kernel/reports/section';
 import { LABELS, SEVERITY_RANK } from '../strings';
 import { hasDoseDay, type MedicationDay } from '../records';
 import { doseLabel, groupByDose } from './doses';
@@ -205,27 +205,32 @@ export function frameOf(context: StandingContext): FrameContribution {
   return frame;
 }
 
-export const standingSection: ReportSection = {
+export const standingSection = reportSection({
   report: 'clinical',
   id: 'medication.standing',
   weight: 10,
 
-  frame: (context) => frameOf(context as StandingContext),
+  frame: frameOf,
 
-  title: (context) => {
-    const standing = summarise(context as StandingContext);
+  title: (context: StandingContext) => {
+    const standing = summarise(context);
     return standing === undefined
       ? 'Where things stand'
       : `Where things stand on ${standing.label}`;
   },
 
   // Three days is the least that says anything about a dose.
-  when: (context) => (summarise(context as StandingContext)?.days ?? 0) >= 3,
+  when: (context) => (summarise(context)?.days ?? 0) >= 3,
 
-  render: (context) => {
-    const standing = summarise(context as StandingContext);
-    if (standing === undefined) return '';
-    const rows = lines(standing)
+  data: (context) => {
+    const standing = summarise(context);
+    if (standing === undefined) return null;
+    return { label: standing.label, days: standing.days, rows: lines(standing) };
+  },
+
+  render: (standing) => {
+    if (standing === null) return '';
+    const rows = standing.rows
       .map(
         (row) =>
           `<tr><td style="white-space:nowrap;font-weight:600">${escapeHtml(row.label)}</td><td>${escapeHtml(row.body)}</td></tr>`,
@@ -239,14 +244,13 @@ export const standingSection: ReportSection = {
     );
   },
 
-  renderText: (context) => {
-    const standing = summarise(context as StandingContext);
-    if (standing === undefined) return '';
+  renderText: (standing) => {
+    if (standing === null) return '';
     return [
       `Where things stand on ${standing.label}`,
       '-'.repeat(`Where things stand on ${standing.label}`.length),
-      ...lines(standing).map((row) => `${row.label} | ${row.body}`),
+      ...standing.rows.map((row) => `${row.label} | ${row.body}`),
       `Day ${standing.days} at this dose.`,
     ].join('\n');
   },
-};
+});

@@ -15,7 +15,7 @@
 
 import * as model from '../domains/tasks';
 import { loggingDay } from '../kernel/dates';
-import { stepFacts, timeFacts, type BenchDomains, type BenchState, type UndoLines } from './state';
+import { stepFacts, timeFacts, type AppDomains, type AppState, type UndoLines } from './state';
 import { ANNOUNCE, T, keptAtStep, minutesSpoken, resumedAt, say } from './strings';
 
 /** A change that can be taken back for six seconds. */
@@ -25,7 +25,7 @@ export interface Undo {
   /** The Undo pill's spoken name, naming what it takes back (SPEC 11). */
   name: string;
   /** Takes the change back, on the state as it is when Undo is pressed. */
-  inverse: (state: BenchDomains, now: Date) => BenchDomains;
+  inverse: (state: AppDomains, now: Date) => AppDomains;
   /**
    * The tasks the change was about, and the lines name. Deleting one of them
    * ends the Undo: what it would take back is gone, and its lines would say a
@@ -44,34 +44,34 @@ export interface Undo {
 }
 
 export interface Changed {
-  state: BenchDomains;
+  state: AppDomains;
   /** What the live region says, if anything (SPEC 11 "Announcements"). */
   announce?: string;
   /** Present when the change can be taken back. */
   undo?: Undo;
 }
 
-const find = (state: BenchDomains, id: string) => state.tasks.find((task) => task.id === id);
+const find = (state: AppDomains, id: string) => state.tasks.find((task) => task.id === id);
 
-type Marks = Pick<BenchState, 'setAside' | 'closedByApp'>;
+type Marks = Pick<AppState, 'setAside' | 'closedByApp'>;
 
-function clearMarks(bench: BenchState, id: string): BenchState {
+function clearMarks(bench: AppState, id: string): AppState {
   const { setAside, closedByApp, ...rest } = bench;
   return {
     ...rest,
     ...(setAside && setAside.taskId !== id ? { setAside } : {}),
     ...(closedByApp && closedByApp.taskId !== id ? { closedByApp } : {}),
-  } as BenchState;
+  } as AppState;
 }
 
 /** Puts back the marks a start cleared, as they were before it. */
-function restoreMarks(bench: BenchState, marks: Marks): BenchState {
+function restoreMarks(bench: AppState, marks: Marks): AppState {
   const { setAside: _setAside, closedByApp: _closed, ...rest } = bench;
   return {
     ...rest,
     ...(marks.setAside ? { setAside: marks.setAside } : {}),
     ...(marks.closedByApp ? { closedByApp: marks.closedByApp } : {}),
-  } as BenchState;
+  } as AppState;
 }
 
 /**
@@ -80,11 +80,11 @@ function restoreMarks(bench: BenchState, marks: Marks): BenchState {
  * cleared put back, and whatever it stopped started again at its step.
  */
 function begin(
-  state: BenchDomains,
+  state: AppDomains,
   id: string,
   now: Date,
 ): {
-  state: BenchDomains;
+  state: AppDomains;
   inverse: Undo['inverse'];
   about: readonly string[];
   stopped: model.Task | undefined;
@@ -119,7 +119,7 @@ function begin(
  * another runs, it is SPEC 5.3's "Start this instead": the six-second lines
  * say both tasks, and Undo goes back to the other at its step.
  */
-export function start(state: BenchDomains, id: string, now: Date): Changed {
+export function start(state: AppDomains, id: string, now: Date): Changed {
   const task = find(state, id);
   if (!task || task.doneAt !== undefined || model.running(state.tasks)?.id === id) {
     return { state };
@@ -151,7 +151,7 @@ export function start(state: BenchDomains, id: string, now: Date): Changed {
 }
 
 /** Resume, on paused Today: the same new session, said as "Resumed". */
-export function resume(state: BenchDomains, id: string, now: Date): Changed {
+export function resume(state: AppDomains, id: string, now: Date): Changed {
   const task = find(state, id);
   if (!task || task.doneAt !== undefined || model.running(state.tasks)?.id === id) {
     return { state };
@@ -170,7 +170,7 @@ export function resume(state: BenchDomains, id: string, now: Date): Changed {
 }
 
 /** Pause is not taken back: Resume is one tap in the same place. */
-export function pause(state: BenchDomains, id: string, now: Date): Changed {
+export function pause(state: AppDomains, id: string, now: Date): Changed {
   if (!find(state, id)) return { state };
   return {
     state: { ...state, tasks: model.stopWork(state.tasks, id, now) },
@@ -183,7 +183,7 @@ export function pause(state: BenchDomains, id: string, now: Date): Changed {
  * with no steps, the button reads Done and finishes the task as well; Undo
  * then reopens both and, if the clock was running, runs it again.
  */
-export function stepDone(state: BenchDomains, id: string, now: Date): Changed {
+export function stepDone(state: AppDomains, id: string, now: Date): Changed {
   const task = find(state, id);
   if (!task || task.doneAt !== undefined) return { state };
   const steps = stepFacts(state.tasks, task);
@@ -231,7 +231,7 @@ export function stepDone(state: BenchDomains, id: string, now: Date): Changed {
 }
 
 /** Set aside: the paused task goes, keeping its place at its step (SPEC 5.7c). */
-export function setAside(state: BenchDomains, id: string, now: Date): Changed {
+export function setAside(state: AppDomains, id: string, now: Date): Changed {
   const task = find(state, id);
   if (!task) return { state };
   const before = state.bench.setAside;
@@ -245,7 +245,7 @@ export function setAside(state: BenchDomains, id: string, now: Date): Changed {
         const { setAside: _gone, ...bench } = current.bench;
         return {
           ...current,
-          bench: (before ? { ...bench, setAside: before } : bench) as BenchState,
+          bench: (before ? { ...bench, setAside: before } : bench) as AppState,
         };
       },
     },
@@ -260,7 +260,7 @@ export function setAside(state: BenchDomains, id: string, now: Date): Changed {
  * seconds for it, and the minutes it changed are beside it. SPEC 11 gives it
  * no announcement; it says what the bar now reads, so a tap is not silent.
  */
-export function addFive(state: BenchDomains, id: string, now: Date): Changed {
+export function addFive(state: AppDomains, id: string, now: Date): Changed {
   const task = find(state, id);
   if (!task || task.doneAt !== undefined) return { state };
   const facts = timeFacts(task, now);
@@ -283,7 +283,7 @@ export function addFive(state: BenchDomains, id: string, now: Date): Changed {
  * A done step's disc, in Focus (SPEC 9.7): not done after all, and the current
  * step again. It is its own way back, as a ticked row's disc is.
  */
-export function reopenStep(state: BenchDomains, stepId: string): Changed {
+export function reopenStep(state: AppDomains, stepId: string): Changed {
   const step = find(state, stepId);
   if (!step || step.doneAt === undefined) return { state };
   return {
@@ -297,7 +297,7 @@ export function reopenStep(state: BenchDomains, stepId: string): Changed {
  * Tasks › Today the present is listed too, so its ring can finish a running
  * task; Undo then runs its clock again, as Undo after Done does.
  */
-export function tick(state: BenchDomains, id: string, now: Date): Changed {
+export function tick(state: AppDomains, id: string, now: Date): Changed {
   const task = find(state, id);
   if (!task || task.doneAt !== undefined) return { state };
   const wasRunning = model.running(state.tasks)?.id === id;
@@ -320,7 +320,7 @@ export function tick(state: BenchDomains, id: string, now: Date): Changed {
 }
 
 /** The ticked row's disc: not done after all. It is its own way back. */
-export function untick(state: BenchDomains, id: string): Changed {
+export function untick(state: AppDomains, id: string): Changed {
   const task = find(state, id);
   if (!task || task.doneAt === undefined) return { state };
   return {
@@ -335,7 +335,7 @@ export function untick(state: BenchDomains, id: string): Changed {
  * write. Nothing else is asked. An empty field saves nothing. Undo removes the
  * item, and the app opens the sheet again with the text in it.
  */
-export function save(state: BenchDomains, text: string, to: 'inbox' | 'today', now: Date): Changed {
+export function save(state: AppDomains, text: string, to: 'inbox' | 'today', now: Date): Changed {
   const title = text.trim();
   if (title === '') return { state };
   let tasks = model.capture(state.tasks, title, now);
@@ -364,7 +364,7 @@ export function save(state: BenchDomains, text: string, to: 'inbox' | 'today', n
  * a draft. Not taken back: SPEC 9.8 gives it no six seconds, and the step is
  * on screen to see.
  */
-export function addStep(state: BenchDomains, id: string, text: string, now: Date): Changed {
+export function addStep(state: AppDomains, id: string, text: string, now: Date): Changed {
   const title = text.trim();
   if (title === '' || !find(state, id)) return { state };
   const { [stepDraftKey(id)]: _kept, ...fields } = state.bench.drafts.fields;
@@ -385,7 +385,7 @@ export const stepDraftKey = (id: string): string => `step:${id}`;
  * and the estimate equal (gap G6, owner question 8). A slot that passed is
  * no longer a passed slot once it is planned again.
  */
-export function setWhen(state: BenchDomains, id: string, when: model.When): Changed {
+export function setWhen(state: AppDomains, id: string, when: model.When): Changed {
   const task = find(state, id);
   if (!task) return { state };
   let tasks = model.schedule(state.tasks, id, when);
@@ -408,7 +408,7 @@ export function setWhen(state: BenchDomains, id: string, when: model.When): Chan
  * estimate together, kept equal; for anything else, the estimate. A booked
  * slot is never shorter than 5 minutes; an estimate taken below 5 is unset.
  */
-export function setLength(state: BenchDomains, id: string, minutes: number | undefined): Changed {
+export function setLength(state: AppDomains, id: string, minutes: number | undefined): Changed {
   const task = find(state, id);
   if (!task) return { state };
   if (task.when.kind === 'timed') {
@@ -422,7 +422,7 @@ export function setLength(state: BenchDomains, id: string, minutes: number | und
 }
 
 /** The note sheet: the words as they stand. An empty note is no note. */
-export function setNote(state: BenchDomains, id: string, text: string): Changed {
+export function setNote(state: AppDomains, id: string, text: string): Changed {
   const task = find(state, id);
   if (!task) return { state };
   const notes = text.trim() === '' ? undefined : text;
@@ -431,7 +431,7 @@ export function setNote(state: BenchDomains, id: string, text: string): Changed 
 }
 
 /** Rename: an empty title keeps the one it had. */
-export function rename(state: BenchDomains, id: string, text: string): Changed {
+export function rename(state: AppDomains, id: string, text: string): Changed {
   const task = find(state, id);
   const title = text.trim();
   if (!task || title === '' || title === task.title) return { state };
@@ -447,7 +447,7 @@ export function rename(state: BenchDomains, id: string, text: string): Changed {
  * marks, the passed slot and the step draft that went with them. A clock that
  * was running on it runs again, unless something else has started since.
  */
-export function remove(state: BenchDomains, id: string): Changed {
+export function remove(state: AppDomains, id: string): Changed {
   const task = find(state, id);
   if (!task) return { state };
   const { [stepDraftKey(id)]: draft, ...fields } = state.bench.drafts.fields;

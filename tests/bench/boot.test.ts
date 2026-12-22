@@ -1,4 +1,6 @@
+import { ABOUT, FAILED, CHANGED } from '../../src/bench/words';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadScenario } from '../../src/bench/scenario';
 import {
   SCHEMA_VERSION,
   createDocument,
@@ -6,16 +8,8 @@ import {
   memoryStorageAdapter,
   type StorageAdapter,
 } from '../../src/kernel/store';
-import {
-  CHANGED,
-  FAILED,
-  KEY,
-  migratingCodec,
-  startBench,
-  type Started,
-} from '../../src/bench/boot';
-import { ABOUT } from '../../src/bench/screens/places';
-import { loadScenario, migrateBench } from '../../src/bench/state';
+import { KEY, migratingCodec, startBench, type Started } from '../../src/bench/boot';
+import { migrateApp } from '../../src/app/state';
 
 // Starting the prototype (PROTOTYPE-PLAN.md section 5): its own key, a codec
 // that migrates what was stored, and one plain screen when what was stored
@@ -229,7 +223,7 @@ describe('another tab', () => {
   const holdingTheExampleDay = (): StorageAdapter => {
     const now = new Date('2026-11-24T10:05:00');
     const stored = createDocument({ now });
-    const domains = loadScenario(migrateBench(stored.domains, now), 'example', now);
+    const domains = loadScenario(migrateApp(stored.domains, now), 'example', now);
     return memoryStorageAdapter({ [KEY]: JSON.stringify({ ...stored, domains }) });
   };
   const tap = (name: string | RegExp) =>

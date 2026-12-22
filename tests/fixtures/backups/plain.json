@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 3,
+  "createdAt": "2026-09-04T21:30:00.000Z",
+  "space": "adult",
+  "kernel": {
+    "enabledModules": [
+      "medication",
+      "sleep"
+    ],
+    "moduleOrder": [
+      "medication",
+      "sleep"
+    ],
+    "questions": [],
+    "days": {},
+    "settings": {
+      "passcodeEnabled": false
+    }
+  },
+  "modules": {},
+  "domains": {
+    "tasks": [
+      {
+        "id": "task-1",
+        "title": "Write the school email",
+        "createdAt": "2026-09-04T21:30:00.000Z",
+        "order": 0,
+        "sessions": [],
+        "when": {
+          "kind": "none"
+        }
+      }
+    ],
+    "routines": {
+      "routines": [],
+      "runs": []
+    },
+    "completions": [],
+    "reminders": [],
+    "medication": {
+      "days": {
+        "2026-09-04": {
+          "createdAt": "2026-09-04T21:30:00.000Z",
+          "med": "Elvanse",
+          "dose": "50",
+          "unit": "mg",
+          "times": [
+            "08:00"
+          ],
+          "focus": 4,
+          "bed": "23:50",
+          "wake": "07:10",
+          "hours": "7.25",
+          "win": "Got out on time — näïve ☀"
+        }
+      },
+      "baseline": {
+        "focus": 2,
+        "mood": 2,
+        "sleep": "6",
+        "note": ""
+      },
+      "questions": [
+        {
+          "id": "q1",
+          "text": "Is the dip the dose?",
+          "added": "2026-09-01"
+        }
+      ]
+    },
+    "sleep": {
+      "days": {
+        "2026-09-04": {
+          "bed": "23:40",
+          "wake": "07:00"
+        }
+      }
+    }
+  },
+  "family": {
+    "children": {
+      "c_8f2a": {
+        "nickname": "Sam",
+        "ageBand": "6-11",
+        "createdAt": "2026-09-04T21:30:00.000Z",
+        "modules": {},
+        "observations": {
+          "days": {
+            "2026-09-04": {
+              "entries": [
+                {
+                  "id": "e1",
+                  "where": "home",
+                  "what": "Shoes took twenty minutes"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

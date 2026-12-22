@@ -23,7 +23,7 @@ record. Where things stand now, refreshed 22 December 2026:
   (`board.html`) and their renders (`shots/`). ADR-047 records it, and is
   accepted by the owner's delegation (ADR-049, 17 December 2026).
 - The benchmark prototype is rebuilt in that design (brief, order of work item
-  3), from `design/lantern/PROTOTYPE-PLAN.md`. The code is in `src/bench/`, its
+  3), from `design/lantern/PROTOTYPE-PLAN.md`. The code is in `src/bench/` and `src/app/`, its
   tests in `tests/bench/`, and it is served at `/bench/` on the site, merged
   into `main` on 27 November 2026. It holds Today, the rest of today, Focus, capture, Tasks, a task's own
   page and its sheets, Routines, the Library and Me, on the real task model,
@@ -94,8 +94,17 @@ record. Where things stand now, refreshed 22 December 2026:
   holds everything its report reads, including a night of its own, and reads no
   other tool; the Sleep section is two lines. Nights kept only in Sleep are no
   longer on the clinician's sheet, which is what ADR-044 decided.
-- Next: the rest of section 4 of the change list, the code that is the same on
-  every route (`BUILD-PLAN.md` section 10). No phone check has been run.
+- The code that is the same on every route is done, 22 December 2026
+  (`BUILD-PLAN.md` section 10, A to F). The report is assembled as data and
+  drawn from it. The backup file is specified in `10-backup-format.md`, with
+  fixed files to open. `src/app/` holds the app's rules, words and design values,
+  moved out of the prototype, and `phone.ts`, the list of what the app asks a
+  phone for. `npm run check` reads Swift and Kotlin once there is any, and
+  fails on a GPL or AGPL dependency.
+- Next: the route. It needs the owner to try `/bench/` on the iPhone and to say
+  yes or no to a Capacitor trial (149). Until then, the next code that wastes
+  nothing is an area of the app in Lantern, the medication log first. No phone
+  check has been run.
 - Waiting on a person: a second reader for evidence tiers, who now has
   `docs/review/claims.md` to work through, and for the tier Family's routines
   entry prints (125) and the fourth tier's first entries (105); someone to confirm the crisis

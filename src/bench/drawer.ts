@@ -25,7 +25,7 @@
 // time and its frames from whoever mounts it, so a test can run it with a
 // clock of its own and no real frames.
 
-import type { DrawerPosition } from './state';
+import type { DrawerPosition } from '../app/state';
 
 /** A place the drawer may rest, and the y of its top there. */
 export interface Stop {

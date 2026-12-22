@@ -308,8 +308,14 @@ export interface ReportSection {
   /** Lower prints earlier. */
   weight: number;
   when?: (context: unknown) => boolean;
-  render: (context: unknown) => string;
-  renderText: (context: unknown) => string;
+  /**
+   * Everything the section says: its figures and the person's words, as plain
+   * JSON. The two drawings below are handed this and nothing else, so what is on
+   * the sheet can be read, tested and moved without parsing HTML.
+   */
+  data: (context: unknown) => unknown;
+  render: (data: unknown) => string;
+  renderText: (data: unknown) => string;
   /**
    * Called whether or not `when` includes the section: the frame still has to
    * name the record on a range too thin to draw sections from.

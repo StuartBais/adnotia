@@ -492,6 +492,7 @@ describe('a report in the Family space', () => {
           id: 'family-observations.entries',
           weight: 10,
           title: () => 'What we have noticed',
+          data: (context) => context,
           render: (context) =>
             `<h3>What we have noticed</h3><p>${JSON.stringify(
               (context as { slice?: { note?: string } }).slice?.note ?? '',

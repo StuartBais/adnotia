@@ -15,7 +15,7 @@
 
 import { capsule } from '../capsule';
 import { type Built } from '../frame';
-import { SAY, T, deleteLine } from '../strings';
+import { SAY, T, deleteLine } from '../../app/strings';
 import { composing, h, icon } from '../ui';
 import { swipeToClose, type CloseWay } from './capture';
 import type { PresentLive, PresentView } from '../view';

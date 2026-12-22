@@ -34,7 +34,7 @@
 // out for its sake, will-change is set only while it runs, and nothing
 // bounces, pulses or runs on its own.
 
-import type { DrawerPosition, Tab } from './state';
+import type { DrawerPosition, Tab } from '../app/state';
 import {
   Motions,
   NONE,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { drawn } from '../../../tests/harness/section';
 import { smokeTest } from '../../../tests/harness/smoke';
 import manifest from './manifest';
 import { bodyLines, describeCover, describePrescription, type MedicationDay } from './records';
@@ -34,7 +35,7 @@ function withNights(night: { bed: string; wake: string; hours?: string } | undef
 function section(id: string) {
   const found = manifest.contributes.reports?.find((entry) => entry.id === id);
   if (found === undefined) throw new Error(`no section ${id}`);
-  return found;
+  return drawn(found);
 }
 
 describe('medication: today fields', () => {

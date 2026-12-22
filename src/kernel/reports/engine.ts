@@ -5,9 +5,9 @@
 // the result in the kernel's header and footer. Modules decide what their section
 // says; they decide nothing about the document it lands in.
 //
-// Print HTML and the plain-text export are produced from the same pass over the
-// same sections, so the two cannot drift: a section that forgets `renderText`
-// still has to say so at compile time.
+// It assembles plain data first, and draw.ts makes the print HTML and the text
+// export from that data alone, so the two cannot drift and nothing reaches the
+// sheet that is not in the data.
 //
 // See docs/05-architecture.md "Reports engine".
 
@@ -25,16 +25,9 @@ import {
   type ReportSection,
   type TimelineRow,
 } from '../registry/types';
-import { escapeHtml } from './html';
-import { headerHtml, headerParts, headerText } from './header';
-import {
-  aboutHtml,
-  aboutParts,
-  aboutText,
-  generatedLine,
-  questionsHtml,
-  questionsText,
-} from './footer';
+import { drawHtml, drawText, type ReportData } from './draw';
+import { headerParts } from './header';
+import { aboutParts, generatedLine } from './footer';
 import { coverageOf, resolveRange } from './range';
 import { buildMirror } from './mirror';
 import { KERNEL_SECTIONS } from './sections/index';
@@ -74,6 +67,8 @@ export interface Report {
   included: readonly ReportSection[];
   /** The screen-only reflection. Never printed and never exported. */
   mirror: readonly MirrorObservation[];
+  /** Everything on the sheet, as plain JSON. The two below are drawn from it alone. */
+  data: ReportData;
   html: string;
   text: string;
 }
@@ -331,52 +326,56 @@ export function buildReport(options: BuildReportOptions): Report {
     .filter((value): value is string => value !== undefined && value !== '');
 
   if (range.dates.length === 0) {
+    const data: ReportData = {
+      report: name,
+      empty: true,
+      title: definition.emptyTitle,
+      body: definition.emptyBody,
+    };
     return {
       definition,
       context: base,
       empty: true,
       included: [],
       mirror: [],
-      html: `<h2>${escapeHtml(definition.emptyTitle)}</h2><p class="meta">${escapeHtml(definition.emptyBody)}</p>`,
-      text: [
-        definition.emptyTitle,
-        '='.repeat(definition.emptyTitle.length),
-        definition.emptyBody,
-      ].join('\n'),
+      data,
+      html: drawHtml(data, []),
+      text: drawText(data, []),
     };
   }
 
-  const included = bound.filter(
+  const kept = bound.filter(
     (entry) => typeof entry.section.when !== 'function' || entry.section.when(entry.context),
   );
+  const included = kept.map((entry) => entry.section);
 
-  const parts = headerParts(base, definition, subject, headerExtras);
+  const header = headerParts(base, definition, subject, headerExtras);
   // The same reviewed sentence the footer used to end with, moved to sit under
   // the title. A clinician reading top to bottom now meets "this is a self-kept
   // log" before the first figure rather than after the last. See headerHtml.
-  parts.provenance = generatedLine(base.generatedOn);
-  const about = aboutParts(base, qualityExtras);
+  header.provenance = generatedLine(base.generatedOn);
 
-  const html =
-    headerHtml(parts) +
-    included.map((entry) => entry.section.render(entry.context)).join('') +
-    aboutHtml(about) +
-    questionsHtml(base.questions);
-
-  const text = [
-    ...headerText(parts),
-    ...included.flatMap((entry) => ['', entry.section.renderText(entry.context)]),
-    ...aboutText(about),
-    ...questionsText(base.questions),
-  ].join('\n');
+  const data: ReportData = {
+    report: name,
+    empty: false,
+    header,
+    sections: kept.map(({ section, context }) => ({
+      id: section.id,
+      title: section.title(context),
+      data: section.data(context),
+    })),
+    about: aboutParts(base, qualityExtras),
+    questions: base.questions,
+  };
 
   return {
     definition,
     context: base,
     empty: false,
-    included: included.map((entry) => entry.section),
+    included,
     mirror: buildMirror(base, modules, contextFor),
-    html,
-    text,
+    data,
+    html: drawHtml(data, included),
+    text: drawText(data, included),
   };
 }

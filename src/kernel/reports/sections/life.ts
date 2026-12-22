@@ -11,7 +11,7 @@
 // Ported from the monolith's lifeBlock and notesBlock.
 
 import { formatShortDate, type IsoDate } from '../../dates/index';
-import type { ReportSection } from '../../registry/types';
+import { reportSection } from '../section';
 import { escapeHtml } from '../html';
 import type { ReportContext } from '../types';
 
@@ -79,19 +79,19 @@ function columnText(heading: string, lines: readonly LifeLine[]): string[] {
   ];
 }
 
-export const lifeSection: ReportSection = {
+export const lifeSection = reportSection({
   report: 'clinical',
   id: 'kernel.life',
   weight: 70,
   title: () => LIFE_HEADING,
 
-  when: (context) => {
-    const { wins, misses } = lifeLines(context as ReportContext);
+  when: (context: ReportContext) => {
+    const { wins, misses } = lifeLines(context);
     return wins.length > 0 || misses.length > 0;
   },
+  data: lifeLines,
 
-  render: (context) => {
-    const { wins, misses } = lifeLines(context as ReportContext);
+  render: ({ wins, misses }) => {
     return (
       `<h3>${LIFE_HEADING}</h3><div class="twocol">` +
       column(WINS_HEADING, wins) +
@@ -100,8 +100,7 @@ export const lifeSection: ReportSection = {
     );
   },
 
-  renderText: (context) => {
-    const { wins, misses } = lifeLines(context as ReportContext);
+  renderText: ({ wins, misses }) => {
     return [
       LIFE_HEADING,
       '-'.repeat(LIFE_HEADING.length),
@@ -109,30 +108,29 @@ export const lifeSection: ReportSection = {
       ...columnText(MISSES_HEADING, misses),
     ].join('\n');
   },
-};
+});
 
-export const notesSection: ReportSection = {
+export const notesSection = reportSection({
   report: 'clinical',
   id: 'kernel.notes',
   weight: 80,
   title: () => NOTES_HEADING,
-  when: (context) => noteLines(context as ReportContext).length > 0,
+  when: (context: ReportContext) => noteLines(context).length > 0,
+  data: noteLines,
 
-  render: (context) =>
+  render: (notes) =>
     `<h3>${NOTES_HEADING}</h3>` +
-    noteLines(context as ReportContext)
+    notes
       .map(
         (line) =>
           `<p class="noteline"><b>${escapeHtml(formatShortDate(line.date))}</b> ${escapeHtml(line.text)}</p>`,
       )
       .join(''),
 
-  renderText: (context) =>
+  renderText: (notes) =>
     [
       NOTES_HEADING,
       '-'.repeat(NOTES_HEADING.length),
-      ...noteLines(context as ReportContext).map(
-        (line) => `${formatShortDate(line.date)} ${line.text}`,
-      ),
+      ...notes.map((line) => `${formatShortDate(line.date)} ${line.text}`),
     ].join('\n'),
-};
+});

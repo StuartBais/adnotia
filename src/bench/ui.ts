@@ -4,7 +4,7 @@
 // apps are built.
 
 import { ICONS, SPRITE, type IconName } from './icons';
-import type { BarState } from './state';
+import type { BarState } from '../app/state';
 
 type Child = Node | string | number | false | null | undefined;
 type Attrs = Record<string, unknown>;

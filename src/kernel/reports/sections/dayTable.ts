@@ -8,11 +8,16 @@
 // none of them. Modules declare columns; the kernel orders them, fills them and
 // draws the table. See docs/decisions/ADR-018-shared-day-table.md.
 
-import type { ReportSection } from '../../registry/types';
+import { reportSection } from '../section';
 import { escapeHtml } from '../html';
 import type { DayTable, ReportContext } from '../types';
 
 const HEADING = 'Day by day';
+
+/** The table without the functions that filled it. */
+export interface PlainTable extends Pick<DayTable, 'rows' | 'legend'> {
+  columns: readonly { label: string; numeric: boolean }[];
+}
 
 /** The table's own way of saying a cell is empty. Columns return ''. */
 const NOTHING = '—';
@@ -21,15 +26,14 @@ function cellText(text: string): string {
   return text === '' ? NOTHING : text;
 }
 
-export function render(table: DayTable): string {
+export function render(table: PlainTable): string {
   if (table.rows.length === 0) return '';
 
   const head =
     '<th>Day</th>' +
     table.columns
       .map(
-        (column) =>
-          `<th${column.numeric === true ? ' class="num"' : ''}>${escapeHtml(column.label)}</th>`,
+        (column) => `<th${column.numeric ? ' class="num"' : ''}>${escapeHtml(column.label)}</th>`,
       )
       .join('');
 
@@ -56,7 +60,7 @@ export function render(table: DayTable): string {
   );
 }
 
-export function renderText(table: DayTable): string[] {
+export function renderText(table: PlainTable): string[] {
   if (table.rows.length === 0) return [];
 
   const lines = [['Day', ...table.columns.map((column) => column.label)].join(' | ')];
@@ -74,23 +78,28 @@ export function renderText(table: DayTable): string[] {
   return lines;
 }
 
-export const dayTableSection: ReportSection = {
+export const dayTableSection = reportSection({
   report: 'clinical',
   // Between what changed in daily life and the person's own notes, as the
   // monolith had it: the numbers, then the sentences about them.
   weight: 75,
   id: 'kernel.dayTable',
   title: () => HEADING,
+  when: (context: ReportContext) => context.table.rows.length > 0,
 
-  when: (context) => (context as ReportContext).table.rows.length > 0,
+  data: ({ table }): PlainTable => ({
+    columns: table.columns.map((column) => ({
+      label: column.label,
+      numeric: column.numeric === true,
+    })),
+    rows: table.rows,
+    legend: table.legend,
+  }),
 
-  render: (context) => {
-    const table = render((context as ReportContext).table);
-    return table === '' ? '' : `<h3>${HEADING}</h3>${table}`;
+  render: (table) => {
+    const drawn = render(table);
+    return drawn === '' ? '' : `<h3>${HEADING}</h3>${drawn}`;
   },
 
-  renderText: (context) =>
-    [HEADING, '-'.repeat(HEADING.length), ...renderText((context as ReportContext).table)].join(
-      '\n',
-    ),
-};
+  renderText: (table) => [HEADING, '-'.repeat(HEADING.length), ...renderText(table)].join('\n'),
+});

@@ -5,10 +5,12 @@
 // written in words inside it, never as a letter or a badge; there is none to
 // write yet.
 
+import { LIBRARY } from '../../app/strings';
 import { TITLE, backPill, meButton, type Built } from '../frame';
-import { T } from '../strings';
+import { T } from '../../app/strings';
 import { h, icon } from '../ui';
-import { LIBRARY } from '../view';
+
+export const libraryTopic = (topic: string) => LIBRARY.find((item) => item.topic === topic);
 
 export interface LibraryActions {
   onMe: () => void;

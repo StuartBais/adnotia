@@ -53,3 +53,4 @@ export {
 } from './engine';
 export { mountReport, type ReportView, type ReportViewOptions } from './view';
 export { EXPORT_STRINGS, OVERALL, QUESTION_STRINGS, RANGE_OPTIONS, overallLabel } from './strings';
+export { drawHtml, drawText, type ReportData, type SectionData } from './draw';

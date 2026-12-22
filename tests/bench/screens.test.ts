@@ -1,10 +1,10 @@
+import { ABOUT } from '../../src/bench/words';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as model from '../../src/domains/tasks';
 import * as routineModel from '../../src/domains/routines';
 import { setOption } from '../../src/domains/options';
 import { EMAIL } from '../../src/bench/example';
-import type { BenchDomains } from '../../src/bench/state';
-import { ABOUT } from '../../src/bench/screens/places';
+import type { AppDomains } from '../../src/app/state';
 import { ANNOUNCE_KEEP, MOVE_GIVE_UP } from '../../src/bench/app';
 import { dayList } from '../../src/bench/view';
 import {
@@ -53,9 +53,9 @@ afterEach(unmount);
 
 const TABS = ['Today', 'Tasks', 'Routines', 'Library'];
 const id = (m: Mounted, key: string) => m.container.querySelector<HTMLElement>(`#${key}`);
-const emailOf = (state: BenchDomains) =>
+const emailOf = (state: AppDomains) =>
   state.tasks.find((task) => task.title === EMAIL && task.parentId === undefined)!;
-const titled = (state: BenchDomains, title: string) =>
+const titled = (state: AppDomains, title: string) =>
   state.tasks.find((task) => task.title === title && task.parentId === undefined)!;
 const at = (local: string) => new Date(local);
 
@@ -4984,7 +4984,7 @@ describe('Reduce Motion between pages, and lighting on Start (SPEC 10; plan sect
 
 describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
   const HANDLE = 'Next, in 25 minutes: 10:30, Call the dentist. Rest of today';
-  const reduced = (state: BenchDomains): BenchDomains => ({
+  const reduced = (state: AppDomains): AppDomains => ({
     ...state,
     bench: { ...state.bench, settings: { ...state.bench.settings, motion: 'reduced' } },
   });

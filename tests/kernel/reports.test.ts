@@ -47,6 +47,7 @@ function section(overrides: Partial<ReportSection> = {}): ReportSection {
     id: 'demo.section',
     weight: 10,
     title: () => 'Demo',
+    data: (context) => context,
     render: () => '<h3>Demo</h3><p class="meta">A section.</p>',
     renderText: () => 'Demo\n----\nA section.',
     ...overrides,

@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadScenario } from '../../src/bench/scenario';
 import * as model from '../../src/domains/tasks';
-import * as act from '../../src/bench/actions';
+import * as act from '../../src/app/actions';
 import { TAP_GUARD } from '../../src/bench/app';
 import { EMAIL } from '../../src/bench/example';
-import { loadScenario, migrateBench, type BenchDomains } from '../../src/bench/state';
+import { migrateApp, type AppDomains } from '../../src/app/state';
 import { emptyDomains } from '../../src/kernel/store';
 import {
   advance,
@@ -37,9 +38,9 @@ const TUE_1320 = '2026-11-24T13:20:00';
 afterEach(unmount);
 
 const at = (local: string) => new Date(local);
-const top = (state: BenchDomains, title: string) =>
+const top = (state: AppDomains, title: string) =>
   state.tasks.find((task) => task.title === title && task.parentId === undefined)!;
-const stepOf = (state: BenchDomains, title: string) =>
+const stepOf = (state: AppDomains, title: string) =>
   state.tasks.find((task) => task.title === title && task.parentId !== undefined)!;
 const id = (m: Mounted, key: string) => m.container.querySelector<HTMLElement>(`#${key}`);
 
@@ -48,7 +49,7 @@ function scene(
   local: string,
 ) {
   const now = at(local);
-  return { state: loadScenario(migrateBench(emptyDomains(), now), scenario, now), now };
+  return { state: loadScenario(migrateApp(emptyDomains(), now), scenario, now), now };
 }
 
 /** The scenario as waking the app would leave it: forgotten clocks closed, slots passed. */

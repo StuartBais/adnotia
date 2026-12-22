@@ -103,8 +103,11 @@ export function smokeTest(manifest: ModuleManifest): void {
         for (const section of manifest.contributes.reports ?? []) {
           const shown = section.when?.(context) ?? true;
           if (!shown) continue;
-          expect(() => section.render(context), `${section.id} render`).not.toThrow();
-          expect(() => section.renderText(context), `${section.id} renderText`).not.toThrow();
+          expect(() => section.render(section.data(context)), `${section.id} render`).not.toThrow();
+          expect(
+            () => section.renderText(section.data(context)),
+            `${section.id} renderText`,
+          ).not.toThrow();
           expect(() => section.title(context), `${section.id} title`).not.toThrow();
         }
       });
@@ -144,8 +147,12 @@ export function smokeTest(manifest: ModuleManifest): void {
         for (const section of manifest.contributes.reports ?? []) {
           if (section.report !== 'clinical') continue;
           if (section.when?.(context) === false) continue;
-          expect(section.render(context), `${section.id} render`).not.toMatch(forbidden);
-          expect(section.renderText(context), `${section.id} renderText`).not.toMatch(forbidden);
+          expect(section.render(section.data(context)), `${section.id} render`).not.toMatch(
+            forbidden,
+          );
+          expect(section.renderText(section.data(context)), `${section.id} renderText`).not.toMatch(
+            forbidden,
+          );
         }
       }
     });
@@ -200,7 +207,7 @@ export function smokeTest(manifest: ModuleManifest): void {
       for (const [, fixture] of fixtureEntries(manifest)) {
         const context = { dates: Object.keys(fixture.days ?? {}).sort(), days: fixture.days ?? {} };
         for (const section of manifest.contributes.reports ?? []) {
-          expect(() => section.render(context)).not.toThrow();
+          expect(() => section.render(section.data(context))).not.toThrow();
         }
       }
     });

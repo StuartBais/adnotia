@@ -18,7 +18,7 @@
 
 import { capsule } from '../capsule';
 import { HINT_IDS, type Built } from '../frame';
-import { SAY, T } from '../strings';
+import { SAY, T } from '../../app/strings';
 import { composing, h, segmented } from '../ui';
 import type { PresentLive, PresentView } from '../view';
 
