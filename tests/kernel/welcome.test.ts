@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { DOCUMENT_KEY } from '../../src/kernel/store/document';
 
 // The welcome page. See docs/decisions/ADR-036.
 //
@@ -106,23 +105,17 @@ describe('the page a stranger gets', () => {
   });
 });
 
-describe('who the page is for', () => {
-  /** The page's own redirect, run against stubs. */
-  function visit(options: { search?: string; stored?: string | null; throws?: boolean }) {
+describe('what the site opens', () => {
+  /** The page's own redirect, run against a stub. It is given no storage to read. */
+  function visit(search = ''): string | null {
     const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1];
     expect(script, 'the redirect script').toBeDefined();
     let went: string | null = null;
     const sandbox = {
       location: {
-        search: options.search ?? '',
+        search,
         replace: (to: string) => {
           went = to;
-        },
-      },
-      localStorage: {
-        getItem: (key: string) => {
-          if (options.throws === true) throw new Error('site data blocked');
-          return key === DOCUMENT_KEY ? (options.stored ?? null) : null;
         },
       },
     };
@@ -131,31 +124,18 @@ describe('who the page is for', () => {
     return went;
   }
 
-  it('welcomes somebody who has never been here', () => {
-    expect(visit({})).toBeNull();
+  it('opens the prototype, whatever is stored (ADR-056)', () => {
+    // Absolute: the host answers any address that matches nothing with this page.
+    expect(visit()).toBe('/bench/');
+    expect(visit('?from=somewhere')).toBe('/bench/');
   });
 
-  it('sends somebody who already has a record straight to it', () => {
-    expect(visit({ stored: '{"schemaVersion":1}' })).toBe('./app/');
+  it('stays put for anyone who asked for this page', () => {
+    expect(visit('?welcome')).toBeNull();
   });
 
-  it('reads the same key the app writes', () => {
-    // localStorage is scoped to the origin, not the path, so /app/ and / share
-    // it. If the store ever renames its key this page silently stops
-    // recognising anybody, and the test that catches it is this one.
-    const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
-    expect(script).toContain(DOCUMENT_KEY);
-  });
-
-  it('stays put for anyone who asked for it, record or not', () => {
-    // So the page remains readable and shareable by somebody who uses the app.
-    expect(visit({ search: '?welcome', stored: '{"schemaVersion":1}' })).toBeNull();
-  });
-
-  it('shows the page when reading storage throws', () => {
-    // Not defensive habit: localStorage access throws outright where a browser
-    // is set to block site data, and the welcome page is the right fallback.
-    expect(visit({ throws: true })).toBeNull();
+  it('leaves the first build a way in, for the records kept there', () => {
+    expect(html).toMatch(/href="\.\/app\/"/);
   });
 });
 

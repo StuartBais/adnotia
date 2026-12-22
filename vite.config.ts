@@ -186,8 +186,8 @@ export default defineConfig(({ mode }) => {
           : {
               home: resolve('index.html'),
               app: resolve('app/index.html'),
-              // The benchmark prototype for the phone rebuild. Not linked from
-              // anywhere; reached by its address. See docs/09-product-brief.md.
+              // The benchmark prototype for the phone rebuild, and what the site
+              // opens: `/` sends everybody here (ADR-056).
               bench: resolve('bench/index.html'),
             },
       },

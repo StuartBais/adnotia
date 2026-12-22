@@ -55,11 +55,11 @@ if (inline === undefined) {
   if (!welcome.includes(`'sha256-${digest}'`)) {
     fail(
       "The welcome page's inline script is not authorised by its own CSP hash, so a\n" +
-        '    browser will refuse to run it and nobody with a record will be sent to the app.',
+        '    browser will refuse to run it and the site will not open the prototype.',
     );
   }
-  if (!inline.includes('adnotia-v1')) {
-    fail('The redirect no longer reads the key the store writes, so it recognises nobody.');
+  if (!inline.includes("location.replace('/bench/')")) {
+    fail('The redirect no longer goes to /bench/, so the site does not open the prototype.');
   }
 }
 

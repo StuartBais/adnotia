@@ -220,6 +220,8 @@ waiting on a person.
 
 ### Changed
 
+- adnotia.com now opens the prototype of the phone app. The first version is still at
+  /app/, with everything kept in it, and the prototype's About page links to it. ADR-056.
 - Data written by earlier builds cannot be opened by this one, and now says so. It briefly
   reported a wrong passcode instead, which was untrue and unhelpful about data nobody can
   replace; it now names the format, says your passcode is not the problem, and says nothing
