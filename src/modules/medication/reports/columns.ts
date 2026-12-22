@@ -8,7 +8,8 @@
 // The night is the log's own, not the sleep log's (ADR-044, decision 4).
 // See docs/decisions/ADR-018-shared-day-table.md.
 
-import { formatClockTime, type DayColumn } from '../../../kernel/index';
+import { formatClockTime } from '../../../kernel/dates/index';
+import type { DayColumn } from '../../../kernel/registry/types';
 import { LABELS } from '../strings';
 import type { MedicationDay } from '../records';
 import { bodyLines } from '../records';

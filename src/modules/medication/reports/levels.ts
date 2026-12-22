@@ -9,7 +9,6 @@
 
 import {
   averageClock,
-  escapeHtml,
   formatClockTime,
   formatDuration,
   formatShortDate,
@@ -17,7 +16,8 @@ import {
   spanMinutes,
   toMinutes,
   type IsoDate,
-} from '../../../kernel/index';
+} from '../../../kernel/dates/index';
+import { escapeHtml } from '../../../kernel/reports/html';
 import { reportSection } from '../../../kernel/reports/section';
 import { LABELS } from '../strings';
 import type { MedicationDay } from '../records';

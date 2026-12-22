@@ -1,6 +1,7 @@
 // Mounting the prototype in a test, and reading it the way a person and a
 // screen reader do. Shared by screens.test.ts and never.test.ts.
 
+import { loadReport } from '../../src/bench/screens/report-load';
 import { loadScenario } from '../../src/bench/scenario';
 import { vi } from 'vitest';
 import {
@@ -72,6 +73,10 @@ export async function reload(
   const { edit } = options;
   return start(at, (state) => (edit ? edit(state as AppDomains) : undefined), mounted.storage);
 }
+
+// The clinician's sheet is loaded when Medication is opened. Here it is loaded
+// already, so a test can tap through it; report.test.ts holds the waiting.
+await loadReport();
 
 async function start(
   at: Date,

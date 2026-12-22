@@ -13,6 +13,7 @@ import { readKernelLog, type LogState } from '../store/log';
 import type { KernelStore } from '../store/store';
 import type { Question } from '../store/document';
 import { card, chips, el, mirror } from '../ui/index';
+import { writeToClipboard } from './clipboard';
 import { buildReport } from './engine';
 import { MIRROR_SUB, MIRROR_TITLE } from './mirror';
 import { EXPORT_STRINGS, OVERALL, QUESTION_STRINGS, RANGE_OPTIONS } from './strings';
@@ -45,26 +46,6 @@ function parseChoice(value: string): RangeChoice {
   if (value === 'since' || value === 'all') return value;
   const days = Number(value);
   return Number.isFinite(days) && days > 0 ? days : 30;
-}
-
-/**
- * The clipboard, with the same fallback the monolith used: some browsers refuse
- * `writeText` outside a user gesture they recognise, and a person who cannot
- * copy still has Print.
- */
-async function writeToClipboard(text: string): Promise<void> {
-  const clipboard = globalThis.navigator?.clipboard;
-  if (clipboard?.writeText !== undefined) {
-    await clipboard.writeText(text);
-    return;
-  }
-  const area = el('textarea', { style: 'position:fixed;opacity:0' });
-  area.value = text;
-  globalThis.document.body.append(area);
-  area.select();
-  const copied = globalThis.document.execCommand('copy');
-  area.remove();
-  if (!copied) throw new Error('copy refused');
 }
 
 export function mountReport(options: ReportViewOptions): ReportView {

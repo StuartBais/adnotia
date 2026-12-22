@@ -27,9 +27,14 @@ waiting on a person.
 
 ### Added
 
+- The prototype has the sheet for a clinician, under Daily record in the medication log: read it,
+  then print it, save it as a PDF or copy it as text. It is the first version's sheet, word for
+  word and page for page. You choose the days it covers, add an overall answer if you want one,
+  keep questions to ask, and mark that you have had the appointment. Before you go is for you
+  and never prints.
 - The prototype has the medication log, in the new design, behind Medication in Me. It is off
   until you say you take medication for ADHD. It keeps today's entry, any other day, a record
-  of each, and what things were like before. The sheet for a clinician is not in it yet. It is
+  of each, and what things were like before. It is
   separate from the log in the first version, and the prototype has no passcode, so what you
   write in it is not encrypted.
 - The backup file has a written specification, enough to open one without Adnotia, in

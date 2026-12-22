@@ -11,7 +11,7 @@
 // See docs/decisions/ADR-013-shared-day-timeline.md.
 
 import { reportSection } from '../section';
-import { chartNote, dayTimeline } from '../../ui/index';
+import { chartNote, dayTimeline } from '../../ui/charts';
 import type { ReportContext } from '../types';
 
 const HEADING = 'Cover across the day';

@@ -8,13 +8,9 @@
 // engine, which owns shared visuals; this is the same data as a table, which is
 // what the text export needs anyway.
 
-import {
-  chartNote,
-  escapeHtml,
-  formatShortDate,
-  severityGrid,
-  type IsoDate,
-} from '../../../kernel/index';
+import { formatShortDate, type IsoDate } from '../../../kernel/dates/index';
+import { escapeHtml } from '../../../kernel/reports/html';
+import { chartNote, severityGrid } from '../../../kernel/ui/charts';
 import { reportSection } from '../../../kernel/reports/section';
 import { LABELS, SEVERITY_RANK } from '../strings';
 import { hasDoseDay, type MedicationDay } from '../records';

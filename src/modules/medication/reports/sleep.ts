@@ -6,11 +6,11 @@
 
 import {
   averageClock,
-  escapeHtml,
   formatClockTime,
   fromMinutes,
   type IsoDate,
-} from '../../../kernel/index';
+} from '../../../kernel/dates/index';
+import { escapeHtml } from '../../../kernel/reports/html';
 import { reportSection } from '../../../kernel/reports/section';
 import type { MedicationDay } from '../records';
 

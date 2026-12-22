@@ -1923,7 +1923,7 @@ svg.i28 {
 /* The cover: plain stone from the dock line down, which the capsule and capture
    sit on with nothing passing behind them. Its faint top shadow falls onto the
    list only where the list goes on under it (data-more). */
-.coverband {
+.drawercover {
   position: absolute;
   left: 0;
   right: 0;
@@ -1932,7 +1932,7 @@ svg.i28 {
   background: var(--stone);
   pointer-events: none;
 }
-.app[data-drawer='open'][data-more] .coverband {
+.app[data-drawer='open'][data-more] .drawercover {
   box-shadow: var(--sh-cover);
 }
 /* The capsule on the cover is plain charcoal on stone: its ring is charcoal too. */
@@ -3955,7 +3955,7 @@ svg.i28 {
   font-weight: 650;
   color: var(--white);
 }
-.log .ask {
+.log .eligible {
   margin-top: 32px;
   font-size: calc(22 * var(--pt));
   line-height: calc(28 * var(--pt));
@@ -4392,4 +4392,12 @@ svg.i28 {
 .app[data-places='white'][data-ground='place'] .screen .yesno .pill.ash {
   background: var(--tint-stone);
   color: var(--charcoal);
+}
+
+/* Nothing of the app prints. The clinician's sheet does, from a copy that stands
+   beside the app while its page is open (screens/report.css). */
+@media print {
+  #bench {
+    display: none;
+  }
 }

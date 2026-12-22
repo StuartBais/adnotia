@@ -113,9 +113,19 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
                 count('log: entry, with follow-ups');
                 visit('l-take', 'log: what you take', () => visit('lt-times', 'log: times'));
               });
-              for (const page of ['m-logRecords', 'm-logSheet', 'm-logBefore']) {
-                visit(page, `log: ${page}`);
-              }
+              for (const page of ['m-logRecords', 'm-logBefore']) visit(page, `log: ${page}`);
+              visit('m-logSheet', 'log: daily record', () => {
+                visit('d-read', 'log: the sheet');
+                visit('d-cover', 'log: cover');
+                visit('d-overall', 'log: overall');
+                visit('d-questions', 'log: questions', () => {
+                  visit('q-new', 'log: new question');
+                  visit('q-had', 'log: appointment');
+                  byId(m, 'q-had')!.click();
+                  byId(m, 'q-mark')!.click();
+                  count('log: appointment marked');
+                });
+              });
               visit('b-more', 'log: more');
               byId(m, 'b-more')!.click();
               visit('l-delete', 'log: delete');

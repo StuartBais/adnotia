@@ -72,13 +72,18 @@ export type Page =
 /**
  * The medication log's pages, all behind Me's "Medication" row. `medication` is
  * the door while the log is off and its index once it is on; the rest are
- * under it (design/lantern/app/medication-sleep.md).
+ * under it (design/lantern/app/medication-sleep.md). `logSheet` is the Daily
+ * record page and the four after it are under that one (report.md).
  */
 export type LogPage =
   | { kind: 'medication' }
   | { kind: 'logDay'; date: IsoDate }
   | { kind: 'logRecords' }
   | { kind: 'logSheet' }
+  | { kind: 'logOverall' }
+  | { kind: 'logQuestions' }
+  | { kind: 'logNotes' }
+  | { kind: 'logPaper' }
   | { kind: 'logBefore' }
   | { kind: 'logAbout' };
 
@@ -87,6 +92,10 @@ const LOG_PAGES: readonly string[] = [
   'logDay',
   'logRecords',
   'logSheet',
+  'logOverall',
+  'logQuestions',
+  'logNotes',
+  'logPaper',
   'logBefore',
   'logAbout',
 ];
@@ -117,6 +126,9 @@ export interface AppDrafts {
   fields: Record<string, string>;
 }
 
+/** A number of days up to today, everything, or since the last appointment. */
+export type LogCover = 'since' | 'all' | number;
+
 export interface AppState {
   [key: string]: unknown;
   version: 1;
@@ -140,6 +152,8 @@ export interface AppState {
    * turned off, which leaves the log itself where it is.
    */
   medicationOn?: boolean;
+  /** The days the clinician's sheet covers. Absent is the last 30. */
+  logCover?: LogCover;
 }
 
 export type AppDomains = DomainsState & { bench: AppState };
@@ -1151,6 +1165,10 @@ function isPage(value: unknown): value is Page {
     case 'medication':
     case 'logRecords':
     case 'logSheet':
+    case 'logOverall':
+    case 'logQuestions':
+    case 'logNotes':
+    case 'logPaper':
     case 'logBefore':
     case 'logAbout':
       return true;
@@ -1235,6 +1253,10 @@ function readApp(value: unknown): AppState {
   if (!isMark(value['closedByApp'])) delete bench['closedByApp'];
   const away = value['away'];
   if (!(isRecord(away) && typeof away['since'] === 'string')) delete bench['away'];
+  const cover = value['logCover'];
+  if (cover !== 'since' && cover !== 'all' && !(isCount(cover) && cover >= 1)) {
+    delete bench['logCover'];
+  }
   const ui = readUi(value['ui']);
   if (ui) bench['ui'] = ui;
   else delete bench['ui'];
@@ -1411,7 +1433,13 @@ function readRecords(domains: DomainsState, now: Date): DomainsState {
   const log: unknown = domains.medication;
   if (log !== undefined) {
     const days = isRecord(log) ? (log['days'] ?? {}) : undefined;
-    if (!isRecord(days) || !Object.values(days).every(isRecord)) {
+    const asked = isRecord(log) ? (log['questions'] ?? []) : undefined;
+    if (
+      !isRecord(days) ||
+      !Object.values(days).every(isRecord) ||
+      !Array.isArray(asked) ||
+      !asked.every((one) => isRecord(one) && isText(one['id']) && isText(one['text']))
+    ) {
       throw new TypeError('The stored medication log is not whole.');
     }
   }

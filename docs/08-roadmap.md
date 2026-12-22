@@ -103,15 +103,20 @@ record. Where things stand now, refreshed 22 December 2026:
   fails on a GPL or AGPL dependency.
 - The medication log is in the prototype, 22 December 2026, the first area of the
   rest of the app built in Lantern (`design/lantern/app/medication-sleep.md`). It
-  is behind Medication in Me and off until the person says yes. The sheet for a
-  clinician is not in it, and the page where it will be says so. The prototype has
-  no passcode, and About says what that means for a log. The prototype's download
-  is now within 2 kB of its budget, so the next area has to be loaded when it is
-  opened, or the typeface subset further.
-- Next: the route. It needs the owner to try `/bench/` on the iPhone and to say
-  yes or no to a Capacitor trial (149). Until then, the next code that wastes
-  nothing is the clinician's sheet in Lantern, or another area. No phone check
-  has been run.
+  is behind Medication in Me and off until the person says yes. The prototype has
+  no passcode, and About says what that means for a log.
+- The clinician's sheet is in the prototype, 22 December 2026, under Daily record in
+  the log (`design/lantern/app/report.md`). It is the first build's report engine and
+  prints the same document: on A4 and on Letter, in Chromium, the text and the page
+  count matched the first build's exactly. Both have been printed only from Chromium.
+  On Letter the cover chart does not fit under the dose chart and starts page two,
+  in both builds; ADR-054 aimed for page one. The area is loaded when Medication is
+  opened and not before, which is how the next areas can be added within the budget.
+- Next: the route. It needs the owner to try `/bench/` on the iPhone. The owner has
+  said yes to a Capacitor trial for Android (149); it is on a branch of its own and
+  builds, and has not been seen running: the only emulator available here cannot run
+  Android's web view, which crashes in a one-line test app as well. It needs a real
+  Android phone. Until then, the next code that wastes nothing is another area.
 - Waiting on a person: a second reader for evidence tiers, who now has
   `docs/review/claims.md` to work through, and for the tier Family's routines
   entry prints (125) and the fourth tier's first entries (105); someone to confirm the crisis

@@ -14,7 +14,6 @@ import * as log from '../../app/medication';
 import type { AppDomains, LogPage, Page } from '../../app/state';
 import { LOG, T } from '../../app/strings';
 import { formatClockTime, isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
-import { LIBRARY_STRINGS } from '../../kernel/library/page';
 import { tierWording } from '../../kernel/library/tiers';
 import {
   BASELINE_STRINGS,
@@ -51,12 +50,17 @@ import {
 } from '../controls';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, icon, sep } from '../ui';
-import { SHEET_NOT_YET } from '../words';
+import { NOT_LOADED } from '../words';
 import type { CloseWay } from './capture';
+import { loadReport, loadedReport } from './report-load';
+import type { ReportBook, ReportPage, ReportSheet } from './report';
 import { shell, type ShellProps } from './sheets';
 
 /** The sheets the log raises. */
-export type LogSheetKind = 'logTake' | 'logTimes' | 'logMore' | 'logDelete';
+export type LogSheetKind = 'logTake' | 'logTimes' | 'logMore' | 'logDelete' | ReportSheet;
+
+const REPORT_SHEETS: readonly string[] = ['logCover', 'logQuestion', 'logMarked'];
+const isReportSheet = (kind: LogSheetKind): kind is ReportSheet => REPORT_SHEETS.includes(kind);
 
 export interface LogDeps {
   read: () => AppDomains;
@@ -77,6 +81,26 @@ export interface LogDeps {
   onTitle: () => void;
   /** A field on the page has the keyboard, or has let it go. */
   onTyping: (on: boolean) => void;
+  /** Something the page waited for is here: draw it. */
+  refresh: () => void;
+}
+
+/** What the clinician's sheet, in its own file, is built with. */
+export interface LogKit {
+  today: () => IsoDate;
+  header: (back: string) => HTMLElement;
+  titleOf: (text: string) => HTMLElement;
+  pageOf: (key: string, head: HTMLElement, title: HTMLElement, ...body: Node[]) => Built;
+  tierLines: (notice: string) => HTMLElement[];
+  row: (
+    id: string,
+    text: string,
+    line: (Node | string)[] | string | undefined,
+    onOpen: () => void,
+  ) => HTMLElement;
+  change: (make: (state: AppDomains) => Changed) => void;
+  later: (id: string, change: (state: AppDomains) => AppDomains) => void;
+  flush: () => void;
 }
 
 export interface LogBook {
@@ -85,6 +109,8 @@ export interface LogBook {
   sheet: (kind: LogSheetKind, date: IsoDate, props: Omit<ShellProps, 'title' | 'onClose'>) => Built;
   /** Takes what is typed into the store now. */
   flush: () => void;
+  /** Said at each draw: the page the person is on, when it is one of these. */
+  onPage: (page: LogPage | undefined) => void;
 }
 
 /** What is typed is kept this soon after it stops (ms), as capture's draft is. */
@@ -104,13 +130,6 @@ function shortDated(date: IsoDate, today: IsoDate): string {
   const { day, weekday } = shortDate(date);
   return `${day}${date.slice(0, 4) === today.slice(0, 4) ? '' : ` ${date.slice(0, 4)}`}, ${weekday}`;
 }
-
-/** "2026-09" as "September 2026" (answer 78). */
-const monthWords = (month: string): string =>
-  new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1).toLocaleDateString('en-GB', {
-    month: 'long',
-    year: 'numeric',
-  });
 
 /**
  * A record's parts on one line, each of the app's own kept whole (section 3.6).
@@ -267,7 +286,7 @@ export function logBook(deps: LogDeps): LogBook {
       titleOf(M.name),
       h('p', { class: 't-meta soft', text: M.summary }),
       ...tierLines(LOG.tierProposed),
-      h('h2', { class: 'ask', text: M.eligibility }),
+      h('h2', { class: 'eligible', text: M.eligibility }),
       h(
         'div',
         { class: 'yesno' },
@@ -653,15 +672,54 @@ export function logBook(deps: LogDeps): LogBook {
     );
   }
 
-  /** The clinician's sheet is an area of its own, and not in the prototype. */
-  function sheetPage(): Built {
+  // ------------------------------------------------------------ the pages in their own file
+
+  let reports: ReportBook | undefined;
+  let failed = false;
+
+  /** The sheet's pages and the evidence, or undefined while their code is on its way. */
+  function reportPages(): ReportBook | undefined {
+    const area = loadedReport();
+    if (!reports && area) {
+      reports = area.reportBook(deps, {
+        today,
+        header: (back) => header(back),
+        titleOf,
+        pageOf,
+        tierLines,
+        row,
+        change: (make) => change(make),
+        later,
+        flush,
+      });
+    }
+    return reports;
+  }
+
+  function bringReport(): void {
+    if (loadedReport()) return;
+    void loadReport().then(
+      () => {
+        failed = false;
+        deps.refresh();
+      },
+      () => {
+        failed = true;
+        deps.refresh();
+      },
+    );
+  }
+
+  function waitingPage(page: ReportPage): Built {
     return pageOf(
       'log-sheet',
       header(LOG.medication),
-      titleOf(LOG.sheet),
-      h('p', { class: 't-meta soft', text: SHEET_NOT_YET }),
+      titleOf(page.kind === 'logAbout' ? LOG.aboutTool : LOG.sheet),
+      ...(failed ? [h('p', { class: 't-meta soft', text: NOT_LOADED })] : []),
     );
   }
+
+  const reportPage = (page: ReportPage): Built => reportPages()?.page(page) ?? waitingPage(page);
 
   // ------------------------------------------------------------ before medication
 
@@ -719,55 +777,6 @@ export function logBook(deps: LogDeps): LogBook {
         if (deps.read().medication !== drawn) show();
       },
     };
-  }
-
-  // ------------------------------------------------------------ about this tool
-
-  /** The log's evidence, in the reading page every tool has (library.md 5.2). */
-  function aboutPage(): Built {
-    const L = LIBRARY_STRINGS;
-    const title = titleOf(LOG.aboutTool);
-    title.setAttribute('aria-label', LOG.aboutToolSpoken(M.name));
-    const part = (heading: string, text: string) => [
-      h('h2', { text: heading }),
-      h('p', { class: 'reading', text }),
-    ];
-    return pageOf(
-      'log-about',
-      header(LOG.medication),
-      title,
-      h('p', { class: 't-meta soft', 'aria-hidden': 'true', text: M.name }),
-      ...tierLines(LOG.tierNotice),
-      h(
-        'div',
-        { class: 'prose entry' },
-        ...part(L.whatItIs, library.whatItIs),
-        ...part(L.evidence, library.whatTheEvidenceSays),
-        ...part(L.wontDo, library.whatItWontDo),
-        h('h2', { text: L.references }),
-        h(
-          'ul',
-          { class: 'refs' },
-          ...library.citations.map((source) =>
-            h('li', {
-              class: 't-meta',
-              text: `${source.authors} (${source.year}). ${source.title}. ${source.venue}. ${source.doi_or_url}`,
-            }),
-          ),
-        ),
-        h('p', {
-          class: 't-meta',
-          text:
-            library.citationsVerified === undefined
-              ? L.unverified
-              : L.verified(monthWords(library.citationsVerified)),
-        }),
-        h('p', {
-          class: 't-meta',
-          text: L.reviewed(monthWords(library.reviewed), monthWords(library.nextReview)),
-        }),
-      ),
-    );
   }
 
   // ------------------------------------------------------------ the sheets
@@ -961,8 +970,18 @@ export function logBook(deps: LogDeps): LogBook {
     ]);
   }
 
+  let on: LogPage | undefined;
+
   return {
     flush,
+    onPage(page) {
+      // Asked for as a page is arrived at, so that one that failed is not asked
+      // for again at every draw.
+      const arrived = page?.kind !== on?.kind;
+      on = page;
+      if (arrived && page) bringReport();
+      reportPages()?.onPaper(page?.kind === 'logPaper');
+    },
     pageKey(page) {
       const state = deps.read();
       switch (page.kind) {
@@ -972,6 +991,13 @@ export function logBook(deps: LogDeps): LogBook {
             : false;
         case 'logRecords':
           return [today(), log.writtenDays(state).map((date) => log.recordRow(state, date))];
+        case 'logSheet':
+        case 'logOverall':
+        case 'logQuestions':
+        case 'logNotes':
+        case 'logPaper':
+        case 'logAbout':
+          return reportPages()?.pageKey(page) ?? ['waiting', failed];
         default:
           return null;
       }
@@ -985,14 +1011,21 @@ export function logBook(deps: LogDeps): LogBook {
         case 'logRecords':
           return recordsPage();
         case 'logSheet':
-          return sheetPage();
+        case 'logOverall':
+        case 'logQuestions':
+        case 'logNotes':
+        case 'logPaper':
+        case 'logAbout':
+          return reportPage(page);
         case 'logBefore':
           return beforePage();
-        case 'logAbout':
-          return aboutPage();
       }
     },
     sheet(kind, date, given) {
+      if (isReportSheet(kind)) {
+        const props = { ...given, onClose: deps.onCloseSheet };
+        return reportPages()?.sheet(kind, props) ?? { nodes: [] };
+      }
       const props = (title: string): ShellProps => ({
         ...given,
         title,
