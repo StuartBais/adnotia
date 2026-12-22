@@ -14,7 +14,8 @@ import { smallDay as tasks } from '../../src/domains/tasks/fixtures';
 import { smallDay as routines } from '../../src/domains/routines/fixtures';
 import * as routineModel from '../../src/domains/routines';
 
-// Schema version 2 adds the shared domains (ADR-046). See docs/06-data-model.md.
+// Schema version 2 adds the shared domains (ADR-046). What version 3 moves is in
+// schema-three.test.ts. See docs/06-data-model.md.
 
 const NOW = new Date('2026-11-18T08:00:00.000Z');
 
@@ -36,16 +37,15 @@ function withDomains(change: (doc: AdnotiaDocument) => void): AdnotiaDocument {
 }
 
 describe('schema version 2', () => {
-  it('is the version a new document is created at, with empty domains', () => {
+  it('gives a new document empty domains', () => {
     const doc = createDocument({ now: NOW });
-    expect(SCHEMA_VERSION).toBe(2);
-    expect(doc.schemaVersion).toBe(2);
+    expect(doc.schemaVersion).toBe(SCHEMA_VERSION);
     expect(doc.domains).toEqual(emptyDomains());
   });
 
   it('migrates a version 1 document by adding empty domains and changing nothing else', () => {
     const before = versionOne();
-    const migrated = migrateDocument(structuredClone(before));
+    const migrated = migrateOneToTwo(structuredClone(before));
     const { domains, schemaVersion, ...rest } = migrated as unknown as Record<string, unknown>;
     const { schemaVersion: _one, ...expected } = before;
     expect(schemaVersion).toBe(2);
@@ -64,13 +64,17 @@ describe('schema version 2', () => {
   });
 
   it('hands back a document from a newer build untouched', () => {
-    const fromFuture = { ...createDocument({ now: NOW }), schemaVersion: 3, extra: 1 };
+    const fromFuture = {
+      ...createDocument({ now: NOW }),
+      schemaVersion: SCHEMA_VERSION + 1,
+      extra: 1,
+    };
     expect(migrateDocument(fromFuture)).toEqual(fromFuture);
   });
 
   it('does not move any module data into the domains', () => {
     const before = versionOne() as unknown as AdnotiaDocument;
-    const migrated = migrateDocument(structuredClone(before));
+    const migrated = migrateOneToTwo(structuredClone(before)) as AdnotiaDocument;
     expect(migrated.modules['medication']).toEqual(before.modules['medication']);
     expect(migrated.domains.tasks).toEqual([]);
   });
@@ -223,13 +227,13 @@ describe('merging the domains from a backup', () => {
     expect(backup).toEqual(backupBefore);
   });
 
-  it('restores a version 1 backup into a version 2 document without losing the domains', async () => {
+  it('restores a version 1 backup into a current document without losing the domains', async () => {
     const live = withDomains((d) => {
       d.domains.tasks = [task('a', 'kept')];
     });
     const { document } = await restoreBackup(live, JSON.stringify(versionOne()));
-    expect(document.schemaVersion).toBe(2);
+    expect(document.schemaVersion).toBe(SCHEMA_VERSION);
     expect(document.domains.tasks.map((t) => t.title)).toEqual(['kept']);
-    expect(document.modules['medication']).toBeDefined();
+    expect(document.domains.medication?.days).toEqual({ '2026-11-17': { dose: '50' } });
   });
 });

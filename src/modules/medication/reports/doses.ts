@@ -14,7 +14,7 @@ import {
   type StepColumn,
   type TimelineContribution,
 } from '../../../kernel/index';
-import type { MedicationDay } from '../records';
+import { hasDoseDay, type MedicationDay } from '../records';
 
 export interface DoseGroup {
   key: string;
@@ -44,7 +44,7 @@ export function groupByDose(
 
   for (const date of dates) {
     const day = days[date];
-    if (day === undefined) continue;
+    if (!hasDoseDay(day)) continue;
 
     const med = day.med ?? '';
     const dose = day.dose ?? '';
@@ -173,14 +173,14 @@ export const doseOverTimeSection: ReportSection = {
 // ------------------------------------------------- the shared day timeline
 
 /**
- * What the medication module draws on the kernel's shared timeline. It sees only
- * its own day record and knows nothing of the sleep band underneath it.
+ * What the medication module draws on the kernel's shared timeline: its own
+ * night first, so the widest band on the row goes underneath, then the cover.
  * See docs/decisions/ADR-013-shared-day-timeline.md.
  */
 export const medicationTimeline: TimelineContribution = {
   weight: 20,
   legend:
-    'Solid: hours the medication was working. Vertical ticks: doses taken. ' +
+    'Grey: asleep. Solid: hours the medication was working. Vertical ticks: doses taken. ' +
     'Dots: rebound, larger where it was rough.',
 
   parts: (record) => {
@@ -191,11 +191,16 @@ export const medicationTimeline: TimelineContribution = {
       marks?: { at: string; className: string; radius: number }[];
     } = {};
 
+    const bands: { from: string; to: string; className: string }[] = [];
+    const bed = day.bed ?? '';
+    const wake = day.wake ?? '';
+    if (bed !== '' && wake !== '') bands.push({ from: bed, to: wake, className: 'sleepband' });
     const onset = day.onset ?? '';
     const woreOff = day.woreOff ?? '';
     if (onset !== '' && woreOff !== '') {
-      parts.bands = [{ from: onset, to: woreOff, className: 'coverband' }];
+      bands.push({ from: onset, to: woreOff, className: 'coverband' });
     }
+    if (bands.length > 0) parts.bands = bands;
 
     const times = (day.times ?? []).filter((time) => time !== '');
     if (times.length > 0) parts.ticks = times;

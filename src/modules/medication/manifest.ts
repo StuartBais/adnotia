@@ -13,9 +13,10 @@ import { medicationMirror } from './reports/mirror';
 import { doseOverTimeSection, medicationTimeline } from './reports/doses';
 import { levelsSection } from './reports/levels';
 import { sideEffectsSection } from './reports/sideEffects';
+import { sleepSection } from './reports/sleep';
 import { standingSection } from './reports/standing';
 import { strings } from './strings';
-import { today } from './today';
+import { derive, today } from './today';
 
 const manifest: ModuleManifest = {
   id: 'medication',
@@ -32,22 +33,27 @@ const manifest: ModuleManifest = {
     note: strings.eligibilityNote,
   },
 
-  // Sleep is read for the waking-day figure in "where things stand" and the sleep
-  // line in "how each dose performed". It is optional: without it those say less
-  // rather than guessing. The cover chart needs no dependency at all — the kernel
-  // draws it from both modules' own contributions.
-  dependencies: ['sleep'],
+  // It reads nothing but itself, and nothing reads it (ADR-043, decision 7). The
+  // nights on its report are the log's own (ADR-044, decision 4).
+  dependencies: [],
 
   contributes: {
     today,
     records: { render: renderRecords as (container: HTMLElement, context: unknown) => void },
-    reports: [standingSection, doseOverTimeSection, levelsSection, sideEffectsSection],
+    reports: [
+      standingSection,
+      doseOverTimeSection,
+      levelsSection,
+      sleepSection,
+      sideEffectsSection,
+    ],
     timeline: medicationTimeline,
     columns,
     mirror: medicationMirror,
     library,
   },
 
+  derive,
   fixtures,
 };
 

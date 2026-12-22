@@ -164,14 +164,13 @@ function rowsFor(area: Area, options: AreaOptions, nickname: string | undefined)
   }
 
   // The area's own history and, where it has one, the document a person takes to
-  // an appointment. Only for areas that reach the clinical report: every module
+  // an appointment. Only for the area that holds the daily logs: every module
   // contributes `records`, so keying off that would put this row in every area
   // and it would stop meaning anything.
   if (
     options.goRecords !== undefined &&
-    modules.some((manifest) =>
-      (manifest.contributes.reports ?? []).some((entry) => entry.report === 'clinical'),
-    )
+    area === 'body' &&
+    modules.some((manifest) => manifest.contributes.records !== undefined)
   ) {
     rows.push(
       linkRow({

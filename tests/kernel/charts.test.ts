@@ -10,6 +10,7 @@ import {
   type AdnotiaDocument,
   type ModuleManifest,
   type StepColumn,
+  type DayLog,
 } from '../../src/kernel/index';
 
 // The chart primitives. See docs/07-design-system.md "Colour" for the palette,
@@ -200,7 +201,10 @@ describe('assembling the shared timeline', () => {
 
   function documentWith(slices: Record<string, Record<string, unknown>>): AdnotiaDocument {
     const doc = createDocument({ now: new Date('2026-09-01T00:00:00Z') });
-    for (const [id, days] of Object.entries(slices)) doc.modules[id] = { version: 1, days };
+    for (const [id, days] of Object.entries(slices)) {
+      if (id === 'sleep') doc.domains.sleep = { days } as DayLog;
+      else doc.modules[id] = { version: 1, days };
+    }
     return doc;
   }
 
@@ -300,7 +304,10 @@ describe('assembling the shared day table', () => {
 
   function documentWith(slices: Record<string, Record<string, unknown>>): AdnotiaDocument {
     const doc = createDocument({ now: new Date('2026-09-01T00:00:00Z') });
-    for (const [id, days] of Object.entries(slices)) doc.modules[id] = { version: 1, days };
+    for (const [id, days] of Object.entries(slices)) {
+      if (id === 'sleep') doc.domains.sleep = { days } as DayLog;
+      else doc.modules[id] = { version: 1, days };
+    }
     return doc;
   }
 

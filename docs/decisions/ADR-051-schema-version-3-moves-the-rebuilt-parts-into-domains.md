@@ -209,3 +209,25 @@ version 2 backup is migrated before it is merged.
 - The migration needs tests from version 1 and from version 2, with and
   without a medication slice, with a child's profile, run twice, and with
   unknown keys at every level it touches.
+
+## Note, 22 December 2026: written
+
+The migration and the code that reads the new places are in one change, and
+`SCHEMA_VERSION` is 3. Four things were settled in writing it.
+
+- **`createdAt` alone does not make a day.** Of the two ways left open above,
+  the second: the migration carries it only onto a date that has a medication
+  day, a win, a miss or a note. A date holding only a time stays in `kernel`.
+- **Without a medication log, nothing leaves `kernel`.** The wins, misses,
+  notes, questions and settings move when there is a log to hold them. If the
+  log is turned on later, they move as its first entry is written. Deleting
+  the log's data deletes them with it.
+- **Where both places hold a different answer**, the one in the domain stands
+  and the other is left where it was, so nothing is dropped.
+- **The family-routines slice is split.** Its first and then, and its chart,
+  are in the profile. Its routines list stays in the profile's `modules`, as
+  this record said, and the first build goes on reading it there.
+
+The clinician's report now counts only days in the modules that have a section
+in it, so a day used only for Sleep or Preparation does not widen its dates or
+its coverage. The other reports take nothing from the medication log.

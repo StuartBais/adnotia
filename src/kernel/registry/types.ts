@@ -65,6 +65,10 @@ export interface TodayField {
   /** scale5 only: six strings, index 1–5 used. */
   anchors?: string[];
   optional?: boolean;
+  /** A line under the control. number and time only. */
+  hint?: string;
+  /** A small heading this field begins, with a sentence under it. */
+  heading?: { title: string; sub?: string };
   /** Estimated seconds to answer. The shell sums these against the budget. */
   cost: number;
   /** The only way to ask for detail. Never show a detail field unconditionally. */

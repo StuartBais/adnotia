@@ -5,8 +5,7 @@
 // figure from further up the page against the days it came from, and a cell that
 // had been through arithmetic would defeat that.
 //
-// The weights leave a gap at 70 for the sleep module, which is where the
-// monolith put it. Neither module knows the other is there.
+// The night is the log's own, not the sleep log's (ADR-044, decision 4).
 // See docs/decisions/ADR-018-shared-day-table.md.
 
 import { formatClockTime, type DayColumn } from '../../../kernel/index';
@@ -76,6 +75,22 @@ export const columns: DayColumn[] = [
       if (rebound === '' || rebound === 'none') return '';
       const at = record.reboundTime ?? '';
       return (LABELS.get(rebound) ?? rebound) + (at === '' ? '' : ` ${formatClockTime(at)}`);
+    },
+  },
+  {
+    label: 'Sleep',
+    weight: 70,
+    numeric: true,
+    cell: (day) => {
+      const hours = as(day).hours ?? '';
+      return hours === '' ? '' : `${hours}h`;
+    },
+    // The window underneath the total, because "7h" and "7h, 2am to 9am" are
+    // different nights and only one of them is worth raising.
+    note: (day) => {
+      const { bed = '', wake = '' } = as(day);
+      if (bed === '' && wake === '') return '';
+      return `${bed === '' ? '?' : formatClockTime(bed)}–${wake === '' ? '?' : formatClockTime(wake)}`;
     },
   },
   {

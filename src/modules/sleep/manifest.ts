@@ -1,15 +1,14 @@
 // The sleep module.
 //
 // Split out from the medication log by the contract exercise: people who do not
-// take medication have every reason to track sleep. It draws its own band on the
-// kernel's shared day timeline and does not know what else is on the row.
+// take medication have every reason to track sleep. Its nights are for the person
+// alone. The clinician's report has the medication log's own (ADR-044, decision 4).
 // See docs/01-module-contract.md "Worked example".
 
 import type { ModuleManifest } from '../../kernel/index';
 import { fixtures } from './fixtures/index';
 import { library } from './library';
 import { renderRecords } from './records';
-import { clinicalSection, sleepColumn, sleepTimeline } from './reports/clinical';
 import { strings } from './strings';
 import { derive, today } from './today';
 
@@ -33,9 +32,6 @@ const manifest: ModuleManifest = {
   contributes: {
     today,
     records: { render: renderRecords as (container: HTMLElement, context: unknown) => void },
-    reports: [clinicalSection],
-    timeline: sleepTimeline,
-    columns: [sleepColumn],
     library,
   },
 

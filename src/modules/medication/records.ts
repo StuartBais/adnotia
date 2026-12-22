@@ -35,7 +35,37 @@ export interface MedicationDay {
   appetite?: string;
   heart?: string;
   side?: string[];
+  /** The log's own night. It is never read from, or copied to, the sleep log. */
+  bed?: string;
+  wake?: string;
+  hours?: string;
   detail?: Record<string, SideDetail>;
+}
+
+const NIGHT = new Set(['bed', 'wake', 'hours', '_derived']);
+
+/**
+ * Whether a day says anything about the medication. A day holding only a night
+ * is a night recorded; counting it as a day at a dose would invent one.
+ */
+export function hasDoseDay(day: MedicationDay | undefined): day is MedicationDay {
+  if (day === undefined) return false;
+  return Object.keys(day).some((key) => !NIGHT.has(key));
+}
+
+/** "11:40pm to 7am · 7h 20m between those · 7.25h asleep", or an empty string. */
+export function describeNight(day: MedicationDay | undefined): string {
+  const bed = day?.bed ?? '';
+  const wake = day?.wake ?? '';
+  const hours = day?.hours ?? '';
+  const parts: string[] = [];
+  const between = spanMinutes(bed, wake);
+  if (between !== null) {
+    parts.push(`${formatClockTime(bed)} to ${formatClockTime(wake)}`);
+    parts.push(`${formatDuration(between)} between those`);
+  }
+  if (hours !== '') parts.push(`${hours}h asleep`);
+  return parts.join(' \u00b7 ');
 }
 
 /** "Elvanse 50mg at 8am", or an empty string when no prescription was recorded. */
@@ -137,6 +167,8 @@ export function renderRecords(
     // The same builder the day-by-day table uses, so History and the report
     // cannot describe the same effect in two different ways.
     lines.push(...bodyLines(day));
+    const night = describeNight(day);
+    if (night !== '') lines.push(night);
 
     if (lines.length === 0) continue;
     container.append(

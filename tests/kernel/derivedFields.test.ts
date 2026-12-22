@@ -6,6 +6,7 @@ import {
   type KernelStore,
 } from '../../src/kernel/index';
 import sleep from '../../src/modules/sleep/manifest';
+import medication from '../../src/modules/medication/manifest';
 import { buildReport, loggedDates, validateManifest } from '../../src/kernel/index';
 
 describe('automatic sleep duration in Today', () => {
@@ -114,14 +115,15 @@ describe('automatic sleep duration in Today', () => {
   });
 
   it('keeps automatic-value metadata out of report output', () => {
+    root = mountToday({ store, modules: [medication], date }).element;
     enter('Lights out', '23:00');
     enter('Awake for the day', '07:00');
     const report = buildReport({
       document: store.document(),
-      modules: [sleep],
+      modules: [medication],
       now: new Date(`${date}T12:00:00`),
     });
-    expect(report.empty).toBe(false);
+    expect(report.text).toContain('8.0h asleep');
     expect(report.text).not.toContain('_derived');
     expect(report.html).not.toContain('_derived');
   });

@@ -10,6 +10,7 @@
 
 import { loggingDay, type IsoDate } from '../dates/index';
 import type { KernelDay } from '../store/document';
+import { daysOfSlice } from '../store/addresses';
 import type { KernelStore } from '../store/store';
 import type { ModuleManifest, TodayField } from '../registry/types';
 import {
@@ -62,8 +63,10 @@ export interface TodayView {
 }
 
 function daysOf(store: KernelStore, moduleId: string): Days {
-  const slice = store.get<{ days?: Days }>(moduleId);
-  return (slice?.days ?? {}) as Days;
+  const document_ = store.document();
+  const profileId = store.profile();
+  const child = profileId === undefined ? undefined : document_.family.children[profileId];
+  return daysOfSlice(document_, moduleId, child) as Days;
 }
 
 /**
@@ -129,6 +132,7 @@ function controlFor(
         label: field.label,
         value: typeof seed === 'string' ? seed : '',
         optional: field.optional ?? false,
+        ...(field.hint === undefined ? {} : { hint: field.hint }),
         onChange,
       }) as unknown as Control<unknown>;
 
@@ -137,6 +141,7 @@ function controlFor(
         label: field.label,
         value: seed === undefined || seed === null ? '' : String(seed),
         optional: field.optional ?? false,
+        ...(field.hint === undefined ? {} : { hint: field.hint }),
         onChange,
       }) as unknown as Control<unknown>;
 
@@ -194,7 +199,7 @@ export function mountToday(options: TodayOptions): TodayView {
   /**
    * Set on first save and never changed. The record-quality footer uses it to
    * tell a same-day entry from one filled in later, so a later edit must not
-   * move it.
+   * move it. The medication log keeps its own on the day itself (ADR-051).
    */
   function stampCreatedAt(): void {
     store.updateKernel((kernel) => {
@@ -259,23 +264,25 @@ export function mountToday(options: TodayOptions): TodayView {
         delete values['_derived'];
       }
     }
+    const isLog = manifest.id === 'medication';
+    if (isLog && record['createdAt'] === undefined) record['createdAt'] = now().toISOString();
     days[date] = record;
     store.set(manifest.id, { ...slice, version: manifest.version, days });
 
-    stampCreatedAt();
+    if (!isLog) stampCreatedAt();
     options.onSaved?.();
     return updates;
   }
 
-  /** The kernel's own fields go to kernel.days, not to any module slice. */
-  function persistKernel(values: DayRecord): DayRecord {
-    store.updateKernel((kernel) => {
-      const record: DayRecord = structuredClone(kernel.days[date] ?? {});
+  /** The day's free text goes where the document keeps it: see store/log.ts. */
+  function persistText(values: DayRecord): DayRecord {
+    store.updateLog((log) => {
+      const record: DayRecord = structuredClone(log.days[date] ?? {});
       for (const [fieldId, value] of Object.entries(values)) writePath(record, fieldId, value);
       if (record['createdAt'] === undefined) record['createdAt'] = now().toISOString();
       return {
-        ...kernel,
-        days: { ...kernel.days, [date]: record as KernelDay },
+        ...log,
+        days: { ...log.days, [date]: record as KernelDay },
       };
     });
     options.onSaved?.();
@@ -303,8 +310,8 @@ export function mountToday(options: TodayOptions): TodayView {
           name: group.name,
           sub: group.sub,
           fields: group.fields,
-          read: () => store.document().kernel.days as Days,
-          write: (_date, values) => persistKernel(values),
+          read: () => store.log().days as Days,
+          write: (_date, values) => persistText(values),
           controls: new Map(),
         });
       }
@@ -365,6 +372,12 @@ export function mountToday(options: TodayOptions): TodayView {
       toggleDetail(detail, show);
     }
 
+    if (field.heading !== undefined) {
+      into.append(el('h3', { class: 'field-heading', text: field.heading.title }));
+      if (field.heading.sub !== undefined) {
+        into.append(el('p', { class: 'hint', text: field.heading.sub }));
+      }
+    }
     into.append(control.element);
     if (typeof field.followUp === 'function') {
       into.append(detail);

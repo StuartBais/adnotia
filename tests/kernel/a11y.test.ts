@@ -4,6 +4,7 @@ import {
   addProfile,
   buildReport,
   createDocument,
+  migrateDocument,
   createStore,
   memoryStorageAdapter,
   mountChildSurface,
@@ -217,7 +218,11 @@ describe('what the charts say, said in words', () => {
   // had the dose levels only as marks inside the picture.
 
   function clinical() {
-    const document_ = createDocument({ now: new Date('2026-09-30T00:00:00Z') });
+    // As version 2 wrote it, so the report is read through the migration.
+    const document_ = {
+      ...createDocument({ now: new Date('2026-09-30T00:00:00Z') }),
+      schemaVersion: 2,
+    };
     document_.modules['medication'] = medicationDays;
     document_.modules['sleep'] = sleepDays;
     document_.kernel.days = Object.fromEntries(
@@ -227,7 +232,7 @@ describe('what the charts say, said in words', () => {
       ]),
     ) as never;
     return buildReport({
-      document: document_,
+      document: migrateDocument(document_),
       modules: MODULES.filter((manifest) => ['medication', 'sleep'].includes(manifest.id)),
       choice: 'all',
       now: new Date('2026-09-30T00:00:00Z'),

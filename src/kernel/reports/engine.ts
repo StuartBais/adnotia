@@ -12,7 +12,9 @@
 // See docs/05-architecture.md "Reports engine".
 
 import { formatShortDate, today, type IsoDate } from '../dates/index';
-import type { AdnotiaDocument } from '../store/document';
+import { daysOfSlice, readSlice } from '../store/addresses';
+import type { AdnotiaDocument, ChildProfile } from '../store/document';
+import { readKernelLog, readLog, type LogState } from '../store/log';
 import {
   DAY_METADATA_KEYS,
   audienceInSpace,
@@ -100,37 +102,25 @@ function hasContent(record: ReportDay | undefined): boolean {
   return false;
 }
 
-/**
- * The module bag a report reads from.
- *
- * Not `document.modules` unconditionally: in the Family space a module's slice
- * lives at `family.children[<profileId>].modules.<id>`, and reading the adult
- * bag there returns nothing for every module, quietly, so the report comes out
- * empty rather than wrong. The store routes this for a module; the engine holds
- * the whole document and has to route it itself.
- */
-function sliceBag(
-  document: AdnotiaDocument,
-  profileId: string | undefined,
-): Record<string, unknown> {
-  if (document.space === 'adult') return document.modules;
-  if (profileId === undefined) return {};
-  return document.family.children[profileId]?.modules ?? {};
+/** The child whose report this is. The engine holds the document and cannot guess which. */
+function childOf(document: AdnotiaDocument, profileId?: string): ChildProfile | undefined {
+  return profileId === undefined ? undefined : document.family.children[profileId];
 }
 
 function daysOf(document: AdnotiaDocument, moduleId: string, profileId?: string): Days {
-  const slice = sliceBag(document, profileId)[moduleId] as { days?: Days } | undefined;
-  return (slice?.days ?? {}) as Days;
+  return daysOfSlice(document, moduleId, childOf(document, profileId)) as Days;
 }
 
 /**
  * Every day the person put something on, across the modules that are on. A day
- * carrying only a win or a note still happened, so the kernel's own days count.
+ * carrying only a win or a note still happened, so those count too. They are the
+ * adult's: a child's dates are the child's alone.
  */
 export function loggedDates(
   document: AdnotiaDocument,
   modules: readonly ModuleManifest[],
   profileId?: string,
+  text: LogState['days'] = document.space === 'adult' ? readLog(document).days : {},
 ): IsoDate[] {
   const dates = new Set<IsoDate>();
 
@@ -139,7 +129,7 @@ export function loggedDates(
       if (hasContent(record)) dates.add(date);
     }
   }
-  for (const [date, record] of Object.entries(document.kernel.days)) {
+  for (const [date, record] of Object.entries(text)) {
     if (hasContent(record)) dates.add(date);
   }
   return [...dates];
@@ -253,17 +243,24 @@ export function buildReport(options: BuildReportOptions): Report {
   // audience, and `parent` is a Family-space audience that never equals
   // `family`. Comparing them looked right and quietly gave the Family reports
   // no contributors at all.
-  const modules = options.modules.filter((manifest) =>
-    audienceInSpace(manifest.audience, definition.audience),
+  //
+  // And only modules with a section in it. The log's report reads the log and
+  // nothing else (ADR-051), so a day on which only another tool was used is not
+  // a day of this record, and does not widen its range or its coverage.
+  const modules = options.modules.filter(
+    (manifest) =>
+      audienceInSpace(manifest.audience, definition.audience) &&
+      (manifest.contributes.reports ?? []).some((section) => section.report === name),
   );
+  // The log's questions, dates and free text are for the log's own report.
+  const isClinical = name === 'clinical';
+  const log = isClinical ? readLog(document) : readKernelLog(document);
 
   const range = resolveRange({
     choice: options.choice ?? 30,
-    logged: loggedDates(document, modules, options.profileId),
+    logged: loggedDates(document, modules, options.profileId, isClinical ? log.days : {}),
     now,
-    ...(document.kernel.lastAppointment !== undefined
-      ? { lastAppointment: document.kernel.lastAppointment }
-      : {}),
+    ...(log.lastAppointment !== undefined ? { lastAppointment: log.lastAppointment } : {}),
   });
 
   const { profileId } = options;
@@ -278,19 +275,17 @@ export function buildReport(options: BuildReportOptions): Report {
     days: {},
     moduleDays: {},
     slice: undefined,
-    kernelDays: document.kernel.days,
-    questions: document.kernel.questions,
+    kernelDays: log.days,
+    questions: log.questions,
     generatedOn: today(now),
     timeline: timeline.rows,
     timelineLegend: timeline.legend,
     table,
-    ...(document.kernel.baseline !== undefined ? { baseline: document.kernel.baseline } : {}),
-    ...(document.kernel.overall !== undefined && document.kernel.overall !== ''
-      ? { overall: document.kernel.overall }
-      : {}),
+    ...(log.baseline !== undefined ? { baseline: log.baseline } : {}),
+    ...(log.overall !== undefined && log.overall !== '' ? { overall: log.overall } : {}),
   };
 
-  const enabled = new Set(modules.map((manifest) => manifest.id));
+  const enabled = new Set(options.modules.map((manifest) => manifest.id));
 
   /** A module's sections see their own days, and their declared dependencies'. */
   function contextFor(manifest: ModuleManifest): ReportContext {
@@ -302,7 +297,7 @@ export function buildReport(options: BuildReportOptions): Report {
       ...base,
       days: daysOf(document, manifest.id, profileId),
       moduleDays,
-      slice: sliceBag(document, profileId)[manifest.id],
+      slice: readSlice(document, manifest.id, childOf(document, profileId)),
     };
   }
 

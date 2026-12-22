@@ -417,8 +417,7 @@ describe('settings', () => {
     }));
     await store.flush();
     const backup = structuredClone(store.document());
-    backup.modules['sleep'] = {
-      version: 1,
+    backup.domains.sleep = {
       days: { '2026-09-01': { hours: '8' } },
     };
     vi.spyOn(adapter, 'write').mockRejectedValueOnce(new Error('QuotaExceededError'));
@@ -439,7 +438,7 @@ describe('settings', () => {
         expect(container.textContent).toContain('The backup was merged, but could not be saved.');
       });
       expect(container.textContent).not.toContain('1 added, 0 updated.');
-      expect(store.get('sleep')).toEqual(backup.modules['sleep']);
+      expect(store.get('sleep')).toEqual(backup.domains.sleep);
       const reopened = createStore({ adapter });
       await reopened.load();
       expect(reopened.get('sleep')).toBeUndefined();
@@ -491,8 +490,7 @@ describe('settings', () => {
     }));
     const backup = structuredClone(store.document());
     backup.kernel.enabledModules = ['sleep'];
-    backup.modules['sleep'] = {
-      version: 1,
+    backup.domains.sleep = {
       days: { '2026-09-01': { bed: '23:00', wake: '07:00', hours: '8' } },
     };
 
@@ -513,10 +511,10 @@ describe('settings', () => {
       await vi.waitFor(() => {
         expect(container.textContent).toContain('1 added, 0 updated.');
       });
-      expect(store.document().modules['sleep']).toEqual(backup.modules['sleep']);
+      expect(store.document().domains.sleep).toEqual(backup.domains.sleep);
       const reopened = createStore({ adapter });
       await reopened.load();
-      expect(reopened.document().modules['sleep']).toEqual(backup.modules['sleep']);
+      expect(reopened.document().domains.sleep).toEqual(backup.domains.sleep);
       expect(reopened.document().kernel.enabledModules).toEqual(['sleep']);
       reopened.dispose();
     } finally {

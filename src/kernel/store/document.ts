@@ -8,9 +8,9 @@ import type { IsoDate } from '../dates/index';
 
 /** Bumped only by a kernel migration. See docs/06-data-model.md. */
 import type { Shelf } from '../../domains/routines';
-import { emptyDomains, type DomainsState } from './domains';
+import { emptyDomains, type DayLog, type DomainsState } from './domains';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Where the document lives. Changed from v0's `adhd-titration-log-v1`. */
 export const DOCUMENT_KEY = 'adnotia-v1';
@@ -26,7 +26,10 @@ export interface ModuleSlice {
   [key: string]: unknown;
 }
 
-/** Wins and misses are kernel-level, available to any module's report. */
+/**
+ * A day's free text. The medication log holds these where there is one; for a
+ * person without one they stay in `kernel.days`. See ./log.ts.
+ */
 export interface KernelDay {
   /** Set on first save and never changed. Distinguishes same-day from backfilled. */
   createdAt: string;
@@ -86,6 +89,11 @@ export interface ChildProfile {
   modules: Record<string, ModuleSlice>;
   /** This child's routines and runs. Absent means none. See ADR-046. */
   routines?: Shelf;
+  /** What a parent wrote down, by date. From schema version 3, ADR-051. */
+  observations?: DayLog;
+  /** First and then, and the star chart. Absent means none. */
+  firstThen?: { first: string; then: string };
+  chart?: { earns: string; points: number; goal?: number; reward?: string };
 }
 
 export interface FamilyState {

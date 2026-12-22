@@ -79,6 +79,8 @@ Each field declares:
   optional: true,
   cost: 3,                       // estimated seconds to answer; the shell sums these
   followUp: (value) => [ /* more fields shown only when this has a value */ ],
+  heading: { title, sub },       // optional: opens a titled group above this field
+  hint: "…",                     // optional: one line under the field
   carry: "none" | "previous" | "nearestPrior"   // prefill behaviour
 }
 ```
@@ -89,7 +91,7 @@ Rules:
 - `followUp` is the only way to ask for detail. Never show a detail field unconditionally.
 - `carry: "nearestPrior"` means "the value from the closest earlier day that had one", not "the most recently saved value". This distinction is what makes backfilling correct.
 - Fields never validate against each other across modules.
-- A field's value is stored under `modules.<id>.days[<date>].<fieldId>`. Modules do not choose their own storage key for daily data.
+- A field's value is stored under the module's own slice at `days[<date>].<fieldId>`. Where the slice sits in the document is the kernel's business (see `06-data-model.md`, version 3). Modules do not choose their own storage key for daily data.
 
 ### `tools` — in-the-moment views
 
@@ -281,7 +283,7 @@ This is the existing app expressed in the contract. Everything it does today map
 | Focus, mood scales with anchors | `today` `scale5` fields |
 | Coverage: onset, wore off, rebound | `today` fields; rebound time is a `followUp` |
 | Body: appetite, heart, side effects with severity | `today` chips; severity, time and note are `followUp` |
-| Sleep window and night quality | Belongs to a separate `sleep` module that `medication` declares as an optional dependency for its report |
+| Sleep window and night quality | Two records that never meet: the log's own `bed`, `wake` and `hours` for its report, and a separate `sleep` module for the person. Changed December 2026, ADR-044 and ADR-051 |
 | Wins and misses | Kernel-level `today` fields available to any module's report |
 | Same as yesterday | Kernel `ui` action operating on `carry` metadata |
 | Missing-day prompts | Kernel, driven by which modules have `today` fields |
@@ -295,7 +297,7 @@ This is the existing app expressed in the contract. Everything it does today map
 
 Two things the exercise exposed, which is what it was for:
 
-1. **Sleep is its own module.** People who do not take medication have every reason to track sleep. It becomes `sleep`, Tier B, and `medication` reads it as an optional dependency for the cover-across-the-day chart.
+1. **Sleep is its own module.** People who do not take medication have every reason to track sleep. It becomes `sleep`, Tier B. At first `medication` read it for the cover-across-the-day chart; since December 2026 the log keeps a night of its own and reads nothing else (`decisions/ADR-051`).
 2. **Wins and misses are not medication-specific.** They move to the kernel as general daily fields, and any report can use them.
 
 ## Open questions

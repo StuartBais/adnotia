@@ -11,6 +11,11 @@
 //   - questions are deduplicated by text;
 //   - lastBackup, lastAppointment and baseline take the more recent value.
 //
+// From schema version 3 (ADR-051) the medication log and the day logs are
+// domains and merge as slices did. A day of the medication log holds answers
+// from more than one part of the screen, so those merge answer by answer: a
+// restored dose does not take away what the person wrote about the same day.
+//
 // From schema version 2 (ADR-046) the shared domains merge the same way: tasks,
 // routines, routine runs and reminders by id, the backup winning a collision;
 // completions are unioned; reward settings on this device win, the backup's
@@ -18,7 +23,9 @@
 
 import type { Shelf } from '../../domains/routines';
 import type { AdnotiaDocument, ChildProfile, ModuleSlice, Question } from '../store/document';
-import { emptyDomains, type DomainsState } from '../store/domains';
+import { DOMAIN_SLICES, isObject } from '../store/addresses';
+import { emptyDomains, type DomainsState, type MedicationLog } from '../store/domains';
+import { gatherLog, questionKey } from '../store/log';
 
 export interface RestoreCounts {
   /** Day records and entries the backup had and the live document did not. */
@@ -38,10 +45,6 @@ function emptyCounts(): RestoreCounts {
     questionsAdded: 0,
     modulesAdded: 0,
   };
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** Merge two `days` maps. Same date: the backup wins. */
@@ -93,10 +96,10 @@ function mergeEntries(current: unknown, backup: unknown, counts: RestoreCounts):
 
 /** Merge one slice. Keys in either survive; the backup wins a collision. */
 function mergeSlice(
-  current: ModuleSlice | undefined,
-  backup: ModuleSlice,
+  current: Record<string, unknown> | undefined,
+  backup: Record<string, unknown>,
   counts: RestoreCounts,
-): ModuleSlice {
+): Record<string, unknown> {
   if (current === undefined) {
     // A slice this document has never had. Its days are all new.
     const days = backup['days'];
@@ -106,9 +109,13 @@ function mergeSlice(
     return backup;
   }
 
-  const merged: ModuleSlice = { ...current, ...backup };
-  // The higher version wins; a migration will bring the slice up if needed.
-  merged.version = Math.max(current.version ?? 1, backup.version ?? 1);
+  const merged: Record<string, unknown> = { ...current, ...backup };
+  // The higher version wins; a migration will bring the slice up if needed. A
+  // slice that has become a domain carries none.
+  const versions = [current['version'], backup['version']].filter(
+    (value): value is number => typeof value === 'number',
+  );
+  if (versions.length > 0) merged['version'] = Math.max(...versions);
 
   if (isObject(current['days']) || isObject(backup['days'])) {
     merged['days'] = mergeDays(
@@ -130,7 +137,7 @@ function mergeSlices(
 ): Record<string, ModuleSlice> {
   const merged: Record<string, ModuleSlice> = { ...current };
   for (const [id, slice] of Object.entries(backup)) {
-    merged[id] = mergeSlice(current[id], slice, counts);
+    merged[id] = mergeSlice(current[id], slice, counts) as ModuleSlice;
   }
   return merged;
 }
@@ -209,7 +216,7 @@ function mergeDomains(
     if (left > 0) held.set(key, left - 1);
     else completions.push(completion);
   }
-  return {
+  const merged: DomainsState = {
     ...live,
     ...backup,
     tasks: mergeById(live.tasks, backup.tasks, counts),
@@ -221,6 +228,36 @@ function mergeDomains(
     // scope.
     rewards: mergeRewards(live.rewards, backup.rewards),
   };
+  for (const id of DOMAIN_SLICES) {
+    const incoming = backup[id];
+    if (incoming === undefined) continue;
+    (merged as Record<string, unknown>)[id] =
+      id === 'medication'
+        ? mergeLog(live.medication, incoming, counts)
+        : mergeSlice(live[id], incoming, counts);
+  }
+  return merged;
+}
+
+function mergeLog(
+  live: MedicationLog | undefined,
+  backup: MedicationLog,
+  counts: RestoreCounts,
+): MedicationLog {
+  const merged = mergeSlice(live, backup, counts) as MedicationLog;
+  const days = { ...merged.days };
+  for (const [date, record] of Object.entries(live?.days ?? {})) {
+    if (backup.days?.[date] !== undefined) days[date] = { ...record, ...backup.days[date] };
+  }
+  merged.days = days;
+  if (live?.questions !== undefined || backup.questions !== undefined) {
+    merged.questions = mergeQuestions(live?.questions ?? [], backup.questions ?? [], counts);
+  }
+  const lastAppointment = laterDate(live?.lastAppointment, backup.lastAppointment);
+  if (lastAppointment !== undefined) merged.lastAppointment = lastAppointment;
+  // No timestamp, so "more recent" is not decidable: this device's stands.
+  if (live?.baseline !== undefined) merged.baseline = live.baseline;
+  return merged;
 }
 
 function mergeProfiles(
@@ -237,7 +274,7 @@ function mergeProfiles(
       counts.entriesAdded +=
         (profile.routines?.routines.length ?? 0) + (profile.routines?.runs.length ?? 0);
       // Count the days inside a profile that arrived whole.
-      for (const slice of Object.values(profile.modules ?? {})) {
+      for (const slice of [profile.observations ?? {}, ...Object.values(profile.modules ?? {})]) {
         const days = (slice as ModuleSlice)['days'];
         if (isObject(days)) counts.entriesAdded += Object.keys(days).length;
         else if (Array.isArray((slice as ModuleSlice)['entries'])) {
@@ -252,6 +289,9 @@ function mergeProfiles(
       ...profile,
       modules: mergeSlices(held.modules ?? {}, profile.modules ?? {}, counts),
       ...(routines === undefined ? {} : { routines }),
+      ...(profile.observations === undefined
+        ? {}
+        : { observations: mergeSlice(held.observations, profile.observations, counts) }),
     };
   }
   return merged;
@@ -264,15 +304,19 @@ function mergeQuestions(
   counts: RestoreCounts,
 ): Question[] {
   const merged = [...current];
-  const seen = new Set(current.map((question) => question.text.trim().toLowerCase()));
+  const seen = new Set(current.map((question) => questionKey(question)));
   for (const question of backup) {
-    const key = question.text.trim().toLowerCase();
+    const key = questionKey(question);
     if (seen.has(key)) continue;
     seen.add(key);
     merged.push(question);
     counts.questionsAdded++;
   }
   return merged;
+}
+
+function withLog(document: AdnotiaDocument): AdnotiaDocument {
+  return { ...document, domains: { ...emptyDomains(), ...document.domains, medication: {} } };
 }
 
 /** The later of two ISO dates, tolerating either being absent. */
@@ -292,8 +336,16 @@ export function mergeDocuments(
   backup: AdnotiaDocument,
 ): { document: AdnotiaDocument; counts: RestoreCounts } {
   const counts = emptyCounts();
-  const live = structuredClone(current);
-  const incoming = structuredClone(backup);
+  let live = structuredClone(current);
+  let incoming = structuredClone(backup);
+  // If only one of the two has a medication log, the other's day notes,
+  // questions and baseline are still in its `kernel`. They go into a log of its
+  // own first, so that everything the report reads merges in one place.
+  const logs = [live, incoming].filter((document) => document.domains?.medication !== undefined);
+  if (logs.length === 1) {
+    if (logs[0] === live) incoming = gatherLog(withLog(incoming));
+    else live = gatherLog(withLog(live));
+  }
 
   const enabled = [...new Set([...live.kernel.enabledModules, ...incoming.kernel.enabledModules])];
   const order = [

@@ -415,14 +415,11 @@ Decision records first, before the code that needs them.
 
 ## 4. The first route-independent code
 
-State: the report is done, 22 December 2026, except two parts. The Sleep
-section still prints its table while the first build asks the questions that
-fill it (a record of times alone prints the two lines), and the report as data
-(156) is not started, because the HTML it would draw is what every route uses
-already. The flat-focus note (96) and Daily record's line (94) are done with it.
-Nothing else here is started. The decision records
-it waits on now exist (ADR-050 to ADR-055), so none of it is blocked on a
-document.
+State, 22 December 2026: the report is done, with the Sleep section in its
+two-line form from the log's own night, the flat-focus note (96) and Daily
+record's line (94). The 2 to 3 migration is done (151, 131). The report as data
+(156) is not started. The decision records it waits on exist (ADR-050 to
+ADR-055), so none of it is blocked on a document.
 
 These are `BUILD-PLAN.md` section 10's steps A to F, with what the answers add
 to them. None starts before its decision record.

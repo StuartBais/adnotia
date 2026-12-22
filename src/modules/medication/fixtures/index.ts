@@ -4,7 +4,7 @@
 // one: gaps, a dose change part-way through, days where only some of it was
 // filled in, and a stretch of flat ratings.
 
-import type { ModuleFixtures } from '../../../kernel/index';
+import { hoursBetween, type ModuleFixtures } from '../../../kernel/index';
 import type { MedicationDay } from '../records';
 
 function slice(days: Record<string, MedicationDay>): {
@@ -33,6 +33,9 @@ export const threeDays = slice({
     heart: 'fine',
     side: ['dry'],
     detail: { dry: { sev: 'mild', time: '11:00', note: '' } },
+    bed: '23:40',
+    wake: '07:00',
+    hours: '7.25',
   },
   // A day where the dose was taken late and little else was filled in.
   '2026-09-03': {
@@ -62,6 +65,9 @@ export const threeDays = slice({
       dry: { sev: 'mild', time: '11:00', note: '' },
       jitters: { sev: 'moderate', time: '10:00', note: 'Worst in the first hour' },
     },
+    // Lights out was not written down, so the hours are the person's own.
+    wake: '07:30',
+    hours: '7.5',
   },
 });
 
@@ -89,6 +95,12 @@ export const thirtyDays = slice(
         heart: 'fine',
       };
 
+      // The log's own night, on most days: it is optional and some go without.
+      if (day !== 8 && day !== 19) {
+        record.bed = `${String((21 + (day % 3)) % 24).padStart(2, '0')}:${day % 2 === 0 ? '30' : '50'}`;
+        record.wake = `0${6 + (day % 2)}:${day % 3 === 0 ? '15' : '45'}`;
+        record.hours = hoursBetween(record.bed, record.wake);
+      }
       if (day % 4 === 0) {
         record.side = ['dry'];
         record.detail = { dry: { sev: day % 8 === 0 ? 'moderate' : 'mild', time: '11:00' } };

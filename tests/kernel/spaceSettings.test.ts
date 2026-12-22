@@ -24,7 +24,6 @@ describe('space settings', () => {
       click('Adult');
       expect(store.space()).toBe('adult');
       expect(store.get('sleep')).toEqual({
-        version: 1,
         note: 'Kept in Adult space',
       });
       expect(store.document().kernel.enabledModules).toEqual(['sleep']);

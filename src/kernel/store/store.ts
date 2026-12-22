@@ -1,9 +1,9 @@
 // The store.
 //
-// Modules see one namespaced slice and never the path to it. In the Adult space
-// that is `modules.<id>`; in the Family space it is
-// `family.children[<profileId>].modules.<id>`, one slice per child, so two
-// children's data never mix and a profile deletes cleanly.
+// Modules see one namespaced slice and never the path to it. Where that is
+// depends on the module and the space: ./addresses.ts holds the map. In the
+// Family space everything is inside the child's own profile, so two children's
+// data never mix and a profile deletes cleanly.
 //
 // Every write persists the whole document, debounced. See
 // docs/05-architecture.md "Store" and docs/01-module-contract.md "State".
@@ -15,12 +15,14 @@ import {
   type AdnotiaDocument,
   type KernelState,
   type FamilyState,
-  type ModuleSlice,
+  type ChildProfile,
   type Space,
 } from './document';
 import { plainJsonCodec, type DocumentCodec } from './codec';
 import { memoryStorageAdapter, type StorageAdapter } from './adapters';
 import type { DomainsState } from './domains';
+import { isObject, readSlice, writeSlice } from './addresses';
+import { gatherLog, readLog, writeLog, type LogState } from './log';
 
 /** What a module is handed. Anything not here is not available to a module. */
 export interface Store {
@@ -64,6 +66,10 @@ export interface KernelStore extends Store {
     update: (domains: Readonly<DomainsState>) => DomainsState,
     options?: { persist?: boolean },
   ): void;
+  /** What the report reads beside the days, wherever this document keeps it. */
+  log(): LogState;
+  /** Kernel-only writes to the same. A key left out of the result is removed. */
+  updateLog(update: (log: LogState) => LogState): void;
   /** Remove a slice entirely. Explicit and separate from disabling a module. */
   deleteSlice(sliceId: string): void;
   /** Stop the debounce timer. No timer outlives the page. */
@@ -161,21 +167,18 @@ export function createStore(options: CreateStoreOptions = {}): KernelStore {
     }, debounceMs);
   }
 
-  /** The container a slice id resolves against in the current space and profile. */
-  function slices(): Record<string, ModuleSlice> {
-    if (document.space === 'adult') return document.modules;
-
+  /** The child in use, or undefined in the Adult space. Throws where there is none to use. */
+  function childOf(doc: AdnotiaDocument): ChildProfile | undefined {
+    if (doc.space === 'adult') return undefined;
     if (profileId === undefined) {
       throw new Error(
         'No child profile is selected, so there is no Family slice to read or write. ' +
           'Call useProfile() first.',
       );
     }
-    const child = document.family.children[profileId];
-    if (child === undefined) {
-      throw new Error(`No child profile ${profileId}.`);
-    }
-    return child.modules;
+    const child = doc.family.children[profileId];
+    if (child === undefined) throw new Error(`No child profile ${profileId}.`);
+    return child;
   }
 
   function replace(next: AdnotiaDocument): void {
@@ -291,44 +294,39 @@ export function createStore(options: CreateStoreOptions = {}): KernelStore {
     },
 
     get<T>(sliceId: string) {
-      return slices()[sliceId] as Readonly<T> | undefined;
+      return readSlice(document, sliceId, childOf(document)) as Readonly<T> | undefined;
     },
 
     set<T>(sliceId: string, next: T) {
-      const copy = deepFreeze(clone(next)) as unknown as ModuleSlice;
       const doc = clone(document);
-
-      if (doc.space === 'adult') {
-        doc.modules[sliceId] = copy;
-      } else {
-        if (profileId === undefined) {
-          throw new Error(
-            'No child profile is selected, so there is no Family slice to write. ' +
-              'Call useProfile() first.',
-          );
-        }
-        const child = doc.family.children[profileId];
-        if (child === undefined) throw new Error(`No child profile ${profileId}.`);
-        child.modules[sliceId] = copy;
-      }
-
-      replace(doc);
+      const child = childOf(doc);
+      const starting = sliceId === 'medication' && !isObject(doc.domains['medication']);
+      writeSlice(doc, sliceId, clone(next) as Record<string, unknown>, child);
+      // A medication log holds everything its report reads, so what `kernel`
+      // held for want of one goes into it as it begins.
+      replace(starting ? gatherLog(doc) : doc);
       notify(sliceId);
       schedulePersist();
     },
 
     deleteSlice(sliceId) {
       const doc = clone(document);
-      if (doc.space === 'adult') {
-        delete doc.modules[sliceId];
-      } else {
-        if (profileId === undefined) throw new Error('No child profile is selected.');
-        const child = doc.family.children[profileId];
-        if (child === undefined) throw new Error(`No child profile ${profileId}.`);
-        delete child.modules[sliceId];
-      }
+      writeSlice(doc, sliceId, undefined, childOf(doc));
       replace(doc);
       notify(sliceId);
+      schedulePersist();
+    },
+
+    log() {
+      return readLog(document);
+    },
+
+    updateLog(update) {
+      const doc = clone(document);
+      writeLog(doc, clone(update(readLog(document))));
+      replace(doc);
+      notify('medication');
+      notify('kernel');
       schedulePersist();
     },
 

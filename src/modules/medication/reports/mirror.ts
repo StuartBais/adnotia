@@ -10,7 +10,7 @@
 
 import type { IsoDate, MirrorContribution, MirrorObservation } from '../../../kernel/index';
 import { SEVERITY_RANK } from '../strings';
-import type { MedicationDay } from '../records';
+import { hasDoseDay, type MedicationDay } from '../records';
 import { doseLabel, groupByDose } from './doses';
 
 export interface MirrorContext {
@@ -94,9 +94,9 @@ export function observations(context: MirrorContext): MirrorObservation[] {
   // The record disagreeing with itself is worth seeing before the appointment,
   // not after. Neither half is treated as the true one.
   const wins = context.dates.filter(
-    (date) => (context.kernelDays?.[date]?.win ?? '') !== '' && context.days[date] !== undefined,
+    (date) => (context.kernelDays?.[date]?.win ?? '') !== '' && hasDoseDay(context.days[date]),
   ).length;
-  const logged = context.dates.filter((date) => context.days[date] !== undefined).length;
+  const logged = context.dates.filter((date) => hasDoseDay(context.days[date])).length;
   const focus = focusOf(days);
 
   if (logged > 0 && focus !== null) {

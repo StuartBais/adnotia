@@ -14,6 +14,16 @@ waiting on a person.
 
 - Schema 1 → 2: adds an empty `domains` object for tasks, routines, reward settings,
   completions and reminders. Nothing that was there moves or changes. See ADR-046.
+- Schema 2 → 3: medication, sleep, exercise, mindfulness and preparation move into `domains`,
+  and a child's observations, first and then, and chart sit directly in the child's profile.
+  Where there is a medication log, the wins, misses, notes, questions, baseline and
+  appointment date move into it. Nothing is copied or dropped. See ADR-051.
+
+### Changed
+
+- The medication log asks for its own night, under "Last night", and the report uses only that.
+  Nights kept in Sleep are for you and are no longer printed for a clinician. The report's
+  Sleep section is two lines instead of a table. See ADR-044 and ADR-051.
 
 ### Added
 

@@ -76,15 +76,17 @@ describe('slices in the Adult space', () => {
     const s = store();
     s.set('medication', { version: 3, days: { '2026-09-04': { dose: '50' } } });
     expect(s.get('medication')).toEqual({
-      version: 3,
       days: { '2026-09-04': { dose: '50' } },
     });
   });
 
-  it('writes to modules.<id>, which the module never sees', () => {
+  it('writes to an address the module never sees: a domain, or modules.<id>', () => {
     const s = store();
-    s.set('sleep', { version: 1 });
-    expect(s.document().modules['sleep']).toEqual({ version: 1 });
+    s.set('sleep', { version: 1, days: {} });
+    s.set('planning', { version: 1 });
+    // A slice that is a domain has no version of its own (ADR-051).
+    expect(s.document().domains.sleep).toEqual({ days: {} });
+    expect(s.document().modules).toEqual({ planning: { version: 1 } });
   });
 
   it('keeps one module out of another module’s slice', () => {
@@ -92,7 +94,6 @@ describe('slices in the Adult space', () => {
     s.set('medication', { version: 3, days: { '2026-09-04': {} } });
     s.set('sleep', { version: 1, days: {} });
     expect(s.get('medication')).toEqual({
-      version: 3,
       days: { '2026-09-04': {} },
     });
   });
@@ -102,19 +103,19 @@ describe('slices in the Adult space', () => {
     s.set('medication', { version: 3 });
     s.deleteSlice('medication');
     expect(s.get('medication')).toBeUndefined();
-    expect(s.document().modules).toEqual({});
+    expect('medication' in s.document().domains).toBe(false);
   });
 });
 
 describe('holding a slice', () => {
   it('hands back something that cannot be mutated behind the store’s back', () => {
     const s = store();
-    s.set('medication', { version: 3, days: {} });
-    const held = s.get<{ version: number }>('medication');
+    s.set('medication', { version: 3, overall: 'mi' });
+    const held = s.get<{ overall: string }>('medication');
     expect(() => {
-      (held as { version: number }).version = 99;
+      (held as { overall: string }).overall = 'vi';
     }).toThrow();
-    expect(s.get<{ version: number }>('medication')?.version).toBe(3);
+    expect(s.get<{ overall: string }>('medication')?.overall).toBe('mi');
   });
 
   it('copies what it is given, so the caller’s object is not the document’s', () => {
@@ -163,8 +164,7 @@ describe('slices in the Family space', () => {
     s.useProfile('c_8f2a');
     s.set('family-observations', { version: 1, entries: ['first'] });
 
-    expect(s.document().family.children['c_8f2a']?.modules['family-observations']).toEqual({
-      version: 1,
+    expect(s.document().family.children['c_8f2a']?.observations).toEqual({
       entries: ['first'],
     });
     expect(s.document().modules['family-observations']).toBeUndefined();
@@ -287,7 +287,7 @@ describe('persistence', () => {
     expect(written.schemaVersion).toBe(SCHEMA_VERSION);
     expect(written.kernel).toBeDefined();
     expect(written.family).toBeDefined();
-    expect(written.modules['medication']).toEqual({ version: 3 });
+    expect(written.domains.medication).toEqual({});
   });
 
   it('debounces, so a burst of edits is one write', async () => {
@@ -350,7 +350,6 @@ describe('persistence', () => {
     const second = store({ adapter });
     await second.load();
     expect(second.get('medication')).toEqual({
-      version: 3,
       days: { '2026-09-04': { dose: '50' } },
     });
   });
@@ -482,12 +481,12 @@ describe('the codec seam', () => {
     };
 
     const first = store({ adapter, codec: reversed });
-    first.set('medication', { version: 3 });
+    first.set('medication', { version: 3, overall: 'mi' });
     await first.flush();
     expect(adapter.writes.at(-1)).not.toContain('"medication"');
 
     const second = store({ adapter, codec: reversed });
     await second.load();
-    expect(second.get('medication')).toEqual({ version: 3 });
+    expect(second.get('medication')).toEqual({ overall: 'mi' });
   });
 });

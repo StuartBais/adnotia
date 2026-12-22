@@ -17,7 +17,7 @@ import {
   type ReportSection,
 } from '../../../kernel/index';
 import { LABELS, SEVERITY_RANK } from '../strings';
-import type { MedicationDay } from '../records';
+import { hasDoseDay, type MedicationDay } from '../records';
 
 export interface SideEffectsContext {
   dates: readonly IsoDate[];
@@ -47,7 +47,7 @@ export function summarise(context: SideEffectsContext): SideEffectsSummary {
 
   for (const date of context.dates) {
     const day = context.days[date];
-    if (day === undefined) continue;
+    if (!hasDoseDay(day)) continue;
     daysRecorded++;
 
     for (const key of day.side ?? []) {
@@ -222,7 +222,7 @@ export function trajectory(context: SideEffectsContext): Trajectory | undefined 
     let recorded = 0;
     for (const date of span) {
       const day = context.days[date];
-      if (day === undefined) continue;
+      if (!hasDoseDay(day)) continue;
       recorded++;
       if (!reportedOn(day).includes(key)) continue;
       days++;
