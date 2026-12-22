@@ -157,7 +157,7 @@ export const REPORTS: Readonly<Record<string, ReportDefinition>> = {
     name: 'clinical',
     title: 'Daily record',
     audience: 'adult',
-    blurb: 'A single page your prescriber can read in under a minute.',
+    blurb: 'What you logged, set out for your prescriber to read.',
     emptyTitle: 'Nothing to summarise yet',
     emptyBody:
       'Log a few days first. Aim for at least a week at each dose before the appointment — ' +

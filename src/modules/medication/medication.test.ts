@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { smokeTest } from '../../../tests/harness/smoke';
 import manifest from './manifest';
-import { describeCover, describePrescription } from './records';
+import { bodyLines, describeCover, describePrescription, type MedicationDay } from './records';
 import { doseLabel, doseSeries, groupByDose, medicationTimeline } from './reports/doses';
 import { lines as levelLines, summarise as summariseLevels } from './reports/levels';
 import { observations as mirrorObservations } from './reports/mirror';
@@ -208,20 +208,19 @@ describe('medication: dose over time', () => {
     expect(series!.columns.some((column) => typeof column.point === 'number')).toBe(true);
   });
 
-  it('waits for three ratings before it averages any of them', () => {
-    const dates = ['2026-09-01', '2026-09-02', '2026-09-03'];
-    const days = {
-      '2026-09-01': { dose: '30', unit: 'mg', focus: 3 },
-      '2026-09-02': { dose: '30', unit: 'mg' },
-      '2026-09-03': { dose: '30', unit: 'mg', focus: 5 },
-    };
-    const series = doseSeries({ dates, days });
-    expect(series?.columns.map((column) => column.trend)).toEqual([
-      undefined,
-      undefined,
-      undefined,
-    ]);
-    expect(series?.hasTrend).toBe(false);
+  it('draws nothing the person did not enter (ADR-050)', () => {
+    const series = doseSeries(context)!;
+    const allowed = new Set(['step', 'point', 'flag']);
+    for (const column of series.columns) {
+      expect(Object.keys(column).filter((key) => !allowed.has(key))).toEqual([]);
+    }
+    for (const out of [
+      section('medication.doses').render(context),
+      section('medication.doses').renderText(context),
+    ]) {
+      expect(out).not.toMatch(/dashed|rolling|average|class="trend"/i);
+      expect(out).toContain('Bars below the axis: rough crash days.');
+    }
   });
 
   it('flags only a rough crash below the axis', () => {
@@ -241,6 +240,71 @@ describe('medication: dose over time', () => {
     expect(text).toContain('[dose chart — see the printed or PDF version]');
     expect(text).not.toContain('<svg');
     expect(text).toMatch(/across \d+ dose levels?: /);
+  });
+});
+
+describe('medication: a day with parts of the prescription missing', () => {
+  // Printed as what it is, with nothing invented to fill it (answer 88 in
+  // design/lantern/QUESTIONS.md). These hold the words it prints today.
+  const dates = ['2026-09-01', '2026-09-02', '2026-09-03'];
+  const every = (day: MedicationDay) => ({
+    dates,
+    days: Object.fromEntries(dates.map((date) => [date, day])),
+  });
+  const print = (id: string, ctx: object) => {
+    const one = section(id);
+    return one.when?.(ctx) === false ? '' : one.render(ctx) + one.renderText(ctx);
+  };
+  const cells = (day: MedicationDay) =>
+    manifest.contributes
+      .columns!.slice(0, 2)
+      .map((column) => column.cell(day as Record<string, unknown>));
+
+  it('leaves a day with no dose off the dose chart, rather than drawing it at nothing', () => {
+    const days = {
+      '2026-09-01': { dose: '30' },
+      '2026-09-02': { focus: 3 },
+      '2026-09-03': { dose: '30' },
+    };
+    expect(doseSeries({ dates, days })?.columns.map((column) => column.step)).toEqual([30, 30]);
+    expect(print('medication.doses', every({ focus: 3 }))).toBe('');
+  });
+
+  it('says what it can with no name, no dose, no unit and no time', () => {
+    const heading = (day: MedicationDay) =>
+      /<h3>([^<]*)<\/h3>/.exec(print('medication.standing', every(day)))?.[1];
+    expect(heading({ dose: '30', unit: 'mg' })).toBe('Where things stand on Medication 30mg');
+    expect(heading({ med: 'Elvanse', unit: 'mg' })).toBe('Where things stand on Elvanse ?mg');
+    expect(heading({ med: 'Elvanse', dose: '30' })).toBe('Where things stand on Elvanse 30');
+    expect(heading({ focus: 3 })).toBe('Where things stand on Medication ?');
+
+    expect(cells({ focus: 3 })).toEqual(['', '']);
+    expect(cells({ dose: '30' })).toEqual(['30', '']);
+    expect(cells({ unit: 'mg', times: [''] })).toEqual(['', '']);
+    expect(cells({ dose: '30', unit: 'mg', times: ['08:00', ''] })[0]).toBe('30mg');
+  });
+
+  it('never prints a hole where a value was missing', () => {
+    for (const day of [{ focus: 3 }, { dose: '30' }, { med: 'Elvanse' }, { times: ['08:00'] }]) {
+      for (const id of ['medication.doses', 'medication.standing', 'medication.levels']) {
+        expect(print(id, every(day))).not.toMatch(/undefined|NaN|null/);
+      }
+    }
+  });
+});
+
+describe('medication: heart rate', () => {
+  it('is never printed, even where an older record carries one', () => {
+    // No field asks for it (answer 86). A number in beats per minute is a
+    // measurement, and this is a diary.
+    const day = {
+      heart: 'racing',
+      detail: { heart: { sev: 'mild', bpm: '110' } },
+    } as MedicationDay;
+    expect(bodyLines(day).join(' ')).not.toMatch(/bpm|110/);
+    const dates = ['2026-09-01'];
+    const out = section('medication.levels').render({ dates, days: { '2026-09-01': day } });
+    expect(out).not.toMatch(/bpm|110|heart rate noted/);
   });
 });
 
@@ -476,6 +540,8 @@ describe('medication: what it notices about the person’s own record', () => {
     const flat = out.find((o) => o.tag === 'Your focus rating has been flat');
     expect(flat?.text).toContain('Elvanse 50mg');
     expect(flat?.text).toContain('3.0');
+    // It names neither dose nor timing as the thing to change (ADR-050).
+    expect(flat?.text).toMatch(/than that, it is worth saying so at the appointment\.$/);
   });
 
   it('says nothing about flatness when it did move', () => {

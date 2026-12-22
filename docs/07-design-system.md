@@ -104,10 +104,11 @@ Almost none. Save confirmation fades its colour over 200 ms. Everything else is 
 
 ## Print
 
-`print.css` is part of the design system, not an afterthought. The `clinical`, `screening` and `observations` reports print. One other thing does, since December 2026: a child's schedule, which is not a report (below). Nothing else prints. Five of the rules below are decided (ADR-052, ADR-054) and not yet in `print.css`, which changes when the report is rebuilt: the mark in its own colours, the focus dots in grey, the 82 mm cover chart, a legend kept with what is above it, and the child's schedule.
+`print.css` is part of the design system, not an afterthought. The `clinical`, `screening` and `observations` reports print. One other thing does, since December 2026: a child's schedule, which is not a report (below). Nothing else prints. One of the rules below is decided (ADR-052) and not yet in `print.css`: the child's schedule, which comes with Family.
 
 **The sheet opens with a letterhead**: the mark, the app name, the title, what the record is about with its date range and coverage, and the reviewed provenance line. Before that existed, a clinician was handed a page that opened straight into "Daily record" and a line of dates — nothing said what the document was or that it is self-report, and the app was named exactly once, in the last paragraph. Somebody reading top to bottom met every figure before they met the caveat. The wording did not change; where it sits did.
 
+- "Page 2 of 4" stands at the foot of each page, at the right, 8 pt, where the browser can print it. Dates in the letterhead carry their year. There is no name: the app holds none.
 - Page margin 13 mm, portrait. Body 10 pt, tables 7.6 pt, headings 16 / 11.5 pt.
 - All colour goes to greys: cover band `#333`, sleep band `#C9C9C9`, severity ramp `#DDD` → `#999` → `#333`, the focus dots dark grey, lines black. The one exception is the mark in the letterhead, which prints in its own colours: it carries no information, so it loses nothing on a grey printer. See `decisions/ADR-054-what-the-clinicians-sheet-does-on-paper.md`.
 - "Cover across the day" is held to 82 mm tall, so that it follows "Dose over time" on the first page.

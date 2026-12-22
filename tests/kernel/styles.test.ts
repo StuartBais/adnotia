@@ -225,6 +225,14 @@ describe('print', () => {
     }
   });
 
+  it('lays the clinician’s sheet out as ADR-054 decided', () => {
+    expect(print).toMatch(/svg\.daytimeline\s*\{\s*max-height: 82mm/);
+    expect(print).toMatch(/svg \.dot\s*\{\s*fill: #333/);
+    expect(print).toMatch(/\.sheet \.legend,[^{}]*\{\s*break-before: avoid/);
+    expect(print).toMatch(/\.twocol\s*\{[^}]*break-inside: avoid/);
+    expect(print).toContain("content: 'Page ' counter(page) ' of ' counter(pages)");
+  });
+
   it('maps chart colour to greys, so a mono print still reads', () => {
     expect(print).toMatch(/svg \.coverband\s*\{\s*fill: #333/);
     expect(print).toMatch(/svg \.sleepband\s*\{\s*fill: #c9c9c9/i);

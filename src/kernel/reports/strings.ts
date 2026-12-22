@@ -40,7 +40,7 @@ export const RANGE_OPTIONS: readonly { v: string; l: string }[] = [
 
 export const EXPORT_STRINGS = {
   heading: 'Export',
-  sub: 'A single page your prescriber can read in under a minute.',
+  sub: 'What you logged, set out for your prescriber to read.',
   rangeLabel: 'Cover',
   overallLabel: 'Overall, compared with before you started',
   overallHint:

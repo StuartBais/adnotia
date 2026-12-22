@@ -18,7 +18,6 @@ export interface SideDetail {
   sev?: string;
   time?: string;
   note?: string;
-  bpm?: string;
 }
 
 export interface MedicationDay {
@@ -69,7 +68,7 @@ export function describeCover(day: MedicationDay | undefined): string {
 
 /**
  * One reported effect with whatever detail was given about it: "Dry mouth (mild)
- * at 11am, 96 bpm — worse after coffee". Ported from the monolith's withDetail.
+ * at 11am — worse after coffee". Ported from the monolith's withDetail.
  */
 export function describeEffect(label: string, detail: SideDetail | undefined): string {
   if (detail === undefined) return label;
@@ -77,7 +76,6 @@ export function describeEffect(label: string, detail: SideDetail | undefined): s
   if ((detail.sev ?? '') !== '')
     out += ` (${(LABELS.get(detail.sev as string) ?? detail.sev)!.toLowerCase()})`;
   if ((detail.time ?? '') !== '') out += ` at ${formatClockTime(detail.time as string)}`;
-  if ((detail.bpm ?? '') !== '') out += `, ${detail.bpm} bpm`;
   if ((detail.note ?? '') !== '') out += ` — ${detail.note}`;
   return out;
 }

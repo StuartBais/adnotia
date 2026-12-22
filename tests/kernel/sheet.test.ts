@@ -65,6 +65,11 @@ describe('the letterhead', () => {
     expect(head).toMatch(/30 of 30 days logged \(100%\)/);
   });
 
+  it('carries the year on the range and on the Generated line', () => {
+    // Filed in a record, a date without one is a guess (answer 161).
+    expect(head.match(/2026/g)).toHaveLength(3);
+  });
+
   it('says it is a self-kept log before the first figure, not after the last', () => {
     // The whole point of moving it. Same reviewed sentence, higher up.
     expect(head).toMatch(/Generated .+ from a self-kept daily log\./);
@@ -227,7 +232,7 @@ describe('what print has to get right', () => {
   });
 
   it('never strands a heading at the foot of a page', () => {
-    expect(print).toMatch(/\.sheet h2,\s*\.sheet h3\s*\{[^}]*break-after:\s*avoid/);
+    expect(print).toMatch(/\.sheet h2,\s*\.sheet h3,\s*\.sheet h4\s*\{[^}]*break-after:\s*avoid/);
   });
 
   it('keeps a row whole', () => {

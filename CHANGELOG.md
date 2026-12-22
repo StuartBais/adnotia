@@ -220,6 +220,12 @@ waiting on a person.
 
 ### Changed
 
+- The report for a prescriber no longer draws a rolling average of focus. Every mark on the
+  dose chart is now a number you entered. ADR-050.
+- The report's dates carry the year, its pages are numbered where the browser can print
+  numbers, and it no longer has a line for a heart rate, which nothing ever asked for. On
+  paper, charts stay with their legends and "Cover across the day" is shorter. ADR-054.
+- The note about a flat focus rating, which only you see, no longer suggests what to change.
 - adnotia.com now opens the prototype of the phone app. The first version is still at
   /app/, with everything kept in it, and the prototype's About page links to it.
   The prototype starts a new visitor on an empty day. ADR-056.

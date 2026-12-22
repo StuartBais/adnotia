@@ -50,7 +50,6 @@ export interface LevelStats {
   upAround?: string;
   firstDoseAfterWaking?: string;
   reported: string[];
-  highestBpm?: number;
 }
 
 function mean(values: readonly number[]): number | null {
@@ -107,15 +106,12 @@ function statsFor(
 
   const counts = new Map<string, number>();
   const times = new Map<string, number[]>();
-  const bpms: number[] = [];
 
   const tally = (key: string, day: MedicationDay): void => {
     counts.set(key, (counts.get(key) ?? 0) + 1);
     const detail = day.detail?.[key];
     const at = toMinutes(detail?.time ?? '');
     if (at !== null) times.set(key, [...(times.get(key) ?? []), at]);
-    const bpm = Number.parseFloat(detail?.bpm ?? '');
-    if (Number.isFinite(bpm)) bpms.push(bpm);
   };
 
   for (const day of days) {
@@ -163,7 +159,6 @@ function statsFor(
   const up = clockOf(averageClock(nightsFor.map((night) => night.wake ?? '')));
   if (up !== undefined) stats.upAround = up;
   if (gap !== null) stats.firstDoseAfterWaking = formatDuration(Math.round(gap));
-  if (bpms.length > 0) stats.highestBpm = Math.max(...bpms);
 
   return stats;
 }
@@ -209,12 +204,7 @@ export function lines(stats: LevelStats): string[] {
   }
 
   if (stats.reported.length > 0) {
-    out.push(
-      `Reported: ${stats.reported.join(', ')}` +
-        (stats.highestBpm === undefined
-          ? ''
-          : ` · highest heart rate noted ${stats.highestBpm} bpm`),
-    );
+    out.push(`Reported: ${stats.reported.join(', ')}`);
   }
   return out;
 }

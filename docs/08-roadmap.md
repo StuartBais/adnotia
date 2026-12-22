@@ -88,11 +88,13 @@ record. Where things stand now, refreshed 22 December 2026:
   It holds if the home-screen copy feels like an app and the text follows the
   phone's text size (148); otherwise React Native. What a web page cannot show
   at all is listed in About this prototype and in section 20 of the plan.
-- Next: section 4 of the change list, the code that is the same on every route
-  (`BUILD-PLAN.md` section 10, steps A to F). First is the report without the
-  rolling average (ADR-050), because the site still serves a sheet with it, then
-  its print rules (ADR-054), the 2 to 3 migration (ADR-051) and the strings.
-  No phone check has been run.
+- The clinician's report is done, 22 December 2026: no rolling average (ADR-050),
+  the print rules, the year and page numbers (ADR-054), and no heart-rate line.
+  Its Sleep section still prints a table, until the medication log has its own
+  night.
+- Next: the rest of section 4 of the change list, the code that is the same on
+  every route (`BUILD-PLAN.md` section 10). First is the 2 to 3 migration
+  (ADR-051), then the strings. No phone check has been run.
 - Waiting on a person: a second reader for evidence tiers, who now has
   `docs/review/claims.md` to work through, and for the tier Family's routines
   entry prints (125) and the fourth tier's first entries (105); someone to confirm the crisis

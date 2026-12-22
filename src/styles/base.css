@@ -1182,13 +1182,6 @@ svg .rb {
   fill: var(--flag);
 }
 
-svg .trend {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.6;
-  stroke-dasharray: 4 3;
-}
-
 svg .sleepband {
   fill: var(--chart-sleep);
 }
