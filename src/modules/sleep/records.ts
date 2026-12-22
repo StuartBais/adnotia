@@ -4,14 +4,14 @@
 // nothing here computes anything the person has not seen.
 
 import {
-  el,
   formatClockTime,
   formatDuration,
   spanMinutes,
   type IsoDate,
   formatShortDate,
   formatWeekday,
-} from '../../kernel/index';
+} from '../../kernel/dates/index';
+import { el } from '../../kernel/ui/dom';
 import { NIGHT_QUALITY } from './strings';
 
 const LABELS = new Map<string, string>(NIGHT_QUALITY.map((option) => [option.v, option.l]));

@@ -85,7 +85,7 @@ export const T = {
   openRoutine: 'Open a routine to see its steps.',
   newRoutine: 'New routine',
   ranToday: 'Ran today',
-  library: 'Library',
+  tools: 'Tools',
   me: 'Me',
   crisis: 'If things are bad right now',
   settings: 'Settings',
@@ -138,8 +138,6 @@ export const HINT = {
   opensNewest: 'Opens at the newest items.',
   opensRoutine: 'Opens the routine.',
   me: 'Settings and help.',
-  /** Once the medication log is on, and only then (SPEC 11). A proposal. */
-  meWithLog: 'Settings, the medication log and help.',
   meKeepsDraft: 'Keeps your draft.',
 } as const;
 
@@ -411,27 +409,51 @@ export const SETTINGS = {
   reduced: 'Reduced',
 } as const;
 
-/**
- * The six rows of the Library (SPEC 12; answers 21, 73 and 105). The names
- * are SPEC's; the lines under them are proposals, which say in a few plain
- * words what is behind the name and make no claim about evidence.
- * "Preparing for an assessment" is the fifth row, its line the one
- * design/lantern/app/library.md proposes. "How we know" no longer borrows
- * the word "evidence", which a fourth tier, "Widely used", may not. Each
- * opens a page that says it is not in this prototype.
- */
+/** The pages about evidence, which belong to no one tool (answer 100). */
 export const LIBRARY: readonly { topic: string; name: string; line: string }[] = [
-  { topic: 'sleep', name: 'Sleep', line: 'Bedtimes, waking and winding down' },
-  { topic: 'exercise', name: 'Exercise', line: 'Moving more, in small ways' },
-  { topic: 'mindfulness', name: 'Mindfulness', line: 'Short practices, a few minutes each' },
-  { topic: 'thinking', name: 'Thinking tools', line: 'If-then phrases and problem-solving' },
-  {
-    topic: 'assessment',
-    name: 'Preparing for an assessment',
-    line: 'Examples to take to a first appointment',
-  },
   { topic: 'evidence', name: 'How we know', line: 'Why each tool is here, and how sure we are' },
 ];
+
+/** Choosing tools, and the Tools tab (ADR-057). All of it is new wording. */
+export const TOOLS = {
+  question: 'What would you like help with?',
+  help: 'Pick as many as you like, or none. You can change this at any time in Tools.',
+  done: 'Done',
+  skip: 'Skip',
+  change: 'Add or remove tools',
+  changeHelp: 'A tool you take away keeps everything you wrote in it.',
+  add: (name: string) => `Add ${name}`,
+  yours: 'Your tools',
+  more: 'Not added',
+  none: 'You have not added any tools yet.',
+  noneToday: 'Nothing here yet',
+  noneTodayLine: 'Today shows the tools you choose.',
+  choose: 'Choose your tools',
+  coming:
+    'Mindfulness, Exercise, Thinking tools and Preparing for an assessment are still being built.',
+  /** Said where a tool has been given no tier. */
+  noTier: 'Nobody has yet looked at how good the evidence for this is, for adults with ADHD.',
+  names: {
+    tasks: 'Tasks',
+    routines: 'Routines',
+    sleep: 'Sleep',
+    medication: 'Medication',
+  },
+  lines: {
+    tasks: 'Things to do, in small steps, with a clock for the one you are on',
+    routines: 'The same steps in the same order. You can look at one, but not run it yet',
+    sleep: 'When you went to bed, when you woke, and how the night went',
+    medication: 'A daily record to take to your prescriber',
+  },
+  /** Under Medication until it is on: picking it is not a yes to its own question. */
+  medicationAsks: 'It asks one question first',
+} as const;
+
+/** Sleep's own words that the first build did not have. */
+export const SLEEP = {
+  lastNight: 'The night that ended on this day.',
+  noRecordsLine: 'A night you write down shows up here.',
+} as const;
 
 /**
  * What the app's page calls its link out, and where it goes. The app's page
@@ -458,7 +480,7 @@ export const startsSpoken = (start: Date, inMinutes: number) =>
  * The medication log's own words that the first build did not have
  * (design/lantern/app/medication-sleep.md section 14). Its questions, answers and
  * anchors are the module's, in src/modules/medication/strings.ts. Read only
- * behind Me's Medication row, by the person alone.
+ * on the log's own pages, by the person alone.
  */
 export const LOG = {
   medication: 'Medication',
@@ -483,7 +505,7 @@ export const LOG = {
   carriedBack: (date: string) => `Carried back from ${date}, because there is nothing earlier.`,
   setTime: 'Set a time',
   nightSub:
-    'For this log’s own chart. It is kept apart from Sleep in the Library, so a night ' +
+    'For this log’s own chart. It is kept apart from Sleep, so a night ' +
     'written there is not copied here.',
 
   noRecords: 'Nothing recorded yet',

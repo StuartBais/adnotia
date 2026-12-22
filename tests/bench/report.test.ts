@@ -8,7 +8,6 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   goBack,
-  hintOf,
   mount,
   nameOf,
   outlastUndo,
@@ -56,7 +55,7 @@ async function daily(held: Partial<Held> = {}, bench: object = {}): Promise<Moun
     medication: held as Held,
     bench: { ...(state as AppDomains).bench, medicationOn: true, ...bench },
   }));
-  tap(m, 'b-me', 'm-medication', 'm-logSheet');
+  tap(m, 't-tools', 'tl-medication', 'm-logSheet');
   return m;
 }
 const days = (count: number, last = TODAY): NonNullable<Held['days']> =>
@@ -184,7 +183,7 @@ describe('Questions to ask', () => {
     settle(m);
     expect(domains(m).medication!.questions).toBeUndefined();
     m = await reload(m, 1);
-    if (!has(m, 'q-new')) tap(m, 'b-me', 'm-medication', 'm-logSheet', 'd-questions');
+    if (!has(m, 'q-new')) tap(m, 't-tools', 'tl-medication', 'm-logSheet', 'd-questions');
     tap(m, 'q-new');
     expect($<HTMLTextAreaElement>(m, 'ts-field').value).toBe('Could it be');
     type(m, 'Could it be earlier?');
@@ -289,10 +288,10 @@ describe('the sheet', () => {
   it('is off paper once Focus or a tab covers it, and when the prototype goes', async () => {
     const m = await daily({ days: days(10) });
     tap(m, 'd-read');
-    press(m.container, 'Library');
+    press(m.container, 'Tools');
     settle(m);
     expect(printed()).toBeNull();
-    tap(m, 'b-me', 'm-medication', 'm-logSheet', 'd-read');
+    tap(m, 't-tools', 'tl-medication', 'm-logSheet', 'd-read');
     expect(printed()).not.toBeNull();
     unmount();
     expect(printed()).toBeNull();
@@ -336,20 +335,19 @@ describe('the sheet', () => {
       bench: { ...(state as AppDomains).bench, medicationOn: false },
     }));
     goBack();
-    press(m.container, 'Library');
+    press(m.container, 'Tools');
     expect(printed()).toBeNull();
   });
 
-  it('is under Me with no tab current, and each back pill names where it goes', async () => {
+  it('is under Tools, and each back pill names where it goes', async () => {
     const m = await daily({ days: days(10) });
-    expect(m.container.querySelector('.tabs [aria-current]')).toBeNull();
+    expect($(m, 't-tools').getAttribute('aria-current')).toBe('page');
     expect(nameOf($(m, 'b-back'))).toContain('Medication');
     for (const row of ['d-read', 'd-overall', 'd-questions', 'd-notes']) {
       tap(m, row);
       expect(nameOf($(m, 'b-back')), row).toContain('Daily record');
       goBack();
     }
-    expect(hintOf($(m, 'b-me'))).toMatch(/medication/i);
   });
 });
 

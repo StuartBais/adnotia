@@ -1072,6 +1072,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
       drawer: { running: 'folded', idle: 'half' },
       drafts: { fields: { step: 'half a thought' } },
       settings: { places: 'white', motion: 'reduced' },
+      tools: ['tasks', 'routines'],
     });
     expect(present(after, WED_0900).kind).toBe('none');
   });
@@ -1274,7 +1275,15 @@ describe('migrateApp', () => {
       settings: { places: 'white', motion: 'system', extra: true },
       drafts: { fields: { note: 'kept' }, capture: { text: 'Ask Ana', to: 'inbox' } },
       other: 'kept',
+      // Somebody who had words here had Tasks (ADR-057).
+      tools: ['tasks', 'routines'],
     });
+  });
+
+  it('opens a page left on the Library on Tools (ADR-057)', () => {
+    const ui = { at: TUE_1005.toISOString(), tab: 'library', list: 'today', stack: [], scroll: {} };
+    const domains = { ...emptyDomains(), bench: { day: '2026-11-24', ui } };
+    expect(migrateApp(domains, TUE_1005).bench.ui?.tab).toBe('tools');
   });
 
   it('puts data from another day in order: past items back to the inbox', () => {

@@ -155,7 +155,11 @@ describe('starting', () => {
         kernel: { settings: {} },
         modules: {},
         family: { children: {} },
-        domains: { ...emptyDomains(), routines: { routines: [], runs: { a: 1 } } },
+        domains: {
+          ...emptyDomains(),
+          routines: { routines: [], runs: { a: 1 } },
+          bench: { tools: ['tasks', 'routines'] },
+        },
       }),
     );
     await start(adapter);
@@ -364,7 +368,7 @@ describe('another tab', () => {
     newer.domains.tasks = newer.domains.tasks.filter((task) => task.title !== without);
     newer.domains.bench.ui = {
       at: '2026-11-24T10:05:00.000Z',
-      tab: 'library',
+      tab: 'tools',
       stack: [],
       list: 'done',
       scroll: {},
@@ -393,7 +397,7 @@ describe('another tab', () => {
     expect(container.textContent).not.toContain('Fix the bike light');
     // Reopening saved nothing of its own.
     const stored = JSON.parse((await adapter.read(KEY))!) as Stored;
-    expect(stored.domains.bench.ui).toMatchObject({ tab: 'library' });
+    expect(stored.domains.bench.ui).toMatchObject({ tab: 'tools' });
   });
 
   it('opens the newer copy on Today when the page this tab was on has gone', async () => {

@@ -66,7 +66,8 @@ that follows from each is not, and is listed under "Not decided here".
    current modules, and domains may link to each other where a person would
    expect them to.
 7. **Medication is its own section, linked to nothing.** No other tool reads
-   it, and it reads no other tool.
+   it, and it reads no other tool. (Its records still are. Where it is opened
+   from changed on 22 December 2026: ADR-057.)
 8. **The Family space stays and is reworked**, and it is to serve a person who
    uses the app both for themselves and for their children better than two
    sealed spaces do.

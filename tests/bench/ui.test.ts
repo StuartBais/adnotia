@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 describe('the icon set', () => {
-  it('is the board’s i-* set, the line and filled tab glyphs included, and no mark', () => {
+  it('is the board’s i-* set, with Tools for its Library, the line and filled tab glyphs included, and no mark', () => {
     expect(ICONS).toEqual([
       'check',
       'check-s',
@@ -37,11 +37,11 @@ describe('the icon set', () => {
       'today',
       'tasks',
       'routines',
-      'library',
+      'tools',
       'today-f',
       'tasks-f',
       'routines-f',
-      'library-f',
+      'tools-f',
     ]);
   });
 

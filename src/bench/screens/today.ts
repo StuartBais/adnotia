@@ -6,12 +6,13 @@
 //   minutes in white with no end time, and Set aside beside the minutes.
 // - Nothing running: "Nothing running" first, in white, then the first item
 //   lit a size smaller, and Start; the rest of today rests half open beneath.
+// - Tasks not chosen: the person's own tools, and nothing about tasks (ADR-057).
 // - Nothing planned: one plain sentence, one line, and Open the inbox.
 //
 // The lantern's falloff sits behind every one of them (screen.today in
 // bench.css); the screen tells it where the block stands.
 
-import { T, litLabel, say } from '../../app/strings';
+import { T, TOOLS, litLabel, say } from '../../app/strings';
 import { HINT_IDS, meButton, type Built } from '../frame';
 import { bar, dottedNodes, h, icon, patchBar, sep, spoken } from '../ui';
 import type { IdleView, PresentLive, PresentView, TodayView } from '../view';
@@ -23,6 +24,59 @@ export interface TodayActions {
   onOpenTask: (id: string) => void;
   onStart: (id: string) => void;
   onOpenInbox: () => void;
+  onTool: (id: DayTool) => void;
+  onTools: () => void;
+}
+
+type DayTool = 'sleep' | 'medication';
+
+/**
+ * The chosen tools that keep a day (ADR-057). Each is its name, whatever is in it:
+ * nothing here says whether a day has been filled in.
+ */
+function toolRow(tools: readonly DayTool[], actions: TodayActions): HTMLElement | null {
+  if (tools.length === 0) return null;
+  return h(
+    'ul',
+    { class: 'daytools', 'data-list': true, 'aria-label': TOOLS.yours },
+    ...tools.map((id) =>
+      h(
+        'li',
+        {},
+        h(
+          'button',
+          {
+            class: 'daytool',
+            type: 'button',
+            id: `td-${id}`,
+            onclick: () => actions.onTool(id),
+          },
+          h('span', { text: TOOLS.names[id] }),
+          icon('right', 20),
+        ),
+      ),
+    ),
+  );
+}
+
+/** Today for somebody who has not chosen Tasks: their tools, or the way to some. */
+function ownDay(tools: readonly DayTool[], actions: TodayActions): HTMLElement {
+  if (tools.length > 0) {
+    return h('div', { class: 'body ownday', 'data-scroll-key': 'ownday' }, toolRow(tools, actions));
+  }
+  return h(
+    'div',
+    { class: 'planned' },
+    h('h1', { class: 't-idle', 'data-focus-home': true, tabindex: '-1', text: TOOLS.noneToday }),
+    h('p', { class: 't-row', text: TOOLS.noneTodayLine }),
+    h('button', {
+      class: 'pill white pad',
+      type: 'button',
+      id: 'b-open-tools',
+      text: TOOLS.choose,
+      onclick: actions.onTools,
+    }),
+  );
 }
 
 /** Where the falloff is centred: on the lit block, the unlit one, or the sentence. */
@@ -39,22 +93,26 @@ export function todayScreen(
   live: PresentLive | undefined,
   actions: TodayActions,
   current?: () => TodayView,
+  tools: { tasks: boolean; day: readonly DayTool[] } = { tasks: true, day: [] },
 ): Built {
-  const header = h(
+  const top = h(
     'header',
     { class: 'hdr' },
     h('p', { class: 'date t-meta', text: view.date }),
     meButton(actions.onMe),
   );
+  if (!tools.tasks) return { nodes: [top, ownDay(tools.day, actions)] };
+  const strip = toolRow(tools.day, actions);
+  const header = strip ? [top, strip] : [top];
   switch (view.kind) {
     case 'lit': {
       const built = lantern(view.present, live!, actions);
-      return { nodes: [header, ...built.nodes], ...(built.patch ? { patch: built.patch } : {}) };
+      return { nodes: [...header, ...built.nodes], ...(built.patch ? { patch: built.patch } : {}) };
     }
     case 'idle': {
       const block = idleBlock(view.idle, actions);
       return {
-        nodes: [header, block.el],
+        nodes: [...header, block.el],
         patch() {
           const now = current?.();
           if (now?.kind === 'idle') block.set(now.idle);
@@ -62,7 +120,7 @@ export function todayScreen(
       };
     }
     case 'planned':
-      return { nodes: [header, planned(view.heading, actions)] };
+      return { nodes: [...header, planned(view.heading, actions)] };
   }
 }
 

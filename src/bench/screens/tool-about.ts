@@ -1,14 +1,12 @@
-// The medication log's evidence, in the reading page every tool has
-// (design/lantern/app/library.md 5.2). It is in the file the clinician's sheet
-// is in, because it is long and is opened about as often.
+// A tool's evidence, in the reading page every tool has
+// (design/lantern/app/library.md 5.2).
 
 import { LOG } from '../../app/strings';
 import { LIBRARY_STRINGS } from '../../kernel/library/page';
-import { library } from '../../modules/medication/library';
-import { strings as M } from '../../modules/medication/strings';
+import type { LibraryEntry } from '../../kernel/registry/types';
 import type { Built } from '../frame';
 import { h } from '../ui';
-import type { LogKit } from './medication';
+import { tierLines, type DayKit } from './daykit';
 
 /** "2026-09" as "September 2026" (answer 78). */
 const monthWords = (month: string): string =>
@@ -17,20 +15,26 @@ const monthWords = (month: string): string =>
     year: 'numeric',
   });
 
-export function aboutPage({ header, titleOf, pageOf, tierLines }: LogKit): Built {
+export function aboutPage(
+  { header, titleOf, pageOf }: DayKit,
+  key: string,
+  name: string,
+  back: string,
+  library: LibraryEntry,
+): Built {
   const L = LIBRARY_STRINGS;
   const title = titleOf(LOG.aboutTool);
-  title.setAttribute('aria-label', LOG.aboutToolSpoken(M.name));
+  title.setAttribute('aria-label', LOG.aboutToolSpoken(name));
   const part = (heading: string, text: string) => [
     h('h2', { text: heading }),
     h('p', { class: 'reading', text }),
   ];
   return pageOf(
-    'log-about',
-    header(LOG.medication),
+    key,
+    header(back),
     title,
-    h('p', { class: 't-meta soft', 'aria-hidden': 'true', text: M.name }),
-    ...tierLines(LOG.tierNotice),
+    h('p', { class: 't-meta soft', 'aria-hidden': 'true', text: name }),
+    ...tierLines(library.tier, LOG.tierNotice),
     h(
       'div',
       { class: 'prose entry' },

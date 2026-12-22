@@ -82,6 +82,8 @@ for that reason.
 
 Five places. Nothing else is top-level.
 
+**Changed, 22 December 2026.** The person chooses their tools at the first open. The Library is Tools and holds what they chose first; Tasks and Routines are tabs only while chosen; the door to Medication is in Tools, not Me; and first run asks that one question, which can be skipped. The table and rules below are as first written. See `docs/decisions/ADR-057-the-person-chooses-their-tools.md`.
+
 | Place | Holds |
 |---|---|
 | **Today** | The running task, the rest of today as timed items plus an "anytime" group, what got done, and capture |

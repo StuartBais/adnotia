@@ -19,6 +19,8 @@ This area covers the Library tab, "How we know" and the pages under it, a tool's
 
 ## 2. The map
 
+**Changed, 22 December 2026.** The tab is Tools, and holds the person’s own tools before the evidence. It names Medication, which answer 106 had kept off it. See `docs/decisions/ADR-057-the-person-chooses-their-tools.md`.
+
 | Page | Reached from | Taps from anywhere |
 |---|---|---|
 | Library | The Library tab | 1 |

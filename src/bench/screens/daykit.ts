@@ -1,0 +1,429 @@
+// What every tool that keeps a day is built from: its pages' frame, saving as
+// each answer is made, one time to a question, its records and its sheets. A page
+// is built once and moved in place, so an answer never takes it from under a
+// finger, a picker or the keyboard. Nothing here says what to do about any of it,
+// counts days, or marks one that is missing.
+
+import type { Changed, Undo } from '../../app/actions';
+import { mayOpen, type DayRecord, type DayRules } from '../../app/daylog';
+import { longDate, shortDate } from '../../app/format';
+import type { AppDomains, Page } from '../../app/state';
+import { LOG, T } from '../../app/strings';
+import { isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
+import { tierWording } from '../../kernel/library/tiers';
+import type { Tier } from '../../kernel/registry/types';
+import { numberField, openPicker, timePill, valueRow } from '../controls';
+import { TITLE, backPill, meButton, type Built } from '../frame';
+import { h, icon, sep } from '../ui';
+import type { CloseWay } from './capture';
+import { shell, type ShellProps } from './sheets';
+import type { LogSheetKind } from './logs';
+
+export interface LogDeps {
+  read: () => AppDomains;
+  write: (next: AppDomains) => void;
+  now: () => Date;
+  offer: (undo: Undo) => void;
+  /** The Undo on the Next line goes: what it would bring back is deleted. */
+  drop: () => void;
+  /** The Undo on the Next line now, if there is one. */
+  live: () => Undo | undefined;
+  announce: (text: string) => void;
+  onMe: () => void;
+  onBack: () => void;
+  /** The tab a page stands directly on, by name; undefined under another page. */
+  root: () => string | undefined;
+  onPush: (page: Page) => void;
+  onSheet: (kind: LogSheetKind, date: IsoDate, opener: string) => void;
+  onCloseSheet: (way: CloseWay) => void;
+  /** Focus on the page's title, after a tap that took what had it. */
+  onTitle: () => void;
+  /** A field on the page has the keyboard, or has let it go. */
+  onTyping: (on: boolean) => void;
+  /** Something the page waited for is here: draw it. */
+  refresh: () => void;
+}
+
+/** What is typed is kept this soon after it stops (ms), as capture's draft is. */
+const TYPED_AFTER = 300;
+
+/** A date in words, with its year only when that is not this one. */
+export const dated = (date: IsoDate, today: IsoDate): string =>
+  longDate(date) + (date.slice(0, 4) === today.slice(0, 4) ? '' : ` ${date.slice(0, 4)}`);
+
+/** "24 Nov, Tue", with its year under the same rule. */
+export function shortDated(date: IsoDate, today: IsoDate): string {
+  const { day, weekday } = shortDate(date);
+  return `${day}${date.slice(0, 4) === today.slice(0, 4) ? '' : ` ${date.slice(0, 4)}`}, ${weekday}`;
+}
+
+/**
+ * A record's parts on one line, each of the app's own kept whole (section 3.6).
+ * The separator stays with the part before it, so no line begins with one.
+ */
+export function partNodes(parts: readonly { text: string; typed: boolean }[]): (Node | string)[] {
+  return parts.flatMap((part, index) => {
+    const after = index === parts.length - 1 ? [] : ['\u00a0', sep()];
+    const nodes = part.typed
+      ? [part.text, ...after]
+      : [h('span', { class: 'nb' }, part.text, ...after)];
+    return index === 0 ? nodes : [' ', ...nodes];
+  });
+}
+
+/** The tier in the rubric's words, its first one marked, and what it is worth yet. */
+export function tierLines(tier: Tier, notice: string): HTMLElement[] {
+  const [first = '', ...rest] = tierWording(tier, 'adult').split(' ');
+  return [
+    h('p', { class: 't-meta soft tier' }, h('b', { text: first }), ` ${rest.join(' ')}`),
+    h('p', { class: 't-meta soft proposed', text: notice }),
+  ];
+}
+
+/** One question on a page: what is drawn, and how it takes the day as it is. */
+export interface Part<D> {
+  el: HTMLElement;
+  show: (day: D) => void;
+}
+
+export interface ChangeOptions {
+  /** Names a run of stops on one picker, which is one thing to undo. */
+  key?: string;
+  also?: string | undefined;
+}
+
+export type DayKit = ReturnType<typeof dayKit>;
+
+export function dayKit(deps: LogDeps) {
+  const pending = new Map<string, (state: AppDomains) => AppDomains>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function flush(): void {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+    if (pending.size === 0) return;
+    const typed = [...pending.values()];
+    pending.clear();
+    deps.write(typed.reduce((state, change) => change(state), deps.read()));
+  }
+
+  function later(id: string, change: (state: AppDomains) => AppDomains): void {
+    pending.set(id, change);
+    if (timer !== undefined) clearTimeout(timer);
+    timer = setTimeout(flush, TYPED_AFTER);
+  }
+
+  /** The last answer, so that the stops of one picker are one thing to undo. */
+  let last: { key: string; undo: Undo; since: AppDomains } | undefined;
+
+  function change(
+    make: (state: AppDomains, since: AppDomains) => Changed,
+    options: ChangeOptions = {},
+  ): void {
+    flush();
+    const live = deps.live();
+    const before = deps.read();
+    const same = options.key !== undefined && last?.key === options.key && last.undo === live;
+    const since = same && last ? last.since : before;
+    const result = make(before, since);
+    if (result.undo) {
+      deps.offer(result.undo);
+      last = { key: options.key ?? '', undo: result.undo, since };
+    }
+    deps.write(result.state);
+    // "Saved." is said once for a run of answers, not after each of them.
+    const said = result.announce === LOG.saved && live?.log === true ? undefined : result.announce;
+    const text = [said, options.also].filter(Boolean).join(' ');
+    if (text !== '') deps.announce(text);
+  }
+
+  const today = (): IsoDate => loggingDay(deps.now());
+
+  function header(back: string, more?: LogSheetKind): HTMLElement {
+    return h(
+      'header',
+      { class: 'hdr' },
+      backPill(deps.root() ?? back, deps.onBack),
+      h('span', { class: 'grow' }),
+      more === undefined
+        ? null
+        : h(
+            'button',
+            {
+              class: 'circ',
+              type: 'button',
+              id: 'b-more',
+              'aria-label': T.more,
+              onclick: () => deps.onSheet(more, today(), 'b-more'),
+            },
+            icon('more', 24),
+          ),
+      meButton(deps.onMe),
+    );
+  }
+
+  function pageOf(key: string, head: HTMLElement, title: HTMLElement, ...body: Node[]): Built {
+    return {
+      nodes: [
+        head,
+        h('div', { class: `body page log ${key}`, 'data-scroll-key': key }, title, ...body),
+      ],
+    };
+  }
+
+  const titleOf = (text: string): HTMLElement =>
+    h('h1', { class: 'page-title t-idle', ...TITLE, text });
+
+  /** A title over a second line that may run on, and a chevron. */
+  function row(
+    id: string,
+    text: string,
+    line: (Node | string)[] | string | undefined,
+    onOpen: () => void,
+  ): HTMLElement {
+    return h(
+      'li',
+      { class: 'lrow row', 'data-row': true },
+      h(
+        'button',
+        { class: 'rowbtn', type: 'button', id, onclick: onOpen },
+        h(
+          'span',
+          { class: 'rt' },
+          h('span', { text }),
+          line === undefined ? null : h('small', {}, ...(typeof line === 'string' ? [line] : line)),
+        ),
+        icon('right', 20),
+      ),
+    );
+  }
+
+  const aboutRow = (id: string, onOpen: () => void): HTMLElement =>
+    row(id, LOG.aboutTool, LOG.aboutToolLine, onOpen);
+
+  /** Typing on the page: the keys, and what is typed kept as the field is left. */
+  function watchTyping(body: HTMLElement, show: () => void): void {
+    const isTyped = (target: EventTarget | null) =>
+      target instanceof HTMLElement && target.dataset['typed'] !== undefined;
+    body.addEventListener('focusin', (event) => deps.onTyping(isTyped(event.target)));
+    body.addEventListener('input', (event) => {
+      if (isTyped(event.target)) deps.onTyping(true);
+    });
+    body.addEventListener('focusout', (event) => {
+      if (!isTyped(event.target) || !body.isConnected) return;
+      flush();
+      show();
+      if (!isTyped(event.relatedTarget)) deps.onTyping(false);
+    });
+  }
+
+  /** The questions over one tool's days. */
+  function questions<D extends DayRecord>(rules: DayRules<D>) {
+    const answer = (
+      date: IsoDate,
+      what: Readonly<Partial<D>>,
+      question: string,
+      options: ChangeOptions = {},
+    ): void =>
+      change(
+        (state, since) => rules.answer(state, date, what, question, deps.now(), since),
+        options,
+      );
+
+    const typed = (date: IsoDate, id: string, what: (day: D) => Partial<D>): void =>
+      later(id, (state) => rules.type(state, date, what(rules.dayOf(state, date)), deps.now()));
+
+    /** A time beside its question, saved at each stop and undone as one. */
+    function timePart(
+      date: IsoDate,
+      id: string,
+      text: string,
+      read: (day: D) => string | undefined,
+      write: (day: D, time: string) => Partial<D>,
+    ): Part<D> {
+      const pill = timePill(`l-${id}`, text, (time) =>
+        answer(date, write(rules.dayOf(deps.read(), date), time), text, { key: `${date} ${id}` }),
+      );
+      return { el: valueRow(`l-${id}`, text, pill.el), show: (day) => pill.set(read(day)) };
+    }
+
+    /** Hours asleep, filled in from the two times until a figure is typed. */
+    function hoursPart(date: IsoDate, text: string, hint: string): Part<D> {
+      const field = numberField({ id: 'l-hours', class: 'vnum' }, (hours) =>
+        typed(date, 'hours', () => ({ hours }) as unknown as Partial<D>),
+      );
+      field.el.setAttribute('aria-describedby', 'l-hours-h');
+      return {
+        el: h(
+          'div',
+          {},
+          valueRow('l-hours', text, field.el),
+          h('p', { class: 'hint13', id: 'l-hours-h', text: hint }),
+        ),
+        show: (day) => field.set(day['hours'] as string | undefined),
+      };
+    }
+
+    return { answer, typed, timePart, hoursPart };
+  }
+
+  /** The row that holds back what is not always asked, and what it holds. */
+  function foldRow(text: string, parts: readonly HTMLElement[], onTurn: () => void): Node[] {
+    if (parts.length === 0) return [];
+    const fold = h(
+      'div',
+      { class: 'questions', id: 'l-rest', hidden: true, 'data-list': 'questions' },
+      ...parts,
+    );
+    const turn = h(
+      'button',
+      {
+        class: 'morerow',
+        type: 'button',
+        id: 'l-more',
+        'aria-expanded': 'false',
+        'aria-controls': 'l-rest',
+        onclick: () => {
+          fold.hidden = !fold.hidden;
+          turn.setAttribute('aria-expanded', String(!fold.hidden));
+          onTurn();
+        },
+      },
+      h('span', { text }),
+      icon('down', 20),
+    );
+    return [turn, fold];
+  }
+
+  /** Every day with something in it, the newest first, and a way to add one. */
+  function recordsPage(page: {
+    key: string;
+    back: string;
+    dates: readonly IsoDate[];
+    lines: (date: IsoDate) => (Node | string)[][];
+    empty: string;
+    onOpen: (date: IsoDate) => void;
+  }): Built {
+    const rows = page.dates.map((date) =>
+      row(
+        `ld-${date}`,
+        shortDated(date, today()),
+        page
+          .lines(date)
+          .filter((line) => line.length > 0)
+          .map((line) => h('span', { class: 'ln' }, ...line)),
+        () => page.onOpen(date),
+      ),
+    );
+
+    // The phone's own date field lies over the row, so one tap opens its picker.
+    const input = h('input', {
+      type: 'date',
+      id: 'l-addday',
+      'aria-label': LOG.addDay,
+      max: today(),
+      onclick: openPicker,
+    }) as HTMLInputElement;
+    const choose = (): void => {
+      const date = input.value;
+      // A year being typed is a date at each of its digits: 0002 is not a day.
+      if (!isIsoDate(date) || date < '2000' || !mayOpen(date, today())) return;
+      input.value = '';
+      page.onOpen(date);
+    };
+    // An iPhone's calendar reports a day as soon as it is touched and stays open;
+    // the day is taken when it closes. Every other picker closes on its choice.
+    const waits = typeof CSS !== 'undefined' && CSS.supports?.('-webkit-touch-callout', 'none');
+    input.addEventListener(waits ? 'blur' : 'change', choose);
+
+    return pageOf(
+      page.key,
+      header(page.back),
+      titleOf(LOG.records),
+      ...(rows.length > 0
+        ? [h('ul', { class: 'llist', 'data-list': true }, ...rows)]
+        : [
+            h('p', { class: 'none', text: LOG.noRecords }),
+            h('p', { class: 't-meta soft', text: page.empty }),
+          ]),
+      h(
+        'label',
+        { class: 'addstep over' },
+        icon('plus', 24),
+        h('span', { text: LOG.addDay }),
+        input,
+      ),
+    );
+  }
+
+  /** "⋯": turn it off, or delete what is in it. */
+  function moreSheet(props: ShellProps, off: () => void, confirm: LogSheetKind): Built {
+    return shell(props, 'logmore', [
+      h(
+        'div',
+        { class: 'opts' },
+        h(
+          'button',
+          {
+            class: 'opt',
+            type: 'button',
+            id: 'l-off',
+            onclick: () => {
+              deps.onCloseSheet('close');
+              off();
+            },
+          },
+          h('span', { text: LOG.turnOff }),
+        ),
+      ),
+      h('p', { class: 'ts-line t-meta', text: LOG.turnOffLine }),
+      h('button', {
+        class: 'textbtn quiet m-delete',
+        type: 'button',
+        id: 'l-delete',
+        text: LOG.deleteData,
+        onclick: () => deps.onSheet(confirm, today(), 'b-more'),
+      }),
+    ]);
+  }
+
+  function deleteSheet(
+    props: ShellProps,
+    name: string,
+    gone: (state: AppDomains) => Changed,
+  ): Built {
+    return shell(props, 'delete', [
+      h('p', { class: 'ts-line t-meta', text: LOG.deleteQuestion(name) }),
+      h('button', {
+        class: 'pill quiet pad',
+        type: 'button',
+        id: 'l-delete-yes',
+        text: LOG.deleteData,
+        onclick: () => {
+          deps.onCloseSheet('close');
+          deps.drop();
+          change(gone);
+        },
+      }),
+    ]);
+  }
+
+  return {
+    today,
+    header,
+    titleOf,
+    pageOf,
+    row,
+    aboutRow,
+    change,
+    later,
+    flush,
+    holds: (id: string) => pending.has(id),
+    watchTyping,
+    questions,
+    foldRow,
+    recordsPage,
+    moreSheet,
+    deleteSheet,
+  };
+}

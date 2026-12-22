@@ -53,7 +53,7 @@ export type TimedTask = Task & { when: Timed };
 
 // ---------------------------------------------------------------- the state
 
-export type Tab = 'today' | 'tasks' | 'routines' | 'library';
+export type Tab = 'today' | 'tasks' | 'routines' | 'tools';
 export type TaskList = 'inbox' | 'today' | 'coming' | 'done';
 export type DrawerPosition = 'lip' | 'folded' | 'half' | 'open';
 
@@ -62,20 +62,39 @@ export type Page =
   | { kind: 'task'; id: string }
   | { kind: 'routine'; id: string }
   | { kind: 'newRoutine' }
+  /** "How we know", and the other pages about evidence. */
   | { kind: 'library'; topic: string }
+  /** Which tools are here: the first open's question, and the way back to it. */
+  | { kind: 'choose' }
+  /** What a tool is, before it is added. */
+  | { kind: 'tool'; id: OpenTool }
   | { kind: 'me' }
   | { kind: 'crisis' }
   | { kind: 'settings' }
   | { kind: 'about' }
   | LogPage;
 
+/** The tools a person can choose (ADR-057), in the order they are listed. */
+export type ToolId = OpenTool | 'medication';
+/** Those added with a tap. Medication asks its own question first. */
+export type OpenTool = 'tasks' | 'routines' | 'sleep';
+
+/** The pages of the tools that keep a day. Their code comes when it is wanted. */
+export type LogPage = MedicationPage | SleepPage;
+
+export type SleepPage =
+  | { kind: 'sleep' }
+  | { kind: 'sleepDay'; date: IsoDate }
+  | { kind: 'sleepRecords' }
+  | { kind: 'sleepAbout' };
+
 /**
- * The medication log's pages, all behind Me's "Medication" row. `medication` is
+ * The medication log's pages, behind Medication in Tools and on Today. `medication` is
  * the door while the log is off and its index once it is on; the rest are
  * under it (design/lantern/app/medication-sleep.md). `logSheet` is the Daily
  * record page and the four after it are under that one (report.md).
  */
-export type LogPage =
+export type MedicationPage =
   | { kind: 'medication' }
   | { kind: 'logDay'; date: IsoDate }
   | { kind: 'logRecords' }
@@ -87,7 +106,8 @@ export type LogPage =
   | { kind: 'logBefore' }
   | { kind: 'logAbout' };
 
-const LOG_PAGES: readonly string[] = [
+const SLEEP_PAGES: readonly string[] = ['sleep', 'sleepDay', 'sleepRecords', 'sleepAbout'];
+const MEDICATION_PAGES: readonly string[] = [
   'medication',
   'logDay',
   'logRecords',
@@ -100,7 +120,11 @@ const LOG_PAGES: readonly string[] = [
   'logAbout',
 ];
 
-export const isLogPage = (page: Page): page is LogPage => LOG_PAGES.includes(page.kind);
+export const isSleepPage = (page: Page): page is SleepPage => SLEEP_PAGES.includes(page.kind);
+export const isMedicationPage = (page: Page): page is MedicationPage =>
+  MEDICATION_PAGES.includes(page.kind);
+export const isLogPage = (page: Page): page is LogPage =>
+  isSleepPage(page) || isMedicationPage(page);
 
 /** Where the person was, written on hide and on a page change. */
 export interface AppUi {
@@ -152,6 +176,11 @@ export interface AppState {
    * turned off, which leaves the log itself where it is.
    */
   medicationOn?: boolean;
+  /**
+   * The tools chosen, Medication aside, whose own answer is above. Absent until
+   * the first open's question has been answered or skipped (ADR-057).
+   */
+  tools?: readonly OpenTool[];
   /** The days the clinician's sheet covers. Absent is the last 30. */
   logCover?: LogCover;
 }
@@ -1146,7 +1175,8 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
-const TABS: readonly Tab[] = ['today', 'tasks', 'routines', 'library'];
+const TABS: readonly Tab[] = ['today', 'tasks', 'routines', 'tools'];
+export const OPEN_TOOLS: readonly OpenTool[] = ['tasks', 'routines', 'sleep'];
 const LISTS: readonly TaskList[] = ['inbox', 'today', 'coming', 'done'];
 
 function isPage(value: unknown): value is Page {
@@ -1157,6 +1187,12 @@ function isPage(value: unknown): value is Page {
       return typeof value['id'] === 'string';
     case 'library':
       return typeof value['topic'] === 'string';
+    case 'tool':
+      return OPEN_TOOLS.includes(value['id'] as OpenTool);
+    case 'choose':
+    case 'sleep':
+    case 'sleepRecords':
+    case 'sleepAbout':
     case 'newRoutine':
     case 'me':
     case 'crisis':
@@ -1173,6 +1209,7 @@ function isPage(value: unknown): value is Page {
     case 'logAbout':
       return true;
     case 'logDay':
+    case 'sleepDay':
       return isIsoDate(value['date']);
     default:
       return false;
@@ -1185,7 +1222,9 @@ function isMark(value: unknown): value is { taskId: string; at: string } {
 
 function readUi(value: unknown): AppUi | undefined {
   if (!isRecord(value) || typeof value['at'] !== 'string') return undefined;
-  if (!TABS.includes(value['tab'] as Tab) || !LISTS.includes(value['list'] as TaskList)) {
+  // Tools was the Library until December 2026 (ADR-057).
+  const tab = (value['tab'] === 'library' ? 'tools' : value['tab']) as Tab;
+  if (!TABS.includes(tab) || !LISTS.includes(value['list'] as TaskList)) {
     return undefined;
   }
   const stack = Array.isArray(value['stack']) ? value['stack'] : [];
@@ -1199,7 +1238,7 @@ function readUi(value: unknown): AppUi | undefined {
   const focus = value['focus'];
   const ui: AppUi = {
     at: value['at'],
-    tab: value['tab'] as Tab,
+    tab,
     stack: [...stack],
     list: value['list'] as TaskList,
     scroll,
@@ -1257,6 +1296,9 @@ function readApp(value: unknown): AppState {
   if (cover !== 'since' && cover !== 'all' && !(isCount(cover) && cover >= 1)) {
     delete bench['logCover'];
   }
+  const tools = value['tools'];
+  if (Array.isArray(tools)) bench['tools'] = OPEN_TOOLS.filter((id) => tools.includes(id));
+  else delete bench['tools'];
   const ui = readUi(value['ui']);
   if (ui) bench['ui'] = ui;
   else delete bench['ui'];
@@ -1478,8 +1520,24 @@ function readRecords(domains: DomainsState, now: Date): DomainsState {
  */
 export function migrateApp(domains: DomainsState, now: Date): AppDomains {
   const { focus: _focus, ...rest } = readRecords(domains, now);
-  const read = { ...rest, bench: readApp(domains['bench']) } as AppDomains;
+  const read = keepTools({ ...rest, bench: readApp(domains['bench']) } as AppDomains);
   return dayBoundary(closeForgotten(read, now).state, now);
+}
+
+/**
+ * Somebody who had something in the app before it asked what they wanted keeps
+ * what was there, and is not asked (ADR-057).
+ */
+function keepTools(state: AppDomains): AppDomains {
+  const { bench } = state;
+  const used =
+    state.tasks.length > 0 ||
+    state.routines.routines.length > 0 ||
+    state.medication !== undefined ||
+    bench.medicationOn === true ||
+    bench.drafts.capture !== undefined;
+  if (bench.tools !== undefined || !used) return state;
+  return { ...state, bench: { ...bench, tools: ['tasks', 'routines'] } };
 }
 
 // ---------------------------------------------------------------- two tabs

@@ -27,7 +27,7 @@ export const CHANGED = {
 /** About this prototype. */
 export const ABOUT = {
   what: 'A prototype of the phone app, made to be held and tried. It is not the finished app.',
-  data: 'What you do here stays in this browser, unencrypted, under its own name. That includes anything you write in the medication log here: there is no passcode in the prototype, so anyone who can open this browser can read it. A copy added to the home screen keeps its data apart from Safari’s. In a Private Browsing tab, it lasts only until the tab is closed.',
+  data: 'What you do here stays in this browser, unencrypted, under its own name. That includes anything you write in Sleep or the medication log here: there is no passcode in the prototype, so anyone who can open this browser can read it. A copy added to the home screen keeps its data apart from Safari’s. In a Private Browsing tab, it lasts only until the tab is closed.',
   keepsNothing:
     'This browser is not letting the prototype keep anything, so it starts again on every reload. Blocking all cookies does this.',
   homeTitle: 'On the home screen',
@@ -70,6 +70,14 @@ export const ABOUT = {
       ],
     },
     {
+      title: 'Your tools',
+      items: [
+        'Delete everything on this page brings back the first question. Pick what you would really use, and see whether each is easy to find afterwards.',
+        'With Tasks not picked: whether Today still feels like yours, with only the names of your tools on it.',
+        'Whether you mind “Medication” showing on Today, where somebody beside you could read it.',
+      ],
+    },
+    {
       title: 'The clinician’s sheet',
       items: [
         'In the medication log, Daily record, Read the sheet, then Print or save as PDF: whether the phone’s print sheet opens, in a tab and from the home screen, and how many pages it says.',
@@ -97,7 +105,7 @@ export const ABOUT = {
   ],
   leftOutTitle: 'Left out',
   leftOut:
-    'Family is not in the prototype. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
+    'Family, Mindfulness, Exercise, Thinking tools and Preparing for an assessment are not in the prototype yet, and a routine can be looked at but not run. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
   /** The first build keeps its own address and everything recorded in it (ADR-056). */
   firstTitle: 'The first version',
   first:

@@ -7,9 +7,8 @@
 // another domain. Nothing here works anything out from the answers but the hours
 // between two times, which the page shows as filled in.
 
-import { compareIsoDates, sortIsoDates, type IsoDate } from '../kernel/dates';
+import type { IsoDate } from '../kernel/dates';
 import type { Baseline } from '../kernel/store/document';
-import type { MedicationLog } from '../kernel/store/domains';
 import { carriedValue } from '../kernel/today/carry';
 import {
   describePrescription,
@@ -17,19 +16,18 @@ import {
   type MedicationDay,
   type RecordPart,
 } from '../modules/medication/records';
-import { derive, today as FIELDS } from '../modules/medication/today';
-import type { Changed, Undo } from './actions';
+import { today as FIELDS } from '../modules/medication/today';
+import type { Changed } from './actions';
+import { dayRules, filled, type DayRecord } from './daylog';
 import { longDate } from './format';
 import type { AppDomains } from './state';
 import { LOG } from './strings';
 
 /** A day of the log: the module's fields, and the three texts its report reads. */
-export interface LogDay extends MedicationDay {
-  [key: string]: unknown;
+export interface LogDay extends MedicationDay, DayRecord {
   win?: string;
   miss?: string;
   notes?: string;
-  createdAt?: string;
 }
 
 type Days = Readonly<Record<IsoDate, LogDay>>;
@@ -43,32 +41,9 @@ export const PRESCRIPTION = ['med', 'dose', 'unit', 'times'] as const;
  */
 const NOT_ABOUT_THE_DOSE = new Set(['bed', 'wake', 'hours', 'win', 'miss', 'notes']);
 
-/** Keys that are the app's own, not something the person wrote. */
-const OWN = new Set(['createdAt', '_derived']);
-
 export const isOn = (state: AppDomains): boolean => state.bench.medicationOn === true;
 
 const daysOf = (state: AppDomains): Days => (state.medication?.days ?? {}) as Days;
-
-export const dayOf = (state: AppDomains, date: IsoDate): LogDay => daysOf(state)[date] ?? {};
-
-export function filled(value: unknown): boolean {
-  if (value === undefined || value === null || value === '') return false;
-  if (Array.isArray(value)) return value.length > 0;
-  return typeof value !== 'object' || Object.values(value).some(filled);
-}
-
-/** Whether the person has written anything in a day. */
-const written = (day: LogDay): boolean =>
-  Object.entries(day).some(([key, value]) => !OWN.has(key) && filled(value));
-
-/** Every day with something written in it, the newest first. */
-export function writtenDays(state: AppDomains): IsoDate[] {
-  const days = daysOf(state);
-  return sortIsoDates(Object.keys(days))
-    .filter((date) => written(days[date] ?? {}))
-    .reverse();
-}
 
 // ---------------------------------------------------------------- carrying
 
@@ -113,117 +88,12 @@ export function takenOn(state: AppDomains, date: IsoDate): Taken {
 
 // ---------------------------------------------------------------- writing a day
 
-function withDay(state: AppDomains, date: IsoDate, day: LogDay | undefined): AppDomains {
-  const { [date]: _was, ...rest } = daysOf(state);
-  const log: MedicationLog = {
-    ...state.medication,
-    days: day === undefined ? rest : { ...rest, [date]: day },
-  };
-  return { ...state, medication: log };
-}
-
-/**
- * Hours follow from the two times until the person types their own; which it is
- * is kept in `_derived` (ADR-014). A typed figure taken away again goes back to
- * following them.
- */
-function withHours(day: LogDay, typed: boolean): LogDay {
-  const { _derived: _was, ...rest } = day;
-  const automatic = (day['_derived'] as { hours?: string } | undefined)?.hours;
-  const own = filled(day.hours) && (typed || day.hours !== automatic);
-  if (own) return rest;
-  const { hours: _gone, ...bare } = rest;
-  const { hours } = derive(bare) as { hours?: string };
-  return hours === undefined ? bare : { ...bare, hours, _derived: { hours } };
-}
-
-/** The day with these answers in it. An answer taken back leaves no key behind. */
-function answered(
-  state: AppDomains,
-  date: IsoDate,
-  change: Readonly<Partial<LogDay>>,
-  now: Date,
-): LogDay {
-  const keys = Object.keys(change);
-  const before = dayOf(state, date);
-  const day: LogDay = {
-    ...(keys.every((key) => NOT_ABOUT_THE_DOSE.has(key)) ? {} : takenOn(state, date).values),
-    ...before,
-    ...change,
-  };
-  for (const key of keys) if (!filled(day[key])) delete day[key];
-  const next = keys.some((key) => ['bed', 'wake', 'hours'].includes(key))
-    ? withHours(day, keys.includes('hours'))
-    : day;
-  // Set once and never moved: the report tells a day written then from one
-  // filled in later by it.
-  return { ...next, createdAt: before.createdAt ?? now.toISOString() };
-}
-
-/**
- * Takes a change to one day back, key by key, on the day as it is when Undo is
- * pressed, so a sentence typed in the meantime stands. A day the change began
- * goes with it.
- */
-function backTo(date: IsoDate, before: LogDay | undefined, after: LogDay): Undo['inverse'] {
-  const was = before ?? {};
-  const moved = [...new Set([...Object.keys(was), ...Object.keys(after)])].filter(
-    (key) => JSON.stringify(was[key]) !== JSON.stringify(after[key]),
-  );
-  return (state) => {
-    const day: LogDay = { ...dayOf(state, date) };
-    for (const key of moved) {
-      if (key === 'createdAt') continue;
-      if (was[key] === undefined) delete day[key];
-      else day[key] = was[key];
-    }
-    return withDay(state, date, before === undefined && !written(day) ? undefined : day);
-  };
-}
-
-/**
- * An answer on the entry's page, or in the sheet for what is taken: saved as it
- * is made, with six seconds to take it back. `label` is the question. `since` is
- * the state to go back to when several changes are one act: the wheels of a time
- * picker report each stop.
- */
-export function answer(
-  state: AppDomains,
-  date: IsoDate,
-  change: Readonly<Partial<LogDay>>,
-  label: string,
-  now: Date,
-  since: AppDomains = state,
-): Changed {
-  const day = answered(state, date, change, now);
-  const before = daysOf(since)[date];
-  return {
-    state: withDay(state, date, day),
-    announce: LOG.saved,
-    undo: {
-      lines: { line1: LOG.savedLine, line2: label },
-      name: LOG.undo(label),
-      inverse: backTo(date, before, day),
-      about: [],
-      log: true,
-    },
-  };
-}
-
-/** Words being typed: kept as they are, with nothing said and nothing to undo. */
-export function type(
-  state: AppDomains,
-  date: IsoDate,
-  change: Readonly<Partial<LogDay>>,
-  now: Date,
-): AppDomains {
-  const day = answered(state, date, change, now);
-  // A field opened, cleared and left begins no day.
-  if (daysOf(state)[date] === undefined && !Object.keys(change).some((key) => filled(day[key]))) {
-    return state;
-  }
-  return withDay(state, date, day);
-}
+/** A day of the log, by the rules every tool that keeps a day shares. */
+export const { dayOf, writtenDays, answer, type } = dayRules<LogDay>(
+  'medication',
+  (state, date, keys) =>
+    keys.every((key) => NOT_ABOUT_THE_DOSE.has(key)) ? {} : takenOn(state, date).values,
+);
 
 /** The detail about one side effect, with this in it. */
 export function withDetail(
@@ -293,10 +163,6 @@ export function recordRow(state: AppDomains, date: IsoDate): RecordRow {
     ].filter((text) => text !== ''),
   };
 }
-
-/** Whether a day may be opened: any but one still to come. */
-export const mayOpen = (date: IsoDate, today: IsoDate): boolean =>
-  compareIsoDates(date, today) <= 0;
 
 // ---------------------------------------------------------------- Before medication
 

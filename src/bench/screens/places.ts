@@ -1,17 +1,16 @@
 // Me and the pages pushed under it (design/lantern/SPEC.md section 12). Me
 // holds "If things are bad right now", two taps from anywhere, Settings, and
 // About this prototype, where the scenario buttons are. Tasks, Routines and
-// Library have screens of their own.
+// Tools have screens of their own.
 
 import { CRISIS_LINK } from '../../app/strings';
 import { ABOUT } from '../words';
 import { CRISIS_LINES, CRISIS_REVIEWED, CRISIS_STRINGS } from '../../kernel/shell/crisis';
 import { SCENARIOS, type ScenarioId } from '../example';
 import type { Page, Tab } from '../../app/state';
-import { T } from '../../app/strings';
+import { T, TOOLS } from '../../app/strings';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, icon } from '../ui';
-import { LOG } from '../../app/strings';
 
 export interface PlaceActions {
   onMe: () => void;
@@ -26,7 +25,7 @@ export const BACK_TO: Record<Tab, string> = {
   today: T.today,
   tasks: T.tasks,
   routines: T.routines,
-  library: T.library,
+  tools: T.tools,
 };
 
 /** The header of a page one level under Me: "Back", spoken "Back to Me", and Me as current. */
@@ -57,17 +56,19 @@ function row(text: string, onOpen: () => void, id: string): HTMLElement {
  * Me: a place, pushed over the current tab. No tab is current on it; its own
  * pill is, drawn at the right as on every screen (answer 72). Its first row
  * is the crisis page, so help is two taps from any screen; then Settings,
- * Medication, and About this prototype. The Medication row reads the same
- * whether the log is on or off, so it tells nobody which. Family, which SPEC 12
- * puts here too, is left out of the prototype, and About says so.
+ * and About this prototype. Medication is with the other tools (ADR-057).
+ * Family, which SPEC 12 puts here too, is left out of the prototype, and About
+ * says so.
  */
-export function meScreen(actions: PlaceActions): Built {
+export function meScreen(actions: PlaceActions, asking = false): Built {
   return {
     nodes: [
       h(
         'header',
         { class: 'hdr' },
         h('h1', { class: 'place-title t-place', ...TITLE, text: T.me }),
+        // The tabs are the way out of Me. Over the first open's question there are none.
+        asking ? backPill(TOOLS.question, actions.onBack, T.back) : null,
         // Me is the current place here, and no tab is (answer 72; SPEC 9.10).
         meButton(actions.onMe, 'b-me', true),
       ),
@@ -79,7 +80,6 @@ export function meScreen(actions: PlaceActions): Built {
           { class: 'menu', 'data-list': true },
           row(T.crisis, () => actions.onPush({ kind: 'crisis' }), 'm-crisis'),
           row(T.settings, () => actions.onPush({ kind: 'settings' }), 'm-settings'),
-          row(LOG.medication, () => actions.onPush({ kind: 'medication' }), 'm-medication'),
           row(T.about, () => actions.onPush({ kind: 'about' }), 'm-about'),
         ),
       ),
