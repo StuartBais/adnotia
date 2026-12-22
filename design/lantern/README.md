@@ -11,7 +11,7 @@ A dark charcoal canvas lit by one sentence, the step you are on, in very large w
 ## What is here
 
 - `board.html` is the board: a header showing the capsule at every size, thirteen phones at 390 × 844 (Today running and paused, the rest of today, a task opened in charcoal and in white, Focus, capture, Tasks in charcoal and in white, nothing running, nothing planned, the running task's page and Routines) and the Lock Screen strip.
-- `shots/board.png` is its render at twice the size, `shots/NN-*.png` is each phone on its own, and `shots/10-live-activity.png` is the strip outside the app.
+- `shots/board.png` is its render, `shots/NN-*.png` is each phone on its own, and `shots/10-live-activity.png` is the strip outside the app.
 - `SPEC.md` is the full specification the board was drawn from: the capsule's rules, every screen top to bottom, tokens with measured contrast, type, components, motion, accessibility, what was left out, and the decisions the design depends on (section 14).
 
 ## How it was made
