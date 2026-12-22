@@ -309,6 +309,17 @@ describe('what a browser extension can see', () => {
     expect(text).toContain('opened from your own disk');
   });
 
+  it('does not give every browser the file permission only Chrome has', () => {
+    // Firefox lets an extension allowed on every site run on file pages too.
+    expect(text).toContain('In Chrome an extension has to be given permission for files');
+    expect(text).toContain('Other browsers may not ask');
+  });
+
+  it('does not say the one-file version cannot be locked from disk', () => {
+    expect(text).not.toContain('except for the passcode');
+    expect(text).toContain('it can still be locked with a passcode in Chrome and Firefox');
+  });
+
   it('never says it has scanned, checked or found anything', () => {
     // The wording that would turn an honest statement into a false all-clear.
     expect(text).not.toMatch(/\b(we scanned|no extensions found|none detected|you are safe)\b/i);

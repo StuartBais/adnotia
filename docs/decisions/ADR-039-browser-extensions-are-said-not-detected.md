@@ -116,3 +116,11 @@ so nobody sets a code believing it does more than it does.
   accepted a three-digit code passed them. That is now two false-passing tests
   found by mutation in this repository, both the same shape.
 - Eleven mutations were run and all were caught.
+
+## Note, 22 December 2026: the file permission is Chrome's
+
+"Extensions have to be granted access to `file://` URLs separately" describes
+Chrome's "Allow access to file URLs" setting. It is not a rule of browsers:
+in Firefox an extension allowed on every site can run on file pages with no
+separate step. About now names Chrome and says other browsers may not ask. The
+advice stands; the reason given for it was too wide.

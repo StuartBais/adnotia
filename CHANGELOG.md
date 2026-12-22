@@ -231,6 +231,11 @@ waiting on a person.
 
 ### Fixed
 
+- Setting a passcode at first run and reloading straight away no longer brings first run
+  back with a passcode step that fails and says nothing was encrypted.
+- About no longer says the one-file version cannot be locked when opened from disk. It can,
+  in Chrome and Firefox. It also no longer says every browser keeps extensions away from
+  files by default: that is Chrome's rule, and other browsers may not ask.
 - A backup could be sealed with a passphrase that would not survive being stolen. The rule
   was eight characters of anything, so "coolthis" was allowed, and eight lowercase letters
   is hours of one graphics card. It now asks for at least twelve and turns away the shapes
