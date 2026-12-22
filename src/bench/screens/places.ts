@@ -11,6 +11,7 @@ import type { Page, Tab } from '../../app/state';
 import { T } from '../../app/strings';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, icon } from '../ui';
+import { LOG } from '../../app/strings';
 
 export interface PlaceActions {
   onMe: () => void;
@@ -55,9 +56,10 @@ function row(text: string, onOpen: () => void, id: string): HTMLElement {
 /**
  * Me: a place, pushed over the current tab. No tab is current on it; its own
  * pill is, drawn at the right as on every screen (answer 72). Its first row
- * is the crisis page, so help is two taps from any screen; then Settings and
- * About this prototype. Medication and Family, which SPEC 12 puts here, are
- * left out of the prototype, and About says so.
+ * is the crisis page, so help is two taps from any screen; then Settings,
+ * Medication, and About this prototype. The Medication row reads the same
+ * whether the log is on or off, so it tells nobody which. Family, which SPEC 12
+ * puts here too, is left out of the prototype, and About says so.
  */
 export function meScreen(actions: PlaceActions): Built {
   return {
@@ -74,9 +76,10 @@ export function meScreen(actions: PlaceActions): Built {
         { class: 'body', 'data-scroll-key': 'me' },
         h(
           'ul',
-          { class: 'menu' },
+          { class: 'menu', 'data-list': true },
           row(T.crisis, () => actions.onPush({ kind: 'crisis' }), 'm-crisis'),
           row(T.settings, () => actions.onPush({ kind: 'settings' }), 'm-settings'),
+          row(LOG.medication, () => actions.onPush({ kind: 'medication' }), 'm-medication'),
           row(T.about, () => actions.onPush({ kind: 'about' }), 'm-about'),
         ),
       ),

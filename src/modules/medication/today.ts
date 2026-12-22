@@ -7,7 +7,8 @@
 // Declared cost totals forty seconds, which is the whole of the budget. Four of
 // them are the log's own night, which is optional and folded away.
 
-import { hoursBetween, type TodayField } from '../../kernel/index';
+import { hoursBetween } from '../../kernel/dates/index';
+import type { TodayField } from '../../kernel/registry/types';
 import {
   ADHERENCE,
   ANCHORS,

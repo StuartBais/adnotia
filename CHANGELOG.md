@@ -27,6 +27,11 @@ waiting on a person.
 
 ### Added
 
+- The prototype has the medication log, in the new design, behind Medication in Me. It is off
+  until you say you take medication for ADHD. It keeps today's entry, any other day, a record
+  of each, and what things were like before. The sheet for a clinician is not in it yet. It is
+  separate from the log in the first version, and the prototype has no passcode, so what you
+  write in it is not encrypted.
 - The backup file has a written specification, enough to open one without Adnotia, in
   `docs/10-backup-format.md`.
 - Adnotia now says what a browser extension can see, and offers a passcode at the start.

@@ -84,7 +84,9 @@ Section 21 lists eleven questions for the owner. So the build is not held up, it
   A web page cannot draw any of them. No picture page stands in for them either: the board already shows them.
 - **Larger text.** This covers the `[data-ax]` layouts in SPEC 11: Pause as a circle, the capsule growing to 88, and "Inbox ⌄". It also covers Bold Text, custom accessibility actions and the Large Content Viewer. The web can follow iOS Dynamic Type only roughly, through `font: -apple-system-body`; that is a finding for the build decision, not work for this round.
 - **Haptics.** iOS has no web API for them. The checkbox-switch trick is undocumented, so it is left out.
-- **Medication and Family** rows in Me. They are left out, and About says so.
+- **The Family** row in Me. It is left out, and About says so. (Medication was left out of the
+  first round too, and was added on 22 December 2026 from `app/medication-sleep.md`, less the
+  sheet for a clinician.)
 - **Library content, rewards beyond "List what got done today", reminders, and the celebrate acknowledgement.**
 - **Offline use.** `/bench/` is not precached and stays that way.
 - **What SPEC marks "not yet designed":** the left-handed dock, charcoal sheets and keyboard at night, the child's surface and the clinician's sheet.
@@ -243,7 +245,7 @@ These are facts read from the tree on 25 November 2026.
 | The comparison harness | **A Playwright script in the scratchpad,** not committed | Matches how the board renders are made, and adds no dependency |
 | Bench checks after the build | **In `page.test.ts` and `check-budget.mjs`,** not `check-built.mjs` | Fewer places to change |
 | The covered row | **One fixed gradient** at the list's bottom edge. At rest, the list's visible height is cut to a row boundary, so that row is the covered one | No per-row JavaScript |
-| Medication, Family, Outside the app, haptics, large-text layouts, celebrate | **Out** | See scope |
+| Family, the clinician's sheet, Outside the app, haptics, large-text layouts, celebrate | **Out** | See scope |
 
 ---
 

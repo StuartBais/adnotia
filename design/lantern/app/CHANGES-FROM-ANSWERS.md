@@ -122,6 +122,10 @@ State: done.
 
 ### `medication-sleep.md`, its board and shots
 
+Built in the prototype, 22 December 2026: every medication page this document
+draws, in `src/app/medication.ts` and `src/bench/screens/medication.ts`. Not
+built: the report and Sleep in the Library.
+
 State: done, with one difference. B was not kept on the board: its four phones
 and the entry on white places (phone 11) were removed. Two things an answer
 does not settle are left as drawn: the index page has no summary, so its tier

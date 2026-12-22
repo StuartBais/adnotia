@@ -33,7 +33,7 @@ export interface ShellProps {
  * The sheet itself, holding `body`. Its title takes focus where nothing in
  * the sheet does, so the sheet is where a screen reader is when it opens.
  */
-function shell(props: ShellProps, kind: string, body: Node[]): Built {
+export function shell(props: ShellProps, kind: string, body: Node[]): Built {
   const ride = props.ride
     ? capsule({
         view: props.ride.view,

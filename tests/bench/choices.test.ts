@@ -92,12 +92,34 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
             visit('p-addstep', `${row}: add a step`);
             visit('b-focus', `${row}: focus`);
           });
-        /** Me and the three pages under it, from wherever this is. */
+        /** Me and the pages under it, from wherever this is. */
         const me = (from: string) =>
           visit('b-me', `${from}: me`, () => {
             visit('m-crisis', `${from}: crisis`);
             visit('m-settings', `${from}: settings`);
             visit('m-about', `${from}: about`);
+            // The medication log: its door, and once it is on, every page and
+            // sheet behind it (medication-sleep.md section 3).
+            visit('m-medication', `${from}: medication`, () => {
+              if (from !== 'today') return;
+              visit('m-logAbout', 'log: about');
+              byId(m, 'l-yes')!.click();
+              count('log: index');
+              visit('m-logDay', 'log: entry', () => {
+                byId(m, 'l-more')!.click();
+                count('log: entry, open');
+                byId(m, 'l-side-dry')!.click();
+                byId(m, 'l-rebound-mild')!.click();
+                count('log: entry, with follow-ups');
+                visit('l-take', 'log: what you take', () => visit('lt-times', 'log: times'));
+              });
+              for (const page of ['m-logRecords', 'm-logSheet', 'm-logBefore']) {
+                visit(page, `log: ${page}`);
+              }
+              visit('b-more', 'log: more');
+              byId(m, 'b-more')!.click();
+              visit('l-delete', 'log: delete');
+            });
           });
 
         count('today');

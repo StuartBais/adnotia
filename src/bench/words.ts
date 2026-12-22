@@ -27,7 +27,7 @@ export const CHANGED = {
 /** About this prototype. */
 export const ABOUT = {
   what: 'A prototype of the phone app, made to be held and tried. It is not the finished app.',
-  data: 'What you do here stays in this browser, unencrypted, under its own name. A copy added to the home screen keeps its data apart from Safari’s. In a Private Browsing tab, it lasts only until the tab is closed.',
+  data: 'What you do here stays in this browser, unencrypted, under its own name. That includes anything you write in the medication log here: there is no passcode in the prototype, so anyone who can open this browser can read it. A copy added to the home screen keeps its data apart from Safari’s. In a Private Browsing tab, it lasts only until the tab is closed.',
   keepsNothing:
     'This browser is not letting the prototype keep anything, so it starts again on every reload. Blocking all cookies does this.',
   homeTitle: 'On the home screen',
@@ -90,11 +90,11 @@ export const ABOUT = {
   ],
   leftOutTitle: 'Left out',
   leftOut:
-    'Medication and Family are not in the prototype. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
+    'Family is not in the prototype, and nor is the medication log’s sheet for a clinician. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
   /** The first build keeps its own address and everything recorded in it (ADR-056). */
   firstTitle: 'The first version',
   first:
-    'The first version of Adnotia, with the medication log, the report and Family, is still here, and so is anything you kept in it. The prototype does not read it.',
+    'The first version of Adnotia, with the medication log, the report and Family, is still here, and so is anything you kept in it. The prototype does not read it, and its medication log is a separate one.',
   firstAction: 'Open the first version',
   /** Safari's own page zoom, the "aA" menu, which is not the phone's text size (answer 23). */
   zoom: 'With Safari’s own page zoom, under “aA”, Today, Focus and capture can be used up to 200%, where a long step is reached by scrolling it. Past 150% the other screens crowd, and that is not in this round.',
@@ -105,3 +105,7 @@ export const ABOUT = {
   deleteAll: 'Delete everything',
   deleteConfirm: 'Delete everything the prototype keeps in this browser?',
 } as const;
+
+/** Where the medication log's sheet for a clinician will be. */
+export const SHEET_NOT_YET =
+  'The sheet is not in the prototype yet. What you write in the log is kept in the shape it reads.';
