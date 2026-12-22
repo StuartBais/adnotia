@@ -19,6 +19,17 @@ smokeTest(manifest);
 
 const context = { dates: Object.keys(thirtyDays.days).sort(), days: thirtyDays.days };
 
+/** The same thirty days with one night on all of them, or with none. */
+function withNights(night: { bed: string; wake: string; hours?: string } | undefined) {
+  const days = Object.fromEntries(
+    Object.entries(context.days).map(([date, day]) => {
+      const { bed: _bed, wake: _wake, hours: _hours, ...rest } = day;
+      return [date, { ...rest, ...night } as MedicationDay];
+    }),
+  );
+  return { ...context, days };
+}
+
 /** Sections are found by id, never by position: the order is the report's, not this file's. */
 function section(id: string) {
   const found = manifest.contributes.reports?.find((entry) => entry.id === id);
@@ -104,21 +115,14 @@ describe('medication: where things stand', () => {
     expect(labels).toEqual(['Efficacy', 'Duration', 'Tolerability', 'Adherence']);
   });
 
-  it('says nothing about a waking day without the sleep module', () => {
-    const standing = summariseStanding(context);
+  it('says nothing about a waking day when no night was written', () => {
+    const standing = summariseStanding(withNights(undefined));
     expect(standing?.waking).toBeUndefined();
     expect(lines(standing!)[1]?.body).not.toContain('waking day');
   });
 
-  it('uses sleep when it is there, as a declared optional dependency', () => {
-    const withSleep = summariseStanding({
-      ...context,
-      moduleDays: {
-        sleep: Object.fromEntries(
-          context.dates.map((date) => [date, { bed: '23:00', wake: '07:00' }]),
-        ),
-      },
-    });
+  it('takes the waking day from the log’s own nights', () => {
+    const withSleep = summariseStanding(withNights({ bed: '23:00', wake: '07:00' }));
     expect(withSleep?.waking).toBe('16h');
     expect(lines(withSleep!)[1]?.body).toContain('across a 16h waking day');
   });
@@ -189,9 +193,61 @@ describe('medication: the Library entry', () => {
   });
 });
 
-describe('medication: the dependency on sleep', () => {
-  it('is declared, because it reads another module’s data', () => {
-    expect(manifest.dependencies).toEqual(['sleep']);
+describe('medication: linked to nothing', () => {
+  it('reads no other module’s data (ADR-043, decision 7)', () => {
+    expect(manifest.dependencies).toEqual([]);
+  });
+});
+
+describe('medication: the log’s own night', () => {
+  const night = { bed: '23:00', wake: '07:00', hours: '7.5' };
+  const sleep = section('medication.sleep');
+
+  it('prints two lines and no table (answers 81 and 163)', () => {
+    const two = { dates: ['2026-09-01', '2026-09-02'], days: { '2026-09-01': night } };
+    const html = sleep.render(two);
+    expect(html.match(/<p /g)).toHaveLength(2);
+    expect(html).toContain('1 of 2 nights recorded.');
+    expect(html).toContain('<b>7.5h</b> recorded as time asleep');
+    expect(html).not.toContain('<table');
+    expect(sleep.renderText(two).split('\n')).toHaveLength(4);
+  });
+
+  it('is left out when there are no nights', () => {
+    expect(sleep.when?.(withNights(undefined))).toBe(false);
+  });
+
+  it('averages bed times across midnight rather than around noon', () => {
+    const straddling = {
+      dates: ['2026-09-01', '2026-09-02'],
+      days: {
+        '2026-09-01': { bed: '23:40', wake: '07:00' },
+        '2026-09-02': { bed: '00:20', wake: '07:00' },
+      },
+    };
+    expect(sleep.renderText(straddling)).toContain('Typically 12am to 7am');
+  });
+
+  it('draws its band under the cover', () => {
+    const parts = medicationTimeline.parts({ ...night, onset: '09:30', woreOff: '16:30' });
+    expect(parts.bands?.map((band) => band.className)).toEqual(['sleepband', 'coverband']);
+  });
+
+  it('does not make a day at a dose out of a night', () => {
+    expect(groupByDose(['2026-09-01'], { '2026-09-01': night })).toEqual([]);
+  });
+
+  it('fills hours in from the two times, and carries no night forward', () => {
+    expect(manifest.derive?.({ bed: '23:40', wake: '07:00' })).toEqual({ hours: '7.25' });
+    expect(manifest.derive?.({ bed: '23:40' })).toEqual({});
+    const fields = manifest.contributes.today!.filter((f) =>
+      ['bed', 'wake', 'hours'].includes(f.id),
+    );
+    expect(fields).toHaveLength(3);
+    for (const field of fields) {
+      expect(field.optional).toBe(true);
+      expect(field.carry).toBeUndefined();
+    }
   });
 });
 
@@ -350,16 +406,13 @@ describe('medication: how each dose performed', () => {
     expect(rendered).toMatch(/\d+ days<\/span>/);
   });
 
-  it('leaves out the sleep line entirely without the sleep module', () => {
-    const [level] = summariseLevels(context);
+  it('leaves out the sleep line entirely when no night was written', () => {
+    const [level] = summariseLevels(withNights(undefined));
     expect(levelLines(level!).some((line) => line.startsWith('Sleep'))).toBe(false);
   });
 
-  it('adds the sleep line when sleep is there', () => {
-    const nights = Object.fromEntries(
-      context.dates.map((date) => [date, { bed: '23:00', wake: '07:00', hours: '8' }]),
-    );
-    const [level] = summariseLevels({ ...context, moduleDays: { sleep: nights } });
+  it('adds the sleep line from the log’s own nights', () => {
+    const [level] = summariseLevels(withNights({ bed: '23:00', wake: '07:00', hours: '8' }));
     const sleepLine = levelLines(level!).find((line) => line.startsWith('Sleep'));
     expect(sleepLine).toContain('8.0h');
     expect(sleepLine).toContain('up around 7am');

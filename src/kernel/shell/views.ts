@@ -11,6 +11,7 @@ import { GUIDANCE } from '../family/index';
 import { SCREENER_STRINGS, isUsable, screenerPage } from '../screeners/index';
 import { parseIsoDate, type IsoDate } from '../dates/index';
 import { backupNag, loggedDates } from '../reports/index';
+import { daysOfSlice } from '../store/addresses';
 import type { KernelStore } from '../store/store';
 import {
   BUDGET_STRINGS,
@@ -258,7 +259,7 @@ export function renderTab(tab: TabId, context: ViewContext): HTMLElement {
       const body = el('div', {});
       contribution.render(body, {
         dates,
-        days: daysOf(store, manifest.id),
+        days: daysOfModule(store, manifest.id),
         // Some modules keep a list rather than one record per day.
         slice: store.get(manifest.id),
       });
@@ -271,7 +272,7 @@ export function renderTab(tab: TabId, context: ViewContext): HTMLElement {
     // The kernel's own fields last, after the modules that have their own cards.
     // No module can show them: they belong to no module.
     const kernelBody = el('div', {});
-    renderKernelRecords(kernelBody, { dates, days: store.document().kernel.days });
+    renderKernelRecords(kernelBody, { dates, days: store.log().days });
     if (kernelBody.childElementCount > 0) {
       anything = true;
       section.append(card({ title: KERNEL_RECORDS_TITLE, children: [kernelBody] }));
@@ -314,10 +315,15 @@ export function renderTab(tab: TabId, context: ViewContext): HTMLElement {
   return section;
 }
 
-function daysOf(
+function daysOfModule(
   store: KernelStore,
   moduleId: string,
 ): Readonly<Record<IsoDate, Record<string, unknown>>> {
-  const slice = store.get<{ days?: Record<IsoDate, Record<string, unknown>> }>(moduleId);
-  return slice?.days ?? {};
+  const document_ = store.document();
+  const profileId = store.profile();
+  return daysOfSlice(
+    document_,
+    moduleId,
+    profileId === undefined ? undefined : document_.family.children[profileId],
+  );
 }

@@ -4,6 +4,7 @@ import {
   buildReport,
   coverageOf,
   createDocument,
+  migrateDocument,
   createStore,
   escapeHtml,
   loggedDates,
@@ -253,7 +254,7 @@ describe('the report engine', () => {
 
   it('hands over a declared dependency’s days, and only when it is enabled', () => {
     const doc = documentWith(days);
-    doc.modules['sleep'] = { version: 1, days: { '2026-09-01': { bed: '23:00' } } };
+    doc.domains.sleep = { days: { '2026-09-01': { bed: '23:00' } } };
 
     const sleep = manifest([], { id: 'sleep', name: 'Sleep' });
     const capture: Record<string, unknown>[] = [];
@@ -279,7 +280,7 @@ describe('the report engine', () => {
 
   it('never hands a module another module’s days without a declared dependency', () => {
     const doc = documentWith(days);
-    doc.modules['sleep'] = { version: 1, days: { '2026-09-01': { bed: '23:00' } } };
+    doc.domains.sleep = { days: { '2026-09-01': { bed: '23:00' } } };
 
     const capture: Record<string, unknown>[] = [];
     const nosy = manifest([
@@ -444,7 +445,11 @@ describe('the whole clinical report, built from the real modules', () => {
   // frame; this holds everything the modules actually print.
 
   function clinical() {
-    const document_ = createDocument({ now: new Date('2026-09-30T00:00:00Z') });
+    // As version 2 wrote it, so the report is read through the migration.
+    const document_ = {
+      ...createDocument({ now: new Date('2026-09-30T00:00:00Z') }),
+      schemaVersion: 2,
+    };
     document_.modules['medication'] = medicationDays;
     document_.modules['sleep'] = sleepDays;
     document_.kernel.days = Object.fromEntries(
@@ -454,7 +459,7 @@ describe('the whole clinical report, built from the real modules', () => {
       ]),
     ) as never;
     return buildReport({
-      document: document_,
+      document: migrateDocument(document_),
       modules: MODULES.filter((manifest) => ['medication', 'sleep'].includes(manifest.id)),
       choice: 'all',
       now: new Date('2026-09-30T00:00:00Z'),

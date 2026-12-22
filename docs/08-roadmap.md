@@ -90,11 +90,12 @@ record. Where things stand now, refreshed 22 December 2026:
   at all is listed in About this prototype and in section 20 of the plan.
 - The clinician's report is done, 22 December 2026: no rolling average (ADR-050),
   the print rules, the year and page numbers (ADR-054), and no heart-rate line.
-  Its Sleep section still prints a table, until the medication log has its own
-  night.
+- Schema version 3 is written (ADR-051), 22 December 2026. The medication log
+  holds everything its report reads, including a night of its own, and reads no
+  other tool; the Sleep section is two lines. Nights kept only in Sleep are no
+  longer on the clinician's sheet, which is what ADR-044 decided.
 - Next: the rest of section 4 of the change list, the code that is the same on
-  every route (`BUILD-PLAN.md` section 10). First is the 2 to 3 migration
-  (ADR-051), then the strings. No phone check has been run.
+  every route (`BUILD-PLAN.md` section 10). No phone check has been run.
 - Waiting on a person: a second reader for evidence tiers, who now has
   `docs/review/claims.md` to work through, and for the tier Family's routines
   entry prints (125) and the fourth tier's first entries (105); someone to confirm the crisis

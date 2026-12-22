@@ -43,7 +43,7 @@ describe('changing encryption on a live store', () => {
     await store.setCodec(plainJsonCodec, false);
     expect(envelopeOf((await adapter.read(DOCUMENT_KEY))!)).toBeNull();
     expect(store.document().kernel.settings.passcodeEnabled).toBe(false);
-    expect(JSON.parse((await adapter.read(DOCUMENT_KEY))!).modules.sleep.note).toBe(
+    expect(JSON.parse((await adapter.read(DOCUMENT_KEY))!).domains.sleep.note).toBe(
       'Synthetic private record',
     );
   });
@@ -63,6 +63,6 @@ describe('changing encryption on a live store', () => {
     expect(store.document().kernel.settings.passcodeEnabled).toBe(false);
     await store.flush();
     expect(envelopeOf((await adapter.read(DOCUMENT_KEY))!)).toBeNull();
-    expect(store.get('sleep')).toEqual({ version: 1, note: 'Kept' });
+    expect(store.get('sleep')).toEqual({ note: 'Kept' });
   });
 });

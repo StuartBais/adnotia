@@ -27,7 +27,6 @@ describe('stale-tab protection', () => {
       await expect(stale.flush()).rejects.toBeInstanceOf(StorageChangedError);
       expect(await adapter.read(DOCUMENT_KEY)).toBe(encrypted);
       expect(stale.get('sleep')).toEqual({
-        version: 1,
         note: 'Unsaved local changes',
       });
     } finally {

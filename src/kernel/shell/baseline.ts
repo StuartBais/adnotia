@@ -5,8 +5,8 @@
 // them, so that comparison never appeared for anyone. This is the page that
 // fills them in.
 //
-// It is kernel-owned because the data is: docs/06-data-model.md puts `baseline`
-// under `kernel`, so any module's report may read it and none of them owns it.
+// The numbers are kept with the medication log, whose report is the only thing
+// that reads them (ADR-051). The page is the shell's.
 //
 // Recalled after the fact, and the page says so. A number remembered from before
 // a change is a rough marker, not a measurement, and the report labels it
@@ -75,12 +75,12 @@ export function describeBaseline(baseline: Baseline | undefined): string {
 export function baselinePage(options: BaselineOptions): OffTabPage {
   const { store } = options;
 
-  const read = (): Baseline => ({ ...EMPTY, ...store.document().kernel.baseline });
+  const read = (): Baseline => ({ ...EMPTY, ...store.log().baseline });
 
   function write(change: Partial<Baseline>, status: HTMLElement, message: string): void {
-    store.updateKernel((kernel) => ({
-      ...kernel,
-      baseline: { ...EMPTY, ...kernel.baseline, ...change },
+    store.updateLog((log) => ({
+      ...log,
+      baseline: { ...EMPTY, ...log.baseline, ...change },
     }));
     status.textContent = message;
     options.onChanged?.();
@@ -130,8 +130,8 @@ export function baselinePage(options: BaselineOptions): OffTabPage {
         text: BASELINE_STRINGS.clear,
       });
       clear.addEventListener('click', () => {
-        store.updateKernel((kernel) => {
-          const { baseline: _removed, ...rest } = kernel;
+        store.updateLog((log) => {
+          const { baseline: _removed, ...rest } = log;
           return rest;
         });
         options.onChanged?.();

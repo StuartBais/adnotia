@@ -261,7 +261,6 @@ describe('encryption through the store', () => {
     });
     await second.load();
     expect(second.get('medication')).toEqual({
-      version: 3,
       days: { '2026-09-04': { med: 'Elvanse' } },
     });
     second.dispose();
@@ -302,7 +301,7 @@ describe('encryption through the store', () => {
       debounceMs: 0,
     });
     await sealed.load();
-    expect(sealed.get('sleep')).toEqual({ version: 1, days: { '2026-09-04': { bed: '23:40' } } });
+    expect(sealed.get('sleep')).toEqual({ days: { '2026-09-04': { bed: '23:40' } } });
 
     // And the next write seals it.
     sealed.set('sleep', { version: 1, days: {} });

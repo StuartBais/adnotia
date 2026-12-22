@@ -4,10 +4,10 @@
 // backfilling last Tuesday shows last Monday's dose rather than today's. Detail
 // is asked for only through followUp, never unconditionally.
 //
-// Declared cost totals 36 seconds, inside the forty-second budget, which leaves
-// room for sleep and the kernel's own fields inside the ninety-second check-in.
+// Declared cost totals forty seconds, which is the whole of the budget. Four of
+// them are the log's own night, which is optional and folded away.
 
-import type { TodayField } from '../../kernel/index';
+import { hoursBetween, type TodayField } from '../../kernel/index';
 import {
   ADHERENCE,
   ANCHORS,
@@ -165,4 +165,37 @@ export const today: TodayField[] = [
     optional: true,
     followUp: sideDetail,
   },
+  // The log's own night, for the chart on its report and nothing else (ADR-044,
+  // decision 4). Not carried: a night nobody entered would reach a clinician.
+  {
+    id: 'bed',
+    label: strings.bed,
+    type: 'time',
+    cost: 2,
+    optional: true,
+    heading: { title: strings.night, sub: strings.nightSub },
+  },
+  {
+    id: 'wake',
+    label: strings.wake,
+    type: 'time',
+    cost: 2,
+    optional: true,
+  },
+  {
+    id: 'hours',
+    label: strings.hours,
+    type: 'number',
+    // Filled in from the two times above, so it is read rather than answered.
+    cost: 0,
+    optional: true,
+    hint: strings.hoursHint,
+  },
 ];
+
+/** Hours follow from the two times, and a value the person typed wins. ADR-010. */
+export function derive(day: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const { bed, wake } = day as { bed?: string; wake?: string };
+  const hours = hoursBetween(bed, wake);
+  return hours === '' ? {} : { hours };
+}

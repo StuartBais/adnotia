@@ -9,6 +9,7 @@
 
 import { formatShortDate, today, type IsoDate } from '../dates/index';
 import type { ModuleManifest } from '../registry/types';
+import { readKernelLog, type LogState } from '../store/log';
 import type { KernelStore } from '../store/store';
 import type { Question } from '../store/document';
 import { card, chips, el, mirror } from '../ui/index';
@@ -73,6 +74,15 @@ export function mountReport(options: ReportViewOptions): ReportView {
   const doPrint = options.print ?? (() => globalThis.print());
   const ask = options.confirm ?? ((message: string) => globalThis.confirm(message));
 
+  // The clinician's report reads and writes the medication log's own questions,
+  // overall answer and appointment. Any other report keeps to the kernel's.
+  const clinical = (options.report ?? 'clinical') === 'clinical';
+  const readHeld = (): LogState => (clinical ? store.log() : readKernelLog(store.document()));
+  function updateHeld(update: (log: LogState) => LogState): void {
+    if (clinical) store.updateLog(update);
+    else store.updateKernel((kernel) => ({ ...kernel, ...update(kernel) }));
+  }
+
   let choice: RangeChoice = 30;
 
   const root = el('div', { class: 'report' });
@@ -86,7 +96,7 @@ export function mountReport(options: ReportViewOptions): ReportView {
   let currentText = '';
 
   function lastAppointment(): IsoDate | undefined {
-    return store.document().kernel.lastAppointment;
+    return readHeld().lastAppointment;
   }
 
   // ---------- the sheet ----------
@@ -150,11 +160,11 @@ export function mountReport(options: ReportViewOptions): ReportView {
   const overall = chips({
     label: EXPORT_STRINGS.overallLabel,
     options: [...OVERALL],
-    value: store.document().kernel.overall ?? '',
+    value: readHeld().overall ?? '',
     optional: true,
     hint: EXPORT_STRINGS.overallHint,
     onChange: (value) => {
-      store.updateKernel((kernel) => ({ ...kernel, overall: value }));
+      updateHeld((log) => ({ ...log, overall: value }));
       paintSheet();
     },
   });
@@ -191,7 +201,7 @@ export function mountReport(options: ReportViewOptions): ReportView {
       text,
       added: today(now()),
     };
-    store.updateKernel((kernel) => ({ ...kernel, questions: [...kernel.questions, question] }));
+    updateHeld((log) => ({ ...log, questions: [...log.questions, question] }));
     questionInput.value = '';
     paintQuestions();
     paintSheet();
@@ -207,7 +217,7 @@ export function mountReport(options: ReportViewOptions): ReportView {
 
   function paintQuestions(): void {
     questionList.replaceChildren();
-    for (const question of store.document().kernel.questions) {
+    for (const question of readHeld().questions) {
       const remove = el('button', {
         type: 'button',
         class: 'xbtn',
@@ -215,9 +225,9 @@ export function mountReport(options: ReportViewOptions): ReportView {
         'aria-label': QUESTION_STRINGS.remove,
       });
       remove.addEventListener('click', () => {
-        store.updateKernel((kernel) => ({
-          ...kernel,
-          questions: kernel.questions.filter((other) => other.id !== question.id),
+        updateHeld((log) => ({
+          ...log,
+          questions: log.questions.filter((other) => other.id !== question.id),
         }));
         paintQuestions();
         paintSheet();
@@ -237,8 +247,8 @@ export function mountReport(options: ReportViewOptions): ReportView {
   });
   appointmentButton.addEventListener('click', () => {
     if (!ask(QUESTION_STRINGS.confirm)) return;
-    store.updateKernel((kernel) => ({
-      ...kernel,
+    updateHeld((log) => ({
+      ...log,
       lastAppointment: today(now()),
       // The questions belonged to the appointment that has now happened. Keeping
       // them would make the next report open with someone else's conversation.

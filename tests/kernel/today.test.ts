@@ -198,7 +198,7 @@ describe('the Today assembler', () => {
     expect(headings).toEqual([TODAY_STRINGS.empty]);
   });
 
-  it('writes a value under modules.<id>.days[date].<fieldId>', () => {
+  it('writes a value under the slice’s days[date].<fieldId>', () => {
     const view = mountToday({ store, modules: [manifest([focus])], date: '2026-09-04' });
     click(view.element.querySelectorAll('.scale .chip')[3]);
 
@@ -216,11 +216,11 @@ describe('the Today assembler', () => {
     });
 
     click(view.element.querySelectorAll('.scale .chip')[0]);
-    expect(store.document().kernel.days['2026-09-04']?.createdAt).toBe('2026-09-04T21:00:00.000Z');
+    expect(store.log().days['2026-09-04']?.createdAt).toBe('2026-09-04T21:00:00.000Z');
 
     clock = new Date('2026-09-05T09:00:00.000Z');
     click(view.element.querySelectorAll('.scale .chip')[2]);
-    expect(store.document().kernel.days['2026-09-04']?.createdAt).toBe('2026-09-04T21:00:00.000Z');
+    expect(store.log().days['2026-09-04']?.createdAt).toBe('2026-09-04T21:00:00.000Z');
   });
 
   it('keeps one module out of another module’s slice', () => {

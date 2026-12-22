@@ -184,7 +184,7 @@ export function settingsPage(options: SettingsOptions): OffTabPage {
           ? [
               linkRow({
                 label: BASELINE_STRINGS.title,
-                value: describeBaseline(document_.kernel.baseline),
+                value: describeBaseline(options.store.log().baseline),
                 onSelect: () =>
                   options.router.openPage(
                     baselinePage({

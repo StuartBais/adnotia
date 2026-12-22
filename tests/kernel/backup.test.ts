@@ -21,19 +21,26 @@ function documentWith(days: string[], options: { profile?: string } = {}): Adnot
   const doc = createDocument({ now: new Date('2026-09-01T00:00:00.000Z') });
   doc.kernel.enabledModules = ['medication'];
   doc.kernel.moduleOrder = ['medication'];
-  doc.modules['medication'] = {
-    version: 3,
-    days: Object.fromEntries(days.map((date) => [date, { dose: '50', med: 'Elvanse' }])),
+  doc.domains.medication = {
+    days: Object.fromEntries(
+      days.map((date) => [
+        date,
+        {
+          dose: '50',
+          med: 'Elvanse',
+          createdAt: `${date}T21:00:00.000Z`,
+          win: `win ${date}`,
+        },
+      ]),
+    ),
   };
-  doc.kernel.days = Object.fromEntries(
-    days.map((date) => [date, { createdAt: `${date}T21:00:00.000Z`, win: `win ${date}` }]),
-  );
   if (options.profile !== undefined) {
     doc.family.children[options.profile] = {
       nickname: 'Sam',
       ageBand: '6-11',
       createdAt: '2026-09-01T00:00:00.000Z',
-      modules: { 'family-observations': { version: 1, entries: [{ id: 'e1', what: 'first' }] } },
+      modules: {},
+      observations: { entries: [{ id: 'e1', what: 'first' }] },
     };
   }
   return doc;
@@ -82,13 +89,13 @@ describe('the backup file', () => {
 
   it('carries every slice, enabled or not', async () => {
     const doc = documentWith(['2026-09-04']);
-    doc.modules['sleep'] = { version: 1, days: { '2026-09-04': { bed: '23:40' } } };
+    doc.domains.sleep = { days: { '2026-09-04': { bed: '23:40' } } };
     // sleep is not in enabledModules, and must still be in the file.
     const backup = await exportBackup(doc, { passphrase: PASSPHRASE, iterations: FAST });
     const restored = await restoreBackup(createDocument(), backup.content, {
       passphrase: PASSPHRASE,
     });
-    expect(restored.document.modules['sleep']).toBeDefined();
+    expect(restored.document.domains.sleep).toBeDefined();
   });
 });
 
@@ -100,8 +107,7 @@ describe('restoring', () => {
       passphrase: PASSPHRASE,
     });
 
-    expect(document.modules['medication']).toEqual(doc.modules['medication']);
-    expect(document.kernel.days).toEqual(doc.kernel.days);
+    expect(document.domains.medication).toEqual(doc.domains.medication);
     expect(counts.entriesAdded).toBeGreaterThan(0);
     expect(counts.entriesUpdated).toBe(0);
   });
@@ -131,7 +137,7 @@ describe('restoring', () => {
   it('reads a plain backup, made where encryption was unavailable', async () => {
     const doc = documentWith(['2026-09-04']);
     const { document } = await restoreBackup(createDocument(), JSON.stringify(doc));
-    expect(document.modules['medication']).toEqual(doc.modules['medication']);
+    expect(document.domains.medication).toEqual(doc.domains.medication);
   });
 
   it('refuses a file that is not a backup', async () => {
@@ -145,25 +151,22 @@ describe('merging rather than replacing', () => {
     const backup = documentWith(['2026-09-03']);
     const { document } = mergeDocuments(live, backup);
 
-    const days = document.modules['medication']?.['days'] as Record<string, unknown>;
+    const days = document.domains.medication?.['days'] as Record<string, unknown>;
     expect(Object.keys(days).sort()).toEqual(['2026-09-01', '2026-09-02', '2026-09-03']);
   });
 
   it('lets the backup win a day both have', () => {
     const live = documentWith(['2026-09-04']);
     const backup = documentWith(['2026-09-04']);
-    (backup.modules['medication']?.['days'] as Record<string, Record<string, unknown>>)[
-      '2026-09-04'
-    ] = { dose: '70', med: 'Elvanse' };
+    (backup.domains.medication?.['days'] as Record<string, Record<string, unknown>>)['2026-09-04'] =
+      { dose: '70', med: 'Elvanse' };
 
     const { document, counts } = mergeDocuments(live, backup);
-    const days = document.modules['medication']?.['days'] as Record<
-      string,
-      Record<string, unknown>
-    >;
+    const days = document.domains.medication?.['days'] as Record<string, Record<string, unknown>>;
     expect(days['2026-09-04']?.['dose']).toBe('70');
-    // Two records for the one date: the medication day and the kernel day.
-    expect(counts.entriesUpdated).toBe(2);
+    // What was written about the day here is not lost to a dose restored there.
+    expect(days['2026-09-04']?.['win']).toBe('win 2026-09-04');
+    expect(counts.entriesUpdated).toBe(1);
     expect(counts.entriesAdded).toBe(0);
   });
 
@@ -171,18 +174,17 @@ describe('merging rather than replacing', () => {
     const live = documentWith(['2026-09-01', '2026-09-02']);
     const backup = documentWith(['2026-09-02', '2026-09-03']);
     const { counts } = mergeDocuments(live, backup);
-    // One shared day and one new, in both the medication slice and kernel.days.
-    expect(counts.entriesUpdated).toBe(2);
-    expect(counts.entriesAdded).toBe(2);
+    expect(counts.entriesUpdated).toBe(1);
+    expect(counts.entriesAdded).toBe(1);
   });
 
   it('adds a slice the live document has never had', () => {
     const live = documentWith(['2026-09-01']);
     const backup = documentWith(['2026-09-01']);
-    backup.modules['sleep'] = { version: 1, days: { '2026-09-01': { bed: '23:40' } } };
+    backup.domains.sleep = { days: { '2026-09-01': { bed: '23:40' } } };
 
     const { document, counts } = mergeDocuments(live, backup);
-    expect(document.modules['sleep']).toBeDefined();
+    expect(document.domains.sleep).toBeDefined();
     expect(counts.modulesAdded).toBe(1);
   });
 
@@ -233,6 +235,51 @@ describe('merging rather than replacing', () => {
 
     const empty = createDocument();
     expect(mergeDocuments(empty, backup).document.kernel.baseline?.note).toBe('backup');
+  });
+
+  it('merges the log’s own questions, appointment and baseline the same way', () => {
+    const live = documentWith(['2026-09-01']);
+    Object.assign(live.domains.medication!, {
+      questions: [{ id: 'q1', text: 'Is the dip the dose?', added: '2026-09-01' }],
+      baseline: { focus: 3, mood: 3, sleep: '7', note: 'live' },
+      lastAppointment: '2026-08-14',
+    });
+    const backup = documentWith(['2026-09-02']);
+    Object.assign(backup.domains.medication!, {
+      questions: [
+        { id: 'q9', text: '  is the dip the dose?  ', added: '2026-08-01' },
+        { id: 'q2', text: 'Should I ask about sleep?', added: '2026-08-02' },
+      ],
+      baseline: { focus: 1, mood: 1, sleep: '5', note: 'backup' },
+      lastAppointment: '2026-09-02',
+    });
+    const { document, counts } = mergeDocuments(live, backup);
+    const log = document.domains.medication!;
+    expect(log.questions?.map((question) => question.id)).toEqual(['q1', 'q2']);
+    expect(counts.questionsAdded).toBe(1);
+    expect(log.baseline?.note).toBe('live');
+    expect(log.lastAppointment).toBe('2026-09-02');
+  });
+
+  it('brings one side’s day notes into the log when only the other has one', () => {
+    const noLog = createDocument();
+    noLog.kernel.days = {
+      '2026-09-01': { createdAt: '2026-09-01T21:00:00.000Z', win: 'Got out on time' },
+    };
+    const withLog = documentWith(['2026-09-01', '2026-09-02']);
+    delete (withLog.domains.medication!.days!['2026-09-01'] as { win?: string }).win;
+
+    for (const [live, backup] of [
+      [noLog, withLog],
+      [withLog, noLog],
+    ] as const) {
+      const { document } = mergeDocuments(live, backup);
+      expect(document.domains.medication?.days?.['2026-09-01']).toMatchObject({
+        dose: '50',
+        win: 'Got out on time',
+      });
+      expect(document.kernel.days).toEqual({});
+    }
   });
 
   it('never lets a backup change the passcode setting on this device', () => {
@@ -300,16 +347,14 @@ describe('merging the Family space', () => {
   it('merges observation entries without duplicating them', () => {
     const live = documentWith(['2026-09-01'], { profile: 'c_8f2a' });
     const backup = documentWith(['2026-09-01'], { profile: 'c_8f2a' });
-    const slice = backup.family.children['c_8f2a']?.modules['family-observations'];
+    const slice = backup.family.children['c_8f2a']?.observations;
     (slice as unknown as { entries: unknown[] }).entries = [
       { id: 'e1', what: 'first' },
       { id: 'e2', what: 'second' },
     ];
 
     const { document } = mergeDocuments(live, backup);
-    const entries = document.family.children['c_8f2a']?.modules['family-observations']?.[
-      'entries'
-    ] as unknown[];
+    const entries = document.family.children['c_8f2a']?.observations?.['entries'] as unknown[];
     expect(entries).toHaveLength(2);
   });
 });

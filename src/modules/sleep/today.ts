@@ -3,7 +3,7 @@
 // Four questions and a follow-up, budgeted at fourteen seconds so it leaves room
 // for whatever else a person has turned on.
 
-import { spanMinutes, type TodayField } from '../../kernel/index';
+import { hoursBetween, type TodayField } from '../../kernel/index';
 import { NIGHT_QUALITY, strings } from './strings';
 
 export const today: TodayField[] = [
@@ -68,7 +68,6 @@ export const today: TodayField[] = [
 export function derive(day: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const bed = typeof day['bed'] === 'string' ? day['bed'] : '';
   const wake = typeof day['wake'] === 'string' ? day['wake'] : '';
-  const minutes = spanMinutes(bed, wake);
-  if (minutes === null) return {};
-  return { hours: String(Math.round((minutes / 60) * 4) / 4) };
+  const hours = hoursBetween(bed, wake);
+  return hours === '' ? {} : { hours };
 }

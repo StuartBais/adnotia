@@ -147,6 +147,18 @@ export function spanMinutes(
 }
 
 /**
+ * Hours between lights out and waking, to the nearest quarter, as the text an
+ * hours field holds. Empty when either time is missing.
+ */
+export function hoursBetween(
+  bed: ClockTime | '' | undefined | null,
+  wake: ClockTime | '' | undefined | null,
+): string {
+  const minutes = spanMinutes(bed, wake);
+  return minutes === null ? '' : String(Math.round((minutes / 60) * 4) / 4);
+}
+
+/**
  * Average of clock times that may straddle midnight: 23:40 and 00:20 average to
  * midnight, not to noon. Returns minutes since midnight, possibly fractional.
  */

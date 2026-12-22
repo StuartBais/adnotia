@@ -26,10 +26,6 @@ import { doseLabel, groupByDose, type DoseGroup } from './doses';
 export interface LevelsContext {
   dates: readonly IsoDate[];
   days: Readonly<Record<IsoDate, MedicationDay>>;
-  moduleDays?: Readonly<
-    Record<IsoDate, unknown> &
-      Record<string, Readonly<Record<IsoDate, { bed?: string; wake?: string; hours?: string }>>>
-  >;
   baseline?: { focus?: number | null; mood?: number | null; sleep?: string; note?: string };
 }
 
@@ -64,15 +60,10 @@ function clockOf(minutes: number | null): string | undefined {
   return minutes === null ? undefined : formatClockTime(fromMinutes(minutes));
 }
 
-function statsFor(
-  group: DoseGroup,
-  nights: Readonly<Record<IsoDate, { bed?: string; wake?: string; hours?: string }>>,
-): LevelStats {
+function statsFor(group: DoseGroup): LevelStats {
   const { days, dates } = group;
   const numbers = (pick: (day: MedicationDay) => unknown): number[] =>
     days.map(pick).filter((value): value is number => typeof value === 'number');
-
-  const nightsFor = dates.map((date) => nights[date] ?? {});
 
   const cover = mean(
     days
@@ -81,25 +72,23 @@ function statsFor(
   );
   // A "waking day" under six hours is a data-entry slip, not a short day.
   const waking = mean(
-    nightsFor
+    days
       .map((night) => spanMinutes(night.wake ?? '', night.bed ?? ''))
       .filter((value): value is number => value !== null && value > 360),
   );
   // More than twelve hours between waking and the first dose means the dose
   // belonged to a different day, so it is left out rather than averaged in.
   const gap = mean(
-    dates
-      .map((date, index) => {
-        const first = [...((days[index] as MedicationDay).times ?? [])]
-          .filter((t) => t !== '')
-          .sort()[0];
-        return spanMinutes(nights[date]?.wake ?? '', first ?? '');
+    days
+      .map((day) => {
+        const first = [...(day.times ?? [])].filter((t) => t !== '').sort()[0];
+        return spanMinutes(day.wake ?? '', first ?? '');
       })
       .filter((value): value is number => value !== null && value < 720),
   );
 
   const sleepHours = mean(
-    nightsFor
+    days
       .map((night) => Number.parseFloat(night.hours ?? ''))
       .filter((value) => Number.isFinite(value)),
   );
@@ -154,9 +143,9 @@ function statsFor(
 
   const hours = oneDecimal(sleepHours);
   if (hours !== undefined) stats.sleepHours = hours;
-  const asleep = clockOf(averageClock(nightsFor.map((night) => night.bed ?? '')));
+  const asleep = clockOf(averageClock(days.map((night) => night.bed ?? '')));
   if (asleep !== undefined) stats.asleepAround = asleep;
-  const up = clockOf(averageClock(nightsFor.map((night) => night.wake ?? '')));
+  const up = clockOf(averageClock(days.map((night) => night.wake ?? '')));
   if (up !== undefined) stats.upAround = up;
   if (gap !== null) stats.firstDoseAfterWaking = formatDuration(Math.round(gap));
 
@@ -164,10 +153,7 @@ function statsFor(
 }
 
 export function summarise(context: LevelsContext): LevelStats[] {
-  const nights = (context.moduleDays?.['sleep'] ?? {}) as Readonly<
-    Record<IsoDate, { bed?: string; wake?: string; hours?: string }>
-  >;
-  return groupByDose(context.dates, context.days).map((group) => statsFor(group, nights));
+  return groupByDose(context.dates, context.days).map(statsFor);
 }
 
 /** The lines of one block, shared by print and by the text export. */
@@ -185,7 +171,7 @@ export function lines(stats: LevelStats): string[] {
       (stats.waking === undefined ? '' : ` of a ${stats.waking} waking day`),
   );
 
-  // Without the sleep module there is no sleep line at all, rather than a line
+  // With no night written there is no sleep line at all, rather than a line
   // of dashes that looks like the person left it blank.
   if (
     stats.sleepHours !== undefined ||

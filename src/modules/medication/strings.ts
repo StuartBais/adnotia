@@ -26,6 +26,15 @@ export const strings = {
   severity: 'How bad',
   detailTime: 'Roughly when',
   detailNote: 'Anything worth adding',
+
+  night: 'Last night',
+  nightSub:
+    'For this log\u2019s own chart. It is kept apart from Sleep, so a night written there is ' +
+    'not copied here.',
+  bed: 'Lights out',
+  wake: 'Awake for the day',
+  hours: 'Hours actually asleep',
+  hoursHint: 'Filled in from the times above. Change it if time in bed was not time asleep.',
 } as const;
 
 export const ADHERENCE = [

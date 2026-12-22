@@ -21,18 +21,12 @@ import {
   type ReportSection,
 } from '../../../kernel/index';
 import { LABELS, SEVERITY_RANK } from '../strings';
-import type { MedicationDay } from '../records';
+import { hasDoseDay, type MedicationDay } from '../records';
 import { doseLabel, groupByDose } from './doses';
 
 export interface StandingContext {
   dates: readonly IsoDate[];
   days: Readonly<Record<IsoDate, MedicationDay>>;
-  /**
-   * Days of the modules this one declares as dependencies, when they are on.
-   * Sleep is the only one, and it is optional: without it the section says less
-   * rather than guessing at how long the person was awake.
-   */
-  moduleDays?: Readonly<Record<string, Readonly<Record<IsoDate, { bed?: string; wake?: string }>>>>;
   /** The person's own before-medication baseline, from the kernel. */
   baseline?: { focus?: number | null; mood?: number | null };
   /** Their own overall word for how things compare. */
@@ -78,14 +72,11 @@ export function summarise(context: StandingContext): Standing | undefined {
       .filter((value): value is number => value !== null),
   );
 
-  // A waking day needs the sleep module. Without it, the section says less
+  // A waking day needs both ends of it. Without them the section says less
   // rather than guessing.
   const waking = mean(
-    current.dates
-      .map((date) => {
-        const night = context.moduleDays?.['sleep']?.[date];
-        return spanMinutes(night?.wake ?? '', night?.bed ?? '');
-      })
+    days
+      .map((day) => spanMinutes(day.wake ?? '', day.bed ?? ''))
       .filter((value): value is number => value !== null && value > 360),
   );
 
@@ -190,9 +181,7 @@ export function lines(standing: Standing): { label: string; body: string }[] {
  * record-quality block.
  */
 export function frameOf(context: StandingContext): FrameContribution {
-  const days = context.dates
-    .map((date) => context.days[date])
-    .filter((day): day is MedicationDay => day !== undefined);
+  const days = context.dates.map((date) => context.days[date]).filter(hasDoseDay);
   if (days.length === 0) return {};
 
   const names = [...new Set(days.map((day) => day.med ?? '').filter((name) => name !== ''))];

@@ -1,4 +1,6 @@
-// The shared domains in the stored document (schema version 2).
+// The domains in the stored document. Tasks, routines, rewards, completions and
+// reminders came with schema version 2; the medication log and the day logs with
+// version 3 (ADR-051).
 //
 // The adult's own records live under `domains`. A child's routines live inside
 // that child's profile, at `family.children[<id>].routines`, so that deleting a
@@ -8,7 +10,24 @@
 import type { Completion, Reminder, RewardSettings } from '../../domains/options';
 import type { RoutineBook, Shelf } from '../../domains/routines';
 import type { Task } from '../../domains/tasks';
-import type { AdnotiaDocument } from './document';
+import type { AdnotiaDocument, Baseline, Question } from './document';
+
+/** A tool that keeps one record per day. Everything but `days` is its own business. */
+export interface DayLog {
+  [key: string]: unknown;
+  days?: Record<string, Record<string, unknown>>;
+}
+
+/**
+ * The medication log, with everything its report reads. Nothing else reads it
+ * and it reads nothing else, its own night included: see ADR-044, decision 4.
+ */
+export interface MedicationLog extends DayLog {
+  baseline?: Baseline;
+  overall?: string;
+  questions?: Question[];
+  lastAppointment?: string;
+}
 
 export interface DomainsState {
   [key: string]: unknown;
@@ -18,6 +37,12 @@ export interface DomainsState {
   rewards: RewardSettings;
   completions: readonly Completion[];
   reminders: readonly Reminder[];
+  /** These five are absent until something is written in them. */
+  medication?: MedicationLog;
+  sleep?: DayLog;
+  exercise?: DayLog;
+  mindfulness?: DayLog;
+  preparation?: DayLog;
 }
 
 export function emptyDomains(): DomainsState {

@@ -157,8 +157,8 @@ See `decisions/ADR-046-schema-version-2-adds-the-shared-domains.md`.
 
 ## Version 3: the rebuilt parts
 
-Decided December 2026, and not yet written: `SCHEMA_VERSION` is still 2, and
-it moves when the code that reads these places does. See
+Decided and written December 2026. The example at the top of this document is
+version 1's shape; these are the places the current build reads and writes. See
 `decisions/ADR-051-schema-version-3-moves-the-rebuilt-parts-into-domains.md`,
 which sets out the other way first.
 

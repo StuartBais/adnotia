@@ -78,3 +78,9 @@ tick, a mark, a cell. Nothing in `src/kernel/ui/charts.ts` knows what a dose is.
   once rotated onto the row is not drawn at all. Silently drawing it wrapped would
   put a person's sleep in the wrong half of the day, which is worse than an
   absence a reader can see.
+
+## Note, 22 December 2026
+
+The seam stands and only one module uses it now. The grey band is the
+medication log's own night, and Sleep no longer contributes to the chart or to
+the day table (ADR-018). See ADR-044, decision 4, and ADR-051.

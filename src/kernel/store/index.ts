@@ -20,13 +20,22 @@ export {
   memoryStorageAdapter,
   type StorageAdapter,
 } from './adapters';
-export { emptyDomains, routineBookOf, type DomainsState } from './domains';
+export {
+  emptyDomains,
+  routineBookOf,
+  type DayLog,
+  type DomainsState,
+  type MedicationLog,
+} from './domains';
+export { DOMAIN_SLICES, LOG_TEXT, daysOfSlice, readSlice } from './addresses';
+export { gatherLog, questionKey, readLog, type LogState } from './log';
 export { plainJsonCodec, type DocumentCodec } from './codec';
 export { createStore, type CreateStoreOptions, type KernelStore, type Store } from './store';
 export {
   detectSchemaVersion,
   migrateDocument,
   migrateOneToTwo,
+  migrateTwoToThree,
   schemaMigrations,
   type MigrationContext,
   type SchemaMigration,

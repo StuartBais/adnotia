@@ -5,6 +5,7 @@ import {
   MODULES,
   buildReport,
   createDocument,
+  migrateDocument,
   createStore,
   formatLongDate,
   memoryStorageAdapter,
@@ -24,7 +25,11 @@ import { thirtyDays as sleep } from '../../src/modules/sleep/fixtures/index';
 const TODAY = '2026-09-30';
 
 function report() {
-  const document_ = createDocument({ now: new Date(`${TODAY}T00:00:00Z`) });
+  // As version 2 wrote it, so the report is read through the migration.
+  const document_ = {
+    ...createDocument({ now: new Date(`${TODAY}T00:00:00Z`) }),
+    schemaVersion: 2,
+  };
   document_.modules['medication'] = medication;
   document_.modules['sleep'] = sleep;
   document_.kernel.days = Object.fromEntries(
@@ -34,7 +39,7 @@ function report() {
     ]),
   ) as never;
   return buildReport({
-    document: document_,
+    document: migrateDocument(document_),
     modules: MODULES.filter((m) => ['medication', 'sleep'].includes(m.id)),
     choice: 'all',
     now: new Date(`${TODAY}T00:00:00Z`),
@@ -62,7 +67,7 @@ describe('the letterhead', () => {
 
   it('says what the record is and how complete it is', () => {
     expect(head).toContain('Elvanse');
-    expect(head).toMatch(/30 of 30 days logged \(100%\)/);
+    expect(head).toMatch(/27 of 30 days logged \(90%\)/);
   });
 
   it('carries the year on the range and on the Generated line', () => {
