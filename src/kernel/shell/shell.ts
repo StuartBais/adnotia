@@ -87,6 +87,11 @@ function developmentBanner(): HTMLElement {
         text: 'Read the changelog',
       }),
       '.',
+      // The site opens the prototype now, and a bookmark or a home-screen icon
+      // still opens this build (ADR-056). The one file has no /bench/ beside it.
+      ...(import.meta.env.MODE === 'single'
+        ? []
+        : [' ', el('a', { href: '/bench/', text: 'Open the new version' }), '.']),
     ],
   );
 }

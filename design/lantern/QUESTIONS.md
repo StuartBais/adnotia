@@ -536,6 +536,8 @@ Why: It is under the SIL Open Font License, is served from the app's own files s
 
 Why: An empty prototype shows nothing to judge, and in the app invented tasks would be things the person never wrote sitting in their day.
 
+Note, 22 December 2026: overturned by the owner. The site opens the prototype now, so a first open is an empty day, and the example day is a button in About (ADR-056).
+
 **46. Charcoal or white places.** Settings › Places switches Tasks, Routines, Library and Me between the two. Today and Focus stay charcoal. Which do you want? ADR-047 leaves this to you.
 
 **Answer, 17 December 2026:** Charcoal, as one look with no switch in the app. The prototype keeps its White setting only so that you can compare the two on the phone in daylight and at night.

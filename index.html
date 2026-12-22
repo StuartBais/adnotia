@@ -35,7 +35,33 @@
       // was not meant to be seen. `replace` rather than `href` so Back does not
       // bounce a person here again. Absolute, because this page also answers
       // addresses that match nothing, at any depth. `?welcome` keeps the page.
-      if (!location.search.includes('welcome')) location.replace('/bench/');
+      //
+      // A browser that opened the first build may still hold an old offline
+      // worker that answers /bench/ with the first build. So a worker that is
+      // there is brought up to date before going on, for four seconds at most.
+      if (!location.search.includes('welcome')) {
+        const go = () => location.replace('/bench/');
+        const workers = globalThis.navigator?.serviceWorker;
+        if (!workers) go();
+        else {
+          document.documentElement.style.visibility = 'hidden';
+          setTimeout(go, 4000);
+          workers
+            .getRegistration('/')
+            .then(async (registration) => {
+              if (!registration) return;
+              await registration.update();
+              const next = registration.installing ?? registration.waiting;
+              if (!next) return;
+              await new Promise((done) => {
+                const settled = () => /activated|redundant/.test(next.state) && done();
+                next.addEventListener('statechange', settled);
+                settled();
+              });
+            })
+            .then(go, go);
+        }
+      }
     </script>
     <link rel="stylesheet" href="./src/styles/tokens.css" />
     <link rel="stylesheet" href="./src/styles/development.css" />

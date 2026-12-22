@@ -74,13 +74,14 @@ describe('development status', () => {
       expect(banners).toHaveLength(1);
       const banner = banners[0];
       expect(banner?.textContent).toBe(
-        'In development. This is an unreleased version. Breaking changes are possible. Read the changelog.',
+        'In development. This is an unreleased version. Breaking changes are possible. Read the changelog. Open the new version.',
       );
       expect(banner?.nextElementSibling?.tagName).toBe('HEADER');
       expect(banner?.getAttribute('data-print')).toBe('never');
       expect(banner?.querySelector('a')?.getAttribute('href')).toBe(
         'https://github.com/StuartBais/adnotia/blob/main/CHANGELOG.md',
       );
+      expect(banner?.querySelectorAll('a')[1]?.getAttribute('href')).toBe('/bench/');
       expect(banner?.querySelector('button')).toBeNull();
     };
     assertBanner();

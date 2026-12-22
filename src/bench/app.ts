@@ -425,10 +425,11 @@ export function mountBench(options: BenchOptions): Bench {
   {
     const t = now();
     const stored = store.document().domains;
-    // Nothing stored at all: the board's day, relative to now (owner question 2).
+    // Nothing stored at all: an empty day, because this is what the site opens
+    // (ADR-056). The board's day is a button in About this prototype.
     const firstOpen = stored['bench'] === undefined && stored.tasks.length === 0;
     let state = migrateBench(placed(stored, options.place, t), t);
-    if (firstOpen) state = loadScenario(state, 'example', t);
+    if (firstOpen) state = loadScenario(state, 'empty', t);
     const woken = wake(state, t, { boot: true });
     // A tab that found nothing to put in order saves nothing as it opens: a
     // save from a tab opened in the background would make the one being
