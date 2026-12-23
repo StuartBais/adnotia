@@ -685,7 +685,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         case 'logNotes':
         case 'logPaper':
         case 'logAbout':
-          return reportPages()?.pageKey(page) ?? ['waiting', failed];
+          return reportPages() ? reportPages()!.pageKey(page) : ['waiting', failed];
         default:
           return null;
       }

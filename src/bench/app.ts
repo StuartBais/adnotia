@@ -1677,11 +1677,13 @@ export function mountBench(options: BenchOptions): Bench {
       ]);
     }
     if (view.kind === 'page' && isBookPage(view.page)) {
+      // A page that nothing redraws has null for its key, which is not "waiting".
+      const here = logs();
       return JSON.stringify([
         'page',
         view.page,
         placeName(1),
-        logs()?.pageKey(view.page) ?? ['waiting', notLoaded],
+        here ? here.pageKey(view.page) : ['waiting', notLoaded],
       ]);
     }
     if (view.kind === 'place' && nav.tab === 'home') {

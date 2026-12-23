@@ -32,7 +32,7 @@ vi.mock('../../src/bench/screens/report-load', async () => {
   };
 });
 
-const { goBack, mount, nameOf, unmount } = await import('./mount');
+const { goBack, mount, nameOf, reload, unmount } = await import('./mount');
 afterEach(() => {
   unmount();
   load.area = undefined;
@@ -63,6 +63,20 @@ describe('while the sheet is on its way', () => {
     expect(page().textContent).toBe('For your prescriber');
     load.settle!(true);
     await vi.waitFor(() => expect(page().textContent).toContain('Nothing to summarise yet'));
+  });
+
+  it('is itself when it arrives, on a page nothing else redraws', async () => {
+    const { m, tap, page } = await waiting();
+    load.settle!(true);
+    await vi.waitFor(() => expect(page().textContent).toContain('Nothing to summarise yet'));
+    goBack();
+    tap('m-logAbout');
+    load.area = undefined;
+    const back = await reload(m, 2);
+    const text = () => back.container.querySelector('.body.log')!.textContent;
+    expect(text()).toBe('About this tool');
+    load.settle!(true);
+    await vi.waitFor(() => expect(text()).toContain('What the evidence says'));
   });
 
   it('says when it did not come, and asks again on the next visit', async () => {
