@@ -134,10 +134,17 @@ describe('never', () => {
       press(m.container, 'Back to Me');
       press(m.container, 'Settings');
       holdsNothing(m, 'Settings');
+      for (const page of [/^Passcode/, /^Backups/, /^Your data/]) {
+        press(m.container, page);
+        holdsNothing(m, `Settings, ${page}`);
+        press(m.container, 'Back to Settings');
+      }
+      press(m.container, /^Display/);
       press(m.container, 'White');
       press(m.container, 'Reduced');
       press(m.container, 'On');
       holdsNothing(m, 'Settings, every switch turned');
+      press(m.container, 'Back to Settings');
       press(m.container, 'Back to Me');
       press(m.container, 'About this prototype');
       holdsNothing(m, 'About');

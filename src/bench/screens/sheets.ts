@@ -33,15 +33,7 @@ export interface ShellProps {
  * The sheet itself, holding `body`. Its title takes focus where nothing in
  * the sheet does, so the sheet is where a screen reader is when it opens.
  */
-export function shell(props: ShellProps, kind: string, body: Node[]): Built {
-  const ride = props.ride
-    ? capsule({
-        view: props.ride.view,
-        live: props.ride.live,
-        look: props.ride.look,
-        mode: 'picture',
-      })
-    : undefined;
+export function shell(props: ShellProps, kind: string, body: (Node | null)[]): Built {
   const head = h(
     'div',
     { class: 'c-head' },
@@ -64,12 +56,12 @@ export function shell(props: ShellProps, kind: string, body: Node[]): Built {
   const panel = h(
     'div',
     { class: `c-panel ts-panel ts-${kind}`, 'data-geo': 'tsheet' },
-    ride ? h('div', { class: 'ts-ride', 'aria-hidden': 'true' }, ride.el) : null,
     grip,
     h('span', { class: 'grab', 'aria-hidden': 'true' }),
     head,
     ...body,
   );
+  carry(panel, props.ride);
   swipeToClose(panel, [grip, head], () => props.onClose('swipe'));
   const dialog = h(
     'div',
@@ -90,9 +82,25 @@ export function shell(props: ShellProps, kind: string, body: Node[]): Built {
   return {
     nodes: [dialog],
     patch(live) {
-      if (live && ride) ride.patch(live);
+      if (live) riding.get(panel)?.patch(live);
     },
   };
+}
+
+/** The capsule on each sheet's top edge. */
+const riding = new WeakMap<Element, ReturnType<typeof capsule>>();
+
+/**
+ * Puts the capsule on a sheet's top edge, or changes it, or takes it off. The sheet
+ * under it is left as it is: what has been typed in it is in its fields.
+ */
+export function carry(panel: Element, ride: ShellProps['ride']): void {
+  panel.querySelector('.ts-ride')?.remove();
+  riding.delete(panel);
+  if (!ride) return;
+  const made = capsule({ ...ride, mode: 'picture' });
+  riding.set(panel, made);
+  panel.prepend(h('div', { class: 'ts-ride', 'aria-hidden': 'true' }, made.el));
 }
 
 // ---------------------------------------------------------------- when

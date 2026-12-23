@@ -36,6 +36,7 @@ import {
   minutesSoFar,
   ofEstimate,
 } from './format';
+import { LOCK_RULES, type LockRule } from './safe';
 import { T } from './strings';
 
 const MINUTE = 60_000;
@@ -70,7 +71,6 @@ export type Page =
   | { kind: 'tasks' }
   | { kind: 'me' }
   | { kind: 'crisis' }
-  | { kind: 'settings' }
   | { kind: 'about' }
   | BookPage;
 
@@ -80,8 +80,17 @@ export type ToolId = OpenTool | 'medication';
 export type OpenTool =
   'timer' | 'tasks' | 'routines' | 'plans' | 'mindfulness' | 'exercise' | 'sleep' | 'preparation';
 
-/** Every tool's pages but Tasks', and Learn's. Their code comes after the app has opened. */
-export type BookPage = LogPage | KitPage | LearnPage;
+/** Every tool's pages but Tasks', Learn's, and Settings. Their code comes after the app has opened. */
+export type BookPage = LogPage | KitPage | LearnPage | KeepPage;
+
+/** Settings and the pages under it (ADR-060). */
+export type KeepPage =
+  | { kind: 'settings' }
+  | { kind: 'passcode' }
+  | { kind: 'locks' }
+  | { kind: 'backups' }
+  | { kind: 'display' }
+  | { kind: 'data' };
 
 /** The pages of the tools that hold no day of questions. */
 export type KitPage =
@@ -166,11 +175,20 @@ const KIT_PAGES: readonly string[] = [
   'newRoutine',
 ];
 const LEARN_PAGES: readonly string[] = ['words', 'notHere', 'excluded', 'assessing', 'evidence'];
+const KEEP_PAGES: readonly string[] = [
+  'settings',
+  'passcode',
+  'locks',
+  'backups',
+  'display',
+  'data',
+];
 
 export const isKitPage = (page: Page): page is KitPage => KIT_PAGES.includes(page.kind);
 export const isLearnPage = (page: Page): page is LearnPage => LEARN_PAGES.includes(page.kind);
+export const isKeepPage = (page: Page): page is KeepPage => KEEP_PAGES.includes(page.kind);
 export const isBookPage = (page: Page): page is BookPage =>
-  isLogPage(page) || isKitPage(page) || isLearnPage(page);
+  isLogPage(page) || isKitPage(page) || isLearnPage(page) || isKeepPage(page);
 
 /** Whether the page is Tasks' own, where its drawer and capture are (ADR-058). */
 export const isTasksPage = (page: Page | undefined): boolean =>
@@ -193,6 +211,8 @@ export interface AppUi {
 export interface AppSettings {
   places: 'charcoal' | 'white';
   motion: 'system' | 'reduced';
+  /** When a passcode locks it by itself. Absent is after five minutes away. */
+  locks?: LockRule;
 }
 
 export interface AppDrafts {
@@ -319,7 +339,8 @@ export function slotEnd(when: Timed): Date {
 
 const isTimed = (task: Task): task is TimedTask => task.when.kind === 'timed';
 const isTop = (task: Task): boolean => task.parentId === undefined;
-const openSession = (task: Task) => task.sessions.find((session) => session.stop === undefined);
+export const openSession = (task: Task) =>
+  task.sessions.find((session) => session.stop === undefined);
 
 function startedOn(task: Task, day: IsoDate): boolean {
   return task.sessions.some((session) => loggingDay(new Date(session.start)) === day);
@@ -1282,12 +1303,12 @@ const PLAIN_PAGES: readonly string[] = [
   'kept',
   'me',
   'crisis',
-  'settings',
   'about',
   ...SLEEP_PAGES,
   ...MEDICATION_PAGES,
   ...KIT_PAGES,
   ...LEARN_PAGES,
+  ...KEEP_PAGES,
 ];
 
 function isPage(value: unknown): value is Page {
@@ -1389,6 +1410,9 @@ function readApp(value: unknown): AppState {
       motion: oneOf(settings['motion'], ['system', 'reduced'] as const, DEFAULT_SETTINGS.motion),
     },
   };
+  if (!LOCK_RULES.includes(settings['locks'] as LockRule)) {
+    delete (bench['settings'] as Record<string, unknown>)['locks'];
+  }
   if (!keptCapture) delete (bench['drafts'] as Record<string, unknown>)['capture'];
   if (!isMark(value['setAside'])) delete bench['setAside'];
   if (!isMark(value['closedByApp'])) delete bench['closedByApp'];

@@ -336,8 +336,8 @@ function laterDate(a: string | undefined, b: string | undefined): string | undef
  * Pure: neither input is modified.
  */
 export function mergeDocuments(
-  current: AdnotiaDocument,
-  backup: AdnotiaDocument,
+  current: Readonly<AdnotiaDocument>,
+  backup: Readonly<AdnotiaDocument>,
 ): { document: AdnotiaDocument; counts: RestoreCounts } {
   const counts = emptyCounts();
   let live = structuredClone(current);

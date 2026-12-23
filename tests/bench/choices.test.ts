@@ -103,7 +103,18 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
         const me = (from: string) =>
           visit('b-me', `${from}: me`, () => {
             visit('m-crisis', `${from}: crisis`);
-            visit('m-settings', `${from}: settings`);
+            visit('m-settings', `${from}: settings`, () => {
+              visit('k-passcode', `${from}: passcode`, () => {
+                visit('k-set', `${from}: set a passcode`);
+              });
+              visit('k-backups', `${from}: backups`, () => {
+                visit('k-save', `${from}: save a backup`);
+              });
+              visit('k-display', `${from}: display`);
+              visit('k-data', `${from}: your data`, () => {
+                visit('k-all', `${from}: delete everything`);
+              });
+            });
             visit('m-about', `${from}: about`);
           });
 

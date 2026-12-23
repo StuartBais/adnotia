@@ -74,9 +74,9 @@
 //   history              one entry per level, and back closing the top one
 //   the page, go         hidden and shown, and moving between places
 
-import { ABOUT, NOT_LOADED } from './words';
+import { NOT_LOADED } from './words';
 import { loadScenario } from './scenario';
-import { emptyDomains, type DomainsState, type KernelStore } from '../kernel/store';
+import type { DomainsState, KernelStore } from '../kernel/store';
 import * as act from '../app/actions';
 import { clockFacts, clockTurns, oneThing, settleClock } from '../app/clocks';
 import { has, keep, kept, remove, type Need } from '../app/tools';
@@ -142,16 +142,24 @@ import { listScrollKey, tasksScreen } from './screens/tasks';
 import { taskScreen } from './screens/task';
 import type { LogBooks, LogSheetKind } from './screens/logs';
 import { loadLogs, loadedLogs } from './screens/logs-load';
-import { deleteSheet, fieldSheet, moreSheet, whenSheet, type WhenChoice } from './screens/sheets';
+import {
+  carry,
+  deleteSheet,
+  fieldSheet,
+  moreSheet,
+  whenSheet,
+  type WhenChoice,
+} from './screens/sheets';
 import type { CloseWay } from './screens/capture';
 import { addDays, loggingDay } from '../kernel/dates';
 import { loggingDayStart } from '../app/day';
-import { duration, longDate } from '../app/format';
+import { dayMonth, duration, longDate } from '../app/format';
+import { backupLineDue, type Safe } from '../app/safe';
 import type { When } from '../domains/tasks';
-import { settingsScreen, type SettingsView } from './screens/settings';
+import type { SettingsView } from './screens/settings';
 import { fitStep, focusFoot, focusKey, focusScreen, type FocusActions } from './screens/focus';
 import { captureSheet, type CaptureTo } from './screens/capture';
-import { ANNOUNCE, CLOCK, T, TOOLS, say } from '../app/strings';
+import { ANNOUNCE, CLOCK, KEEP, T, TOOLS, say } from '../app/strings';
 import { clockLook, type ClockLook } from './clockpill';
 import { h, icon, injectSprite } from './ui';
 import { resolve as rewardOptions, setOption } from '../domains/options';
@@ -177,8 +185,8 @@ export interface BenchOptions {
   store: KernelStore;
   container: HTMLElement;
   now?: () => Date;
-  /** Asked before anything is deleted. Replaceable so tests need no dialog. */
-  confirm?: (question: string) => boolean;
+  /** The passcode and the backups, which boot.ts keeps. */
+  safe: Safe;
   /**
    * Milliseconds on a clock that only goes forward, for the tap guard:
    * performance.now unless a test gives its own. Kept apart from `now`, which
@@ -208,6 +216,8 @@ export interface Bench {
   place(): BenchPlace;
   /** Takes what is typed in an open field into the store now, not a moment after typing stops. */
   keepTyped(): void;
+  /** As when the app is left: what is typed and where the person was, on their way to storage. */
+  leave(): void;
 }
 
 /** Where the person is: the current tab, the pages pushed on it, and the Tasks list. */
@@ -325,8 +335,16 @@ type TaskSheetKind = 'when' | 'more' | 'note' | 'rename' | 'delete' | LogSheetKi
 const isLogSheet = (kind: TaskSheetKind): kind is LogSheetKind => kind.startsWith('log');
 
 /** The sheets that are a field, and open with the keyboard. */
-const isTyped = (kind: TaskSheetKind): boolean =>
-  kind === 'note' || kind === 'rename' || kind === 'logQuestion';
+const TYPED_SHEETS: readonly TaskSheetKind[] = [
+  'note',
+  'rename',
+  'logQuestion',
+  'logKeepSet',
+  'logKeepChange',
+  'logKeepRemove',
+  'logKeepSave',
+];
+const isTyped = (kind: TaskSheetKind): boolean => TYPED_SHEETS.includes(kind);
 
 interface TaskSheet {
   kind: TaskSheetKind;
@@ -397,7 +415,7 @@ function placed(stored: Readonly<DomainsState>, place: BenchPlace | undefined, t
 }
 
 export function mountBench(options: BenchOptions): Bench {
-  const { store, container } = options;
+  const { store, container, safe } = options;
   const clock = options.now ?? (() => new Date());
   /**
    * The day turned at 04:00 with the app open and nobody touching it: the
@@ -427,7 +445,6 @@ export function mountBench(options: BenchOptions): Bench {
     seen = t;
     return t;
   };
-  const confirm = options.confirm ?? ((question: string) => window.confirm(question));
   const monotonic = options.monotonic ?? (() => performance.now());
 
   const read = () => store.document().domains as AppDomains;
@@ -673,6 +690,8 @@ export function mountBench(options: BenchOptions): Bench {
   /** A sheet raised from a task's page: a level of its own, like capture's. */
   let tsheet: TaskSheet | undefined;
   let tsheetShown = false;
+  /** The capsule its top edge carries, as last drawn. */
+  let tsheetRide: string | undefined;
   let tsheetLeaving: ReturnType<typeof setTimeout> | undefined;
   /** The note or rename field of the sheet now open. */
   let tsheetField: HTMLInputElement | HTMLTextAreaElement | undefined;
@@ -1028,7 +1047,13 @@ export function mountBench(options: BenchOptions): Bench {
         keepFieldInView();
       } else delete container.dataset['typing'];
     },
-    refresh: () => render(),
+    refresh: () => {
+      if (!destroyed) render();
+    },
+    safe,
+    settings: () => settingsView(read()),
+    onSettings: changeSettings,
+    onDeleteAll: deleteAll,
   };
 
   let logsAsked = false;
@@ -1465,13 +1490,19 @@ export function mountBench(options: BenchOptions): Bench {
         presentNow && live && capsuleMode(view, current, position, true) === 'picture'
           ? { view: presentNow, live, look: capsuleLook(places, position) }
           : undefined;
-      const rideKey = ride
-        ? [presentKey(ride.view), ride.look, capsuleShape(ride.view, ride.live)]
-        : null;
-      const sheetNow = tsheet;
-      paint(layer.tsheet, JSON.stringify(['tsheet', tsheetKey(state, t, sheetNow), rideKey]), () =>
-        taskSheetOf(sheetNow, ride),
+      const rideKey = JSON.stringify(
+        ride && [presentKey(ride.view), ride.look, capsuleShape(ride.view, ride.live)],
       );
+      const sheetNow = tsheet;
+      let carried = false;
+      paint(layer.tsheet, JSON.stringify(['tsheet', tsheetKey(state, t, sheetNow)]), () => {
+        carried = true;
+        return taskSheetOf(sheetNow, ride);
+      });
+      // What changes on its top edge changes there, and what is typed under it stays.
+      const panel = layer.tsheet.querySelector('.ts-panel');
+      if (!carried && panel && rideKey !== tsheetRide) carry(panel, ride);
+      tsheetRide = rideKey;
       // It fades in once, as it opens (SPEC 10, Reduce Motion), not each
       // time a choice in it rebuilds it.
       if (!tsheetShown) layer.tsheet.querySelector('.csheet')?.classList.add('enter');
@@ -1664,8 +1695,8 @@ export function mountBench(options: BenchOptions): Bench {
             : [today.heading, today.waiting],
       ]);
     }
-    if (view.kind === 'page' && view.page.kind === 'settings') {
-      return JSON.stringify(['page', view.page, settingsView(read())]);
+    if (view.kind === 'page' && view.page.kind === 'me') {
+      return JSON.stringify(['page', view.page, backupLine()]);
     }
     if (view.kind === 'page' && view.page.kind === 'task') {
       return JSON.stringify([
@@ -1763,23 +1794,22 @@ export function mountBench(options: BenchOptions): Bench {
       onBack: back,
       onPush: push,
       onScenario: scenario,
-      onDeleteAll: deleteAll,
+      onNotNow: () => {
+        safe.notNow();
+        render();
+        const title = layer.screen.querySelector<HTMLElement>('[data-focus-title]');
+        if (title) focusOn(title, true);
+      },
     };
     if (view.kind === 'page') {
       if (isBookPage(view.page)) return logs()?.page(view.page) ?? waitingPage(view.page);
       switch (view.page.kind) {
         case 'me':
-          return meScreen(actions);
+          return meScreen(actions, backupLine());
         case 'crisis':
           return crisisScreen(actions);
         case 'about':
           return aboutScreen(actions, options.keepsNothing === true);
-        case 'settings':
-          return settingsScreen(settingsView(read()), {
-            onBack: back,
-            onMe: openMe,
-            onChange: changeSettings,
-          });
         case 'kept':
           return keptScreen(placeName(1), () => kept(read()), {
             onBack: back,
@@ -3078,7 +3108,15 @@ export function mountBench(options: BenchOptions): Bench {
     };
   }
 
-  /** The owner's switches take effect at once; "List what got done today" is the real option. */
+  /** Me's one line about backups, on the day it is due (answer 135). */
+  function backupLine(): string | undefined {
+    const today = loggingDay(now());
+    if (!backupLineDue(read(), safe, today)) return undefined;
+    const last = safe.lastBackup();
+    return last === undefined ? KEEP.first : KEEP.another(dayMonth(last, today));
+  }
+
+  /** Display's switches take effect at once; "List what got done today" is the real option. */
   function changeSettings(change: Partial<SettingsView>): void {
     const state = read();
     const { doneList, ...bench } = change;
@@ -3111,21 +3149,22 @@ export function mountBench(options: BenchOptions): Bench {
     });
   }
 
-  function deleteAll(): void {
-    if (!confirm(ABOUT.deleteConfirm)) return;
+  /** Everything goes, the passcode and the dates of backups with it. */
+  function deleteAll(): Promise<boolean> {
+    let gone = Promise.resolve(false);
     together(() => {
       dropSheet();
       dropPageEdits();
       dropUndo();
       focusOpen = false;
-      const t = now();
       moves.endAll();
       moves.quietly(() => {
-        commit(migrateApp(emptyDomains(), t));
+        gone = safe.clear();
         ticked.clear();
         go({ ...HOME });
       });
     });
+    return gone;
   }
 
   // ---------------------------------------------------------------- capture
@@ -3573,6 +3612,7 @@ export function mountBench(options: BenchOptions): Bench {
     const closing = tsheet;
     tsheet = undefined;
     tsheetField = undefined;
+    books?.closed();
     if (isTyped(closing.kind)) keyboard.release();
     render();
     const spot = document.getElementById(closing.opener);
@@ -4012,6 +4052,8 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** Going to the background: when, and where the person was (plan section 12). */
   function hide(): void {
+    // A passcode or a passphrase is never kept as words half typed are.
+    books?.closed();
     // A drawer on its spring lands where it was going, and one still under a
     // finger where it is: its lift may never come. Whatever moves ends.
     drag?.finish();
@@ -4193,6 +4235,7 @@ export function mountBench(options: BenchOptions): Bench {
     destroy: teardown,
     place: () => ({ ui: uiRecord(now()), drawer: read().bench.drawer }),
     keepTyped,
+    leave: hide,
   };
 
   function teardown(): void {

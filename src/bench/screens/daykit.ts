@@ -15,7 +15,9 @@ import type { Tier } from '../../kernel/registry/types';
 import { numberField, openPicker, timePill, valueRow } from '../controls';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, icon, sep, spoken } from '../ui';
+import type { Safe } from '../../app/safe';
 import type { CloseWay } from './capture';
+import type { SettingsView } from './settings';
 import { shell, type ShellProps } from './sheets';
 import type { LogSheetKind } from './logs';
 
@@ -48,6 +50,12 @@ export interface LogDeps {
   onTyping: (on: boolean) => void;
   /** Something the page waited for is here: draw it. */
   refresh: () => void;
+  /** The passcode and the backups. */
+  safe: Safe;
+  settings: () => SettingsView;
+  onSettings: (change: Partial<SettingsView>) => void;
+  /** Everything goes, and the app is at Home. True once it has gone from storage. */
+  onDeleteAll: () => Promise<boolean>;
 }
 
 /** What is typed is kept this soon after it stops (ms), as capture's draft is. */

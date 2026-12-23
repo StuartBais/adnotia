@@ -27,6 +27,15 @@ export function longDate(day: IsoDate | Date): string {
     .join(' ');
 }
 
+/** "24 November", with its year only when that is not this one. */
+export function dayMonth(day: IsoDate, today: IsoDate): string {
+  return parseIsoDate(day).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
+  });
+}
+
 /** "24 Nov" and "Tue", for a list of days. */
 export function shortDate(day: IsoDate): { day: string; weekday: string } {
   const at = parseIsoDate(day);

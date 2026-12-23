@@ -9,6 +9,7 @@ export const FAILED = {
     'Nothing has been changed. Start again clears what the prototype keeps in this ' +
     'browser, and nothing else.',
   again: 'Start again',
+  retry: 'Try again',
   confirm: 'Clear what the prototype keeps in this browser and start again?',
 } as const;
 
@@ -27,7 +28,7 @@ export const CHANGED = {
 /** About this prototype. */
 export const ABOUT = {
   what: 'A prototype of the phone app, made to be held and tried. It is not the finished app.',
-  data: 'What you do here stays in this browser, unencrypted, under its own name. That includes anything you write in Sleep, the medication log or your notes for an assessment: there is no passcode in the prototype, so anyone who can open this browser can read it. A copy added to the home screen keeps its data apart from Safari’s. In a Private Browsing tab, it lasts only until the tab is closed.',
+  data: 'What you do here stays in this browser, under its own name. It is not encrypted unless you set a passcode, in Settings, and until then anyone who can open this browser can read it, the medication log included. Backups are there too. A copy added to the home screen keeps its data apart from Safari’s. In a Private Browsing tab, it lasts only until the tab is closed.',
   keepsNothing:
     'This browser is not letting the prototype keep anything, so it starts again on every reload. Blocking all cookies does this.',
   homeTitle: 'On the home screen',
@@ -118,8 +119,6 @@ export const ABOUT = {
     'Some things a web page does less well than an app, and they count in deciding how the app gets built: the sheet follows the keyboard rather than moving with it, tapping the status bar does not scroll a list to the top, a drag that starts on the capsule does not scroll the list under it, VoiceOver has no custom actions, and the screen turns when the phone does.',
   font: 'Set in Instrument Sans, by the Instrument Sans Project Authors, under the SIL Open Font License 1.1.',
   prototype: 'Prototype',
-  deleteAll: 'Delete everything',
-  deleteConfirm: 'Delete everything the prototype keeps in this browser?',
 } as const;
 
 /** The clinician's sheet is loaded when the log is opened, and did not come. */

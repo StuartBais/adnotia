@@ -17,10 +17,17 @@
 // tab's own, so a tab that only moved neither stops another nor is stopped:
 // it opens the newer copy quietly, at its own place, with any words it had
 // in a field (ADR-016, the notes of 27 November and 16 December 2026).
+//
+// With a passcode set, what is stored is sealed and the key is held here, in memory,
+// and nowhere else (ADR-060). A copy that is sealed under a key this tab does not hold
+// opens on the lock, and nothing of the prototype is built until it has been opened.
 
-import { FAILED, CHANGED } from './words';
+import { FAILED, CHANGED, NOT_LOADED } from './words';
 import {
+  DOCUMENT_KEY,
+  createDocument,
   createStore,
+  emptyDomains,
   isLocalStorageAvailable,
   localStorageAdapter,
   memoryStorageAdapter,
@@ -32,7 +39,11 @@ import {
   type StorageAdapter,
 } from '../kernel/store';
 import { guardedStorageAdapter, StorageChangedError } from '../kernel/store/adapters';
+import { toIsoDate } from '../kernel/dates';
 import { mountBench, type Bench, type BenchPlace } from './app';
+import { loadKeys } from './keys-load';
+import type { LockScreen } from './keys';
+import { lockDue, type LockRule, type Safe } from '../app/safe';
 import {
   draftsSince,
   migrateApp,
@@ -40,6 +51,7 @@ import {
   sameButPlaceAndDrafts,
   wake,
   withDrafts,
+  type AppDomains,
   type AppDrafts,
 } from '../app/state';
 import { h } from './ui';
@@ -52,17 +64,24 @@ export const migratingCodec: DocumentCodec = {
   decode: async (raw) => migrateDocument(await plainJsonCodec.decode(raw)),
 };
 
-/** The domains in a stored string, as this build reads them. None where it cannot. */
-async function domainsOf(raw: string | null): Promise<DomainsState | undefined> {
-  if (raw === null) return undefined;
-  try {
-    const decoded = (await migratingCodec.decode(raw)) as { domains?: unknown } | null;
-    const domains = decoded?.domains;
-    return typeof domains === 'object' && domains !== null ? (domains as DomainsState) : undefined;
-  } catch {
-    return undefined;
-  }
+/** What a sealed copy is sealed under, by its salt. Undefined for a plain one. */
+function sealOf(raw: string | null): string | undefined {
+  return raw !== null && /^\s*\{\s*"enc"\s*:\s*1\b/.test(raw)
+    ? (/"salt"\s*:\s*"([^"]+)"/.exec(raw)?.[1] ?? '')
+    : undefined;
 }
+
+/** What two tabs are set against each other by. */
+interface Copy {
+  domains: DomainsState;
+  /** The last backup, and when the line about it was put away. */
+  dates: string;
+  seal: string | undefined;
+}
+
+/** Whether nothing differs but where the person was. */
+const onlyPlace = (a: Copy, b: Copy): boolean =>
+  a.seal === b.seal && a.dates === b.dates && sameButPlace(a.domains, b.domains);
 
 export interface StartOptions {
   container: HTMLElement;
@@ -70,6 +89,8 @@ export interface StartOptions {
   adapter?: StorageAdapter;
   now?: () => Date;
   confirm?: (question: string) => boolean;
+  /** Rounds in turning a passcode into a key. Lowered in tests only. */
+  iterations?: number;
 }
 
 export interface Started {
@@ -88,6 +109,21 @@ export async function startBench(options: StartOptions): Promise<Started> {
   let store: KernelStore | undefined;
   let bench: Bench | undefined;
   let destroyed = false;
+  /** Whether the first version has something of its own here, which this never opens. */
+  let first = false;
+  /** The key this tab holds, by the salt of what it opens. */
+  let held: { codec: DocumentCodec; seal: string } | undefined;
+  let locked: LockScreen | undefined;
+  /** It is to lock, whatever else is on its way to being opened. */
+  let due = false;
+  /** When the app was left, until it is come back to. */
+  let left: Date | undefined;
+  /** When it locks, as last chosen: it can be left while nothing is open to ask. */
+  let rule: LockRule | undefined;
+  /** The phone's own file picker or share sheet was asked for, which can hide the page. */
+  let outside = false;
+  /** The person has asked for everything to be written: a passcode, a restore, a delete. */
+  let asking = false;
   /** What this tab last read or saved under its key: what the guard expects to find. */
   let seen: string | null = null;
   const tracked: StorageAdapter = {
@@ -115,9 +151,28 @@ export async function startBench(options: StartOptions): Promise<Started> {
    * the other tab's person was. The prototype writes nothing but the domains.
    */
   async function onlyMoved(stored: string | null): Promise<boolean> {
-    const base = await domainsOf(seen);
-    const theirs = await domainsOf(stored);
-    return base !== undefined && theirs !== undefined && sameButPlace(base, theirs);
+    const base = await copyOf(seen);
+    const theirs = await copyOf(stored);
+    return base !== undefined && theirs !== undefined && onlyPlace(base, theirs);
+  }
+
+  /** A stored string, as this build reads it. None where it cannot, or has not the key. */
+  async function copyOf(raw: string | null): Promise<Copy | undefined> {
+    if (raw === null) return undefined;
+    const seal = sealOf(raw);
+    if (seal !== undefined && seal !== held?.seal) return undefined;
+    try {
+      const codec = seal === undefined ? migratingCodec : held!.codec;
+      const read = (await codec.decode(raw)) as {
+        domains?: DomainsState;
+        kernel?: Record<string, unknown>;
+      } | null;
+      if (typeof read?.domains !== 'object' || read.domains === null) return undefined;
+      const dates = [read.kernel?.['lastBackup'], read.kernel?.['lastBackupNagDismissed']];
+      return { domains: read.domains, dates: JSON.stringify(dates), seal };
+    } catch {
+      return undefined;
+    }
   }
 
   async function open(place?: BenchPlace, drafts?: AppDrafts): Promise<void> {
@@ -125,6 +180,11 @@ export async function startBench(options: StartOptions): Promise<Started> {
     try {
       const source = await adapter.read(KEY);
       seen = source;
+      const seal = sealOf(source);
+      if (seal === undefined) {
+        held = undefined;
+        due = false;
+      } else if (due || seal !== held?.seal) return await lock(place, drafts);
       candidate = createStore({
         // Without the guard's Web Lock: its callback is a task, and the write
         // app.ts starts on pagehide, which keeps where the person was across a
@@ -132,7 +192,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
         // writes within the event (src/kernel/store/adapters.ts).
         adapter: guardedStorageAdapter(tracked, KEY, source, { lock: false }),
         key: KEY,
-        codec: migratingCodec,
+        codec: held?.codec ?? migratingCodec,
         now,
         onPersistError: (error) => {
           if (error instanceof StorageChangedError && candidate && store === candidate) {
@@ -150,6 +210,11 @@ export async function startBench(options: StartOptions): Promise<Started> {
       candidate.dispose();
       return;
     }
+    // It came due while this was being read.
+    if (due && held) {
+      candidate.dispose();
+      return lock(place, drafts);
+    }
     // Words this tab had typed and not yet saved go into the copy it opens.
     if (drafts) candidate.updateDomains((domains) => withDrafts(domains, drafts));
     // The prototype writes where the person was and flushes when the page is
@@ -161,8 +226,8 @@ export async function startBench(options: StartOptions): Promise<Started> {
         store: candidate,
         container,
         now,
-        confirm,
         keepsNothing: !keeps,
+        safe,
         ...(place ? { place } : {}),
       });
     } catch {
@@ -212,10 +277,14 @@ export async function startBench(options: StartOptions): Promise<Started> {
    *   back to is left as it is, and its save will be refused in its turn.
    */
   async function settle(at: KernelStore, refused: boolean, held?: DomainsState): Promise<void> {
-    const base = await domainsOf(seen);
-    const theirs = await domainsOf(await adapter.read(KEY).catch(() => null));
+    // What was asked for has not been done, so it is never passed over in silence.
+    if (refused && asking && store === at) return changed();
+    const was = await copyOf(seen);
+    const stored = await copyOf(await adapter.read(KEY).catch(() => null));
     if (destroyed || store !== at) return;
-    if (base && theirs && sameButPlace(base, theirs)) return;
+    if (!due && was && stored && onlyPlace(was, stored)) return;
+    const base = was?.domains;
+    const theirs = stored?.domains;
     // What is in an open field counts as this tab's, typed a moment ago or not.
     if (!held) bench?.keepTyped();
     const mine = held ?? at.document().domains;
@@ -240,6 +309,244 @@ export async function startBench(options: StartOptions): Promise<Started> {
     else if (base && onlyTyped) await reopen(draftsSince(base, mine));
     else if (refused) changed();
   }
+
+  // ------------------------------------------------------------ the lock
+
+  /** The lock, in place of whatever is here. What it opens on is where `place` says. */
+  async function lock(place?: BenchPlace, drafts?: AppDrafts): Promise<void> {
+    held = undefined;
+    due = false;
+    // Nothing can be read while the lock's own code is on its way.
+    container.replaceChildren();
+    const area = await loadKeys().catch(() => undefined);
+    if (destroyed || store) return;
+    if (!area) return plain(NOT_LOADED, () => void open(place, drafts));
+    locked = area.lockScreen({
+      container,
+      async onUnlock(passcode) {
+        // From here, being away counts again: this can take a second, and be left.
+        due = false;
+        try {
+          const raw = await adapter.read(KEY);
+          const seal = sealOf(raw);
+          // Another tab may have taken the passcode off, and then there is no lock.
+          if (raw !== null && seal !== undefined) {
+            const codec = await area.openWith(passcode, raw);
+            if (!codec) return 'wrong';
+            held = { codec, seal };
+          }
+          unlocked();
+          await open(place, drafts);
+        } catch {
+          unlocked();
+          if (!destroyed) failed();
+        }
+        return 'opened';
+      },
+      onStartAgain() {
+        unlocked();
+        void startAgain();
+      },
+    });
+  }
+
+  function unlocked(): void {
+    locked?.destroy();
+    locked = undefined;
+  }
+
+  function startAgain(): Promise<void> {
+    return adapter
+      .remove(KEY)
+      .catch(() => undefined)
+      .then(() => open());
+  }
+
+  /**
+   * Takes the prototype down and puts the lock in its place. What is waiting to be saved
+   * is saved first, and where it cannot be, what is here stays open: false.
+   */
+  async function shut(): Promise<boolean> {
+    const at = store;
+    if (!at || !held) return false;
+    due = true;
+    if (at.persistence() !== 'saved') {
+      container.dataset['covered'] = '';
+      try {
+        await at.flush();
+      } catch (error) {
+        if (!(error instanceof StorageChangedError)) {
+          due = false;
+          return false;
+        }
+        // Another tab saved first. `settle` has been told, and says so or opens what is
+        // stored now, and with the lock due either way comes to it.
+        if (store === at) {
+          bench?.destroy();
+          bench = undefined;
+          container.replaceChildren();
+        }
+        return true;
+      } finally {
+        delete container.dataset['covered'];
+      }
+      if (destroyed || store !== at) return true;
+    }
+    bench?.destroy();
+    bench = undefined;
+    at.dispose();
+    store = undefined;
+    await lock();
+    return true;
+  }
+
+  /** Whether a passcode is the one that opens what is stored now. */
+  async function opens(passcode: string): Promise<boolean> {
+    const raw = await adapter.read(KEY);
+    if (raw === null || sealOf(raw) === undefined) throw new Error('Nothing here is sealed.');
+    return (await (await loadKeys()).openWith(passcode, raw)) !== undefined;
+  }
+
+  /** One write the person asked for by name. */
+  async function asked(write: () => Promise<void>): Promise<void> {
+    asking = true;
+    try {
+      await write();
+    } finally {
+      asking = false;
+    }
+  }
+
+  /** Seals everything under a passcode. What is stored is as it was until all of it is written. */
+  async function seal(at: KernelStore, passcode: string): Promise<void> {
+    const codec = await (await loadKeys()).sealWith(passcode, options.iterations);
+    if (destroyed || store !== at) throw new Error('What was open has gone.');
+    await asked(() => at.setCodec(codec, true));
+    held = { codec, seal: sealOf(seen) ?? '' };
+  }
+
+  const safe: Safe = {
+    able: !keeps
+      ? 'keepsNothing'
+      : globalThis.crypto?.subtle === undefined
+        ? 'cannotEncrypt'
+        : 'yes',
+    on: () => held !== undefined,
+    async set(passcode) {
+      if (!store || held) return 'failed';
+      return seal(store, passcode).then(
+        () => 'done' as const,
+        () => 'failed' as const,
+      );
+    },
+    async change(current, next) {
+      const at = store;
+      if (!at || !held) return 'failed';
+      try {
+        if (!(await opens(current))) return 'wrong';
+        await seal(at, next);
+        return 'done';
+      } catch {
+        return 'failed';
+      }
+    },
+    async remove(current) {
+      const at = store;
+      if (!at || !held) return 'failed';
+      try {
+        if (!(await opens(current))) return 'wrong';
+        if (store !== at) return 'failed';
+        await asked(() => at.setCodec(migratingCodec, false));
+        held = undefined;
+        return 'done';
+      } catch {
+        return 'failed';
+      }
+    },
+    lock() {
+      // As when the app is left: where the person was goes with the save.
+      bench?.leave();
+      return shut();
+    },
+    lastBackup: () => store?.document().kernel.lastBackup,
+    putAway: () => store?.document().kernel.lastBackupNagDismissed,
+    notNow: () => date('lastBackupNagDismissed'),
+    async backup(passphrase) {
+      bench?.keepTyped();
+      const at = store;
+      if (!at) throw new Error('Nothing is open.');
+      const area = await loadKeys();
+      return area.makeBackup(at.document(), passphrase, now(), options.iterations);
+    },
+    outside(there) {
+      // Where it hid the page, coming back clears it.
+      if (there || left === undefined) outside = there;
+    },
+    async hand(file) {
+      const area = await loadKeys();
+      safe.outside(true);
+      const came = await area.hand(file).finally(() => safe.outside(false));
+      if (came === 'handedOver' || came === 'unknown') date('lastBackup');
+      return came;
+    },
+    async restore(text, passphrase) {
+      const at = store;
+      if (!at) return { kind: 'notSaved' };
+      const area = await loadKeys();
+      bench?.keepTyped();
+      const { said, document } = await area.readBackup(
+        () => at.document(),
+        text,
+        passphrase,
+        now(),
+      );
+      if (!document) return said;
+      if (store !== at) return { kind: 'notSaved' };
+      const before = at.document();
+      at.replaceDocument(document);
+      const merged = at.document();
+      try {
+        await asked(() => at.flush());
+        return said;
+      } catch {
+        // As it was, unless it has been taken down or written in since.
+        if (store === at && at.document() === merged) at.replaceDocument(before);
+        return { kind: 'notSaved' };
+      }
+    },
+    first: () => first,
+    aboutChild: () => Object.keys(store?.document().family.children ?? {}).length > 0,
+    async clear() {
+      const at = store;
+      if (!at) return false;
+      const t = now();
+      at.replaceDocument({
+        ...createDocument({ now: t }),
+        domains: migrateApp(emptyDomains(), t),
+      });
+      try {
+        await asked(() => (held ? at.setCodec(migratingCodec, false) : at.flush()));
+        held = undefined;
+        return true;
+      } catch (error) {
+        if (error instanceof StorageChangedError || store !== at) return false;
+        // It could not be written over, so it is taken away instead.
+        bench?.destroy();
+        bench = undefined;
+        at.dispose();
+        store = undefined;
+        await startAgain();
+        return false;
+      }
+    },
+  };
+
+  function date(which: 'lastBackup' | 'lastBackupNagDismissed'): void {
+    store?.updateKernel((kernel) => ({ ...kernel, [which]: toIsoDate(now()) }));
+    void store?.flush().catch(() => undefined);
+  }
+
+  // ------------------------------------------------------------ one plain screen
 
   /** One plain screen in place of the prototype; its button opens what is stored now. */
   function changed(): void {
@@ -270,11 +577,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
       type: 'button',
       text: FAILED.again,
       onclick: () => {
-        if (!confirm(FAILED.confirm)) return;
-        void adapter
-          .remove(KEY)
-          .catch(() => undefined)
-          .then(() => open());
+        if (confirm(FAILED.confirm)) void startAgain();
       },
     });
     container.replaceChildren(
@@ -284,6 +587,23 @@ export async function startBench(options: StartOptions): Promise<Started> {
         h('h1', { class: 't-idle', text: FAILED.title }),
         h('p', { class: 't-row', text: FAILED.body }),
         again,
+      ),
+    );
+  }
+
+  /** A line, and a way to try again. */
+  function plain(text: string, again: () => void): void {
+    container.replaceChildren(
+      h(
+        'main',
+        { class: 'fail' },
+        h('p', { class: 't-row', text }),
+        h('button', {
+          class: 'pill white pad',
+          type: 'button',
+          text: FAILED.retry,
+          onclick: again,
+        }),
       ),
     );
   }
@@ -308,21 +628,39 @@ export async function startBench(options: StartOptions): Promise<Started> {
    */
   function onShow(): void {
     const at = store;
-    if (destroyed || !at || document.visibilityState === 'hidden') return;
+    if (destroyed) return;
+    if (at) rule = (at.document().domains as AppDomains).bench.settings.locks;
+    if (document.visibilityState === 'hidden') {
+      left ??= now();
+      return;
+    }
+    const since = left;
+    left = undefined;
+    // Choosing a file is not leaving, unless it is left at that.
+    const locks = lockDue(outside && rule === 'leave' ? 'away' : rule, since, now());
+    outside = false;
+    if (!at) {
+      // Something is being opened, or nothing is: it comes to the lock.
+      due ||= locks;
+      return;
+    }
+    // Before anything is drawn: the prototype's own wake is after this on the same event.
+    if (held && locks) return void shut();
     bench?.keepTyped();
-    const held = at.document().domains;
+    const domains = at.document().domains;
     void adapter
       .read(KEY)
       .catch(() => seen)
       .then((stored) => {
         if (destroyed || store !== at || stored === seen) return;
-        return settle(at, false, held);
+        return settle(at, false, domains);
       });
   }
   document.addEventListener('visibilitychange', onShow);
   window.addEventListener('pageshow', onShow);
   window.addEventListener('focus', onShow);
 
+  first = (await adapter.read(DOCUMENT_KEY).catch(() => null)) !== null;
   await open();
 
   return {
@@ -331,6 +669,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
       document.removeEventListener('visibilitychange', onShow);
       window.removeEventListener('pageshow', onShow);
       window.removeEventListener('focus', onShow);
+      locked?.destroy();
       bench?.destroy();
       store?.dispose();
     },

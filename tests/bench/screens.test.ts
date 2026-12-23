@@ -1,4 +1,5 @@
-import { HOME } from '../../src/app/strings';
+import { BACK, DATA, INDEX, NOT_DONE } from '../../src/app/keep-words';
+import { HOME, KEEP } from '../../src/app/strings';
 import { ABOUT } from '../../src/bench/words';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as model from '../../src/domains/tasks';
@@ -989,6 +990,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     const m = await mount(atTime, scenario);
     press(m.container, 'Me');
     press(m.container, 'Settings');
+    press(m.container, /^Display/);
     return m;
   }
   const radios = (m: Mounted, label: string) => {
@@ -1031,7 +1033,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       ['example', 2],
       ['empty', 1],
     ] as const) {
-      const m = await mount(TUE_1005, scenario);
+      const m = await mount(TUE_1005, scenario, undefined, { putAway: () => '2026-11-20' });
       press(m.container, 'Me');
       // The rows, which are one list, and the capsule while something runs.
       expect(choices(m.container), scenario).toBe(count);
@@ -1039,9 +1041,109 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     }
   });
 
+  it('has one line about backups when there is something to lose, and puts it away for a fortnight', async () => {
+    const m = await mount(TUE_1005, 'example');
+    press(m.container, 'Me');
+    expect(visibleText(m.container)).toContain(KEEP.first);
+    expect(choices(m.container)).toBe(4);
+    press(m.container, KEEP.notNow);
+    expect(visibleText(m.container)).not.toContain(KEEP.first);
+    expect(m.store.document().kernel.lastBackupNagDismissed).toBe('2026-11-24');
+    // What was pressed has gone, so the page has focus and not nothing.
+    expect(m.container.contains(document.activeElement)).toBe(true);
+    unmount();
+    // Never where nothing has been written down.
+    const empty = await mount(TUE_1005, 'empty');
+    press(empty.container, 'Me');
+    expect(visibleText(empty.container)).not.toContain(KEEP.first);
+    unmount();
+    // Said with the date once there has been one, and not until a fortnight after it.
+    for (const [last, shown] of [
+      ['2026-11-11', false],
+      ['2026-11-10', true],
+    ] as const) {
+      const n = await mount(TUE_1005, 'example', undefined, { lastBackup: () => last });
+      press(n.container, 'Me');
+      const text = visibleText(n.container);
+      expect(text.includes(KEEP.another('10 November')), last).toBe(shown);
+      if (shown) {
+        press(n.container, KEEP.save);
+        expect(n.container.querySelector('.screen h1')?.textContent).toBe(KEEP.backups);
+        press(n.container, 'Back to Me');
+      }
+      unmount();
+    }
+  });
+
+  it('has Settings as an index of four, each saying where it stands (answer 134)', async () => {
+    const m = await mount(TUE_1005, 'empty', undefined, {
+      on: () => true,
+      lastBackup: () => '2026-11-02',
+    });
+    press(m.container, 'Me');
+    press(m.container, 'Settings');
+    expect([...m.container.querySelectorAll('.screen .llist button')].map(nameOf)).toEqual([
+      `${KEEP.passcode}, ${INDEX.on}`,
+      `${KEEP.backups}, Last backup 2 November`,
+      `${KEEP.display}, ${INDEX.displayLine}`,
+      `${KEEP.data}, ${INDEX.dataLine}`,
+    ]);
+    expect(choices(m.container)).toBe(1);
+    // Each page goes back to it by name, and it goes back to Me.
+    for (const page of [/^Passcode/, /^Backups/, /^Display/, /^Your data/]) {
+      press(m.container, page);
+      press(m.container, 'Back to Settings');
+      expect(m.container.querySelector('.screen h1')?.textContent).toBe('Settings');
+    }
+    press(m.container, 'Back to Me');
+  });
+
+  it('says so when something it needs does not load, and can be tried again', async () => {
+    const m = await mount(TUE_1005, 'empty', undefined, {
+      restore: () => Promise.reject(new Error('Not loaded')),
+    });
+    press(m.container, 'Me');
+    press(m.container, 'Settings');
+    press(m.container, /^Backups/);
+    const input = m.container.querySelector<HTMLInputElement>('.screen .keepfile')!;
+    const file = Object.assign(new File(['{}'], 'one.json'), { text: async () => '{}' });
+    Object.defineProperty(input, 'files', { value: [file] });
+    input.dispatchEvent(new Event('change'));
+    id(m, 'k-go')!.click();
+    expect(id(m, 'k-go')!.textContent).toBe(BACK.reading);
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(id(m, 'k-said')!.textContent).toBe(NOT_DONE);
+    expect(id(m, 'k-go')!.textContent).toBe(BACK.restore);
+    expect(id(m, 'k-go')!.getAttribute('aria-disabled')).toBeNull();
+    expect((id(m, 'ts-field') as HTMLInputElement).readOnly).toBe(false);
+  });
+
+  it('keeps what is typed in a sheet when the capsule on its edge changes', async () => {
+    const m = await mount(TUE_1005);
+    press(m.container, 'Me');
+    press(m.container, 'Settings');
+    press(m.container, /^Passcode/);
+    // Its file is chosen on the page before, so this one opens without the keyboard's
+    // guess and has room for the capsule.
+    id(m, 'k-first')!.click();
+    const input = m.container.querySelector<HTMLInputElement>('.screen .keepfile')!;
+    Object.defineProperty(input, 'files', { value: [new File(['{}'], 'one.json')] });
+    input.dispatchEvent(new Event('change'));
+    const ride = () => m.container.querySelector('.ts-ride')?.textContent ?? '';
+    const field = id(m, 'ts-field') as HTMLInputElement;
+    field.value = 'violet ladder';
+    expect(ride()).toMatch(/18 min left/);
+    advance(m, 1);
+    expect(ride()).toMatch(/17 min left/);
+    advance(m, 40);
+    expect(ride()).not.toMatch(/left/);
+    expect(id(m, 'ts-field')).toBe(field);
+    expect(field.value).toBe('violet ladder');
+  });
+
   it('offers the owner’s three switches, each a radio group of two', async () => {
     const m = await settings();
-    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Settings');
+    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Display');
     expect(radios(m, 'Background')).toEqual([
       ['Charcoal', 'true'],
       ['White', 'false'],
@@ -1056,8 +1158,8 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       ['As the phone', 'true'],
       ['Reduced', 'false'],
     ]);
-    // Back to Me, and Me itself, in the header row.
-    expect(button(m.container, 'Back to Me')).toBeTruthy();
+    // Back to Settings, and Me itself, in the header row.
+    expect(button(m.container, 'Back to Settings')).toBeTruthy();
     expect(id(m, 'b-me')).not.toBeNull();
   });
 
@@ -1071,6 +1173,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       const m = await mount(TUE_1005, scenario);
       press(m.container, 'Me');
       press(m.container, 'Settings');
+      press(m.container, /^Display/);
       const rows = [...m.container.querySelectorAll('.screen ul.settings > li')];
       expect(rows.map((row) => row.querySelector('h2')?.textContent)).toEqual([
         'Background',
@@ -1195,8 +1298,8 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       expect(text).toContain(words);
     }
     // The scenario buttons are one list (SPEC 3, "a list counts once"):
-    // the list, Delete everything, the capsule and the first version.
-    expect(choices(m.container)).toBe(4);
+    // the list, the capsule and the first version.
+    expect(choices(m.container)).toBe(3);
     // The first build is a link of its own, at its own address (ADR-056).
     expect(text).toContain(ABOUT.first);
     expect(id(m, 'm-first')?.getAttribute('href')).toBe('/app/');
@@ -1208,7 +1311,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     // And Safari's page zoom past 150% on every screen but three (answer 23).
     expect(ABOUT.zoom).toMatch(/Today, Focus and capture can be used up to 200%/);
     expect(ABOUT.zoom).toMatch(/Past 150% the other screens crowd/);
-    // Every scenario, "Start empty" among them, then Delete everything, last.
+    // Every scenario, "Start empty" among them, last.
     const names = readingOrder(m.container);
     expect(
       inOrder(names, [
@@ -1219,7 +1322,6 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
         'Load: a clock left running',
         'Load: weeks away',
         'Start empty',
-        ABOUT.deleteAll,
       ]),
     ).toEqual([
       'Prototype',
@@ -1229,7 +1331,6 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       'Load: a clock left running',
       'Load: weeks away',
       'Start empty',
-      ABOUT.deleteAll,
     ]);
   });
 
@@ -1344,7 +1445,7 @@ describe('back, by Safari’s edge swipe or the back button (plan section 8)', (
     expect(document.activeElement).toBe(id(again, 'b-handle'));
   });
 
-  it.each([ABOUT.deleteAll, 'Start empty', 'Load: weeks away'])(
+  it.each(['Start empty', 'Load: weeks away'])(
     'takes history back once when About, over a task’s page, runs %s',
     async (name) => {
       const m = await mount(TUE_1005);
@@ -1729,8 +1830,13 @@ describe('the frame (SPEC 3)', () => {
   it('deletes everything, after a confirm', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Me');
-    press(m.container, 'About this prototype');
-    press(m.container, ABOUT.deleteAll);
+    press(m.container, 'Settings');
+    press(m.container, /^Your data/);
+    press(m.container, DATA.all);
+    // It asks first, and says what goes. Nothing has gone yet.
+    expect(m.container.querySelector('.csheet')?.textContent).toContain(DATA.allLine);
+    expect(stateOf(m).tasks).not.toEqual([]);
+    id(m, 'k-all-yes')!.click();
     expect(stateOf(m).tasks).toEqual([]);
     expect(stateOf(m).bench.tools).toBeUndefined();
     expect(m.container.querySelector('h1')?.textContent).toBe(HOME.question);
