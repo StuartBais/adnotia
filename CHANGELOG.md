@@ -21,6 +21,12 @@ waiting on a person.
 
 ### Changed
 
+- The prototype has a passcode and backups, under Me, Settings. With a passcode set, what is
+  stored in the browser is encrypted, and the app asks for it after five minutes away, each time
+  you leave, or only when you choose Lock now. A backup is one encrypted file you keep where you
+  like. It adds to what is there rather than replacing it, and a backup from the first version
+  opens too. Settings is now a short list: Passcode, Backups, Display and Your data. Delete
+  everything has moved there from About, and offers a backup first. See ADR-060.
 - In Tasks, the first thing you write down goes on today, ready to start. It used to go to the
   inbox and leave the day saying nothing was planned. The + still goes to the inbox. The rest of
   today says so when there is nothing else in it, and the plainer labels are listed in ADR-059.

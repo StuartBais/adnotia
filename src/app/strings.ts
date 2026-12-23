@@ -397,6 +397,24 @@ export const SETTINGS = {
   reduced: 'Reduced',
 } as const;
 
+/**
+ * What Settings holds, by name, and Me's one line about backups (ADR-060). The words of
+ * the pages themselves are in keep-words.ts.
+ */
+export const KEEP = {
+  passcode: 'Passcode',
+  locks: 'When it locks',
+  backups: 'Backups',
+  display: 'Display',
+  data: 'Your data',
+  save: 'Save a backup',
+  notNow: 'Not now',
+  /** Answer 135: the date of the last one, and never a count of days since. */
+  another: (on: string) => `Last backup was ${on}. Worth saving another.`,
+  first:
+    'No backup yet. The only copy Adnotia keeps of what you have entered is in this browser. One step saves a file you can restore from.',
+} as const;
+
 /** Home (ADR-058). All of it is new wording. */
 export const HOME = {
   name: 'Home',

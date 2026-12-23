@@ -1,0 +1,100 @@
+/* The rows one is chosen from, on a page, and Settings with the pages under it
+   (design/lantern/app/first-run-lock-backup.md). It comes with the tools' pages. */
+
+.log .choices {
+  margin-top: 16px;
+}
+.log .choices .opt {
+  min-height: 44px;
+  text-align: left;
+  color: var(--white);
+}
+.log .choices .opt > svg {
+  color: inherit;
+}
+.log .choices .opt[aria-checked='false'] > svg {
+  visibility: hidden;
+}
+
+/* What is so, or was just done. */
+.keep .keepsaid {
+  margin-top: 12px;
+}
+.keep .reading {
+  margin-top: 12px;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 450;
+}
+.keep .settings {
+  margin-top: 20px;
+}
+.keep .llist {
+  margin-top: 16px;
+}
+.keep h2.t-label {
+  margin-top: 24px;
+}
+.keep h2.t-label + .t-row {
+  margin-top: 2px;
+}
+.keep .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+.keep .acts .pill {
+  padding: 0 22px;
+}
+.keepall {
+  min-height: 44px;
+  margin-top: 24px;
+}
+/* The phone's own field for a file: the button beside it is what is pressed. */
+.keepfile {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* In a sheet. */
+.keeplabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+}
+.ts-scroll > .ts-line {
+  margin-top: 10px;
+}
+.ts-scroll > .ts-line.told {
+  color: var(--charcoal);
+  font-weight: 600;
+}
+.ts-take .pill.keepname {
+  margin-top: 0;
+  justify-content: flex-start;
+}
+.keepname > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.keepacts {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.ts-delete .keepacts .pill {
+  margin: 0;
+}
+
+.app[data-places='white'][data-ground='place'] .screen .log .choices .opt {
+  color: var(--charcoal);
+}
+.app[data-places='white'][data-ground='place'] .screen .keep :is(.keepsaid, .reading) {
+  color: var(--charcoal);
+}

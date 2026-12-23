@@ -15,21 +15,6 @@
   margin-top: 24px;
   font-weight: 600;
 }
-.log .choices {
-  margin-top: 16px;
-}
-.log .choices .opt {
-  min-height: 44px;
-  text-align: left;
-  color: var(--white);
-}
-.log .choices .opt > svg {
-  color: inherit;
-}
-.log .choices .opt[aria-checked='false'] > svg {
-  visibility: hidden;
-}
-
 .log .had {
   margin-top: 16px;
 }
@@ -84,9 +69,6 @@
 
 .app[data-places='white'][data-ground='place'] .screen .sheetbar {
   background: var(--white);
-}
-.app[data-places='white'][data-ground='place'] .screen .log .choices .opt {
-  color: var(--charcoal);
 }
 
 /* ═════════════ The sheet ═════════════

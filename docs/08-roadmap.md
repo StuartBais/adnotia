@@ -102,8 +102,8 @@ record. Where things stand now, refreshed 23 December 2026:
   fails on a GPL or AGPL dependency.
 - The medication log is in the prototype, 22 December 2026, the first area of the
   rest of the app built in Lantern (`design/lantern/app/medication-sleep.md`). It
-  is behind Medication in Tools and off until the person says yes. The prototype has
-  no passcode, and About says what that means for a log.
+  is behind Medication in Tools and off until the person says yes. (It had no passcode
+  then. ADR-060 gave it one.)
 - The clinician's sheet is in the prototype, 22 December 2026, under Daily record in
   the log (`design/lantern/app/report.md`). It is the first build's report engine and
   prints the same document: on A4 and on Letter, in Chromium, the text and the page
@@ -125,6 +125,11 @@ record. Where things stand now, refreshed 23 December 2026:
   Each now opens on the thing done there. Medication asks what is taken once and then
   opens on today; the clinician's sheet has not changed. Looked at in Chromium at two
   phone sizes; not tried on a phone or with a screen reader, nor by anybody new to it.
+- A passcode and backups in the prototype, 23 December 2026 (ADR-060), as
+  `design/lantern/app/first-run-lock-backup.md` draws them and on the kernel's own
+  encryption. Tried in Chromium on charcoal and white at two phone sizes. Not tried on a
+  phone: how long unlocking takes there, and whether iPhone's share sheet opens on the
+  first tap, are both unknown. What the prototype loads first is 149 kB of its 150.
 - Next: the route. It needs the owner to try `/bench/` on the iPhone. The owner has
   said yes to a Capacitor trial for Android (149); it is on a branch of its own and
   builds, and has not been seen running: the only emulator available here cannot run

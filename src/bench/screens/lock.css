@@ -1,0 +1,58 @@
+/* The lock (design/lantern/app/first-run-lock-backup.md section 5). Loaded with it. */
+
+/* No dock line, drawer or tabs under it, so what it holds has the whole screen. */
+.lock .body {
+  top: var(--content-t);
+  bottom: 0;
+  padding-bottom: calc(var(--sa-bot) + 24px);
+}
+.lock .hdr {
+  justify-content: flex-start;
+}
+.lock .page-title {
+  margin: 8px 0;
+}
+.lockl {
+  display: block;
+  margin-top: 24px;
+  color: var(--ash);
+}
+.lockfield {
+  display: block;
+  width: 100%;
+  height: 56px;
+  margin: 8px 0 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ash-8);
+  color: var(--white);
+  caret-color: var(--white);
+  font-family: inherit;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.locksaid {
+  margin-top: 12px;
+}
+.locksaid:empty {
+  display: none;
+}
+.lockacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 16px;
+}
+.lockacts .pill {
+  padding: 0 22px;
+}
+.lockacts .textbtn {
+  min-height: 44px;
+  padding: 0 8px;
+}

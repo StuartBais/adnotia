@@ -83,6 +83,8 @@ export interface RestoreOptions {
 
 export interface RestoreResult {
   document: AdnotiaDocument;
+  /** What the file itself held, brought up to this schema version. */
+  file: AdnotiaDocument;
   counts: RestoreCounts;
 }
 
@@ -93,10 +95,11 @@ export interface RestoreResult {
  * document to the current schema version, then merge — never replace.
  *
  * A wrong passphrase changes nothing: this returns a new document and touches
- * neither storage nor its inputs.
+ * neither storage nor its inputs. Opening a file takes a moment, so `current` may be
+ * a function, read once the file is open.
  */
 export async function restoreBackup(
-  current: AdnotiaDocument,
+  current: Readonly<AdnotiaDocument> | (() => Readonly<AdnotiaDocument>),
   raw: string,
   options: RestoreOptions = {},
 ): Promise<RestoreResult> {
@@ -120,7 +123,8 @@ export async function restoreBackup(
   }
 
   const migrated = migrateDocument(parsed, { now: options.now ?? new Date() });
-  return mergeDocuments(current, migrated);
+  const live = typeof current === 'function' ? current() : current;
+  return { ...mergeDocuments(live, migrated), file: migrated };
 }
 
 /** True for a file that will need a passphrase before it can be restored. */

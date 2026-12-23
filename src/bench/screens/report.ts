@@ -17,6 +17,7 @@ import { composing, h, icon } from '../ui';
 import type { DayKit, LogDeps } from './daykit';
 import { aboutPage } from './tool-about';
 import { paperOf } from './paper';
+import { optionRows } from '../controls';
 import { shell, type ShellProps } from './sheets';
 import './report.css';
 
@@ -34,57 +35,6 @@ export interface ReportBook {
   sheet: (kind: ReportSheet, props: Omit<ShellProps, 'title'>) => Built;
   /** Puts what prints in place while the sheet's page is open, and takes it away. */
   onPaper: (open: boolean) => void;
-}
-
-interface Choice {
-  id: string;
-  text: string;
-  value: string;
-}
-
-const STEP: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
-
-/**
- * Option rows, one of them chosen: a check, and its words at 700. The arrow keys
- * move along them and a press chooses, so that no row is taken on the way past.
- */
-function options(
-  labelledBy: string,
-  choices: readonly Choice[],
-  onChoose: (value: string) => void,
-): { el: HTMLElement; set: (value: string) => void } {
-  const rows = choices.map(({ id, text, value }) =>
-    h(
-      'button',
-      { class: 'opt', type: 'button', role: 'radio', id, onclick: () => onChoose(value) },
-      h('span', { 'data-text': text, text }),
-      icon('check', 20),
-    ),
-  );
-  const el = h(
-    'div',
-    { class: 'opts choices', role: 'radiogroup', 'aria-labelledby': labelledBy },
-    rows,
-  );
-  const reach = (at: number): void =>
-    rows.forEach((row, index) => row.setAttribute('tabindex', index === at ? '0' : '-1'));
-  el.addEventListener('keydown', (event) => {
-    const step = STEP[event.key];
-    const at = rows.indexOf(event.target as HTMLElement);
-    if (step === undefined || at === -1) return;
-    event.preventDefault();
-    const next = (at + step + rows.length) % rows.length;
-    reach(next);
-    rows[next]?.focus();
-  });
-  return {
-    el,
-    set(value) {
-      const at = choices.findIndex((choice) => choice.value === value);
-      rows.forEach((row, index) => row.setAttribute('aria-checked', String(index === at)));
-      reach(Math.max(0, at));
-    },
-  };
 }
 
 export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
@@ -142,7 +92,7 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
   // ------------------------------------------------------------ Overall
 
   function overallPage(): Built {
-    const list = options(
+    const list = optionRows(
       TITLE.id,
       [
         ...REPORT.overallOptions.map(({ v, l }) => ({ id: `o-${v}`, text: l, value: v })),
@@ -290,7 +240,7 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
 
   function coverSheet(props: ShellProps): Built {
     const held = report.coverOptions(deps.read(), deps.now());
-    const list = options(
+    const list = optionRows(
       'ts-title',
       held.map(({ choice, text }) => ({ id: `d-c-${choice}`, text, value: String(choice) })),
       (value) => {

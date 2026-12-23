@@ -260,8 +260,8 @@ export default defineConfig(({ mode }) => {
                * The prototype's own chunks are not the app's. `assets/**` would
                * otherwise sweep them into the app's precache, so every phone
                * that opened the app would download and keep the prototype too.
-               * `report-*` is its clinician's sheet and `logs-*` its Sleep and
-               * Medication, each loaded when wanted. A chunk the two share (the store) stays, because the app needs
+               * `report-*` is its clinician's sheet, `logs-*` its tools'
+               * pages and `keys-*` its encryption, each loaded when wanted. A chunk the two share (the store) stays, because the app needs
                * it. The first entry is Workbox's default, kept because setting
                * this replaces it.
                */
@@ -270,6 +270,9 @@ export default defineConfig(({ mode }) => {
                 'assets/bench-*',
                 'assets/report-*',
                 'assets/logs-*',
+                'assets/keys-*',
+                'assets/sheets-*',
+                'assets/restore-*',
               ],
               navigateFallback: 'app/index.html',
               /*

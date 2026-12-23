@@ -5,8 +5,11 @@ import { loadLogs } from '../../src/bench/screens/logs-load';
 import { loadReport } from '../../src/bench/screens/report-load';
 import { loadScenario } from '../../src/bench/scenario';
 import { vi } from 'vitest';
+import { toIsoDate } from '../../src/kernel/dates';
 import {
+  createDocument,
   createStore,
+  emptyDomains,
   memoryStorageAdapter,
   type DomainsState,
   type KernelStore,
@@ -21,6 +24,7 @@ import {
   mountBench,
 } from '../../src/bench/app';
 import type { ScenarioId } from '../../src/bench/example';
+import type { Safe } from '../../src/app/safe';
 import { migrateApp, type AppDomains } from '../../src/app/state';
 
 export interface Mounted {
@@ -54,15 +58,50 @@ export async function mount(
   at: string,
   scenario: ScenarioId | 'nothing' = 'example',
   edit?: (state: AppDomains, now: Date) => AppDomains,
+  given: Partial<Safe> = {},
 ): Promise<Mounted> {
-  return start(new Date(at), (state, now) => {
+  const seed = (state: DomainsState, now: Date): DomainsState | undefined => {
     if (scenario === 'nothing') return undefined;
     const opened = migrateApp(state, now);
     // Somebody who has chosen Tasks and Routines, unless the test says otherwise.
     const begun = { ...opened, bench: { ...opened.bench, tools: ['tasks', 'routines'] as const } };
     const loaded = onTheDay(loadScenario(begun, scenario, now), now);
     return edit ? edit(loaded, now) : loaded;
-  });
+  };
+  return start(new Date(at), seed, memoryStorageAdapter(), given);
+}
+
+/**
+ * The passcode and the backups, for the screens' own tests: nothing is encrypted and no
+ * file is made. What does it is boot.ts, which safe.test.ts opens.
+ */
+function pretendSafe(store: KernelStore, clock: { now: Date }): Safe {
+  const date = (which: 'lastBackup' | 'lastBackupNagDismissed') =>
+    store.updateKernel((kernel) => ({ ...kernel, [which]: toIsoDate(clock.now) }));
+  return {
+    able: 'yes',
+    on: () => false,
+    set: async () => 'done',
+    change: async () => 'done',
+    remove: async () => 'done',
+    lock: async () => true,
+    lastBackup: () => store.document().kernel.lastBackup,
+    putAway: () => store.document().kernel.lastBackupNagDismissed,
+    notNow: () => date('lastBackupNagDismissed'),
+    backup: async () => ({ name: 'adnotia.json', text: '{}' }),
+    hand: async () => 'handedOver',
+    restore: async () => ({ kind: 'notBackup' }),
+    outside: () => {},
+    first: () => false,
+    aboutChild: () => false,
+    clear: async () => {
+      store.replaceDocument({
+        ...createDocument({ now: clock.now }),
+        domains: migrateApp(emptyDomains(), clock.now),
+      });
+      return true;
+    },
+  };
 }
 
 /**
@@ -95,6 +134,7 @@ async function start(
   at: Date,
   seed: (state: DomainsState, now: Date) => DomainsState | undefined,
   storage: StorageAdapter = memoryStorageAdapter(),
+  given: Partial<Safe> = {},
 ): Promise<Mounted> {
   // Frames too: the drawer follows a finger, and springs, a frame at a time.
   vi.useFakeTimers({
@@ -121,9 +161,9 @@ async function start(
   const bench = mountBench({
     store,
     container,
+    safe: { ...pretendSafe(store, clock), ...given },
     now: () => clock.now,
     monotonic: () => mono.now,
-    confirm: () => true,
   });
   // The screen has been in the hand a while: launch's half second is over.
   mono.now = 10_000;

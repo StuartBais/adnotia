@@ -343,3 +343,53 @@ export function wordsField(
 /** What follows from a chip: inset behind a rail, there only while the chip is chosen. */
 export const followUps = (...children: HTMLElement[]): HTMLElement =>
   h('div', { class: 'follow', hidden: true }, ...children);
+
+/** One of a list of rows, where one is chosen. */
+export interface RowChoice {
+  id: string;
+  text: string;
+  value: string;
+}
+
+/**
+ * Option rows, one of them chosen: a check, and its words at 700. The arrow keys
+ * move along them and a press chooses, so that no row is taken on the way past.
+ */
+export function optionRows(
+  labelledBy: string,
+  choices: readonly RowChoice[],
+  onChoose: (value: string) => void,
+): { el: HTMLElement; set: (value: string) => void } {
+  const rows = choices.map(({ id, text, value }) =>
+    h(
+      'button',
+      { class: 'opt', type: 'button', role: 'radio', id, onclick: () => onChoose(value) },
+      h('span', { 'data-text': text, text }),
+      icon('check', 20),
+    ),
+  );
+  const el = h(
+    'div',
+    { class: 'opts choices', role: 'radiogroup', 'aria-labelledby': labelledBy },
+    rows,
+  );
+  const reach = (at: number): void =>
+    rows.forEach((row, index) => row.setAttribute('tabindex', index === at ? '0' : '-1'));
+  el.addEventListener('keydown', (event) => {
+    const step = STEP[event.key];
+    const at = rows.indexOf(event.target as HTMLElement);
+    if (step === undefined || at === -1) return;
+    event.preventDefault();
+    const next = (at + step + rows.length) % rows.length;
+    reach(next);
+    rows[next]?.focus();
+  });
+  return {
+    el,
+    set(value) {
+      const at = choices.findIndex((choice) => choice.value === value);
+      rows.forEach((row, index) => row.setAttribute('aria-checked', String(index === at)));
+      reach(Math.max(0, at));
+    },
+  };
+}

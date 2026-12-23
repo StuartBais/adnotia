@@ -20,6 +20,13 @@ Draft 3 applies the answers of 17 December 2026 in `design/lantern/QUESTIONS.md`
 - A long page ends on a drawn edge, not a fade (answer 68). A second line that is words is 15/20 (answer 76). No tab is current on Me or under it, and a first-level back pill reads "Back" (answer 72). The page behind a sheet dims (answer 71).
 - Phones 50 to 52 are new. No phone changed its number.
 
+**Built, 23 December 2026, in the prototype.** The lock, its forgotten page, Settings and
+the pages under it except Reminders, the backup and restore sheets, the line on Me, and
+Your data. Section 6's phone unlock and Lock Screen switch are not: a web page can do
+neither. First run is not either: the prototype opens on Home and asks nothing (ADR-058).
+`docs/decisions/ADR-060-a-passcode-and-backups-in-the-prototype.md` says where the words
+and the behaviour differ because it is a page.
+
 This area covers what the app says the first time it opens, the lock and its passcode, saving and restoring a backup, what the person is told about the phone's own cloud backup, the fortnightly backup line, the moment the phone's permission for alerts is asked, deleting a tool's data and deleting everything, and how Me and Settings hold all of it.
 
 ## 1. What is settled elsewhere and only followed here

@@ -1,3 +1,4 @@
+import { DATA } from '../../src/app/keep-words';
 import { ABOUT, FAILED, CHANGED } from '../../src/bench/words';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadScenario } from '../../src/bench/scenario';
@@ -568,8 +569,10 @@ describe('another tab', () => {
     expect(await tasks(adapter)).toBeGreaterThan(0);
     await back();
     tap('Me');
-    tap('About this prototype');
-    tap(ABOUT.deleteAll);
+    tap('Settings');
+    await vi.waitFor(() => tap(/^Your data/));
+    tap(DATA.all);
+    document.getElementById('k-all-yes')!.click();
     await away();
     expect(await tasks(adapter)).toBe(0);
     expect(container.textContent).not.toContain(CHANGED.title);

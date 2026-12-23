@@ -2,13 +2,22 @@
 // (logs-load.ts), and Learn's pages with them. The app opens without waiting for it.
 
 import * as rules from '../../app/kit';
-import { isKitPage, isLearnPage, isSleepPage, type BookPage, type KitPage } from '../../app/state';
+import {
+  isKeepPage,
+  isKitPage,
+  isLearnPage,
+  isMedicationPage,
+  isSleepPage,
+  type BookPage,
+  type KitPage,
+} from '../../app/state';
 import { LOG, TOOLS } from '../../app/strings';
 import { PREP } from '../../app/tool-words';
 import type { IsoDate } from '../../kernel/dates';
 import type { Built } from '../frame';
 import { h } from '../ui';
 import { dayKit, type LogDeps } from './daykit';
+import { keepBook, type KeepSheet } from './keep';
 import { learnBook } from './learn';
 import { medicationBook, type MedicationSheet } from './medication';
 import { loadReport, loadedReport } from './report-load';
@@ -22,9 +31,10 @@ import { NOT_LOADED } from '../words';
 type KitSheet = 'logToolMore' | 'logToolDelete';
 
 /** The sheets these tools raise. Each begins "log", which is how they are told apart. */
-export type LogSheetKind = MedicationSheet | SleepSheet | KitSheet;
+export type LogSheetKind = MedicationSheet | SleepSheet | KitSheet | KeepSheet;
 
 const isSleepSheet = (kind: LogSheetKind): kind is SleepSheet => kind.startsWith('logSleep');
+const isKeepSheet = (kind: LogSheetKind): kind is KeepSheet => kind.startsWith('logKeep');
 const isKitSheet = (kind: LogSheetKind): kind is KitSheet => kind.startsWith('logTool');
 
 export interface LogBooks {
@@ -33,6 +43,8 @@ export interface LogBooks {
   sheet: (kind: LogSheetKind, date: IsoDate, props: Omit<ShellProps, 'title' | 'onClose'>) => Built;
   /** Takes what is typed into the store now. */
   flush: () => void;
+  /** Said as a sheet closes and as the app is left: a secret typed in one goes. */
+  closed: () => void;
   /** Said at each draw: the page the person is on, when it is one of these. */
   onPage: (page: BookPage | undefined) => void;
 }
@@ -47,6 +59,7 @@ export function logBooks(deps: LogDeps): LogBooks {
   const tools = toolkit(deps, kit);
   const routines = routinesBook(deps, kit, tools);
   const learn = learnBook(deps, kit);
+  const keep = keepBook(deps, kit);
 
   // ------------------------------------------------------------ the sheet to print
 
@@ -109,26 +122,29 @@ export function logBooks(deps: LogDeps): LogBooks {
     pageKey(page) {
       if (isLearnPage(page)) return null;
       if (isKitPage(page)) return kitKey(page);
+      if (isKeepPage(page)) return keep.pageKey(page);
       return isSleepPage(page) ? sleep.pageKey(page) : medication.pageKey(page);
     },
     page(page) {
       if (isLearnPage(page)) return learn.page(page);
       if (isKitPage(page)) return kitPage(page);
+      if (isKeepPage(page)) return keep.page(page);
       return isSleepPage(page) ? sleep.page(page) : medication.page(page);
     },
     sheet(kind, date, props) {
       if (isKitSheet(kind)) return kitSheet(kind, props);
+      if (isKeepSheet(kind)) return keep.sheet(kind, date, props);
       return isSleepSheet(kind) ? sleep.sheet(kind, props) : medication.sheet(kind, date, props);
     },
     flush: kit.flush,
+    closed: keep.closed,
     onPage(page) {
       const arrived = page?.kind !== on?.kind;
       on = page;
       const own = page && isKitPage(page) ? page : undefined;
       if (arrived && own?.kind === 'prepSheet') bringReport();
-      medication.onPage(
-        page && !isKitPage(page) && !isLearnPage(page) && !isSleepPage(page) ? page : undefined,
-      );
+      medication.onPage(page && isMedicationPage(page) ? page : undefined);
+      keep.onPage(page && isKeepPage(page) ? page : undefined);
       prep()?.onPaper(own?.kind === 'prepSheet');
       routines.onPage(own && isRoutinePage(own) ? own : undefined);
     },
