@@ -1333,7 +1333,7 @@ export function mountBench(options: BenchOptions): Bench {
         !sheetOpen &&
         state.bench.drafts.capture !== undefined &&
         state.bench.drafts.capture.text.trim() !== '',
-      ...(inTasks || showFocus ? { onCapture: openCapture } : {}),
+      ...(inTasks || showFocus ? { onCapture: () => openCapture() } : {}),
     };
     const slot = props.present
       ? 'present'
@@ -1661,7 +1661,7 @@ export function mountBench(options: BenchOptions): Bench {
           ? presentKey(today.present)
           : today.kind === 'idle'
             ? idleKey(today.idle)
-            : today.heading,
+            : [today.heading, today.waiting],
       ]);
     }
     if (view.kind === 'page' && view.page.kind === 'settings') {
@@ -1749,7 +1749,8 @@ export function mountBench(options: BenchOptions): Bench {
           onOpenInbox: () => {
             openLists('inbox');
           },
-          onCapture: openCapture,
+          // Written from a day with nothing on it, it is for that day.
+          onCapture: () => openCapture('today'),
           onBack: back,
           onLists: () => openLists(nav.list),
         },
@@ -2682,7 +2683,7 @@ export function mountBench(options: BenchOptions): Bench {
       nav = { ...nav, stack: [...nav.stack.slice(0, -1), { kind: 'day' }] };
       commit(keep(read(), 'tasks'));
     });
-    if (writing) openCapture();
+    if (writing) openCapture('today');
     else if (focusLost()) landFocus();
   }
 
@@ -3139,10 +3140,11 @@ export function mountBench(options: BenchOptions): Bench {
    * never pans to show the field. A kept draft is back in the field, with
    * its Inbox or Today (SPEC 5.5).
    */
-  function openCapture(): void {
+  /** `to` is where it starts out going; a draft goes on going where it was. */
+  function openCapture(to: CaptureTo = 'inbox'): void {
     if (sheet || destroyed) return;
     const kept = read().bench.drafts.capture;
-    sheet = { to: kept?.to ?? 'inbox', serial: ++sheetSerial };
+    sheet = { to: kept?.to ?? to, serial: ++sheetSerial };
     sheetField = undefined;
     raisedFits = true;
     // Opened again as the last one closed: what it raises fades in from here.

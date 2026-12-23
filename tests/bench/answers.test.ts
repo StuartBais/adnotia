@@ -355,7 +355,7 @@ describe('Save with nothing typed (answer 9)', () => {
 
   it('is announced as unavailable until something is typed, and is still the same button', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     const save = id(m, 'c-save')!;
     expect(save.getAttribute('aria-disabled')).toBe('true');
     expect(save.hasAttribute('disabled')).toBe(false);
@@ -669,7 +669,7 @@ describe('the light around the step (answer 30)', () => {
   it('fades when capture raises the lantern, and when it lets it down', async () => {
     const m = await mount(TUE_1005);
     settle(m);
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     expect(m.container.dataset['sheet']).toBe('today');
     expect(from(m)).toBe('lit');
     vi.advanceTimersByTime(LIGHTING_MS + 50);

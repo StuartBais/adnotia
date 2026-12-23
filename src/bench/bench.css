@@ -1891,6 +1891,12 @@ svg.i28 {
   padding: 0 24px;
   color: var(--muted);
 }
+.list .none {
+  padding: 4px 24px;
+  color: var(--muted);
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+}
 .list .lbl + ul {
   margin-top: 4px;
 }
@@ -3181,6 +3187,10 @@ svg.i28 {
 }
 .page .timerow .e {
   color: var(--ash);
+}
+/* A length that grows from nothing: the minutes hold the left edge. */
+.page .timerow:has(.is-countUp) .tmins {
+  order: -1;
 }
 .page.lit .rail {
   margin-top: 22px;

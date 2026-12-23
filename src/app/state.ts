@@ -982,8 +982,9 @@ export interface DrawerOptions {
  * places and the pages pushed on them, folded or open, folded always unless
  * pulled open (SPEC 9.8 "Resting places"). Only the lip when nothing has
  * today's date. At large text sizes the half drawer rests folded (SPEC 9.8 and
- * 5.7). When everything dated today is done, there is no half position either:
- * it would hold nothing (undrawn; a proposal).
+ * 5.7). When everything dated today is done, or all that is left is what Today
+ * already shows, there is no half position either: it would hold nothing
+ * (undrawn; a proposal).
  */
 export function drawerPositions(
   state: AppDomains,
@@ -1000,7 +1001,12 @@ export function drawerPositions(
 
   const onToday = (options.view ?? { kind: 'today' }).kind === 'today';
   const rest = restOfToday(state, now);
-  const left = [...rest.later, ...rest.anytime].some((task) => task.doneAt === undefined);
+  // What the lantern lights is above the drawer and not in it.
+  const idle = idleLantern(state, now);
+  const above = idle.rule === 4 ? undefined : idle.task.id;
+  const left = [...rest.later, ...rest.anytime].some(
+    (task) => task.doneAt === undefined && task.id !== above,
+  );
   const allowed: DrawerPosition[] =
     onToday && left && !options.largeText ? ['half', 'folded', 'open'] : ['folded', 'open'];
   const position = allowed.includes(chosen.idle) ? chosen.idle : (allowed[0] as DrawerPosition);

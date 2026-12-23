@@ -70,11 +70,11 @@ export const ABOUT = {
     {
       title: 'Typing',
       items: [
-        'Capture: the keyboard comes up with the sheet riding on it, the page never slides, and what you typed is still there after a reload.',
+        'Write it down, the + in Tasks: the keyboard comes up with the sheet riding on it, the page never slides, and what you typed is still there after a reload.',
         'With the keyboard up, drag on the lantern above the sheet and on the line under the field. The page should stay still.',
-        'Capture, then Done above the keys, then the field again: the keyboard comes back up under the field.',
+        'The same, then Done above the keys, then the field again: the keyboard comes back up under the field.',
         'Add a step on a task’s page: the keyboard comes up under the field, and only the page moves.',
-        'With a Japanese keyboard, in capture or Add a step: the return that picks a word should not save it.',
+        'With a Japanese keyboard, there or in Add a step: the return that picks a word should not save it.',
         'When, on a task’s page, then a time or a day: the field looks like the others, and clearing it in the picker does not leave it blank.',
       ],
     },

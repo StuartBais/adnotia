@@ -83,3 +83,24 @@ dated note, and the wording here is new and stands until the owner says otherwis
 
 The three starting routines are examples and make no claim. Routines still has no tier
 for adults, and its page still says so.
+
+## Note, 23 December 2026: Tasks from the inside, and Settings
+
+The same look was taken at the screens this record had not reached: Home, Tools, Learn,
+Me, Settings, and Tasks once it is open.
+
+**The first task went missing.** "Write one down" saved to the inbox, and the day it
+came back to still said "Nothing planned for today", with nothing to start. Now what is
+written from the first page, or from a day with nothing on it, starts out set to Today.
+It can still be sent to the inbox. The + goes to the inbox, as it did.
+
+**Nothing opens empty.** The list under the day no longer stands half open when the only
+task is the one shown above it. The rest of today says "Nothing else planned." where it
+showed a blank sheet.
+
+**Four labels.** "Capture" is "Write it down", in its title and in its name to a screen
+reader. In Settings, "Places" is "Background", and each switch says what it does in a
+line. In Learn, "Each tool" is "What the evidence says about each tool". A task with no
+estimate says how long it has been once, not twice.
+
+`design/lantern/SPEC.md` and its boards still say Capture. This record is what the app says.

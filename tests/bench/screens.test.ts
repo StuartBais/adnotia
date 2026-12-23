@@ -112,8 +112,8 @@ describe('1 · Today, running (SPEC 5.1)', () => {
     expect(nameOf(id(m, 'b-stepdone')!)).toBe('Step done: Write the question');
     expect(id(m, 'b-stepdone')?.textContent).toBe('Step done');
     expect(nameOf(id(m, 'b-pause')!)).toBe('Pause');
-    expect(nameOf(id(m, 'b-capture')!)).toBe('Capture');
-    expect(hintOf(id(m, 'b-capture')!)).toBe('Write something down. It goes to the inbox.');
+    expect(nameOf(id(m, 'b-capture')!)).toBe('Write it down');
+    expect(hintOf(id(m, 'b-capture')!)).toBe('Goes to the inbox.');
     expect(m.container.querySelector('.capsule')).toBeNull();
   });
 
@@ -141,7 +141,7 @@ describe('1 · Today, running (SPEC 5.1)', () => {
       LIT,
       'Step done: Write the question',
       'Pause',
-      'Capture',
+      'Write it down',
       HANDLE,
       ...TABS,
     ]);
@@ -352,7 +352,7 @@ describe('7c · Paused (SPEC 5.7c)', () => {
       ASIDE,
       'Step done: Write the question',
       'Resume',
-      'Capture',
+      'Write it down',
       HANDLE,
       ...TABS,
     ]);
@@ -506,7 +506,7 @@ describe('7 · Nothing running (SPEC 5.7)', () => {
         'Rest of today',
         'Later today',
         'Anytime today',
-        'Capture',
+        'Write it down',
         ...TABS,
       ]),
     ).toEqual([
@@ -519,7 +519,7 @@ describe('7 · Nothing running (SPEC 5.7)', () => {
       'Rest of today',
       'Later today',
       'Anytime today',
-      'Capture',
+      'Write it down',
       ...TABS,
     ]);
     expect(hintOf(button(m.container, 'Rest of today'))).toBe('Shows the rest of today.');
@@ -756,7 +756,7 @@ describe('7b · Nothing planned (SPEC 5.7b)', () => {
       'Nothing planned for today',
       'Anything without a date is in the inbox.',
       'Open the inbox',
-      'Capture',
+      'Write it down',
       ...TABS,
     ]);
   });
@@ -882,7 +882,7 @@ describe('2 · The rest of today, the drawer open (SPEC 5.2)', () => {
       // Each row, then its ring: the name is read before the tick.
       ...ANYTIME.flatMap((title) => [title, `Mark done: ${title}`]),
       CAPSULE,
-      'Capture',
+      'Write it down',
       'Hide the rest of today',
       ...TABS,
     ]);
@@ -1042,7 +1042,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
   it('offers the owner’s three switches, each a radio group of two', async () => {
     const m = await settings();
     expect(m.container.querySelector('.screen h1')?.textContent).toBe('Settings');
-    expect(radios(m, 'Places')).toEqual([
+    expect(radios(m, 'Background')).toEqual([
       ['Charcoal', 'true'],
       ['White', 'false'],
     ]);
@@ -1073,7 +1073,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       press(m.container, 'Settings');
       const rows = [...m.container.querySelectorAll('.screen ul.settings > li')];
       expect(rows.map((row) => row.querySelector('h2')?.textContent)).toEqual([
-        'Places',
+        'Background',
         'List what got done today',
         'Motion',
       ]);
@@ -1095,12 +1095,9 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       hintOf(group),
     ]);
     expect(hints).toEqual([
-      ['Places', 'Home and every page but Today and Focus, which stay charcoal.'],
-      ['List what got done today', 'Adds Done today to the rest of today, after Anytime today.'],
-      [
-        'Motion',
-        'Reduced fades where things would move, and steps the bar once a minute, whatever the phone is set to.',
-      ],
+      ['Background', 'The day in Tasks, and Focus, stay charcoal.'],
+      ['List what got done today', 'In Tasks, under what is left of today.'],
+      ['Motion', 'Reduced keeps things from sliding and growing, whatever the phone is set to.'],
     ]);
     // Once only: not again as a line of its own before the switch.
     const read = readingOrder(m.container);
@@ -1115,7 +1112,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     white.click();
     expect(m.container.dataset['places']).toBe('white');
     expect(stateOf(m).bench.settings.places).toBe('white');
-    expect(radios(m, 'Places')).toEqual([
+    expect(radios(m, 'Background')).toEqual([
       ['Charcoal', 'false'],
       ['White', 'true'],
     ]);
@@ -1999,7 +1996,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
       'Note: When is the permission slip due?',
       'Step done: Write the question',
       'Pause',
-      'Capture',
+      'Write it down',
       FOOT,
     ]);
     expect(hintOf(button(m.container, 'Back to Today'))).toBe('The timer keeps running.');
@@ -2148,7 +2145,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
       'Note: When is the permission slip due?',
       'Step done: Write the question',
       'Resume',
-      'Capture',
+      'Write it down',
       // The passed call, as paused Today's Next line names it (SPEC 9.8).
       'Anytime today: Call the dentist',
     ]);
@@ -2240,7 +2237,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
     const escape = () =>
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     // Capture over Focus: Escape closes the sheet, and Focus stays.
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     expect(m.container.dataset['sheet']).toBe('focus');
     type(m, 'Ring the garage').dispatchEvent(escape());
     expect(m.container.dataset['sheet']).toBeUndefined();
@@ -2531,7 +2528,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
 
   async function captured(local = TUE_1005, scenario: 'example' | 'weeksAway' = 'example') {
     const m = await mount(local, scenario);
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     return m;
   }
 
@@ -2554,7 +2551,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     expect(m.container.dataset['sheet']).toBe('today');
     const dialog = sheetOf(m).querySelector('[role="dialog"]')!;
     expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(nameOf(dialog)).toBe('Capture');
+    expect(nameOf(dialog)).toBe('Write it down');
     for (const under of ['.screen', '.fade', '.dock', '.drawer', '.foot', '.tabs']) {
       expect(m.container.querySelector(under)?.hasAttribute('inert'), under).toBe(true);
     }
@@ -2572,7 +2569,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     const m = await captured();
     const sheet = drawnText(sheetOf(m));
     for (const words of [
-      'Capture',
+      'Write it down',
       'Close',
       'Goes to the inbox with no date. Plan it later if you like.',
       'Inbox',
@@ -2591,9 +2588,9 @@ describe('5 · Capture (SPEC 5.5)', () => {
     const m = await captured();
     expect(choices(m.container)).toBe(4);
     expect(readingOrder(m.container)).toEqual([
-      'Capture',
+      'Write it down',
       'Close',
-      'Capture',
+      'Write it down',
       'Goes to the inbox with no date. Plan it later if you like.',
       'Inbox',
       'Today',
@@ -2610,7 +2607,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     goBack();
     expect(m.container.dataset['sheet']).toBeUndefined();
     expect(stateOf(m).bench.drafts.capture).toEqual({ text: ASK, to: 'inbox' });
-    expect(nameOf(disc(m))).toBe('Capture, draft kept');
+    expect(nameOf(disc(m))).toBe('Write it down, draft kept');
     expect(document.activeElement).toBe(id(m, 'b-lit'));
   });
 
@@ -2631,7 +2628,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     expect(nameOf(id(m, 'b-undo')!)).toBe(`Undo: remove ${ASK} from the inbox`);
     // Nothing is kept: the words went where they were going.
     expect(stateOf(m).bench.drafts.capture).toBeUndefined();
-    expect(nameOf(disc(m))).toBe('Capture');
+    expect(nameOf(disc(m))).toBe('Write it down');
     expect(depth()).toBe(1);
   });
 
@@ -2783,18 +2780,18 @@ describe('5 · Capture (SPEC 5.5)', () => {
     expect(m.container.dataset['sheet']).toBeUndefined();
     expect(depth()).toBe(1);
     expect(stateOf(m).bench.drafts.capture).toEqual({ text: ASK, to: 'inbox' });
-    expect(nameOf(disc(m))).toBe('Capture, draft kept');
+    expect(nameOf(disc(m))).toBe('Write it down, draft kept');
     expect(disc(m).querySelector('.draft-dot')?.getAttribute('aria-hidden')).toBe('true');
     // Back on the step, exactly where the person was.
     expect(document.activeElement).toBe(id(m, 'b-lit'));
     expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     outlastSheet();
     expect(sheetOf(m).hidden).toBe(true);
-    press(m.container, 'Capture, draft kept');
+    press(m.container, 'Write it down, draft kept');
     expect(field(m).value).toBe(ASK);
     expect(document.activeElement).toBe(field(m));
     // The draft is in the field now, not behind the disc.
-    expect(nameOf(disc(m))).toBe('Capture');
+    expect(nameOf(disc(m))).toBe('Write it down');
   });
 
   it('a tap above the sheet closes it and keeps the draft', async () => {
@@ -2845,7 +2842,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     expect(escape.defaultPrevented).toBe(true);
     expect(m.container.dataset['sheet']).toBeUndefined();
     expect(stateOf(m).bench.drafts.capture).toEqual({ text: ASK, to: 'inbox' });
-    expect(nameOf(disc(m))).toBe('Capture, draft kept');
+    expect(nameOf(disc(m))).toBe('Write it down, draft kept');
     expect(document.activeElement).toBe(id(m, 'b-lit'));
     expect(id(m, 'b-lit')?.dataset['quiet']).toBeUndefined();
     expect(depth()).toBe(1);
@@ -2857,7 +2854,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     type(m, '');
     press(m.container, 'Close');
     expect(stateOf(m).bench.drafts.capture).toBeUndefined();
-    expect(nameOf(disc(m))).toBe('Capture');
+    expect(nameOf(disc(m))).toBe('Write it down');
   });
 
   it('keeps help two taps away: Me above the sheet keeps the draft and opens Me', async () => {
@@ -2888,8 +2885,8 @@ describe('5 · Capture (SPEC 5.5)', () => {
     }));
     // The sheet is not opened by itself: the keyboard comes only with a tap.
     expect(again.container.dataset['sheet']).toBeUndefined();
-    expect(nameOf(id(again, 'b-capture')!)).toBe('Capture, draft kept');
-    press(again.container, 'Capture, draft kept');
+    expect(nameOf(id(again, 'b-capture')!)).toBe('Write it down, draft kept');
+    press(again.container, 'Write it down, draft kept');
     expect(field(again).value).toBe(ASK);
   });
 
@@ -2909,7 +2906,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
       const m = await mount(TUE_1005);
       press(m.container, LIT);
       settle(m);
-      press(m.container, 'Capture');
+      press(m.container, 'Write it down');
       return m;
     }
 
@@ -2968,7 +2965,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     it('carries the capsule on the sheet’s top edge, as a picture only', async () => {
       const m = await mount(TUE_1005);
       toTasks(m.container);
-      press(m.container, 'Capture');
+      press(m.container, 'Write it down');
       expect(m.container.dataset['sheet']).toBe('place');
       expect(m.container.dataset['ride']).toBe('');
       const picture = sheetOf(m).querySelector<HTMLElement>('.c-ride .capsule')!;
@@ -2985,7 +2982,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     it('closes back to the disc, and the capsule is a button again', async () => {
       const m = await mount(TUE_1005);
       toTasks(m.container);
-      press(m.container, 'Capture');
+      press(m.container, 'Write it down');
       press(m.container, 'Close');
       expect(document.activeElement).toBe(id(m, 'b-capture'));
       expect(m.container.dataset['ride']).toBeUndefined();
@@ -2996,7 +2993,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     it('saves back to the disc', async () => {
       const m = await mount(TUE_1005);
       toTasks(m.container);
-      press(m.container, 'Capture');
+      press(m.container, 'Write it down');
       type(m, ASK);
       press(m.container, 'Save');
       expect(document.activeElement).toBe(id(m, 'b-capture'));
@@ -3007,7 +3004,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     it('over the open drawer: Me above the sheet is the drawer’s, and closing keeps the drawer open', async () => {
       const m = await mount(TUE_1005);
       press(m.container, /^Next, in 25 minutes/);
-      press(m.container, 'Capture');
+      press(m.container, 'Write it down');
       expect(m.container.dataset['sheet']).toBe('place');
       expect(m.container.dataset['ride']).toBe('');
       expect(depth()).toBe(3);
@@ -3020,7 +3017,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     it('over the open drawer: Save says so on the Hide band, with Undo, and the drawer stays open', async () => {
       const m = await mount(TUE_1005);
       press(m.container, /^Next, in 25 minutes/);
-      press(m.container, 'Capture');
+      press(m.container, 'Write it down');
       type(m, ASK);
       press(m.container, 'Save');
       // Exactly where the person was: the drawer open, focus on the disc.
@@ -3054,7 +3051,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     it('over the open drawer: Undo after Save opens the sheet again over it, with the words', async () => {
       const m = await mount(TUE_1005);
       press(m.container, /^Next, in 25 minutes/);
-      press(m.container, 'Capture');
+      press(m.container, 'Write it down');
       type(m, ASK);
       press(m.container, 'Today');
       press(m.container, 'Save');
@@ -3188,7 +3185,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
     ]);
     expect(order.slice(-6)).toEqual([
       'Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23.',
-      'Capture',
+      'Write it down',
       'Next, in 25 minutes: 10:30, Call the dentist. Rest of today',
       ...TABS,
     ]);
@@ -3216,7 +3213,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
       toTasks(m.container);
       expect(list().scrollTop).toBe(900);
       list().scrollTop = 300;
-      press(m.container, 'Capture');
+      press(m.container, 'Write it down');
       type(m, 'Ask Ana about Friday');
       press(m.container, 'Save');
       expect(rowTitles(m).at(-1)).toBe('Ask Ana about Friday');
@@ -3478,7 +3475,7 @@ describe('3a and 3b · A task opened while another runs (SPEC 5.3)', () => {
       'Steps',
       'Add a step',
       'Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23.',
-      'Capture',
+      'Write it down',
       'Next, in 25 minutes: 10:30, Call the dentist. Rest of today',
       ...TABS,
     ]);
@@ -3616,7 +3613,7 @@ describe('8 · The running task’s own page (SPEC 5.8)', () => {
       'Add a step',
       'Note: When is the permission slip due?',
       'Focus',
-      'Capture',
+      'Write it down',
       'Next, in 25 minutes: 10:30, Call the dentist. Rest of today',
       ...TABS,
     ]);
@@ -3899,7 +3896,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     laidWith(667, () => top, 126);
     const m = await mount(TUE_1005);
     toTasks(m.container);
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     expect(m.container.dataset['ride']).toBe('');
     expect(m.container.dataset['noride']).toBeUndefined();
     // Me above the sheet ends at 68: from 140 the capsule would stand at 62–126, over it.
@@ -3917,7 +3914,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     laidWith(667, () => 172, 126, { tswitch: 124, helper: 152 });
     const short = await mount(TUE_1005);
     toTasks(short.container);
-    press(short.container, 'Capture');
+    press(short.container, 'Write it down');
     expect(short.container.dataset['ride']).toBe('');
     expect(short.container.dataset['noride']).toBe('');
     unmount();
@@ -3927,7 +3924,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     laidWith(844, () => 278, 126, { tswitch: 124, helper: 158 });
     const tall = await mount(TUE_1005);
     toTasks(tall.container);
-    press(tall.container, 'Capture');
+    press(tall.container, 'Write it down');
     expect(tall.container.dataset['ride']).toBe('');
     expect(tall.container.dataset['noride']).toBeUndefined();
   });
@@ -4459,19 +4456,19 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
 
   it('capture’s words and where they go; the sheet waits for a tap, which brings the keyboard', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     type(m, 'Ask Ana about Friday');
     press(m.container, 'Today');
     const again = await reload(m, 5);
     expect(again.container.dataset['sheet']).toBeUndefined();
-    press(again.container, 'Capture, draft kept');
+    press(again.container, 'Write it down, draft kept');
     expect((id(again, 'c-field') as HTMLInputElement).value).toBe('Ask Ana about Friday');
     expect(id(again, 'c-to-today')?.getAttribute('aria-checked')).toBe('true');
     // A draft is kept however long the person was away; only where they open changes.
     const later = await reload(again, 60);
     atHome(later);
     toDay(later.container);
-    expect(nameOf(id(later, 'b-capture')!)).toBe('Capture, draft kept');
+    expect(nameOf(id(later, 'b-capture')!)).toBe('Write it down, draft kept');
   });
 
   it('a note being written in its sheet: the words are the task’s, the sheet waits for a tap', async () => {
@@ -4720,7 +4717,7 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     expect(document.activeElement).toBe(handle(m));
     // Over the open drawer, the capture sheet closes, and the drawer stays.
     press(m.container, HANDLE);
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     expect(m.container.dataset['sheet']).toBe('place');
     type(m, 'Ring the garage').dispatchEvent(escape());
     expect(m.container.dataset['sheet']).toBeUndefined();
@@ -4906,7 +4903,7 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     expect(at(m)).toBe('folded');
     press(m.container, 'Back to Today');
     outlastFade();
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     pull(m, handle(m), [720, 500, 300], { click: false });
     expect(at(m)).toBe('folded');
     expect(m.container.dataset['travel']).toBeUndefined();
