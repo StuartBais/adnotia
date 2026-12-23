@@ -15,6 +15,7 @@ import {
   goBack,
   mount,
   nameOf,
+  outlastSheet,
   press,
   reload,
   said,
@@ -53,6 +54,9 @@ const tap = (m: Mounted, ...ids: string[]) => {
 const back = (m: Mounted) => {
   goBack();
   settle(m);
+};
+const noTier = (m: Mounted): never => {
+  throw new Error(`no tier on: ${shown(m)}`);
 };
 const domains = (m: Mounted) => m.store.document().domains as AppDomains;
 const shown = (m: Mounted) => m.container.querySelector('.screen')?.textContent ?? '';
@@ -195,15 +199,55 @@ describe('Tools', () => {
     }
   });
 
-  it('opens Tasks on its day once it is wanted, with the way back beside it', async () => {
+  it('says so on the page a tool opens on, under what is done there, until it has been used', async () => {
+    const m = await fresh();
+    tap(m, 't-tools');
+    for (const [id, first] of [
+      ['timer', 'k-start'],
+      ['tasks', 'tl-use'],
+      ['routines', 'r-new'],
+      ['plans', 'k-add'],
+      ['mindfulness', `pr-${PRACTICES[0]!.id}`],
+      ['exercise', 'k-add'],
+      ['sleep', 'l-bed'],
+      ['medication', 'l-yes'],
+      ['preparation', 'k-add'],
+    ] as const) {
+      tap(m, `tl-${id}`);
+      const tier = m.container.querySelector('.screen .tier') ?? noTier(m);
+      expect($(m, first).compareDocumentPosition(tier) & 4, id).toBe(4);
+      back(m);
+    }
+    tap(m, 'tl-plans');
+    write(m, 'k-plan-cue', 'I put the kettle on');
+    write(m, 'k-plan-action', 'I wash up one thing');
+    tap(m, 'k-add');
+    expect(m.container.querySelector('.screen .tier')).toBeNull();
+  });
+
+  it('shows how Tasks goes, then its day with one being written, the way back beside it', async () => {
     const m = await open('tasks');
     tap(m, 'tl-use');
+    expect(m.container.querySelector('[role="dialog"]')?.textContent).toContain('Capture');
+    goBack();
+    outlastSheet();
     expect(m.container.querySelector('.screen.today')).not.toBeNull();
     expect(domains(m).bench.tools).toEqual(['tasks']);
     expect(nameOf($(m, 'b-back'))).toBe('Back to Tools');
     back(m);
     tap(m, 'tl-tasks');
     expect(m.container.querySelector('.screen.today')).not.toBeNull();
+  });
+
+  it('opens Tasks on its day for somebody who wants to look first', async () => {
+    const m = await open('tasks');
+    tap(m, 'tl-look');
+    expect(m.container.querySelector('[role="dialog"]')).toBeNull();
+    expect(m.container.querySelector('.screen.today')).not.toBeNull();
+    // Nothing is in the inbox either, so there is something to write and no inbox to open.
+    expect(maybe(m, 'b-open-inbox')).toBeUndefined();
+    tap(m, 'b-write');
+    expect(m.container.querySelector('[role="dialog"]')?.textContent).toContain('Capture');
   });
 });
 
@@ -363,17 +407,15 @@ describe('Exercise', () => {
 describe('Sleep', () => {
   it('records a night, and shows it on its page and in its records', async () => {
     const m = await open('sleep');
-    tap(m, 'm-sleepDay');
     write(m, 'l-bed', '23:40');
     write(m, 'l-wake', '07:00');
     expect(($(m, 'l-hours') as HTMLInputElement).value).toBe('7.25');
-    tap(m, 'l-more', 'l-quality-latency');
+    tap(m, 'l-more-how', 'l-quality-latency');
     expect($(m, 'l-latency').closest('[hidden]')).toBeNull();
     write(m, 'l-latency', '45');
     write(m, 'l-note', 'Too hot');
-    back(m);
-    expect(shown(m)).toContain('about 45 minutes to drop off');
     tap(m, 'm-sleepRecords');
+    expect(shown(m)).toContain('about 45 minutes to drop off');
     expect(shown(m)).toContain('Too hot');
     expect(domains(m).medication).toBeUndefined();
     tap(m, 't-home');
@@ -382,7 +424,6 @@ describe('Sleep', () => {
 
   it('gives an answer six seconds to be taken back', async () => {
     const m = await open('sleep');
-    tap(m, 'm-sleepDay');
     write(m, 'l-bed', '23:40');
     press(m.container, /^Undo/);
     expect(domains(m).sleep?.days).toEqual({});
@@ -390,9 +431,7 @@ describe('Sleep', () => {
 
   it('comes off Home with its nights kept, and is deleted only after a second question', async () => {
     const m = await open('sleep');
-    tap(m, 'm-sleepDay');
     write(m, 'l-bed', '23:40');
-    back(m);
     tap(m, 'b-more', 'l-off');
     expect(domains(m).sleep?.days).toHaveProperty(DAY);
     expect(domains(m).bench.tools).toEqual([]);
@@ -492,6 +531,44 @@ describe('Routines', () => {
     ]);
     back(m);
     expect(shown(m)).toContain('2 steps');
+  });
+
+  it('can be started from one that is ready, which is then the person’s own to change', async () => {
+    const m = await open('routines');
+    const ready = idsOf(m, '[id^="st-"]');
+    expect(ready).toHaveLength(3);
+    tap(m, ready[0]!);
+    const [made] = routines(m).routines;
+    expect(title(m)).toBe(made!.title);
+    expect(made!.steps.length).toBeGreaterThan(1);
+    tap(m, 'r-change');
+    tap(m, `x-${made!.steps[0]!.id}`);
+    expect(routines(m).routines[0]!.steps).toHaveLength(made!.steps.length - 1);
+    tap(m, 'r-changed');
+    back(m);
+    expect(idsOf(m, '[id^="st-"]')).toEqual([]);
+  });
+
+  it('takes a ready one back in six seconds, and offers all three again', async () => {
+    const m = await open('routines');
+    const before = domains(m).routines;
+    tap(m, 'st-up');
+    press(m.container, /^Undo/);
+    settle(m);
+    expect(domains(m).routines).toEqual(before);
+    expect(idsOf(m, '[id^="st-"]')).toHaveLength(3);
+  });
+
+  it('shows what can be done to a step only on the one being changed', async () => {
+    const m = await house();
+    tap(m, 'r-change');
+    const open = () => idsOf(m, '.editrow:not([hidden]) .qremove');
+    const [first, second] = routines(m).routines[1]!.steps;
+    expect(open()).toEqual([]);
+    $(m, `rn-${first!.id}`).focus();
+    expect(open()).toEqual([`x-${first!.id}`]);
+    $(m, `rn-${second!.id}`).focus();
+    expect(open()).toEqual([`x-${second!.id}`]);
   });
 
   it('runs with the next step large, takes any step in any order, and finishes with the last', async () => {

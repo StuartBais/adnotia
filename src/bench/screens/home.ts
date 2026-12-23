@@ -208,10 +208,10 @@ export function sureness(id: ToolId, notice: string = LOG.tierProposed): HTMLEle
   ];
 }
 
-/** What Tasks is, before it is first used: its own page has no room to say it. */
+/** How Tasks goes, before it is first used: its own page has no room to say it. */
 export function aboutTasks(
   back: string,
-  actions: { onBack: () => void; onMe: () => void; onUse: () => void },
+  actions: { onBack: () => void; onMe: () => void; onUse: (writing: boolean) => void },
 ): Built {
   return {
     nodes: [
@@ -227,7 +227,7 @@ export function aboutTasks(
         { class: 'body page log', 'data-scroll-key': 'about-tasks' },
         h('h1', { class: 'page-title t-idle', ...TITLE, text: TOOLS.names.tasks }),
         h('p', { class: 't-meta soft', text: `${TOOLS.lines.tasks}.` }),
-        ...sureness('tasks'),
+        h('ol', { class: 'how' }, ...TOOLS.tasksHow.map((text) => h('li', { text }))),
         h(
           'div',
           { class: 'yesno' },
@@ -235,10 +235,18 @@ export function aboutTasks(
             class: 'pill white add',
             type: 'button',
             id: 'tl-use',
-            text: TOOLS.use(TOOLS.names.tasks),
-            onclick: actions.onUse,
+            text: TOOLS.tasksWrite,
+            onclick: () => actions.onUse(true),
+          }),
+          h('button', {
+            class: 'textbtn',
+            type: 'button',
+            id: 'tl-look',
+            text: TOOLS.tasksOpen,
+            onclick: () => actions.onUse(false),
           }),
         ),
+        ...sureness('tasks'),
       ),
     ],
   };

@@ -120,6 +120,11 @@ record. Where things stand now, refreshed 23 December 2026:
   boards in `design/lantern/` show the earlier front. Not built: thinking through a
   problem, which has no tier, and Family, which needs the owner to approve what a child
   sees. Routines has no evidence tier for adults, and the app says so.
+- Every tool gone over for somebody opening it for the first time, 23 December 2026
+  (ADR-059), after the owner found each a little confusing and Medication the most.
+  Each now opens on the thing done there. Medication asks what is taken once and then
+  opens on today; the clinician's sheet has not changed. Looked at in Chromium at two
+  phone sizes; not tried on a phone or with a screen reader, nor by anybody new to it.
 - Next: the route. It needs the owner to try `/bench/` on the iPhone. The owner has
   said yes to a Capacitor trial for Android (149); it is on a branch of its own and
   builds, and has not been seen running: the only emulator available here cannot run

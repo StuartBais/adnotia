@@ -131,7 +131,7 @@ export const presentKey = (view: PresentView): unknown[] => [
 export type TodayView =
   | { kind: 'lit'; date: string; present: PresentView }
   | { kind: 'idle'; date: string; idle: IdleView }
-  | { kind: 'planned'; date: string; heading: string };
+  | { kind: 'planned'; date: string; heading: string; waiting: boolean };
 
 /** What the unlit lantern says, by the rule that lit it (SPEC 5.7). */
 export interface IdleView {
@@ -166,6 +166,7 @@ export function todayView(state: AppDomains, now: Date): TodayView {
       // Undrawn: everything dated today is done. "Nothing planned" would be
       // untrue of a day that had a plan, so it says nothing else is.
       heading: idle.somethingDone ? T.nothingElsePlanned : T.nothingPlanned,
+      waiting: model.inbox(state.tasks).length > 0,
     };
   }
   return { kind: 'idle', date, idle: idleView(idle) };

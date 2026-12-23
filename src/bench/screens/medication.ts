@@ -3,7 +3,8 @@
 // anywhere else in the app: no dose, no field and no word of it shows before the
 // person says yes, or outside these pages.
 //
-// The entry and Before medication are built once and moved in place, so an
+// It opens on today's questions (ADR-059), with what is looked at less often under
+// them. The entry and Before medication are built once and moved in place, so an
 // answer never takes the page from under a finger, a picker or the keyboard.
 // Every answer is saved as it is made. Nothing here says what to do about any of
 // it, counts days, or marks one that is missing.
@@ -11,15 +12,15 @@
 import { longDate } from '../../app/format';
 import * as log from '../../app/medication';
 import type { AppDomains, MedicationPage } from '../../app/state';
-import { LOG, T } from '../../app/strings';
-import { formatClockTime, type IsoDate } from '../../kernel/dates';
+import { LOG } from '../../app/strings';
+import type { IsoDate } from '../../kernel/dates';
 import {
   BASELINE_STRINGS,
   FOCUS_ANCHORS,
   MOOD_ANCHORS,
   describeBaseline,
+  hasBaseline,
 } from '../../kernel/shell/baseline';
-import { TODAY_STRINGS } from '../../kernel/today';
 import { KERNEL_TODAY } from '../../kernel/today/kernelFields';
 import { library } from '../../modules/medication/library';
 import {
@@ -47,7 +48,7 @@ import {
   wordsField,
 } from '../controls';
 import type { Built } from '../frame';
-import { h, icon } from '../ui';
+import { h, icon, spoken } from '../ui';
 import { NOT_LOADED } from '../words';
 import {
   dated,
@@ -62,7 +63,7 @@ import type { ReportBook, ReportPage, ReportSheet } from './report';
 import { shell, type ShellProps } from './sheets';
 
 /** The sheets the log raises. */
-export type MedicationSheet = 'logTake' | 'logTimes' | 'logMore' | 'logDelete' | ReportSheet;
+export type MedicationSheet = 'logTake' | 'logMore' | 'logDelete' | ReportSheet;
 
 const REPORT_SHEETS: readonly string[] = ['logCover', 'logQuestion', 'logMarked'];
 const isReportSheet = (kind: MedicationSheet): kind is ReportSheet => REPORT_SHEETS.includes(kind);
@@ -95,16 +96,17 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
   const aboutRow = (): HTMLElement =>
     kit.aboutRow('m-logAbout', () => deps.onPush({ kind: 'logAbout' }));
 
-  /** The door: what the log is, how well founded, and one question (3.2). */
+  const helper = (text: string): HTMLElement => h('p', { class: 't-meta soft', text });
+
+  /** The door: what the log is for, one question, and how well founded it is (3.2). */
   function offPage(): Built {
     const pill = (text: string, look: string, id: string, onclick: () => void) =>
       h('button', { class: `pill ${look}`, type: 'button', id, text, onclick });
     return pageOf(
       'log-off',
       header(deps.from()),
-      titleOf(M.name),
-      h('p', { class: 't-meta soft', text: M.summary }),
-      ...tierLines(library.tier, LOG.tierProposed),
+      titleOf(LOG.medication),
+      helper(LOG.what),
       h('h2', { class: 'eligible', text: M.eligibility }),
       h(
         'div',
@@ -112,34 +114,42 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         pill(LOG.yes, 'white', 'l-yes', () => {
           deps.write(log.turnOn(deps.read()));
           deps.onTitle();
+          // The one thing every day after this starts from, asked first.
+          if (log.takenOn(deps.read(), today()).words === '') {
+            deps.onSheet('logTake', today(), 'l-take');
+          }
         }),
         pill(LOG.no, 'ash', 'l-no', deps.onBack),
       ),
-      h('p', { class: 't-meta soft', text: M.eligibilityNote }),
+      helper(M.eligibilityNote),
+      ...tierLines(library.tier, LOG.tierProposed),
       h('ul', { class: 'llist', 'data-list': true }, aboutRow()),
     );
   }
 
-  /** The index, once it is on (3.3). */
-  function indexPage(): Built {
+  /** Once it is on: today's questions, and under them the record they make (3.3). */
+  function todayPage(): Built {
     const date = today();
-    const { parts, words: said } = log.recordRow(deps.read(), date);
-    const line = partNodes([...parts, ...said.map((text) => ({ text, typed: true }))]);
-    return pageOf(
+    const before = log.baselineOf(deps.read());
+    return entryPage(
+      date,
       'log-index',
       header(deps.from(), 'logMore'),
-      titleOf(M.name),
-      h('h2', { class: 't-label soft sofar', text: LOG.soFarToday }),
+      titleOf(LOG.medication),
+      helper(LOG.dayLine(longDate(date))),
+      h('h2', { class: 't-control part', id: 'g-record', text: LOG.record }),
       h(
         'ul',
-        { class: 'llist', 'data-list': true },
-        row('m-logDay', longDate(date), line.length > 0 ? line : LOG.nothingYet, () =>
-          deps.onPush({ kind: 'logDay', date: today() }),
-        ),
-        row('m-logRecords', LOG.records, undefined, () => deps.onPush({ kind: 'logRecords' })),
+        { class: 'llist', 'data-list': true, 'aria-labelledby': 'g-record' },
         row('m-logSheet', LOG.sheet, LOG.sheetLine, () => deps.onPush({ kind: 'logSheet' })),
-        row('m-logBefore', LOG.before, describeBaseline(log.baselineOf(deps.read())), () =>
-          deps.onPush({ kind: 'logBefore' }),
+        row('m-logRecords', LOG.records, LOG.recordsLine, () =>
+          deps.onPush({ kind: 'logRecords' }),
+        ),
+        row(
+          'm-logBefore',
+          LOG.before,
+          hasBaseline(before) ? describeBaseline(before) : LOG.beforeLine,
+          () => deps.onPush({ kind: 'logBefore' }),
         ),
         aboutRow(),
       ),
@@ -168,9 +178,10 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     date: IsoDate,
     id: 'adherence' | 'appetite' | 'heart',
     options: readonly { v: string; l: string }[],
+    asked: string = M[id],
   ): Part {
-    const built = chips({ id: `l-${id}`, label: M[id], options }, (value) =>
-      answer(date, { [id]: value ?? '' }, M[id]),
+    const built = chips({ id: `l-${id}`, label: asked, options }, (value) =>
+      answer(date, { [id]: value ?? '' }, asked),
     );
     return { el: built.el, show: (day) => built.set(day[id]) };
   }
@@ -255,81 +266,91 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     };
   }
 
-  function together(title: string, sub: string, ...parts: Part[]): Part {
+  /** Questions asked together, under a line about them where they need one. */
+  function together(sub: string | undefined, ...parts: Part[]): Part {
     return {
       el: h(
-        'section',
-        { class: 'qgroup named' },
-        h('h2', { class: 't-control', text: title }),
-        h('p', { class: 't-meta soft', text: sub }),
+        'div',
+        { class: 'qgroup' },
+        sub === undefined ? null : helper(sub),
         ...parts.map((part) => part.el),
       ),
       show: (day) => parts.forEach((part) => part.show(day)),
     };
   }
 
-  /** The log's own night. It is not Sleep's, in either direction (ADR-044). */
-  function nightPart(date: IsoDate): Part {
-    const hours = hoursPart(date, M.hours, M.hoursHint);
-    return together(M.night, LOG.nightSub, dayTime(date, 'bed'), dayTime(date, 'wake'), hours);
-  }
-
-  function optionalPart(date: IsoDate, group: log.OptionalGroup): Part {
-    switch (group[0]) {
-      case 'onset':
-      case 'woreOff':
-        return dayTime(date, group[0]);
-      case 'rebound':
-        return reboundPart(date);
-      case 'appetite':
-        return dayChips(date, 'appetite', APPETITE);
-      case 'heart':
-        return dayChips(date, 'heart', HEART);
-      case 'side':
-        return sidePart(date);
-      case 'bed':
-        return nightPart(date);
-      case 'win': {
-        const life = together(LIFE.name, LIFE.sub, dayWords(date, 'win'), dayWords(date, 'miss'));
-        const notes = together(NOTES.name, NOTES.sub, dayWords(date, 'notes'));
-        return {
-          el: h('div', { class: 'qgroups' }, life.el, notes.el),
-          show(day) {
-            life.show(day);
-            notes.show(day);
-          },
-        };
-      }
+  /** What is behind one of the four rows (ADR-059). */
+  function groupPart(date: IsoDate, group: log.GroupId): Part {
+    switch (group) {
+      case 'worked':
+        return together(
+          undefined,
+          dayTime(date, 'onset'),
+          dayTime(date, 'woreOff'),
+          reboundPart(date),
+        );
+      case 'effects':
+        return together(
+          undefined,
+          dayChips(date, 'appetite', APPETITE),
+          dayChips(date, 'heart', HEART),
+          sidePart(date),
+        );
+      // The log's own night. It is not Sleep's, in either direction (ADR-044).
+      case 'night':
+        return together(
+          LOG.nightSub,
+          dayTime(date, 'bed'),
+          dayTime(date, 'wake'),
+          hoursPart(date, M.hours, M.hoursHint),
+        );
+      case 'life':
+        return together(
+          LIFE.sub,
+          dayWords(date, 'win'),
+          dayWords(date, 'miss'),
+          dayWords(date, 'notes'),
+        );
     }
   }
 
-  /** One day, on one page (section 4). */
-  function dayPage(date: IsoDate): Built {
-    // Which questions stand outside the row, and its number, are as the page
-    // opened. Neither moves while the page is in use.
-    const sorted = log.sortOptional(log.dayOf(deps.read(), date));
-    const daily: Part[] = [
-      dayChips(date, 'adherence', ADHERENCE),
-      dayScale(date, 'focus'),
-      dayScale(date, 'mood'),
-    ];
-    const out = sorted.out.map((group) => optionalPart(date, group));
-    const behind = sorted.behind.map((group) => optionalPart(date, group));
+  /**
+   * A day's questions, on today's page and on a day's own (section 4): what was
+   * taken, how the day went, and four rows that open where they stand.
+   */
+  function entryPage(
+    date: IsoDate,
+    key: string,
+    head: HTMLElement,
+    title: HTMLElement,
+    line: HTMLElement,
+    ...after: Node[]
+  ): Built {
+    const isToday = date === today();
+    const took = dayChips(date, 'adherence', ADHERENCE, LOG.took);
+    const went = [dayScale(date, 'focus'), dayScale(date, 'mood')];
+    // Which rows are open is as the page opened: the ones with something in them.
+    const held = log.dayOf(deps.read(), date);
+    const groups = log.GROUPS.map((group) => ({ group, part: groupPart(date, group.id) }));
 
     const taken = {
       words: h('span', {}),
       line: h('small', {}),
+      pause: spoken(','),
+      go: h('span', { class: 'go' }),
     };
     const take = h(
       'button',
       {
-        class: 'rowbtn',
+        class: 'takerow',
         type: 'button',
         id: 'l-take',
         onclick: () => deps.onSheet('logTake', date, 'l-take'),
       },
-      h('span', { class: 'rt' }, taken.words, taken.line),
-      icon('right', 20),
+      h('span', { class: 'rt' }, taken.words, taken.pause, ' ', taken.line),
+      spoken(','),
+      ' ',
+      taken.go,
     );
 
     let drawn: AppDomains['medication'] | null = null;
@@ -337,30 +358,44 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       const state = deps.read();
       drawn = state.medication;
       const day = log.dayOf(state, date);
-      const held = log.takenOn(state, date);
-      taken.words.textContent = held.words === '' ? M.med : held.words;
-      taken.line.textContent = held.words === '' ? T.notSet : (held.carried ?? '');
-      taken.line.hidden = taken.line.textContent === '';
-      for (const part of [...daily, ...out, ...behind]) part.show(day);
+      const { words: named, carried } = log.takenOn(state, date);
+      taken.words.textContent = named === '' ? LOG.takeTitle : named;
+      taken.line.textContent = named === '' ? LOG.takeLine : (carried ?? '');
+      taken.line.hidden = taken.pause.hidden = taken.line.textContent === '';
+      taken.go.textContent = named === '' ? LOG.add : LOG.change;
+      for (const part of [took, ...went, ...groups.map((one) => one.part)]) part.show(day);
     };
     const built = pageOf(
-      'log-day',
-      header(LOG.medication),
-      titleOf(dated(date, today())),
-      h('div', { class: 'lrow row' }, take),
+      key,
+      head,
+      title,
+      line,
+      take,
       h(
         'div',
         { class: 'questions', 'data-list': 'questions' },
-        ...[...daily, ...out].map((part) => part.el),
+        took.el,
+        h('h2', { class: 't-control part', text: isToday ? LOG.howToday : LOG.howDay }),
+        isToday ? helper(LOG.howLater) : null,
+        ...went.map((part) => part.el),
       ),
-      ...kit.foldRow(
-        TODAY_STRINGS.more(sorted.count),
-        behind.map((part) => part.el),
-        () => show(),
+      h('h2', { class: 't-control part', id: 'g-else', text: LOG.anythingElse }),
+      h(
+        'div',
+        { class: 'folds', 'data-list': 'questions', role: 'group', 'aria-labelledby': 'g-else' },
+        ...groups.flatMap(({ group, part }) =>
+          kit.fold({
+            id: group.id,
+            ...LOG.groups[group.id],
+            parts: [part.el],
+            open: log.anyIn(held, group),
+            onTurn: show,
+          }),
+        ),
       ),
+      ...after,
     );
-    const body = built.nodes[1] as HTMLElement;
-    watchTyping(body, show);
+    watchTyping(built.nodes[1] as HTMLElement, show);
     show();
     return {
       ...built,
@@ -369,6 +404,15 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       },
     };
   }
+
+  const dayPage = (date: IsoDate): Built =>
+    entryPage(
+      date,
+      'log-day',
+      header(deps.from()),
+      titleOf(dated(date, today())),
+      helper(LOG.asYouGo),
+    );
 
   // ------------------------------------------------------------ records
 
@@ -382,6 +426,8 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         const { parts, words: said } = log.recordRow(state, date);
         return [partNodes(parts), partNodes(said.map((text) => ({ text, typed: true })))];
       },
+      title: LOG.records,
+      add: LOG.addDay,
       empty: LOG.noRecordsLine,
       onOpen: (date) => deps.onPush({ kind: 'logDay', date }),
     });
@@ -499,13 +545,14 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     };
   }
 
-  /** What is taken: the name, the amount, its units and the times (3.5). */
+  /** What is taken: the name, the amount and the times, all on one sheet (3.5). */
   function takeSheet(date: IsoDate, props: ShellProps): Built {
     const name = h('input', {
       class: 'c-field',
       type: 'text',
       id: 'lt-med',
       'aria-labelledby': 'lt-med-l',
+      placeholder: LOG.takeHint,
       autocomplete: 'off',
       autocapitalize: 'words',
       enterkeyhint: 'done',
@@ -520,8 +567,10 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     const units = unitSwitch({ id: 'lt-unit', label: M.unit, options: UNITS }, (unit) =>
       answer(date, { unit: unit ?? '' }, M.unit),
     );
-    const times = h('span', { class: 't-row' });
-    const carried = h('p', { class: 'ts-line t-meta' });
+    units.el.removeAttribute('aria-labelledby');
+    units.el.setAttribute('aria-label', M.unit);
+    const times = timesPart(date);
+    const line = h('p', { class: 'ts-line t-meta' });
     return sheetOf(
       props,
       'take',
@@ -529,58 +578,46 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         h(
           'div',
           { 'data-list': 'questions' },
-          label('lt-med', M.med),
+          label('lt-med', LOG.takeName),
           name,
           label('lt-dose', M.dose),
-          dose.el,
-          label('lt-unit', M.unit),
-          units.el,
+          h('div', { class: 'amount' }, dose.el, units.el),
+          label('lt-times', LOG.takeTimes),
+          times.el,
         ),
-        h(
-          'button',
-          {
-            class: 'opt two',
-            type: 'button',
-            id: 'lt-times',
-            onclick: () => deps.onSheet('logTimes', date, 'l-take'),
-          },
-          h('span', {}, h('small', { class: 't-label', text: M.times }), times),
-          icon('right', 20),
-        ),
-        carried,
+        line,
+        h('button', {
+          class: 'pill present p44',
+          type: 'button',
+          id: 'lt-done',
+          text: LOG.done,
+          onclick: () => deps.onCloseSheet('close'),
+        }),
       ],
       () => {
         const held = log.takenOn(deps.read(), date);
         if (!kit.holds('med')) name.value = held.values.med ?? '';
         if (!kit.holds('dose')) dose.set(held.values.dose);
         units.set(held.values.unit);
-        const set = (held.values.times ?? []).filter((time) => time !== '');
-        times.textContent = set.length === 0 ? T.notSet : set.map(formatClockTime).join(', ');
-        carried.textContent = held.carried ?? '';
-        carried.hidden = held.carried === undefined;
+        times.show();
+        line.textContent = held.carried ?? LOG.takeOnce;
       },
     );
   }
 
   /** The times, each opening the phone's own picker; cleared there, one goes. */
-  function timesSheet(date: IsoDate, props: ShellProps): Built {
+  function timesPart(date: IsoDate): { el: HTMLElement; show: () => void } {
     const read = () => [...(log.takenOn(deps.read(), date).values.times ?? [])];
     const write = (times: string[], key: string) =>
-      answer(date, { times: times.filter((time) => time !== '') }, M.times, { key });
-    const list = h('div', {
-      class: 'chips times',
-      role: 'group',
-      'aria-labelledby': 'ts-title',
-      'data-list': true,
-    });
+      answer(date, { times: times.filter((time) => time !== '') }, LOG.takeTimes, { key });
     const pills: ReturnType<typeof timePill>[] = [];
 
-    /** Which time the open "Add another time" picker is setting, once it has set one. */
+    /** Which time the open "Add a time" picker is setting, once it has set one. */
     let adding: number | undefined;
     const add = h('input', {
       type: 'time',
       id: 'lt-add',
-      'aria-label': M.addTime,
+      'aria-label': LOG.addTime,
       onclick: openPicker,
       onchange: () => {
         const times = read();
@@ -594,25 +631,21 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         add.value = '';
       },
     }) as HTMLInputElement;
+    const adder = h(
+      'span',
+      { class: 'vpill unset' },
+      h('span', { 'aria-hidden': 'true' }, icon('plus', 16), LOG.addTime),
+      add,
+    );
+    const el = h('div', { class: 'chips', role: 'group', 'aria-labelledby': 'lt-times-l' }, adder);
 
-    return sheetOf(
-      props,
-      'times',
-      [
-        list,
-        h(
-          'label',
-          { class: 'addstep over' },
-          icon('plus', 24),
-          h('span', { text: M.addTime }),
-          add,
-        ),
-      ],
-      () => {
+    return {
+      el,
+      show() {
         const times = read();
         while (pills.length < times.length) {
           const at = pills.length;
-          const pill = timePill(`lt-time-${at}`, M.times, (time) => {
+          const pill = timePill(`lt-time-${at}`, LOG.takeTimes, (time) => {
             const next = read();
             next[at] = time;
             // Taken away: the ones after it move up, so its picker lets go first.
@@ -620,12 +653,12 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
             write(next, `${date} times ${at}`);
           });
           pills.push(pill);
-          list.append(pill.el);
+          adder.before(pill.el);
         }
         while (pills.length > times.length) pills.pop()?.el.remove();
         pills.forEach((pill, at) => pill.set(times[at]));
       },
-    );
+    };
   }
 
   let on: MedicationPage | undefined;
@@ -643,9 +676,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       const state = deps.read();
       switch (page.kind) {
         case 'medication':
-          return log.isOn(state)
-            ? [today(), log.recordRow(state, today()), log.baselineOf(state)]
-            : false;
+          return log.isOn(state) ? [today(), log.baselineOf(state)] : false;
         case 'logRecords':
           return [today(), log.writtenDays(state).map((date) => log.recordRow(state, date))];
         case 'logSheet':
@@ -662,7 +693,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     page(page) {
       switch (page.kind) {
         case 'medication':
-          return log.isOn(deps.read()) ? indexPage() : offPage();
+          return log.isOn(deps.read()) ? todayPage() : offPage();
         case 'logDay':
           return dayPage(page.date);
         case 'logRecords':
@@ -690,13 +721,11 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       });
       switch (kind) {
         case 'logTake':
-          return takeSheet(date, props(M.med));
-        case 'logTimes':
-          return timesSheet(date, props(M.times));
+          return takeSheet(date, props(LOG.takeTitle));
         case 'logMore':
-          return kit.moreSheet(props(M.name), () => change(log.turnOff), 'logDelete');
+          return kit.moreSheet(props(LOG.medication), () => change(log.turnOff), 'logDelete');
         case 'logDelete':
-          return kit.deleteSheet(props(LOG.deleteData), M.name, log.deleteLog);
+          return kit.deleteSheet(props(LOG.deleteData), LOG.medication, log.deleteLog);
       }
     },
   };

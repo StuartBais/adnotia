@@ -8,6 +8,7 @@ import { clock24 } from './format';
 const minutes = (n: number): string => (n === 1 ? '1 minute' : `${n} minutes`);
 
 export const KIT = {
+  save: 'Save',
   remove: 'Remove',
   removeWhat: (what: string) => `Remove: ${what}`,
   removed: 'Removed',
@@ -35,20 +36,28 @@ export const TIMER = {
 } as const;
 
 export const PLANS = {
+  line: 'Tie something you put off to something you already do, and doing one reminds you of the other.',
   yours: 'Your plans',
-  empty: 'None yet.',
+  empty: 'None yet. The app sends no reminder: the thing you already do is the reminder.',
   if: 'If',
+  ifHint: 'I put the kettle on',
   then: 'then',
+  thenHint: 'I wash up one thing',
   /** "If I put the kettle on, then I take the tablet out of the packet". */
   whole: (cue: string, action: string) => `If ${cue}, then ${action}`,
 } as const;
 
 export const SIT = {
+  line: 'Pick one and read it as you go. Doing it badly still counts as doing it.',
   start: 'Start the timer',
+  /** Beside Start, for one that was done without the clock. */
+  already: 'I did it already',
   record: 'Nothing is recorded until you say it happened.',
 } as const;
 
 export const MOVE = {
+  line: 'What you did and roughly how long. Walking to the shop counts.',
+  more: 'Another length, or a note',
   lengths: [5, 10, 20, 30, 45, 60],
   other: 'Another length, in minutes',
   /** "A walk, 20 minutes". */
@@ -58,20 +67,49 @@ export const MOVE = {
 export const PREP = {
   sheet: 'To take with you',
   sheetLine: 'What you have written, set out to print or show.',
-  print: 'Print or save as PDF',
+  line: 'A notebook, not a test. It cannot tell you whether you have ADHD, and it does not try.',
+  how:
+    'One thing at a time, and short is fine. Specific helps most: “I missed the deadline ' +
+    'because I did not open the email for nine days.”',
+  more: { title: 'What led to it, and what it cost', line: 'Only if there is something to say' },
+  appointment: 'For the appointment',
   childhoodLine: 'What an assessment asks about childhood, and somewhere to gather it.',
 } as const;
 
 export const ROUTINES = {
   line: 'Leaving the house, or the end of the day. The app keeps your place.',
-  empty: 'None yet. One can be as short as two steps.',
+  /** Before there is one: how it works, a button, and three to begin from. */
+  empty: 'Write the steps once. Then it shows you one at a time, and you tick them off.',
+  own: 'Make your own',
+  starters: 'Or start from one of these, and change it to suit',
+  starter: [
+    {
+      id: 'leaving',
+      title: 'Leaving the house',
+      steps: ['Keys, phone, wallet', 'Anything I need today', 'Coat and shoes', 'Lock the door'],
+    },
+    {
+      id: 'up',
+      title: 'Getting up',
+      steps: ['Open the curtains', 'Wash', 'Get dressed', 'Eat something'],
+    },
+    {
+      id: 'down',
+      title: 'End of the day',
+      steps: ['Clothes out for tomorrow', 'Bag by the door', 'Phone on charge', 'Lights out'],
+    },
+  ],
   name: 'What is it called?',
   namePlaceholder: 'Leaving the house',
-  make: 'Make it',
+  make: 'Next, its steps',
+  adding: 'Add the steps in the order you do them.',
+  tools: 'Tap a step to time it, move it or remove it.',
+  naming: 'Its name, or delete it',
   step: (n: number) => `Step ${n}`,
   stepMinutes: (n: number) => `Minutes for step ${n}, if it helps`,
   minutes: 'min',
   addStep: 'Add a step',
+  firstStep: 'First step',
   nextStep: 'Next step',
   start: 'Start',
   again: 'Start it again',
@@ -83,7 +121,7 @@ export const ROUTINES = {
   finished: 'That is all of it.',
   noSteps: 'Add the first step, and it can be started.',
   change: 'Change it',
-  changed: 'Done changing',
+  changed: 'Done',
   up: (n: number) => `Move step ${n} up`,
   removeStep: (n: number) => `Remove step ${n}`,
   remove: 'Delete this routine',

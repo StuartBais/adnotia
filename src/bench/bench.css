@@ -4104,7 +4104,7 @@ svg.i28 {
   :is(.tickbox, .need small, .toolcard svg, .helprow svg) {
   color: var(--muted);
 }
-.app[data-places='white'][data-ground='place'] .screen .need {
+.app[data-places='white'][data-ground='place'] .screen :is(.need, .takerow) {
   background: var(--stone);
   color: var(--charcoal);
 }
@@ -4150,6 +4150,15 @@ svg.i28 {
 }
 .yesno .pill {
   min-width: 96px;
+}
+.how {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 8px;
+  padding: 0 0 0 1.5em;
+  list-style: decimal;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
 }
 .log-off .llist {
   margin-top: 20px;
@@ -4420,24 +4429,97 @@ svg.i28 {
   opacity: 1;
 }
 
-/* "12 more questions, if they apply": its chevron turns up when it is open. */
+/* Four rows that say what they hold (ADR-059): the chevron turns up when one is open. */
+.folds {
+  margin-top: 4px;
+}
+.morerow .rt {
+  flex: 1;
+  min-width: 0;
+}
+.morerow small {
+  display: block;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  color: var(--ash);
+}
+.inside {
+  margin: 6px 0 16px;
+}
+.qgroup > .soft:first-child,
+.questions > .soft {
+  margin-top: -4px;
+}
+/* A part of a page, over what is in it. */
+.log .part {
+  margin-top: 24px;
+}
+.questions > .part {
+  margin-top: 14px;
+}
+.questions > .part + .soft {
+  margin-top: -10px;
+}
+/* What you take: the first thing on the page, and a button whether it is set or not. */
+.takerow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 64px;
+  margin-top: 16px;
+  padding: 11px 18px;
+  border-radius: 20px;
+  background: var(--ash-20);
+  color: var(--white);
+  text-align: left;
+}
+.takerow .rt {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.takerow small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ash);
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 500;
+}
+.takerow small[hidden] {
+  display: none;
+}
+.takerow .go {
+  flex: none;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 600;
+}
+.takerow + .questions {
+  margin-top: 20px;
+}
 .morerow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  min-height: 44px;
-  margin-top: 2px;
+  min-height: 64px;
+  padding: 9px 0;
   font-size: calc(17 * var(--pt));
   line-height: calc(22 * var(--pt));
   font-weight: 500;
   text-align: left;
-  color: var(--ash);
+  color: var(--white);
 }
 .morerow svg {
   flex: none;
   margin-right: -4px;
+  color: var(--ash);
 }
 .morerow[aria-expanded='true'] svg {
   transform: rotate(180deg);
@@ -4502,26 +4584,21 @@ svg.i28 {
     0 3px 8px rgba(0, 0, 0, 0.12),
     0 3px 1px rgba(0, 0, 0, 0.04);
 }
-.opt.two {
+/* The amount and its units on one line. */
+.amount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.amount .c-field {
+  flex: 1;
+  min-width: 0;
+}
+.ts-take .pill {
   width: 100%;
-  min-height: 62px;
-  margin-top: 8px;
-  text-align: left;
-}
-.opt.two small {
-  color: var(--muted);
-}
-.opt.two > svg {
-  color: var(--muted);
-  margin-right: -4px;
+  margin-top: 14px;
 }
 .ts-line[hidden] {
-  display: none;
-}
-.times {
-  margin-top: 8px;
-}
-.times:empty {
   display: none;
 }
 .ts-scroll .vpill > span {
@@ -4529,7 +4606,8 @@ svg.i28 {
   box-shadow: inset 0 0 0 1px var(--hair-light);
   color: var(--charcoal);
 }
-.ts-scroll .addstep {
+.ts-scroll .vpill.unset > span {
+  background: transparent;
   color: var(--muted);
 }
 .ts-delete .ts-line {
@@ -4539,13 +4617,22 @@ svg.i28 {
 /* White places: the light inks, and stone where charcoal had ash. */
 .app[data-places='white'][data-ground='place']
   .screen
-  :is(.log .soft, .log .lrow .rowbtn > svg, .log .lrow .rt small, .hint13, .morerow, .anchors),
+  :is(
+    .log .soft,
+    .log .lrow .rowbtn > svg,
+    .log .lrow .rt small,
+    .hint13,
+    .morerow svg,
+    .morerow small,
+    .takerow small,
+    .anchors
+  ),
 .app[data-places='white'][data-ground='place'] .screen :is(.vpill.unset > span, .refs li) {
   color: var(--muted);
 }
 .app[data-places='white'][data-ground='place']
   .screen
-  :is(.log .soft b, .anchors.sel, .prose.entry h2, .chip, .words, .vnum),
+  :is(.log .soft b, .anchors.sel, .prose.entry h2, .chip, .words, .vnum, .morerow),
 .app[data-places='white'][data-ground='place'] .screen .vpill:not(.unset) > span {
   color: var(--charcoal);
 }

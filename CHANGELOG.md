@@ -21,6 +21,12 @@ waiting on a person.
 
 ### Changed
 
+- Every tool in the prototype opens on the thing you do in it. Medication asks what you take once,
+  on one sheet, and then opens on today's questions, with the rest behind four rows that say what
+  they hold. Sleep opens on last night. Routines has three to begin from, and Tasks says how it
+  goes and starts you writing one down. How sure we are of a tool is under its main button until
+  you have used it. "Records" is now "Past days", and "Daily record" is "For your prescriber"; the
+  sheet itself is unchanged. See ADR-059.
 - The prototype opens on "What would help right now?" and is made of nine tools, all free and
   open from the start: Focus timer, Tasks, Routines, If-then plans, Mindfulness, Exercise, Sleep,
   Medication, and Preparing for an assessment. Tasks is one of them. The tabs are Home, Tools and

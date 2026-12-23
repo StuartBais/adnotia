@@ -77,11 +77,9 @@ const OF_ANYBODY = NEVER.filter(([, what]) => /greeting|cheering|exclamation/.te
 const EVIDENCE = /About this tool|^Learn, /;
 
 function holdsNothing(m: Mounted, where: string): void {
-  // A question folded away is not a thing left undone.
-  // Nor is an example of the kind of thing to write down, in somebody's own words.
-  const said = everything(m)
-    .replace(/\d+ more questions?, if (?:it|they) appl(?:y|ies)/g, '')
-    .replace(/"I missed the deadline[^"]*"/, '');
+  // An example of the kind of thing to write down, in somebody's own words,
+  // is not said of the person reading it.
+  const said = everything(m).replace(/“I missed the deadline[^”]*”/, '');
   // Something was read: a blank screen would pass every check below.
   expect(said.length, where).toBeGreaterThan(40);
   for (const [pattern, what] of EVIDENCE.test(where) ? OF_ANYBODY : NEVER) {
@@ -334,7 +332,10 @@ describe('never', () => {
           ),
         ].map((row) => row.id);
         for (const id of rows) {
-          const row = m.container.querySelector<HTMLElement>(`[id="${id}"]`)!;
+          const row = m.container.querySelector<HTMLElement>(`[id="${id}"]`);
+          // The first starter opened is a routine, and the starters give way to it.
+          if (!row && id.startsWith('st-')) continue;
+          if (!row) throw new Error(`${id} has gone from ${where}`);
           const name = `${where}, ${nameOf(row)}`;
           row.click();
           vi.advanceTimersByTime(1);

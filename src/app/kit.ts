@@ -232,6 +232,25 @@ export function makeRoutine(
   };
 }
 
+/** One of the routines offered before there is one, as if its steps had been typed. */
+export function starterRoutine(
+  state: AppDomains,
+  title: string,
+  steps: readonly string[],
+  now: Date,
+): Changed & { id: string } {
+  const made = makeRoutine(state, title, now)!;
+  const { id } = made;
+  return {
+    ...saved(
+      steps.reduce((next, step) => addStep(next, id, step, now), made.state),
+      title,
+      (later) => (routineOf(later, id) ? removeRoutine(later, id).state : later),
+    ),
+    id,
+  };
+}
+
 const edited = (state: AppDomains, next: (held: readonly Routine[]) => readonly Routine[]) =>
   withShelf(state, { routines: next(state.routines.routines) });
 

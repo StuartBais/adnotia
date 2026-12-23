@@ -81,7 +81,7 @@ export const ABOUT = {
     {
       title: 'The clinician’s sheet',
       items: [
-        'In the medication log, Daily record, Read the sheet, then Print or save as PDF: whether the phone’s print sheet opens, in a tab and from the home screen, and how many pages it says.',
+        'In Medication, For your prescriber, See the sheet, then Print or save as PDF: whether the phone’s print sheet opens, in a tab and from the home screen, and how many pages it says.',
         'The printed pages, or the PDF: the day by day table’s headings on every page it crosses, and a page number at the foot of each.',
       ],
     },

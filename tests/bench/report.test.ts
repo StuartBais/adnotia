@@ -47,7 +47,7 @@ const rows = (m: Mounted) =>
 
 type Held = NonNullable<AppDomains['medication']>;
 
-/** Daily record, with the log on and this in it. */
+/** For your prescriber, with the log on and this in it. */
 async function daily(held: Partial<Held> = {}, bench: object = {}): Promise<Mounted> {
   const m = await mount(AT, 'empty');
   m.store.updateDomains((state) => ({
@@ -78,7 +78,7 @@ const days = (count: number, last = TODAY): NonNullable<Held['days']> =>
   );
 const ask = (...texts: string[]) => texts.map((text) => ({ id: text, text, added: TODAY }));
 
-describe('Daily record', () => {
+describe('For your prescriber', () => {
   it('says there is nothing yet, offers only the questions, and no sheet', async () => {
     const m = await daily();
     expect(screen(m)).toContain('What you logged, set out for your prescriber to read.');
@@ -98,12 +98,12 @@ describe('Daily record', () => {
     const m = await daily({ days: days(7), overall: 'mi', lastAppointment: '2026-11-03' });
     expect(rows(m)).toEqual(['d-cover', 'd-overall', 'd-questions', 'd-notes']);
     expect(screen(m)).toContain('Your last appointment was 3 Nov.');
-    expect($(m, 'd-cover').textContent).toBe('Cover, the last 30 days');
+    expect($(m, 'd-cover').textContent).toBe('Which days, The last 30 days');
     expect($(m, 'd-overall').textContent).toContain('Much better');
     expect($(m, 'd-notes').textContent).toContain('is not part of what prints.');
   });
 
-  it('keeps Cover when nothing is in the range but something is logged', async () => {
+  it('keeps Which days when nothing is in the range but something is logged', async () => {
     const m = await daily({ days: days(3, '2026-06-01') });
     expect(screen(m)).toContain('Nothing to summarise yet');
     expect(has(m, 'd-read')).toBe(false);
@@ -112,17 +112,17 @@ describe('Daily record', () => {
   });
 });
 
-describe('Cover', () => {
+describe('Which days', () => {
   it('chooses with one tap, closes, and says the choice on its row', async () => {
     const m = await daily({ days: days(20), lastAppointment: '2026-11-03' });
     tap(m, 'd-cover');
     const options = [...m.container.querySelectorAll('[role="dialog"] [role="radio"]')];
     expect(options.map((one) => one.textContent)).toEqual([
-      'since 3 Nov',
-      'the last 14 days',
-      'the last 30 days',
-      'the last 90 days',
-      'everything logged',
+      'Since 3 Nov',
+      'The last 14 days',
+      'The last 30 days',
+      'The last 90 days',
+      'Everything logged',
     ]);
     expect(options.map((one) => one.getAttribute('aria-checked'))).toEqual([
       'false',
@@ -132,7 +132,7 @@ describe('Cover', () => {
       'false',
     ]);
     tap(m, 'd-c-14');
-    expect($(m, 'd-cover').textContent).toBe('Cover, the last 14 days');
+    expect($(m, 'd-cover').textContent).toBe('Which days, The last 14 days');
     expect(document.activeElement).toBe($(m, 'd-cover'));
     tap(m, 'd-read');
     expect(m.container.querySelector('.paper')!.textContent).toContain('14 of 14 days logged');
@@ -348,7 +348,7 @@ describe('the sheet', () => {
     expect(nameOf($(m, 'b-back'))).toContain('Medication');
     for (const row of ['d-read', 'd-overall', 'd-questions', 'd-notes']) {
       tap(m, row);
-      expect(nameOf($(m, 'b-back')), row).toContain('Daily record');
+      expect(nameOf($(m, 'b-back')), row).toContain('For your prescriber');
       goBack();
     }
   });

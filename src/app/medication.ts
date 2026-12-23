@@ -107,40 +107,25 @@ export function withDetail(
   return { detail: { ...day.detail, [effect]: next } };
 }
 
-// ---------------------------------------------------------------- the questions, if they apply
+// ---------------------------------------------------------------- the rest of a day
 
 /**
- * The questions behind the disclosure row, as they stand together on the page.
- * The night and "What actually happened" are asked together, so an answer to one
- * of their questions keeps them all in view.
+ * What is asked about a day beyond what was taken and how it went, in the four
+ * groups it stands in on the page (ADR-059). One with an answer in it opens with
+ * the page, so that nothing written is ever put away.
  */
-export const OPTIONAL = [
-  ['onset'],
-  ['woreOff'],
-  ['rebound'],
-  ['appetite'],
-  ['heart'],
-  ['side'],
-  ['bed', 'wake', 'hours'],
-  ['win', 'miss', 'notes'],
+export const GROUPS = [
+  { id: 'worked', asks: ['onset', 'woreOff', 'rebound'] },
+  { id: 'effects', asks: ['appetite', 'heart', 'side'] },
+  { id: 'night', asks: ['bed', 'wake', 'hours'] },
+  { id: 'life', asks: ['win', 'miss', 'notes'] },
 ] as const;
 
-export type OptionalGroup = (typeof OPTIONAL)[number];
+export type Group = (typeof GROUPS)[number];
+export type GroupId = Group['id'];
 
-/** Which groups are answered, and so stay out, and how many questions are behind the row. */
-export function sortOptional(day: LogDay): {
-  out: OptionalGroup[];
-  behind: OptionalGroup[];
-  count: number;
-} {
-  const has = (group: OptionalGroup) => group.some((id) => filled(day[id]));
-  const behind = OPTIONAL.filter((group) => !has(group));
-  return {
-    out: OPTIONAL.filter(has),
-    behind,
-    count: behind.reduce((sum, group) => sum + group.length, 0),
-  };
-}
+export const anyIn = (day: LogDay, group: Group): boolean =>
+  group.asks.some((id) => filled(day[id]));
 
 // ---------------------------------------------------------------- Records
 

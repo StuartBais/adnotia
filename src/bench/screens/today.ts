@@ -24,6 +24,7 @@ export interface TodayActions {
   onOpenTask: (id: string) => void;
   onStart: (id: string) => void;
   onOpenInbox: () => void;
+  onCapture: () => void;
   onBack: () => void;
   /** Every task, by list. */
   onLists: () => void;
@@ -78,7 +79,7 @@ export function todayScreen(
       };
     }
     case 'planned':
-      return { nodes: [header, planned(view.heading, actions)] };
+      return { nodes: [header, planned(view, actions)] };
   }
 }
 
@@ -293,7 +294,10 @@ function idleBlock(
 
 // ---------------------------------------------------------------- nothing planned
 
-function planned(heading: string, actions: TodayActions): HTMLElement {
+function planned(
+  { heading, waiting }: Extract<TodayView, { kind: 'planned' }>,
+  actions: TodayActions,
+): HTMLElement {
   return h(
     'div',
     { class: 'planned', 'data-geo': 'planned' },
@@ -304,15 +308,27 @@ function planned(heading: string, actions: TodayActions): HTMLElement {
       tabindex: '-1',
       text: heading,
     }),
-    h('p', { class: 't-row', 'data-geo': 'planned-line', text: T.inboxHelp }),
-    h('button', {
-      class: 'pill white pad',
-      type: 'button',
-      id: 'b-open-inbox',
-      'data-geo': 'open-inbox',
-      'aria-describedby': HINT_IDS.inbox,
-      text: T.openInbox,
-      onclick: actions.onOpenInbox,
+    h('p', {
+      class: 't-row',
+      'data-geo': 'planned-line',
+      text: waiting ? T.inboxHelp : T.writeFirst,
     }),
+    waiting
+      ? h('button', {
+          class: 'pill white pad',
+          type: 'button',
+          id: 'b-open-inbox',
+          'data-geo': 'open-inbox',
+          'aria-describedby': HINT_IDS.inbox,
+          text: T.openInbox,
+          onclick: actions.onOpenInbox,
+        })
+      : h('button', {
+          class: 'pill white pad',
+          type: 'button',
+          id: 'b-write',
+          text: TOOLS.tasksWrite,
+          onclick: actions.onCapture,
+        }),
   );
 }

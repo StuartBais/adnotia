@@ -59,8 +59,8 @@ async function waiting() {
 describe('while the sheet is on its way', () => {
   it('shows the page’s name, then the page', async () => {
     const { m, page } = await waiting();
-    expect(nameOf(m.container.querySelector('#p-head')!)).toBe('Daily record');
-    expect(page().textContent).toBe('Daily record');
+    expect(nameOf(m.container.querySelector('#p-head')!)).toBe('For your prescriber');
+    expect(page().textContent).toBe('For your prescriber');
     load.settle!(true);
     await vi.waitFor(() => expect(page().textContent).toContain('Nothing to summarise yet'));
   });

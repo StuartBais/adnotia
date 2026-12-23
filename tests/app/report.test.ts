@@ -128,14 +128,14 @@ describe('the sheet', () => {
 describe('the days it covers', () => {
   it('is the last 30 until something is chosen, and offers "since" only after an appointment', () => {
     const state = logged(TODAY);
-    expect(report.coverWords(state, NOW)).toBe('the last 30 days');
+    expect(report.coverWords(state, NOW)).toBe('The last 30 days');
     expect(report.coverOptions(state, NOW).map((option) => option.text)).toEqual([
-      'the last 14 days',
-      'the last 30 days',
-      'the last 90 days',
-      'everything logged',
+      'The last 14 days',
+      'The last 30 days',
+      'The last 90 days',
+      'Everything logged',
     ]);
-    expect(report.coverOptions(full(), NOW)[0]).toEqual({ choice: 'since', text: 'since 3 Nov' });
+    expect(report.coverOptions(full(), NOW)[0]).toEqual({ choice: 'since', text: 'Since 3 Nov' });
   });
 
   it('gives the appointment’s year when it is another one', () => {
@@ -206,7 +206,7 @@ describe('the appointment', () => {
     const { state, undo } = report.markAppointment(full(), NOW);
     expect(report.questionsOf(state)).toEqual([]);
     expect(report.lastAppointment(state)).toBe(TODAY);
-    expect(report.coverWords(state, NOW)).toBe('since 24 Nov');
+    expect(report.coverWords(state, NOW)).toBe('Since 24 Nov');
     expect(undo!.lines).toEqual({ line1: 'Appointment marked', line2: 'Today, 24 November' });
     expect(state.medication!.days).toEqual(full().medication!.days);
   });

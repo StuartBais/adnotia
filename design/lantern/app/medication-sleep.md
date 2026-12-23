@@ -4,6 +4,8 @@ Status: draft 3 · 17 December 2026 · accepted by delegation (ADR-048, ADR-049)
 
 Units are points on a 390 × 844 screen. Section numbers written "SPEC 9.7" point into `design/lantern/SPEC.md`. No build route is assumed: where a control needs the platform, it says "the phone's own picker" and nothing more.
 
+**Changed, 23 December 2026 (ADR-059).** Medication opens on today's questions and Sleep on last night's, with no index in front of either. Yes on Medication's door raises "What do you take?", one sheet with the name, the dose, the times and Done; the sheet for the times is gone. Under "Did you take it?" and "How did today go?" are four rows, "When it worked", "Side effects", "Last night" and "What happened", each open when it holds an answer, in place of "12 more questions, if they apply". "Records" is "Past days", or "Past nights" in Sleep, and "Daily record" is "For your prescriber". The tier stands under the question or the fields. The questions, their choices and what is kept are as below. The board shows the earlier pages. See `docs/decisions/ADR-059-a-tool-opens-on-the-thing-you-do.md`.
+
 ## 1. What this area is
 
 Two things that the documents keep apart, and that this design keeps apart:

@@ -1,5 +1,5 @@
 // The clinician's sheet and the pages around it, under the medication log's
-// "Daily record" row (design/lantern/app/report.md). Loaded when Medication is opened,
+// "For your prescriber" row (design/lantern/app/report.md). Loaded when Medication is opened,
 // because the report engine is a large part of the app and most people never
 // open it.
 //
@@ -12,7 +12,6 @@ import type { AppDomains, LogPage } from '../../app/state';
 import { LOG } from '../../app/strings';
 import { writtenDays } from '../../app/medication';
 import { library } from '../../modules/medication/library';
-import { strings as M } from '../../modules/medication/strings';
 import { TITLE, type Built } from '../frame';
 import { composing, h, icon } from '../ui';
 import type { DayKit, LogDeps } from './daykit';
@@ -92,7 +91,7 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
   const { header, titleOf, pageOf, row } = kit;
   const helper = (text: string) => h('p', { class: 't-meta soft', text });
 
-  // ------------------------------------------------------------ Daily record
+  // ------------------------------------------------------------ For your prescriber
 
   function dailyPage(): Built {
     const state = deps.read();
@@ -103,8 +102,8 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
     const nothing = writtenDays(state).length === 0;
     return pageOf(
       'log-sheet',
-      header(LOG.medication),
-      titleOf(REPORT.title),
+      header(deps.from()),
+      titleOf(LOG.sheet),
       helper(when === undefined ? REPORT.sub : REPORT.lastAppointment(when)),
       ...(empty
         ? [h('h2', { class: 'none', text: REPORT.emptyTitle }), helper(REPORT.emptyBody)]
@@ -156,7 +155,7 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
     return {
       ...pageOf(
         'log-overall',
-        header(REPORT.title),
+        header(deps.from()),
         titleOf(REPORT.overall),
         helper(REPORT.overallSub),
         list.el,
@@ -194,7 +193,7 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
     );
     return pageOf(
       'log-questions',
-      header(REPORT.title),
+      header(deps.from()),
       titleOf(REPORT.questions),
       helper(when === undefined ? REPORT.questionsSub : REPORT.questionsSince(when)),
       ...(rows.length === 0 ? [] : [h('ul', { class: 'qlist', 'data-list': true }, rows)]),
@@ -309,7 +308,7 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
   function notesPage(): Built {
     return pageOf(
       'log-notes',
-      header(REPORT.title),
+      header(deps.from()),
       titleOf(REPORT.notes),
       helper(REPORT.notesSub),
       ...report
@@ -338,7 +337,7 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
     const sheet = current();
     // The range can only have emptied since the page was opened.
     if (sheet.empty) return dailyPage();
-    return paper.page('log-paper', REPORT.title, REPORT.paper, sheet);
+    return paper.page('log-paper', LOG.sheet, REPORT.paper, sheet);
   }
 
   const onPaper = (open: boolean): void => paper.hold(open ? current() : undefined, REPORT.title);
@@ -377,7 +376,7 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
         case 'logPaper':
           return paperPage();
         case 'logAbout':
-          return aboutPage(kit, 'log-about', M.name, LOG.medication, library);
+          return aboutPage(kit, 'log-about', LOG.medication, LOG.medication, library);
       }
     },
     sheet(kind, given) {

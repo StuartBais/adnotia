@@ -4,6 +4,9 @@ Status: accepted, the owner's decision, 23 December 2026 · Replaces the tabs,
 Today and the first open's question of ADR-057 · Amends ADR-047 (five places,
 the drawer and capture on every place) and ADR-049 (answers 69, 73, 100, 103)
 
+> **Amended the same day by ADR-059.** A tool's tier stands under its main action, not
+> above it, on the page the tool opens on, until the tool has been used.
+
 ## Context
 
 The owner tried what ADR-057 made and said: "Still feels like a task app with
