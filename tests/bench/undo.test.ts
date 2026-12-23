@@ -444,7 +444,7 @@ describe('the Next line for six seconds (SPEC 9.8)', () => {
     // Save's Undo has no disc to fall back on, so the handle shows it.
     const m = await mount(TUE_0958, 'notStarted');
     expect(m.container.dataset['drawer']).toBe('half');
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     type(m, 'Ask Ana about Friday');
     press(m.container, 'Save');
     expect(m.container.dataset['drawer']).toBe('half');

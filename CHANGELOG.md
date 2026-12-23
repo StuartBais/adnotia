@@ -21,6 +21,9 @@ waiting on a person.
 
 ### Changed
 
+- In Tasks, the first thing you write down goes on today, ready to start. It used to go to the
+  inbox and leave the day saying nothing was planned. The + still goes to the inbox. The rest of
+  today says so when there is nothing else in it, and the plainer labels are listed in ADR-059.
 - Every tool in the prototype opens on the thing you do in it. Medication asks what you take once,
   on one sheet, and then opens on today's questions, with the rest behind four rows that say what
   they hold. Sleep opens on last night. Routines has three to begin from, and Tasks says how it

@@ -218,7 +218,7 @@ describe('the animated path is gated on data-motion=full', () => {
     await drawn();
     press(m.container, 'Back to Today');
     await drawn();
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     await drawn();
     expect(played).toEqual([]);
     expect(m.container.querySelector('.morph')?.childElementCount).toBe(0);
@@ -355,7 +355,7 @@ describe('every motion ends on the Reduce Motion path’s page', () => {
 
   it('capture opened from Today, saved, and the Next line’s words changed in place', async () => {
     const { calls } = await bothWays(TUE_1005, 'example', [
-      (m) => press(m.container, 'Capture'),
+      (m) => press(m.container, 'Write it down'),
       (m) => {
         const field = m.container.querySelector<HTMLInputElement>('#c-field')!;
         field.value = 'Ask Ana about Friday';
@@ -370,7 +370,7 @@ describe('every motion ends on the Reduce Motion path’s page', () => {
   it('capture opened over a place and closed', async () => {
     await bothWays(TUE_1005, 'example', [
       (m) => toTasks(m.container),
-      (m) => press(m.container, 'Capture'),
+      (m) => press(m.container, 'Write it down'),
       (m) => press(m.container, 'Close'),
     ]);
   });
@@ -462,7 +462,7 @@ describe('the capsule is drawn once', () => {
     toTasks(m.container);
     await drawn();
     over(m);
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     await drawn();
     const ride = m.container.querySelector<HTMLElement>('.sheet-layer[data-capture] .c-ride');
     expect(ride).not.toBeNull();
@@ -492,7 +492,7 @@ describe('the capsule is drawn once', () => {
     const m = await mount(TUE_1005);
     settle(m);
     const before = played.length;
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     await drawn();
     const mine = since(before);
     const panel = m.container.querySelector('.sheet-layer[data-capture] .c-panel')!;
@@ -683,7 +683,7 @@ describe('capture over Focus keeps the step to one line and the margin', () => {
     over(m);
     for (const way of ['open', 'close'] as const) {
       const before = played.length;
-      if (way === 'open') press(m.container, 'Capture');
+      if (way === 'open') press(m.container, 'Write it down');
       else press(m.container, 'Close');
       await drawn();
       const mine = since(before);
@@ -738,7 +738,7 @@ describe('capture over Focus keeps the step to one line and the margin', () => {
       await drawn();
       over(m);
       expect(m.container.querySelector('.focus .fdisc')).not.toBeNull();
-      for (const way of ['Capture', 'Close'] as const) {
+      for (const way of ['Write it down', 'Close'] as const) {
         const before = played.length;
         press(m.container, way);
         await drawn();
@@ -748,7 +748,7 @@ describe('capture over Focus keeps the step to one line and the margin', () => {
           (p) => p.el.matches('.fdone, .fdone *') && p.frames.some((f) => 'transform' in f),
         );
         expect(travelled, way).toEqual([]);
-        if (way === 'Capture') {
+        if (way === 'Write it down') {
           // Each fades where it stood, gone before the step, the bar and the
           // minutes come up through it.
           const pictures = [
@@ -1033,7 +1033,7 @@ describe('a motion runs to its own end', () => {
     toTasks(m.container);
     await drawn();
     over(m);
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     await drawn();
     over(m);
     press(m.container, 'Close');
@@ -1087,7 +1087,7 @@ describe('a way out cut short by the next tap takes what was leaving with it', (
     toTasks(m.container);
     await drawn();
     over(m);
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     await drawn();
     over(m);
     press(m.container, 'Close');

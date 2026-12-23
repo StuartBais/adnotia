@@ -359,7 +359,7 @@ export function halfDrawer(props: HalfProps): Node[] {
         onclick: held.onUndo,
       })
     : null;
-  const list = h('div', { class: 'list', 'data-scroll-key': 'half' }, ...dayListNodes(props, true));
+  const list = h('div', { class: 'list', 'data-scroll-key': 'half' }, ...restNodes(props, true));
   return [
     h('span', { class: 'grab', 'aria-hidden': 'true' }),
     handle,
@@ -398,11 +398,7 @@ export function openDrawer(props: OpenProps): Opened {
     'data-focus-home': true,
     text: T.restOfToday,
   });
-  const list = h(
-    'div',
-    { class: 'list', 'data-scroll-key': 'open' },
-    ...dayListNodes(props, false),
-  );
+  const list = h('div', { class: 'list', 'data-scroll-key': 'open' }, ...restNodes(props, false));
   return {
     nodes: [
       h('span', { class: 'grab', 'aria-hidden': 'true' }),
@@ -536,6 +532,15 @@ function anytimeLabel(title: string, tag: string | undefined, ticked: boolean): 
   const label = tag === undefined ? title : say.presentRow(tag, title);
   if (ticked) return say.doneRow(label);
   return tag === undefined ? undefined : label;
+}
+
+/** The drawer's list, which says so when there is nothing in it. */
+function restNodes(
+  props: Pick<HalfProps, 'list' | 'onRow' | 'onTick' | 'onUntick'>,
+  lane: boolean,
+) {
+  const nodes = dayListNodes(props, lane);
+  return nodes.length > 0 ? nodes : [h('p', { class: 'none', text: `${T.nothingElse}.` })];
 }
 
 /** The day's list: Later today, Anytime today, and Done today when it is on. */

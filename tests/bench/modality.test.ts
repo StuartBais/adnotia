@@ -104,7 +104,7 @@ describe('telling keys from touch', () => {
 describe('the ring after a sheet, by keys and by touch', () => {
   it('shows after capture is saved from the keys: by Return in the field, and by Return on Save', async () => {
     const m = await mount(TUE_1005);
-    keyPress(m.container, 'Capture');
+    keyPress(m.container, 'Write it down');
     expect(document.activeElement).toBe(id(m, 'c-field'));
     type(m, ASK);
     keyDown('Enter');
@@ -114,7 +114,7 @@ describe('the ring after a sheet, by keys and by touch', () => {
     unmount();
 
     const again = await mount(TUE_1005);
-    keyPress(again.container, 'Capture');
+    keyPress(again.container, 'Write it down');
     type(again, ASK);
     keyPress(again.container, 'Save');
     expect(document.activeElement).toBe(id(again, 'b-lit'));
@@ -123,13 +123,13 @@ describe('the ring after a sheet, by keys and by touch', () => {
 
   it('shows after capture is closed from the keys, on Today, in Focus and on a place', async () => {
     const m = await mount(TUE_1005);
-    keyPress(m.container, 'Capture');
+    keyPress(m.container, 'Write it down');
     keyPress(m.container, 'Close');
     expect(document.activeElement).toBe(id(m, 'b-lit'));
     expect(quiet()).toBe(false);
 
     keyPress(m.container, /^Now/);
-    keyPress(m.container, 'Capture');
+    keyPress(m.container, 'Write it down');
     type(m, ASK);
     keyPress(m.container, 'Save');
     expect(document.activeElement).toBe(id(m, 'f-step'));
@@ -138,7 +138,7 @@ describe('the ring after a sheet, by keys and by touch', () => {
 
     const place = await mount(TUE_1005);
     keyPress(place.container, 'All tasks');
-    keyPress(place.container, 'Capture');
+    keyPress(place.container, 'Write it down');
     keyPress(place.container, 'Close');
     expect(document.activeElement).toBe(id(place, 'b-capture'));
     expect(quiet()).toBe(false);
@@ -146,7 +146,7 @@ describe('the ring after a sheet, by keys and by touch', () => {
 
   it('shows none after a tap, whether Save or the phone’s return key saved', async () => {
     const m = await mount(TUE_1005);
-    tap(m.container, 'Capture');
+    tap(m.container, 'Write it down');
     type(m, ASK);
     tap(m.container, 'Save');
     expect(document.activeElement).toBe(id(m, 'b-lit'));
@@ -154,7 +154,7 @@ describe('the ring after a sheet, by keys and by touch', () => {
     unmount();
 
     const returned = await mount(TUE_1005);
-    tap(returned.container, 'Capture');
+    tap(returned.container, 'Write it down');
     type(returned, ASK);
     keyDown('Enter');
     expect(document.activeElement).toBe(id(returned, 'b-lit'));
@@ -163,12 +163,12 @@ describe('the ring after a sheet, by keys and by touch', () => {
 
   it('follows the person from keys to touch and back', async () => {
     const m = await mount(TUE_1005);
-    keyPress(m.container, 'Capture');
+    keyPress(m.container, 'Write it down');
     // A finger on Close: touch now, whatever opened the sheet.
     tap(m.container, 'Close');
     expect(quiet()).toBe(true);
     outlastSheet();
-    tap(m.container, 'Capture');
+    tap(m.container, 'Write it down');
     keyPress(m.container, 'Close');
     expect(document.activeElement).toBe(id(m, 'b-lit'));
     expect(quiet()).toBe(false);

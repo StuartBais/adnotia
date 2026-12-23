@@ -365,11 +365,11 @@ function litBody(props: TaskPageProps, live: PresentLive): Built {
     'span',
     { 'aria-hidden': 'true' },
     h('b', { text: dayPart }),
-    ...(estimate === undefined ? [] : [' ', sep(), ' ', `${duration(estimate)} ${T.estimate}`]),
-    ' ',
-    sep(),
-    ' ',
-    soFar,
+    // With no estimate there is no time left to say, and the line under this one
+    // says how long it has been.
+    ...(estimate === undefined
+      ? []
+      : [' ', sep(), ' ', `${duration(estimate)} ${T.estimate}`, ' ', sep(), ' ', soFar]),
   );
   const metaSaid = spoken(say.pageMeta(dayPart, estimate, live.facts.soFar));
   const meta = h('p', { class: 'tmeta', 'data-geo': 'p-meta' }, metaShown, metaSaid);

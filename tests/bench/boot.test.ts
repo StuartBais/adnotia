@@ -438,7 +438,7 @@ describe('another tab', () => {
     await away();
     await back();
     tap('Tasks');
-    tap('Capture');
+    tap('Write it down');
     const field = container.querySelector<HTMLInputElement>('#c-field')!;
     field.value = 'Ask Ana about Friday';
     field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -450,7 +450,7 @@ describe('another tab', () => {
     await settle();
     expect(container.textContent).not.toContain(CHANGED.title);
     // The newer copy, with the words still in capture.
-    tap(/^Capture/);
+    tap(/^Write it down/);
     expect(container.querySelector<HTMLInputElement>('#c-field')?.value).toBe(
       'Ask Ana about Friday',
     );
@@ -526,7 +526,7 @@ describe('another tab', () => {
       // did and what was typed, and nothing else.
       await otherTabSavesFromLibrary(adapter, 'Fix the bike light');
       await vi.advanceTimersByTimeAsync(59_300);
-      tap('Capture');
+      tap('Write it down');
       const field = container.querySelector<HTMLInputElement>('#c-field')!;
       clock.now = new Date('2026-11-24T10:45:00');
       // A letter at a time, across the second in which the slot is found to

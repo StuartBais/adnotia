@@ -59,7 +59,7 @@ const SCENES: [string, (m: Mounted) => void][] = [
   ['Today, running', () => undefined],
   ['Focus', (m) => press(m.container, /^Now: Write the question\. Step 2 of 3/)],
   ['the open drawer', (m) => press(m.container, /^Next, in 25 minutes/)],
-  ['capture', (m) => press(m.container, 'Capture')],
+  ['capture', (m) => press(m.container, 'Write it down')],
   ['Tasks', (m) => toTasks(m.container)],
   [
     'a task’s page and its When sheet',

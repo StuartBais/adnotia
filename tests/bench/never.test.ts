@@ -243,7 +243,7 @@ describe('never', () => {
 
   it('says none of it in capture, its six seconds, its Undo and its kept draft', async () => {
     const m = await mount('2026-11-24T10:05:00', 'example');
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     holdsNothing(m, 'capture over Today');
     type(m, 'Ask Ana about Friday');
     toDay(m.container);
@@ -258,14 +258,14 @@ describe('never', () => {
     holdsNothing(m, 'Today with a draft kept');
     press(m.container, /^Now: /);
     settle(m);
-    press(m.container, 'Capture, draft kept');
+    press(m.container, 'Write it down, draft kept');
     holdsNothing(m, 'capture over Focus');
     press(m.container, 'Save');
     said(m);
     holdsNothing(m, 'Focus’s foot after Save');
     press(m.container, 'Back to Today');
     toTasks(m.container);
-    press(m.container, 'Capture');
+    press(m.container, 'Write it down');
     holdsNothing(m, 'capture over a place, the capsule riding');
   });
 

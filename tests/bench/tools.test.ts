@@ -16,6 +16,7 @@ import {
   mount,
   nameOf,
   outlastSheet,
+  outlastUndo,
   press,
   reload,
   said,
@@ -228,7 +229,7 @@ describe('Tools', () => {
   it('shows how Tasks goes, then its day with one being written, the way back beside it', async () => {
     const m = await open('tasks');
     tap(m, 'tl-use');
-    expect(m.container.querySelector('[role="dialog"]')?.textContent).toContain('Capture');
+    expect(m.container.querySelector('[role="dialog"]')?.textContent).toContain('Write it down');
     goBack();
     outlastSheet();
     expect(m.container.querySelector('.screen.today')).not.toBeNull();
@@ -239,6 +240,37 @@ describe('Tools', () => {
     expect(m.container.querySelector('.screen.today')).not.toBeNull();
   });
 
+  it('puts the first thing written down on the day it was written from, ready to start', async () => {
+    const m = await open('tasks');
+    tap(m, 'tl-use');
+    expect($(m, 'c-to-today').getAttribute('aria-checked')).toBe('true');
+    type(m, 'Write the school email');
+    press(m.container, 'Save');
+    settle(m);
+    expect(shown(m)).toContain('Write the school email');
+    expect(shown(m)).not.toContain('Nothing planned');
+    // Nothing else is planned, so the drawer rests folded and not half up and empty.
+    expect(m.container.dataset['drawer']).toBe('folded');
+    press(m.container, 'Start');
+    // It is all there is today, which the rest of today says and does not leave blank.
+    outlastUndo();
+    settle(m);
+    vi.advanceTimersByTime(1000);
+    tap(m, 'b-handle');
+    expect(m.container.querySelector('.drawer .none')?.textContent).toBe('Nothing else planned.');
+  });
+
+  it('offers the inbox as soon as something is in it', async () => {
+    const m = await open('tasks');
+    tap(m, 'tl-look', 'b-write', 'c-to-inbox');
+    type(m, 'Ring the bank');
+    press(m.container, 'Save');
+    settle(m);
+    expect(maybe(m, 'b-write')).toBeUndefined();
+    tap(m, 'b-open-inbox');
+    expect(shown(m)).toContain('Ring the bank');
+  });
+
   it('opens Tasks on its day for somebody who wants to look first', async () => {
     const m = await open('tasks');
     tap(m, 'tl-look');
@@ -247,7 +279,7 @@ describe('Tools', () => {
     // Nothing is in the inbox either, so there is something to write and no inbox to open.
     expect(maybe(m, 'b-open-inbox')).toBeUndefined();
     tap(m, 'b-write');
-    expect(m.container.querySelector('[role="dialog"]')?.textContent).toContain('Capture');
+    expect(m.container.querySelector('[role="dialog"]')?.textContent).toContain('Write it down');
   });
 });
 

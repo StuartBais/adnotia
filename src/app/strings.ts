@@ -41,7 +41,7 @@ export const T = {
   nothingPlanned: 'Nothing planned for today',
   inboxHelp: 'Anything without a date is in the inbox.',
   /** With nothing in the inbox either, there is nothing to open (ADR-059). */
-  writeFirst: 'Write something down and it waits in the inbox until you pick it.',
+  writeFirst: 'Write down one thing to do today, however small.',
   openInbox: 'Open the inbox',
 
   // The drawer and the Next line.
@@ -65,8 +65,8 @@ export const T = {
   // 9.8's table has "Deleted" over the task's title. A proposal.
   deleted: 'Deleted',
 
-  // Capture.
-  capture: 'Capture',
+  // Capture, which on the screen says what to do.
+  capture: 'Write it down',
   close: 'Close',
   placeholder: "What's on your mind?",
   helpInbox: 'Goes to the inbox with no date. Plan it later if you like.',
@@ -127,7 +127,7 @@ export const T = {
 /** Hints, read after a control's name (SPEC 11). */
 export const HINT = {
   opensFocus: 'Opens focus.',
-  capture: 'Write something down. It goes to the inbox.',
+  capture: 'Goes to the inbox.',
   timerKeepsRunning: 'The timer keeps running.',
   showsRestOfToday: 'Shows the rest of today.',
   opensNewest: 'Opens at the newest items.',
@@ -137,8 +137,8 @@ export const HINT = {
 
 /** Spoken names that are fixed words. */
 export const SAY = {
-  capture: 'Capture',
-  captureDraftKept: 'Capture, draft kept',
+  capture: 'Write it down',
+  captureDraftKept: 'Write it down, draft kept',
   pause: 'Pause',
   resume: 'Resume',
   addFive: 'Add 5 minutes',
@@ -383,17 +383,16 @@ export function deleteLine(hasSteps: boolean, hasNote = false): string {
 
 /** The Settings page. */
 export const SETTINGS = {
-  places: 'Places',
-  placesHelp: 'Home and every page but Today and Focus, which stay charcoal.',
+  places: 'Background',
+  placesHelp: 'The day in Tasks, and Focus, stay charcoal.',
   charcoal: 'Charcoal',
   white: 'White',
   doneList: 'List what got done today',
-  doneListHelp: 'Adds Done today to the rest of today, after Anytime today.',
+  doneListHelp: 'In Tasks, under what is left of today.',
   off: 'Off',
   on: 'On',
   motion: 'Motion',
-  motionHelp:
-    'Reduced fades where things would move, and steps the bar once a minute, whatever the phone is set to.',
+  motionHelp: 'Reduced keeps things from sliding and growing, whatever the phone is set to.',
   asPhone: 'As the phone',
   reduced: 'Reduced',
 } as const;
@@ -424,9 +423,9 @@ export const TOOLS = {
   groups: { going: 'Getting going', body: 'Body and mind', care: 'Appointments' },
   /** Tasks, before it is first used: how it goes, and two ways in (ADR-059). */
   tasksHow: [
-    'Write down what is on your mind. It waits in the inbox.',
-    'Pick one for today.',
-    'Start it. A clock shows how long is left.',
+    'Write down one thing for today.',
+    'Start it. It stays in sight until you are done.',
+    'Anything else on your mind can wait in the inbox.',
   ],
   tasksWrite: 'Write one down',
   tasksOpen: 'Have a look first',
@@ -477,7 +476,7 @@ export const CLOCK = {
 export const LEARN = {
   name: 'Learn',
   line: 'How we know what helps, and how sure we are.',
-  each: 'Each tool',
+  each: 'What the evidence says about each tool',
   words: 'How sure we are',
   wordsLine: 'What Established, Promising and Plausible mean here',
   notHere: 'What is not here',
