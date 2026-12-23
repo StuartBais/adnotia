@@ -15,66 +15,25 @@
   margin-top: 24px;
   font-weight: 600;
 }
-.log .opts {
+.log .choices {
   margin-top: 16px;
 }
-.log .opt {
+.log .choices .opt {
   min-height: 44px;
   text-align: left;
   color: var(--white);
 }
-.log .opt > svg {
+.log .choices .opt > svg {
   color: inherit;
 }
-.opt[aria-checked='false'] > svg {
+.log .choices .opt[aria-checked='false'] > svg {
   visibility: hidden;
 }
 
-.log .qlist {
-  display: grid;
-  gap: 4px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.question {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-.qtext {
-  flex: 1;
-  min-width: 0;
-  padding: 11px 0;
-  font-size: calc(17 * var(--pt));
-  line-height: calc(22 * var(--pt));
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.qremove {
-  flex: none;
-  min-width: 64px;
-  min-height: 44px;
-  font-size: calc(15 * var(--pt));
-  line-height: calc(20 * var(--pt));
-  font-weight: 600;
-  text-align: right;
-  color: var(--ash);
-}
 .log .had {
   margin-top: 16px;
 }
 
-/* A sheet's title stops short of Close and takes a second line when it must. */
-.ts-delete .c-head {
-  height: auto;
-  min-height: 44px;
-  align-items: flex-start;
-  gap: 12px;
-}
-.ts-delete .c-head h2 {
-  padding-top: 10px;
-}
 .c-field.grows {
   height: auto;
   min-height: 56px;
@@ -126,15 +85,8 @@
 .app[data-places='white'][data-ground='place'] .screen .sheetbar {
   background: var(--white);
 }
-.app[data-places='white'][data-ground='place'] .screen .log .pill.white {
-  background: var(--charcoal);
-  color: var(--white);
-}
-.app[data-places='white'][data-ground='place'] .screen .log .opt {
+.app[data-places='white'][data-ground='place'] .screen .log .choices .opt {
   color: var(--charcoal);
-}
-.app[data-places='white'][data-ground='place'] .screen .qremove {
-  color: var(--muted);
 }
 
 /* ═════════════ The sheet ═════════════

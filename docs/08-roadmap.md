@@ -7,7 +7,7 @@ Status: draft 0.1 · September 2026 · Milestones are sequential. Each has a def
 **Superseded in direction, 14 November 2026.** ADR-043 and ADR-044 record the
 owner's decision to rebuild as a phone app around shared domains, and what the
 research settled. Everything below describes the first build and stays as its
-record. Where things stand now, refreshed 22 December 2026:
+record. Where things stand now, refreshed 23 December 2026:
 
 - Done: the decisions (ADR-043, ADR-044), the research report and its notes,
   the full licence text, and two corrections to the evidence documents.
@@ -25,11 +25,10 @@ record. Where things stand now, refreshed 22 December 2026:
 - The benchmark prototype is rebuilt in that design (brief, order of work item
   3), from `design/lantern/PROTOTYPE-PLAN.md`. The code is in `src/bench/` and `src/app/`, its
   tests in `tests/bench/`, and it is served at `/bench/` on the site, merged
-  into `main` on 27 November 2026. It holds Today, the rest of today, Focus, capture, Tasks, a task's own
+  into `main` on 27 November 2026. It began with Today, the rest of today, Focus, capture, Tasks, a task's own
   page and its sheets, Routines, the Library and Me, on the real task model,
-  with a Reduce Motion path and an animated one. Since 22 December 2026 it is
-  what `adnotia.com` opens (ADR-056); the first build stays at `/app/`. Running a routine is left out
-  of this round. It bundles Instrument Sans as a trial, recorded in a dated
+  with a Reduce Motion path and an animated one; what it holds now is further down. Since 22 December 2026 it is
+  what `adnotia.com` opens (ADR-056); the first build stays at `/app/`. It bundles Instrument Sans as a trial, recorded in a dated
   note on ADR-047. It is still plain web code with no framework, so trying it
   commits to nothing, and it keeps its data under its own storage key.
 - A round of fixes on 16 December 2026 dealt with the rough edges that did
@@ -112,12 +111,15 @@ record. Where things stand now, refreshed 22 December 2026:
   On Letter the cover chart does not fit under the dose chart and starts page two,
   in both builds; ADR-054 aimed for page one. The area is loaded when Medication is
   opened and not before, which is how the next areas can be added within the budget.
-- The person chooses their tools, 22 December 2026 (ADR-057), because the prototype read
-  as a task app. The first open asks what they would like help with; the Library tab is
-  Tools; Today opens the chosen tools by name; Medication has left Me. Sleep is built
-  with it. Next in this line: Mindfulness, Exercise, Thinking tools, Preparing for an
-  assessment, and running a routine. Family is last, and needs the owner to approve
-  what a child sees. Routines has no evidence tier for adults, and the app says so.
+- An ADHD helper made of tools, 23 December 2026 (ADR-058), which replaces most of
+  ADR-057 of the day before. The owner said it still felt like a task app with tools
+  added to it. The app opens on what would help right now; Tools holds nine, all free
+  and open from the start, with Tasks as one; Learn holds the evidence. Built with it:
+  the Focus timer, If-then plans, Mindfulness, Exercise, Preparing for an assessment
+  with its sheet, and making and running a routine. It was not drawn first, so the
+  boards in `design/lantern/` show the earlier front. Not built: thinking through a
+  problem, which has no tier, and Family, which needs the owner to approve what a child
+  sees. Routines has no evidence tier for adults, and the app says so.
 - Next: the route. It needs the owner to try `/bench/` on the iPhone. The owner has
   said yes to a Capacitor trial for Android (149); it is on a branch of its own and
   builds, and has not been seen running: the only emulator available here cannot run

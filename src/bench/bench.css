@@ -476,6 +476,9 @@ svg.i28 {
 .date {
   color: var(--ash);
 }
+.app[data-places='white'][data-ground='place'] .screen .date {
+  color: var(--muted);
+}
 .me {
   flex: none;
   width: 52px;
@@ -502,6 +505,16 @@ svg.i28 {
   font-weight: 600;
   background: var(--ash-20);
   color: var(--white);
+}
+/* A long name on the back pill gives way before Me does. It is spoken whole. */
+#b-back {
+  flex: 0 1 auto;
+  min-width: 44px;
+}
+#b-back > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .app[data-places='white'][data-ground='place'] .screen .me,
 .app[data-places='white'][data-ground='place'] .screen .hpill {
@@ -941,6 +954,15 @@ svg.i28 {
 .pill.present {
   background: var(--charcoal);
   color: var(--white);
+}
+/* On white places the main button is charcoal and the one beside it a tint. */
+.app[data-places='white'][data-ground='place'] .screen .pill.white {
+  background: var(--charcoal);
+  color: var(--white);
+}
+.app[data-places='white'][data-ground='place'] .screen .pill.ash {
+  background: var(--tint-stone);
+  color: var(--charcoal);
 }
 .pill.pad {
   padding: 0 22px 0 18px;
@@ -3246,55 +3268,21 @@ svg.i28 {
   width: calc(100% - 74px);
 }
 
-/* ═════════════ Routines (SPEC 5.9) and the Library (SPEC 12) ═════════════ */
+/* ═════════════ A tool's lists (SPEC 12) ═════════════ */
 
-/* The helper line at 114–134, the rows from 142, 62 apart, and "+ New
-   routine" at 398–442. */
-.body.routines .helper {
-  margin-top: 4px;
-}
-.rlist {
-  margin-top: 8px;
-}
-:is(.rlist, .llist) .row {
+.llist .row {
   margin: 0;
 }
-/* A row opens the routine: no ring, the title at x 24, "Ran today" and the
-   chevron centred on the row, the chevron's ink ending at x 366. */
-.rrow.routine .rowbtn {
-  height: 62px;
-  padding: 0;
+
+/* A name in 17/22 over one plain line in 15/20 (SPEC 12). */
+.lrow .rowbtn {
   align-items: center;
   gap: 12px;
 }
-.rrow.routine .rt {
-  flex: 1;
-}
-.rrow.routine .rowbtn > svg,
 .lrow .rowbtn > svg {
   flex: none;
   margin-right: -4px;
   color: var(--ash);
-}
-/* "Ran today": an ash check and the words, no disc, no brighter than the titles. */
-.ran {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: calc(15 * var(--pt));
-  line-height: calc(20 * var(--pt));
-  font-weight: 500;
-  color: var(--ash);
-}
-.addstep.newroutine {
-  margin-top: 8px;
-}
-
-/* The Library: a name in 17/22 over one plain line in 15/20 (SPEC 12). */
-.lrow .rowbtn {
-  align-items: center;
-  gap: 12px;
 }
 .lrow .rt {
   flex: 1;
@@ -3311,28 +3299,7 @@ svg.i28 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.app[data-places='white'][data-ground='place']
-  .screen
-  :is(.ran, .rrow.routine .rowbtn > svg, .lrow .rowbtn > svg, .lrow .rt small) {
-  color: var(--muted);
-}
-
-/* A routine's page: where Start would stand, what is not here yet; then its
-   steps, each with its minutes at the right where it is timed. */
-.page.routine .sentence + .sentence {
-  margin-top: 8px;
-}
-.rail.timed li {
-  grid-template-columns: 28px 1fr auto;
-}
-.rail .sm {
-  font-size: calc(15 * var(--pt));
-  line-height: calc(20 * var(--pt));
-  font-weight: 500;
-  color: var(--ash);
-  font-variant-numeric: tabular-nums;
-}
-.app[data-places='white'][data-ground='place'] .screen .rail .sm {
+.app[data-places='white'][data-ground='place'] .screen :is(.lrow .rowbtn > svg, .lrow .rt small) {
   color: var(--muted);
 }
 
@@ -3460,6 +3427,16 @@ svg.i28 {
 }
 .ts-delete .pill {
   margin-top: 16px;
+}
+/* A sheet's title stops short of Close and takes a second line when it must. */
+.ts-delete .c-head {
+  height: auto;
+  min-height: 44px;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ts-delete .c-head h2 {
+  padding-top: 10px;
 }
 
 /* ═════════════ Capture (SPEC 5.5): the sheet, riding the keyboard ═════════════
@@ -3861,7 +3838,8 @@ svg.i28 {
 .app:not([data-travel]) .notecard:active {
   background: var(--ash-15);
 }
-.app:not([data-travel])[data-places='white'][data-ground='place'] .page .start.first:active {
+.app:not([data-travel])[data-places='white'][data-ground='place']
+  :is(.page .start.first, .screen .pill.white):active {
   background: var(--ash-20);
 }
 
@@ -3869,7 +3847,7 @@ svg.i28 {
 .app:not([data-travel]) :is(.drawer .me, .undo):active,
 .app:not([data-travel]) .ts-panel .pill.quiet:active,
 .app:not([data-travel])[data-places='white'][data-ground='place']
-  :is(.page .start.instead, .screen .pill.quiet):active {
+  :is(.page .start.instead, .screen .pill.quiet, .screen .pill.ash):active {
   background: var(--press-tint) var(--tint-stone);
 }
 .app:not([data-travel])[data-places='white'][data-ground='place']
@@ -3938,51 +3916,149 @@ svg.i28 {
   }
 }
 
-/* ═════════════ Tools (docs/decisions/ADR-057) ═════════════ */
+/* ═════════════ Home, Tools and Learn (docs/decisions/ADR-058) ═════════════ */
 
-/* Before anything is chosen the question is the whole screen. */
-.app[data-asking] :is(.tabs, .dock, .drawer, .fade) {
+/* Outside Tasks nothing is in the drawer but its lip, which stays put away. The
+   page runs down to the tabs, and what is running is pinned just over them. */
+.app[data-bare] {
+  --lip-b: var(--hair-b);
+}
+.app[data-bare][data-drawer='lip'] {
+  --dock-b: calc(var(--hair-b) + 12px);
+}
+.app[data-bare][data-drawer='lip'] .drawer {
   visibility: hidden;
 }
-.app[data-asking] .choose {
-  bottom: 0;
-  padding-bottom: calc(var(--sa-bot) + 108px);
-  scroll-padding-bottom: calc(var(--sa-bot) + 104px);
-}
-.choose-foot {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 12px 24px calc(var(--sa-bot) + 20px);
-  border-top: 1px solid var(--hair-dark);
-  background: var(--charcoal);
-}
-.choose-foot .pill {
-  width: 100%;
-}
-.app[data-places='white'][data-ground='place'] .choose-foot {
-  border-color: var(--hair-light);
-  background: var(--white);
-}
-.app[data-places='white'][data-ground='place'] .choose-foot .pill {
-  background: var(--charcoal);
-  color: var(--white);
-}
-
 .app[data-bare] .body {
-  bottom: var(--lip-b);
+  bottom: var(--hair-b);
+  padding-bottom: 32px;
 }
 .app[data-bare] .fade {
-  height: var(--lip-b);
+  height: calc(var(--hair-b) + 20px);
 }
+.app[data-bare]:has(.dock > :not([hidden])) .body {
+  padding-bottom: 108px;
+}
+.app[data-bare]:has(.dock > :not([hidden])) .fade {
+  height: calc(var(--hair-b) + 108px);
+}
+.app[data-bare] .dock > .capsule {
+  width: 100%;
+}
+
+.home .page-title {
+  margin-bottom: 16px;
+}
+.needs,
+.toolcards {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* One thing somebody might say, and what opens for it. */
+.need {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 68px;
+  padding: 11px 18px;
+  border-radius: 20px;
+  background: var(--ash-20);
+  color: var(--white);
+  text-align: left;
+}
+.need > svg {
+  flex: none;
+}
+.need .rt {
+  min-width: 0;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 600;
+}
+.need small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ash);
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 500;
+}
+.yours {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-top: 20px;
+}
+.toolcards {
+  grid-template-columns: repeat(2, 1fr);
+}
+/* The tools are one size and one colour: nothing says which was used, or when. */
+.toolcard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  min-height: 92px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px rgba(169, 175, 171, 0.36);
+  text-align: left;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 600;
+}
+.toolcard svg {
+  color: var(--ash);
+}
+.helprow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 16px;
+  text-align: left;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 500;
+}
+.helprow .rt {
+  flex: 1;
+}
+.helprow svg {
+  flex: none;
+  color: var(--ash);
+}
+.helprow > svg:last-child {
+  margin-right: -4px;
+}
+
+.tools .lrow .rowbtn {
+  gap: 16px;
+}
+.tools .lrow .rowbtn > svg:first-child {
+  margin-right: 0;
+}
+.tools .llist + .t-label {
+  margin-top: 24px;
+}
+.hdr .hpill.all {
+  padding: 0 16px;
+}
+
 .pill.add {
   padding: 0 24px;
 }
 .log.sleep-day .soft {
   margin-bottom: 8px;
 }
-
 .picks {
   margin: 12px 0 4px;
 }
@@ -3999,17 +4075,6 @@ svg.i28 {
   font-size: calc(17 * var(--pt));
   line-height: calc(22 * var(--pt));
   font-weight: 600;
-}
-.pickline {
-  display: block;
-}
-.pick small {
-  display: block;
-  margin-top: 2px;
-  color: var(--ash);
-  font-size: calc(15 * var(--pt));
-  line-height: calc(20 * var(--pt));
-  font-weight: 500;
 }
 /* A box, filled and ticked once it is pressed: never told by colour alone. */
 .tickbox {
@@ -4034,84 +4099,14 @@ svg.i28 {
   visibility: visible;
 }
 
-.tools .llist + .t-label {
-  margin-top: 24px;
-}
-.tools .coming {
-  margin: 20px 0 12px;
-}
-.tools .lrow .rt small + small {
-  margin-top: 4px;
-}
-
-/* On Today, a row of names above the lantern; what is under it starts lower. */
-.screen.today:has(> .daytools) {
-  --content-t: calc(var(--sa-top) + 112px);
-}
-.daytools {
-  position: absolute;
-  z-index: 1;
-  top: calc(var(--sa-top) + 56px);
-  left: 24px;
-  right: 24px;
-  display: flex;
-  gap: 8px;
-}
-.daytool {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 44px;
-  padding: 0 10px 0 16px;
-  border-radius: 22px;
-  background: var(--ash-20);
-  color: var(--white);
-  font-size: calc(15 * var(--pt));
-  line-height: calc(20 * var(--pt));
-  font-weight: 600;
-  white-space: nowrap;
-}
-/* Under 740 high there is no room for a line of their own: they take the date's
-   place beside Me, and the date is still read out. */
-@media (max-height: 739px) {
-  .screen.today:has(> .daytools) {
-    --content-t: calc(var(--sa-top) + 56px);
-  }
-  .screen.today:has(> .daytools) .hdr > .date {
-    opacity: 0;
-  }
-  .screen.today > .daytools {
-    z-index: 3;
-    top: var(--hdr-t);
-    right: 84px;
-  }
-  .screen.today > .daytools .daytool {
-    padding: 0 14px;
-  }
-  .screen.today > .daytools .daytool svg {
-    display: none;
-  }
-}
-/* With Tasks not chosen the same names are Today itself: whole rows. */
-.ownday .daytools {
-  position: static;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 8px;
-}
-.ownday .daytool {
-  justify-content: space-between;
-  width: 100%;
-  height: 72px;
-  padding: 0 18px 0 20px;
-  border-radius: 20px;
-  font-size: calc(22 * var(--pt));
-  line-height: calc(28 * var(--pt));
-  letter-spacing: -0.01em;
-}
-
-.app[data-places='white'][data-ground='place'] .screen :is(.pick small, .tickbox) {
+.app[data-places='white'][data-ground='place']
+  .screen
+  :is(.tickbox, .need small, .toolcard svg, .helprow svg) {
   color: var(--muted);
+}
+.app[data-places='white'][data-ground='place'] .screen .need {
+  background: var(--stone);
+  color: var(--charcoal);
 }
 .app[data-places='white'][data-ground='place'] .screen .tickbox {
   box-shadow: inset 0 0 0 1.75px var(--muted);
@@ -4569,14 +4564,6 @@ svg.i28 {
 }
 .app[data-places='white'][data-ground='place'] .screen .words::placeholder {
   color: var(--muted);
-}
-.app[data-places='white'][data-ground='place'] .screen .yesno .pill.white {
-  background: var(--charcoal);
-  color: var(--white);
-}
-.app[data-places='white'][data-ground='place'] .screen .yesno .pill.ash {
-  background: var(--tint-stone);
-  color: var(--charcoal);
 }
 
 /* Nothing of the app prints. The clinician's sheet does, from a copy that stands

@@ -13,7 +13,6 @@ import { migrateApp, nextBookable, slotStart, type AppDomains } from '../../src/
 import { deleteLine } from '../../src/app/strings';
 import { emptyDomains } from '../../src/kernel/store';
 import {
-  advance,
   choices,
   drawnText,
   mount,
@@ -25,6 +24,8 @@ import {
   stateOf,
   unmount,
   type Mounted,
+  toDay,
+  toTasks,
 } from './mount';
 
 // What the answers of 17 December 2026 changed in the prototype
@@ -98,37 +99,16 @@ describe('the crisis page (answers 15, 108 and 109)', () => {
     expect(m.container.querySelector('.prose .reading a')).toBeNull();
   });
 
-  it('shows "Next" with no countdown on the handle there, drawn and spoken', async () => {
+  // Tasks owns the rest of today, and Me and the crisis page are not in it (ADR-058).
+  it('counts nothing down there: the rest of today is not on it, nor on Me', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Me');
     expect(drawnText(id(m, 'b-handle')!)).toContain('in 25 min');
-    press(m.container, 'If things are bad right now');
-    const handle = id(m, 'b-handle')!;
-    expect(drawnText(handle)).toContain('Next');
-    expect(drawnText(handle)).toContain('Call the dentist');
-    expect(drawnText(handle)).not.toMatch(/\bin \d+ min/);
-    expect(nameOf(handle)).toBe('Next: 10:30, Call the dentist. Rest of today');
-    // Back on Me, the handle counts again.
-    press(m.container, /^Back/);
-    expect(drawnText(id(m, 'b-handle')!)).toContain('in 25 min');
-  });
-
-  it('shows no "until" there either, for a booked slot under way and not started', async () => {
-    const m = await mount('2026-11-24T09:58:00', 'notStarted');
-    advance(m, 35); // 10:33, in the dentist's slot, which ends at 10:40
     press(m.container, 'Me');
-    expect(drawnText(id(m, 'b-handle')!)).toContain('until 10:40');
+    const away = () => id(m, 'b-handle') === null || id(m, 'b-handle')!.closest('[inert]') !== null;
+    expect(away()).toBe(true);
     press(m.container, 'If things are bad right now');
-    const handle = id(m, 'b-handle')!;
-    expect(drawnText(handle)).toContain('Next');
-    expect(drawnText(handle)).toContain('Call the dentist');
-    expect(drawnText(handle)).not.toContain('until');
-    expect(nameOf(handle)).toBe('Next: 10:30, Call the dentist. Rest of today');
-    // A minute on, it is still not there; back on Me, it is.
-    advance(m, 1);
-    expect(drawnText(id(m, 'b-handle')!)).not.toContain('until');
-    press(m.container, /^Back/);
-    expect(drawnText(id(m, 'b-handle')!)).toContain('until 10:40');
+    expect(away()).toBe(true);
+    expect(drawnText(m.container)).not.toMatch(/\bin \d+ min|until \d/);
   });
 });
 
@@ -137,14 +117,14 @@ describe('a task’s page (answers 10 and 22)', () => {
   const BOILER = 'Ask about the boiler quote';
   const inboxPage = async (title: string | RegExp) => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, title);
     return m;
   };
 
   it('offers "+ Add a step" on the running task’s page, at the rail’s foot and above the note', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     id(m, 'l-today')!.click();
     press(m.container, /^Now: Write the school email/);
     const body = m.container.querySelector('.screen .body.page.lit')!;
@@ -331,7 +311,7 @@ describe('booking a time late at night (answer 12)', () => {
       'empty',
       (state, now) => act.save(state, 'Post the form', 'inbox', now).state,
     );
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, /Post the form/);
     press(m.container, /^When: /);
     return m;
@@ -468,7 +448,7 @@ describe('where a place or a page ends (answer 68)', () => {
   it('ends every place and pushed page, with a capsule or without, and never Today', async () => {
     const m = await mount(TUE_1005);
     expect(edge(m).hidden).toBe(true);
-    for (const tab of ['Tasks', 'Routines', 'Tools']) {
+    for (const tab of ['Home', 'Tools', 'Learn']) {
       press(m.container, tab);
       expect(edge(m).hidden, tab).toBe(false);
     }
@@ -478,6 +458,7 @@ describe('where a place or a page ends (answer 68)', () => {
     expect(id(m, 'b-capsule')).toBeNull();
     expect(edge(m).hidden).toBe(false);
     // The open drawer has its own edge: this one is away under it.
+    toTasks(m.container);
     settle(m);
     press(m.container, /Rest of today$/);
     expect(m.container.dataset['drawer']).toBe('open');
@@ -703,13 +684,13 @@ describe('the light around the step (answer 30)', () => {
   it('fades out where it stood when Today is left by a tab, and comes with Today on the way back', async () => {
     const m = await mount(TUE_1005);
     settle(m);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     expect(screen(m).classList.contains('today')).toBe(false);
     expect(from(m)).toBe('lit');
     vi.advanceTimersByTime(LIGHTING_MS + 50);
     expect(from(m)).toBeUndefined();
     settle(m);
-    press(m.container, 'Today');
+    toDay(m.container);
     expect(screen(m).classList.contains('today')).toBe(true);
     expect(from(m)).toBeUndefined();
     // A tick of the clock, or a rebuild in place, moves no light.

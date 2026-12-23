@@ -19,6 +19,8 @@ import {
   said,
   settle,
   unmount,
+  toDay,
+  toTasks,
   type Mounted,
 } from './mount';
 import type { AppDomains } from '../../src/app/state';
@@ -61,7 +63,10 @@ function write(m: Mounted, id: string, value: string): HTMLInputElement {
 
 const door = async (scenario: 'example' | 'empty' = 'empty'): Promise<Mounted> => {
   const m = await mount(AT, scenario);
-  tap(m, 't-tools', 'tl-medication');
+  tap(m, 't-tools');
+  // The page Tools was opened over is gone back from first.
+  vi.advanceTimersByTime(1);
+  tap(m, 'tl-medication');
   return m;
 };
 const on = async (scenario: 'example' | 'empty' = 'empty'): Promise<Mounted> => {
@@ -108,34 +113,35 @@ describe('the door', () => {
     expect(nameOf($(m, 'p-head'))).toBe('About this tool: Medication log');
   });
 
-  it('is among the tools not added until Yes, and then among the person’s own', async () => {
+  it('is on Home from Yes, and not before', async () => {
     const m = await door();
-    goBack();
-    const lists = () => [...m.container.querySelectorAll('.tools ul')];
-    expect(lists()[1]!.contains($(m, 'tl-medication'))).toBe(true);
-    tap(m, 'tl-medication', 'l-yes');
-    goBack();
-    expect(lists()[0]!.contains($(m, 'tl-medication'))).toBe(true);
+    press(m.container, 'Home');
+    expect(has(m, 'tl-medication')).toBe(false);
+    vi.advanceTimersByTime(1);
+    tap(m, 't-tools', 'tl-medication', 'l-yes');
+    press(m.container, 'Home');
+    expect(has(m, 'tl-medication')).toBe(true);
     press(m.container, 'Me');
     expect(shown(m)).not.toMatch(/medication/i);
   });
 });
 
 describe('nothing about it is anywhere else', () => {
-  it('on Tasks or Routines, nor by its contents on Today or Tools, with a full log', async () => {
+  it('in Tasks, nor by its contents on Home, Tools or Learn, with a full log', async () => {
     const m = await on('example');
     tap(m, 'm-logDay', 'l-take');
     write(m, 'lt-med', 'Elvanse');
     write(m, 'lt-dose', '50');
     tap(m, 'ts-close', 'l-adherence-partial', 'l-focus-1');
-    for (const tab of ['Today', 'Tasks', 'Routines', 'Tools']) {
+    for (const tab of ['Home', 'Tools', 'Learn']) {
       press(m.container, tab);
       settle(m);
       expect(shown(m), tab).not.toMatch(/elvanse|dose|Saved|filled|recorded/i);
-      // Its name is on Today and Tools, where it is opened from (ADR-057).
-      if (tab === 'Tasks' || tab === 'Routines') {
-        expect(shown(m), tab).not.toMatch(/medication/i);
-      }
+    }
+    for (const open of [toDay, toTasks]) {
+      open(m.container);
+      settle(m);
+      expect(shown(m)).not.toMatch(/elvanse|dose|Saved|filled|recorded|medication/i);
     }
   });
 

@@ -4,8 +4,21 @@ import type { Task } from '../../src/domains/tasks';
 import type { DomainsState } from '../../src/kernel/store';
 import { emptyDomains } from '../../src/kernel/store';
 import { migrateApp, type AppDomains } from '../../src/app/state';
-import { routinesView } from '../../src/bench/view';
-import { controls, mount, nameOf, press, pressTab, settle, unmount, type Mounted } from './mount';
+import { entriesOn } from '../../src/app/entries';
+import { addPlan, plansOf, ranToday, removePlan } from '../../src/app/kit';
+import {
+  controls,
+  mount,
+  nameOf,
+  press,
+  pressTab,
+  settle,
+  unmount,
+  type Mounted,
+  toDay,
+  toRoutines,
+  toTasks,
+} from './mount';
 
 // A stored copy damaged in the small (PROTOTYPE-PLAN.md section 6): the
 // document reads and the domains are the right shape, but a record inside is
@@ -209,6 +222,35 @@ describe('reading a damaged copy', () => {
     }
   });
 
+  it('fails as plainly on a tool’s days or plans of the wrong shape (ADR-058)', () => {
+    const state = example(now);
+    for (const tool of ['timer', 'mindfulness', 'exercise', 'sleep', 'preparation']) {
+      for (const wrong of ['x', { days: [1] }, { days: { '2026-11-24': 'x' } }]) {
+        expect(() => migrateApp({ ...state, [tool]: loose(wrong) }, now), tool).toThrow();
+      }
+      const none = { ...state, [tool]: loose({}) };
+      expect(migrateApp(none, now)[tool]).toEqual({});
+    }
+    expect(() => migrateApp({ ...state, plans: loose({}) }, now)).toThrow();
+  });
+
+  it('passes over a plan or an entry it cannot read, and leaves it where it is', () => {
+    const whole = { id: 'a', cue: 'I sit down', action: 'I open the post', createdAt: '' };
+    const state = migrateApp(
+      {
+        ...example(now),
+        plans: loose([null, { id: 'b' }, whole]),
+        exercise: loose({ days: { '2026-11-24': { moved: [5, { id: 'm', minutes: 5 }] } } }),
+      },
+      now,
+    );
+    expect(plansOf(state)).toEqual([whole]);
+    expect(entriesOn(state, 'exercise', '2026-11-24')).toEqual([{ id: 'm', minutes: 5 }]);
+    const { state: after } = addPlan(state, 'I wake', 'I drink water', now);
+    expect(after.plans).toHaveLength(4);
+    expect(removePlan(after, 'a').state.plans?.slice(0, 2)).toEqual([null, { id: 'b' }]);
+  });
+
   it('opens runs that are not a list as no runs, the routines kept (answer 57)', () => {
     // A dead-end screen whose only button erases everything is worse than
     // routines losing their history in a throwaway prototype.
@@ -220,7 +262,7 @@ describe('reading a damaged copy', () => {
       expect(read.routines.routines).toEqual(state.routines.routines);
       expect(read.tasks).toEqual(state.tasks);
       // No routine says it ran today, since nothing says it did.
-      expect(routinesView(read, now).every((row) => !row.ranToday)).toBe(true);
+      expect(read.routines.routines.some(({ id }) => ranToday(read, id, now))).toBe(false);
     }
   });
 });
@@ -245,7 +287,7 @@ describe('a damaged copy on screen', () => {
   it('opens, and shows no figure it could not work out, on any screen', async () => {
     const m = await mount(NOW, 'example', damage);
     look(m, 'Today');
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     for (const list of ['Inbox', 'Today', 'Coming up', 'Done']) {
       pressTab(m.container, list);
       look(m, `Tasks, ${list}`);
@@ -269,14 +311,14 @@ describe('a damaged copy on screen', () => {
       expect(m.container.querySelector('.screen h1')?.textContent).toBe(title);
       press(m.container, /^Back to/);
     }
-    press(m.container, 'Routines');
+    toRoutines(m.container);
     look(m, 'Routines');
     for (const name of [/^Morning/, /^Leaving the house/]) {
       press(m.container, name);
       look(m, String(name));
       press(m.container, /^Back to/);
     }
-    press(m.container, 'Today');
+    toDay(m.container);
     press(m.container, /^Now:/);
     look(m, 'Focus');
   });

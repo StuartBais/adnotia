@@ -24,7 +24,7 @@
 import type { Shelf } from '../../domains/routines';
 import type { AdnotiaDocument, ChildProfile, ModuleSlice, Question } from '../store/document';
 import { DOMAIN_SLICES, isObject } from '../store/addresses';
-import { emptyDomains, type DomainsState, type MedicationLog } from '../store/domains';
+import { emptyDomains, type DayLog, type DomainsState, type MedicationLog } from '../store/domains';
 import { gatherLog, questionKey } from '../store/log';
 
 export interface RestoreCounts {
@@ -236,6 +236,10 @@ function mergeDomains(
         ? mergeLog(live.medication, incoming, counts)
         : mergeSlice(live[id], incoming, counts);
   }
+  if (backup.timer !== undefined) {
+    merged.timer = mergeSlice(live.timer, backup.timer, counts) as DayLog;
+  }
+  if (backup.plans !== undefined) merged.plans = mergeById(live.plans, backup.plans, counts);
   return merged;
 }
 

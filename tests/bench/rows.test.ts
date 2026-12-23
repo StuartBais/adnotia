@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import * as model from '../../src/domains/tasks';
-import { controls, mount, nameOf, press, pressTab, unmount, type Mounted } from './mount';
+import { controls, mount, nameOf, press, pressTab, unmount, type Mounted, toTasks } from './mount';
 
 // A row with a tick is two controls, and the row's name comes first: it is
 // read, and reached by Tab, before its ring (design/lantern/SPEC.md section
@@ -62,7 +62,7 @@ describe('a row is read before its ring', () => {
         tasks: model.schedule(state.tasks, mum.id, { kind: 'anytime', date: '2026-11-26' }),
       };
     });
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     for (const list of ['Inbox', 'Today', 'Coming up']) {
       pressTab(m.container, list);
       expectRowFirst(rows(m, '.screen'));

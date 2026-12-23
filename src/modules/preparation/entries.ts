@@ -9,7 +9,8 @@
 // way the report header already describes the clinical record. They are never
 // followed by an interpretation. See ADR-024.
 
-import { daysBetween, formatShortDate, formatWeekday, el, type IsoDate } from '../../kernel/index';
+import { daysBetween, formatShortDate, formatWeekday, type IsoDate } from '../../kernel/dates';
+import { el } from '../../kernel/ui/dom';
 import { LABELS, TOOL_STRINGS } from './strings';
 
 export interface PreparationEntry {

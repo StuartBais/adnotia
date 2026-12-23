@@ -190,7 +190,9 @@ too, and `modules` is no longer where anything new is written.
   "sleep": { "days": {} },
   "exercise": { "days": {} },
   "mindfulness": { "days": {} },
-  "preparation": { "days": {}, "childhood": "" }
+  "preparation": { "days": {}, "childhood": "" },
+  "timer": { "days": {} },
+  "plans": [{ "id": "p1", "cue": "…", "action": "…", "createdAt": "…" }]
 }
 ```
 
@@ -202,7 +204,12 @@ too, and `modules` is no longer where anything new is written.
   appointment date move out of `kernel` to sit with it.
 - **A night is never copied** between `domains.sleep` and the medication log,
   in either direction, at migration or afterwards (ADR-044, decision 4).
-- **The day logs** keep the shape their slices had, less `version`.
+- **The day logs** keep the shape their slices had, less `version`. A day carries
+  `createdAt`, set when it is first written, as the medication log's does.
+- **The Focus timer's days and the if-then plans** were added on 23 December 2026
+  (ADR-058), with no migration: both are absent until something is written.
+  `timer.days[<date>].stretches` lists what each stretch came to. A clock still
+  running is not in the document's domains and not in a backup.
 - **Everything about a child is directly in the child's profile:**
   `family.children[<id>].observations`, `.firstThen` and `.chart`, beside
   `.routines`. Deleting the profile still removes all of it.
@@ -215,7 +222,7 @@ too, and `modules` is no longer where anything new is written.
   its family-routines slice are not converted; they stay where they are, read
   by nothing.
 - Backups merge these as they merged the slices: day records by date,
-  questions by text, the more recent baseline and appointment date.
+  questions by text, plans by `id`, the more recent baseline and appointment date.
 
 ## Migration rules
 

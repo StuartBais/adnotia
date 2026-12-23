@@ -13,6 +13,9 @@ import {
   type,
   unmount,
   type Mounted,
+  toDay,
+  toRoutines,
+  toTasks,
 } from './mount';
 
 // What the prototype never says (design/lantern/SPEC.md section 13, "Anything
@@ -67,11 +70,21 @@ const NEVER: readonly [RegExp, string][] = [
   ],
 ];
 
+/** What not even the evidence says. */
+const OF_ANYBODY = NEVER.filter(([, what]) => /greeting|cheering|exclamation/.test(what));
+
+/** What a study is said to have found, which speaks of nobody's own days. */
+const EVIDENCE = /About this tool|^Learn, /;
+
 function holdsNothing(m: Mounted, where: string): void {
-  const said = everything(m);
+  // A question folded away is not a thing left undone.
+  // Nor is an example of the kind of thing to write down, in somebody's own words.
+  const said = everything(m)
+    .replace(/\d+ more questions?, if (?:it|they) appl(?:y|ies)/g, '')
+    .replace(/"I missed the deadline[^"]*"/, '');
   // Something was read: a blank screen would pass every check below.
   expect(said.length, where).toBeGreaterThan(40);
-  for (const [pattern, what] of NEVER) {
+  for (const [pattern, what] of EVIDENCE.test(where) ? OF_ANYBODY : NEVER) {
     expect(pattern.test(said), `${what} on ${where}: ${said.match(pattern)?.[0]}`).toBe(false);
   }
   for (const tab of m.container.querySelectorAll('nav button')) {
@@ -97,7 +110,7 @@ describe('never', () => {
   });
 
   for (const { at, scenario } of SCENES) {
-    it(`says none of it in "${scenario}", on Today, the rest of today, the places and Me`, async () => {
+    it(`says none of it in "${scenario}", on Today, the rest of today, the tabs and Me`, async () => {
       const m = await mount(at, scenario);
       holdsNothing(m, 'Today');
       const lit = controls(m.container).find((node) => node.id === 'b-lit');
@@ -112,7 +125,7 @@ describe('never', () => {
         holdsNothing(m, 'the rest of today');
         press(m.container, 'Hide the rest of today');
       }
-      for (const tab of ['Tasks', 'Routines', 'Tools']) {
+      for (const tab of ['Home', 'Tools', 'Learn']) {
         press(m.container, tab);
         holdsNothing(m, tab);
       }
@@ -130,7 +143,7 @@ describe('never', () => {
       press(m.container, 'Back to Me');
       press(m.container, 'About this prototype');
       holdsNothing(m, 'About');
-      press(m.container, 'Today');
+      toDay(m.container);
       holdsNothing(m, 'Today, on white places with Done today on');
     });
   }
@@ -235,7 +248,7 @@ describe('never', () => {
     press(m.container, 'Capture');
     holdsNothing(m, 'capture over Today');
     type(m, 'Ask Ana about Friday');
-    press(m.container, 'Today');
+    toDay(m.container);
     holdsNothing(m, 'capture, Today chosen');
     press(m.container, 'Save');
     said(m);
@@ -253,7 +266,7 @@ describe('never', () => {
     said(m);
     holdsNothing(m, 'Focus’s foot after Save');
     press(m.container, 'Back to Today');
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Capture');
     holdsNothing(m, 'capture over a place, the capsule riding');
   });
@@ -261,10 +274,13 @@ describe('never', () => {
   it('says none of it after going back by Safari’s edge swipe', async () => {
     const m = await mount('2026-11-24T10:05:00', 'example');
     press(m.container, 'Me');
+    settle(m);
+    history.back();
+    vi.advanceTimersByTime(1);
     press(m.container, /^Next/);
     history.back();
     vi.advanceTimersByTime(1);
-    holdsNothing(m, 'Me, after the drawer folded by back');
+    holdsNothing(m, 'Today, after the drawer folded by back');
     history.back();
     vi.advanceTimersByTime(1);
     settle(m);
@@ -276,13 +292,16 @@ describe('never', () => {
     window.dispatchEvent(new Event('pagehide'));
     m.clock.now = new Date('2026-12-14T09:12:00');
     window.dispatchEvent(new Event('pageshow'));
+    holdsNothing(m, 'Home, after weeks');
+    press(m.container, 'Tasks');
+    settle(m);
     holdsNothing(m, 'Today, after weeks');
   });
 
   for (const { at, scenario } of SCENES) {
     it(`says none of it in "${scenario}", in Tasks and on every task's page`, async () => {
       const m = await mount(at, scenario);
-      press(m.container, 'Tasks');
+      toTasks(m.container);
       for (const list of ['Inbox', 'Today', 'Coming up', 'Done']) {
         pressTab(m.container, list);
         holdsNothing(m, `Tasks › ${list}`);
@@ -304,30 +323,37 @@ describe('never', () => {
   }
 
   for (const { at, scenario } of SCENES) {
-    it(`says none of it in "${scenario}", on every routine's page, New routine and the Library's pages`, async () => {
+    it(`says none of it in "${scenario}", on every page Tools and Learn open`, async () => {
       const m = await mount(at, scenario);
-      for (const [tab, opens] of [
-        ['Routines', 'Back to Routines'],
-        ['Tools', 'Back to Tools'],
-      ] as const) {
-        press(m.container, tab);
-        holdsNothing(m, tab);
-        const names = controls(m.container)
-          .filter((node) => node.closest('.screen') && node.closest('[data-list]'))
-          .map(nameOf);
-        if (tab === 'Routines') names.push('New routine');
-        for (const name of names) {
-          // These two go to their own tabs.
-          if (/^(Tasks|Routines), /.test(name)) continue;
-          press(m.container, name);
-          holdsNothing(m, `the page of ${name}`);
-          press(m.container, opens);
+      /** Each row of the list on the screen, opened and come back from. */
+      const walk = (where: string, deeper: boolean): void => {
+        holdsNothing(m, where);
+        const rows = [
+          ...m.container.querySelectorAll<HTMLElement>(
+            '.screen [data-list] button:is(.rowbtn, .toolcard), .screen .addstep',
+          ),
+        ].map((row) => row.id);
+        for (const id of rows) {
+          const row = m.container.querySelector<HTMLElement>(`[id="${id}"]`)!;
+          const name = `${where}, ${nameOf(row)}`;
+          row.click();
+          vi.advanceTimersByTime(1);
+          settle(m);
+          if (deeper) walk(name, false);
+          else holdsNothing(m, name);
+          history.back();
+          vi.advanceTimersByTime(1);
+          settle(m);
         }
+      };
+      for (const tab of ['Tools', 'Learn']) {
+        press(m.container, tab);
+        walk(tab, true);
       }
       // A day later "Ran today" has gone, and nothing says when it last ran.
       m.clock.now = new Date(new Date(at).getTime() + 24 * 60 * 60_000);
       vi.advanceTimersByTime(60_000);
-      press(m.container, 'Routines');
+      toRoutines(m.container);
       holdsNothing(m, 'Routines, the next day');
     });
   }
@@ -350,7 +376,7 @@ describe('never', () => {
 
   it('says none of it in the sheets a page raises', async () => {
     const m = await mount('2026-11-24T10:05:00', 'example');
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Cancel the gym trial, 2 steps');
     press(m.container, /^When: /);
     holdsNothing(m, 'the when sheet');
@@ -377,7 +403,7 @@ describe('never', () => {
 
   it('says none of it on the running task’s page, paused, and done', async () => {
     const m = await mount('2026-11-24T10:05:00', 'example');
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressTab(m.container, 'Today');
     press(m.container, 'Now: Write the school email');
     holdsNothing(m, 'the running task’s own page');

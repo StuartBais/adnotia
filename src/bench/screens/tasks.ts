@@ -19,12 +19,15 @@
 
 import { duration, durationSpoken } from '../../app/format';
 import { T, say } from '../../app/strings';
-import { TITLE, dayListNodes, meButton, type Built } from '../frame';
+import { TITLE, backPill, dayListNodes, meButton, type Built } from '../frame';
 import { durationTrack, h, icon, sep } from '../ui';
 import type { TaskList } from '../../app/state';
 import type { TaskRow, TasksView } from '../view';
 
 export interface TasksActions {
+  /** Where the lists were opened from, by name. */
+  back: string;
+  onBack: () => void;
   onMe: () => void;
   onList: (list: TaskList) => void;
   onRow: (id: string) => void;
@@ -56,6 +59,7 @@ export function tasksScreen(
   const header = h(
     'header',
     { class: 'hdr' },
+    backPill(actions.back, actions.onBack),
     h('h1', { class: 'place-title t-place', ...TITLE, text: T.tasks }),
     meButton(actions.onMe),
   );

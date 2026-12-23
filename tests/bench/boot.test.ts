@@ -338,7 +338,7 @@ describe('another tab', () => {
       await new Promise((resolve) => setTimeout(resolve, 700));
       expect(await adapter.read(KEY)).toBe(stored);
       // It opened where the stored copy said the person was.
-      expect(second.querySelector('[aria-current="page"]')?.textContent).toBe('Tasks');
+      expect(second.querySelector('.screen #b-lit')).not.toBeNull();
     } finally {
       other.destroy();
       second.remove();
@@ -392,7 +392,9 @@ describe('another tab', () => {
     expect(container.textContent).toContain(ABOUT.data);
     expect(current()).toBeUndefined();
     expect(container.querySelector('#b-me')?.getAttribute('aria-current')).toBe('page');
+    tap('Home');
     tap('Tasks');
+    tap('All tasks');
     expect(container.textContent).toContain('Birthday present for Mum');
     expect(container.textContent).not.toContain('Fix the bike light');
     // Reopening saved nothing of its own.
@@ -400,7 +402,7 @@ describe('another tab', () => {
     expect(stored.domains.bench.ui).toMatchObject({ tab: 'tools' });
   });
 
-  it('opens the newer copy on Today when the page this tab was on has gone', async () => {
+  it('opens the newer copy on Home when the page this tab was on has gone', async () => {
     const adapter = holdingTheExampleDay();
     await start(adapter);
     await away();
@@ -409,8 +411,8 @@ describe('another tab', () => {
     const permit = stored.domains.tasks.find((task) => task.title === 'Renew the parking permit')!;
     stored.domains.bench.ui = {
       at: '2026-11-24T10:05:00.000Z',
-      tab: 'tasks',
-      stack: [{ kind: 'task', id: permit.id }],
+      tab: 'home',
+      stack: [{ kind: 'day' }, { kind: 'task', id: permit.id }],
       list: 'today',
       scroll: {},
     };
@@ -418,7 +420,7 @@ describe('another tab', () => {
     started?.destroy();
     container.remove();
     await start(adapter);
-    expect(current()).toBe('Tasks');
+    expect(current()).toBe('Home');
     expect(container.querySelector('h1')?.textContent).toBe('Renew the parking permit');
 
     await away();
@@ -426,8 +428,8 @@ describe('another tab', () => {
     await back();
     await settle();
     expect(container.textContent).not.toContain(CHANGED.title);
-    expect(current()).toBe('Today');
-    expect(container.textContent).not.toContain('Renew the parking permit');
+    expect(current()).toBe('Home');
+    expect(container.querySelector('h1')?.textContent).toBe('What would help right now?');
   });
 
   it('keeps words typed into capture when a window is come back to and reopens', async () => {
@@ -435,6 +437,7 @@ describe('another tab', () => {
     await start(adapter);
     await away();
     await back();
+    tap('Tasks');
     tap('Capture');
     const field = container.querySelector<HTMLInputElement>('#c-field')!;
     field.value = 'Ask Ana about Friday';
@@ -515,6 +518,8 @@ describe('another tab', () => {
       document.body.append(container);
       started = await startBench({ container, adapter, now: () => clock.now });
       await vi.advanceTimersByTimeAsync(600);
+      tap('Tasks');
+      await vi.advanceTimersByTimeAsync(600);
       // Two windows, both showing: the other saves a change. Just before the
       // minute turns, words go into capture here, and 10:30 passes with them
       // still being typed. This window's save is refused, holding what time
@@ -586,9 +591,9 @@ describe('another tab', () => {
       window.dispatchEvent(new Event('pagehide'));
       for (let i = 0; i < 20; i++) await Promise.resolve();
       const stored = JSON.parse((await adapter.read(KEY)) ?? '{}') as {
-        domains?: { bench?: { ui?: { tab?: string } } };
+        domains?: { bench?: { ui?: { stack?: unknown } } };
       };
-      expect(stored.domains?.bench?.ui?.tab).toBe('tasks');
+      expect(stored.domains?.bench?.ui?.stack).toEqual([{ kind: 'day' }]);
     } finally {
       delete (navigator as { locks?: unknown }).locks;
     }

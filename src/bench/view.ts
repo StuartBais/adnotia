@@ -9,7 +9,6 @@
 import { freeUntil, taskAt, wouldEndAbout, untilSpoken, startsSpoken } from '../app/strings';
 import * as model from '../domains/tasks';
 import type { Task } from '../domains/tasks';
-import { runsOn } from '../domains/routines';
 import { addDays, loggingDay, type IsoDate } from '../kernel/dates';
 import {
   barState,
@@ -622,75 +621,6 @@ export const taskPageKey = (view: TaskPageView): unknown[] => [
   view.instead,
   view.present && presentKey(view.present),
 ];
-
-// ---------------------------------------------------------------- Routines
-
-/** A row in Routines (SPEC 5.9): its title, how many steps, and whether it ran today. */
-export interface RoutineRow {
-  id: string;
-  title: string;
-  steps: number;
-  /** A run finished on today's logging day. Goes at 04:00, and says nothing else. */
-  ranToday: boolean;
-}
-
-/** Which routines ran today: a run of theirs finished on today's logging day. */
-function ranToday(state: AppDomains, now: Date): Set<string> {
-  return new Set(
-    runsOn(state.routines.runs, loggingDay(now))
-      .filter((run) => run.finishedAt !== undefined)
-      .map((run) => run.routineId),
-  );
-}
-
-/** The adult's routines, in their own order, with nothing counted but their steps. */
-export function routinesView(state: AppDomains, now: Date): RoutineRow[] {
-  const ran = ranToday(state, now);
-  return state.routines.routines.map((routine) => ({
-    id: routine.id,
-    title: routine.title,
-    steps: routine.steps.length,
-    ranToday: ran.has(routine.id),
-  }));
-}
-
-export interface RoutineStepView {
-  title: string;
-  number: number;
-  /** "2 min", where the step is timed. */
-  minutes: number | undefined;
-}
-
-/**
- * A routine's own page, without running (owner default 10): its name, its
- * steps with their minutes, and, where Start would stand, what the app does
- * there, including what starting would do to a task that runs (SPEC 5.9, 12).
- */
-export interface RoutinePageView {
-  id: string;
-  title: string;
-  steps: RoutineStepView[];
-  /** The task that runs now, which starting the routine would stop. */
-  instead: { title: string; step: number | undefined } | undefined;
-}
-
-export function routinePageView(state: AppDomains, id: string): RoutinePageView | undefined {
-  const routine = state.routines.routines.find((item) => item.id === id);
-  if (!routine) return undefined;
-  const running = model.running(state.tasks);
-  return {
-    id,
-    title: routine.title,
-    steps: routine.steps.map((step, index) => ({
-      title: step.title,
-      number: index + 1,
-      minutes: step.minutes !== undefined && step.minutes > 0 ? step.minutes : undefined,
-    })),
-    instead: running
-      ? { title: running.title, step: stepFacts(state.tasks, running).position?.number }
-      : undefined,
-  };
-}
 
 /** Estimates, for the running page's meta line: the one the bar measures. */
 export { estimateOf };

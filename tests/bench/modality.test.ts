@@ -137,7 +137,7 @@ describe('the ring after a sheet, by keys and by touch', () => {
     unmount();
 
     const place = await mount(TUE_1005);
-    keyPress(place.container, 'Tasks');
+    keyPress(place.container, 'All tasks');
     keyPress(place.container, 'Capture');
     keyPress(place.container, 'Close');
     expect(document.activeElement).toBe(id(place, 'b-capture'));

@@ -1,201 +1,570 @@
 // @vitest-environment jsdom
-// The person chooses their tools (docs/decisions/ADR-057): the first open's
-// question, Tools, Today's row of names, and Sleep.
+// An ADHD helper made of tools (docs/decisions/ADR-058): Home, Tools, Learn, and each
+// tool's own pages. Medication and its sheet are in medication.test.ts and
+// report.test.ts, and Tasks in screens.test.ts.
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppDomains } from '../../src/app/state';
-import { choices, goBack, mount, nameOf, press, settle, unmount, type Mounted } from './mount';
+import { TOOLS } from '../../src/app/strings';
+import { TOOLS as TOOL_IDS } from '../../src/app/tools';
+import { EXCLUSIONS } from '../../src/kernel/library/exclusions';
+import { PRACTICES } from '../../src/modules/mindfulness/practices';
+import {
+  advance,
+  choices,
+  goBack,
+  mount,
+  nameOf,
+  press,
+  reload,
+  said,
+  settle,
+  type,
+  unmount,
+  type Mounted,
+} from './mount';
 
 const AT = '2026-11-24T10:05:00';
-afterEach(unmount);
+const DAY = '2026-11-24';
+
+beforeEach(() => vi.stubGlobal('print', vi.fn()));
+afterEach(() => {
+  unmount();
+  vi.unstubAllGlobals();
+});
 
 const maybe = (m: Mounted, id: string) =>
   m.container.querySelector<HTMLElement>(`[id="${id}"]`) ?? undefined;
+const $ = (m: Mounted, id: string) => {
+  const node = maybe(m, id);
+  if (!node) throw new Error(`no ${id} on: ${shown(m)}`);
+  return node;
+};
+/** Each tapped as a person does, with a moment between. */
 const tap = (m: Mounted, ...ids: string[]) => {
   for (const id of ids) {
-    const node = maybe(m, id);
-    if (!node) throw new Error(`no ${id}`);
+    const node = $(m, id);
+    node.focus();
     node.click();
+    vi.advanceTimersByTime(1);
     settle(m);
   }
 };
+const back = (m: Mounted) => {
+  goBack();
+  settle(m);
+};
 const domains = (m: Mounted) => m.store.document().domains as AppDomains;
 const shown = (m: Mounted) => m.container.querySelector('.screen')?.textContent ?? '';
-const tabNames = (m: Mounted) =>
-  [...m.container.querySelectorAll('.tabs .tab')].map((tab) => tab.textContent);
+const title = (m: Mounted) => nameOf($(m, 'p-head'));
 const write = (m: Mounted, id: string, value: string) => {
-  const input = maybe(m, id) as HTMLInputElement;
+  const input = $(m, id) as HTMLInputElement;
   input.focus();
   input.value = value;
-  for (const type of ['input', 'change']) input.dispatchEvent(new Event(type, { bubbles: true }));
+  for (const kind of ['input', 'change']) input.dispatchEvent(new Event(kind, { bubbles: true }));
   input.blur();
   settle(m);
 };
-/** Somebody new who picks these. */
-const picking = async (...picks: string[]) => {
-  const m = await mount(AT, 'nothing');
-  tap(m, ...picks.map((id) => `ch-${id}`), 'ch-done');
+const idsOf = (m: Mounted, selector: string) =>
+  [...m.container.querySelectorAll(selector)].map((node) => node.id);
+/** Somebody who has only just opened it. */
+const fresh = () => mount(AT, 'nothing');
+/** A tool's own page, opened from Tools by somebody new. */
+const open = async (tool: string) => {
+  const m = await fresh();
+  tap(m, 't-tools', `tl-${tool}`);
   return m;
 };
 
-describe('the first open', () => {
-  it('asks one question, with how sure we are under every tool, and nowhere else to go', async () => {
-    const m = await mount(AT, 'nothing');
-    expect(shown(m)).toContain('What would you like help with?');
-    for (const word of ['Plausible.', 'Promising.', 'Established.', 'Nobody has yet looked']) {
-      expect(shown(m)).toContain(word);
-    }
-    for (const part of ['.tabs', '.dock', '.drawer']) {
-      expect(m.container.querySelector(part)?.hasAttribute('inert'), part).toBe(true);
-    }
+describe('Home', () => {
+  it('is what the app opens on: what would help, and no task, list or capture', async () => {
+    const m = await fresh();
+    expect(title(m)).toBe('What would help right now?');
+    expect(idsOf(m, '.need')).toEqual(['n-start', 'n-full', 'n-settle', 'n-forget', 'n-sleep']);
+    expect([...m.container.querySelectorAll('.tabs .tab')].map((tab) => tab.textContent)).toEqual([
+      'Home',
+      'Tools',
+      'Learn',
+    ]);
+    expect(shown(m)).toContain('The tools you use are kept here.');
+    expect(maybe(m, 'm-crisis')).toBeDefined();
+    expect(maybe(m, 'b-capture')?.closest('[hidden], [inert]') ?? null).toBe(
+      maybe(m, 'b-capture') ? expect.anything() : null,
+    );
     expect(choices(m.container)).toBeLessThanOrEqual(5);
   });
 
-  it('can be left for help, and comes back as it was', async () => {
-    const m = await mount(AT, 'nothing');
-    tap(m, 'ch-sleep', 'b-me', 'm-crisis');
-    expect(shown(m)).toContain('If things are bad right now');
-    goBack();
-    // No tabs here, so Me has a way back of its own.
-    tap(m, 'b-back');
-    expect(maybe(m, 'ch-sleep')!.getAttribute('aria-pressed')).toBe('true');
+  it('opens the one tool for what was said, and keeps nothing about which', async () => {
+    const m = await fresh();
+    for (const [need, name] of [
+      ['start', 'Focus timer'],
+      ['settle', 'Mindfulness'],
+      ['forget', 'If-then plans'],
+      ['sleep', 'Sleep'],
+    ] as const) {
+      tap(m, `n-${need}`);
+      expect(title(m), need).toBe(name);
+      expect(nameOf($(m, 'b-back'))).toBe('Back to Home');
+      back(m);
+      expect(document.activeElement?.id).toBe(`n-${need}`);
+    }
+    // Looked at and not used: nothing is on Home for it.
+    expect(shown(m)).toContain('The tools you use are kept here.');
+    expect(JSON.stringify(domains(m).bench)).not.toMatch(/need|settle|forget/);
   });
 
-  it('says Skip until something is picked, and is not asked again', async () => {
-    const m = await mount(AT, 'nothing');
-    expect(maybe(m, 'ch-done')!.textContent).toBe('Skip');
-    tap(m, 'ch-tasks');
-    expect(maybe(m, 'ch-done')!.textContent).toBe('Done');
-    tap(m, 'ch-tasks', 'ch-done');
-    expect(shown(m)).toContain('Nothing here yet');
-    expect(tabNames(m)).toEqual(['Today', 'Tools']);
-    tap(m, 'b-open-tools', 'ch-sleep');
-    goBack();
-    expect(maybe(m, 'td-sleep')).toBeDefined();
+  it('takes a full head down where the person is, into Tasks', async () => {
+    const m = await fresh();
+    tap(m, 'n-full');
+    type(m, 'Ring the surgery');
+    press(m.container, 'Save');
+    expect(title(m)).toBe('What would help right now?');
+    expect(domains(m).tasks.map((task) => task.title)).toEqual(['Ring the surgery']);
+    expect(idsOf(m, '.toolcard')).toEqual(['tl-tasks']);
   });
 
-  it('leads to Medication’s own question when that was picked, and is not a yes to it', async () => {
-    const m = await picking('sleep', 'medication');
+  it('holds the tools somebody uses, in one order, with nothing said of when', async () => {
+    const m = await open('exercise');
+    tap(m, 'k-kind-walk', 'k-minutes-20', 'k-add');
+    tap(m, 't-tools', 'tl-timer', 'k-start');
+    press(m.container, 'Home');
+    expect(idsOf(m, '.toolcard')).toEqual(['tl-timer', 'tl-exercise']);
+    const card = $(m, 'tl-exercise').outerHTML;
+    advance(m, 24 * 60);
+    expect($(m, 'tl-exercise').outerHTML).toBe(card);
+  });
+
+  it('lets any be put on it or taken off, with what is in it kept', async () => {
+    const m = await open('exercise');
+    tap(m, 'k-minutes-20', 'k-add', 't-home', 'm-kept');
+    expect($(m, 'ch-exercise').getAttribute('aria-pressed')).toBe('true');
+    tap(m, 'ch-exercise', 'ch-plans');
+    expect($(m, 'ch-exercise').getAttribute('aria-pressed')).toBe('false');
+    back(m);
+    expect(idsOf(m, '.toolcard')).toEqual(['tl-plans']);
+    expect(domains(m).exercise?.days).toHaveProperty(DAY);
+    // Medication is asked about first, and is on it only after a yes.
+    tap(m, 'm-kept', 'ch-medication');
     expect(shown(m)).toContain('Are you currently taking medication for ADHD?');
-    expect(domains(m).bench.medicationOn).toBeUndefined();
-    tap(m, 'l-yes');
-    press(m.container, 'Today');
-    expect(shown(m)).toBe('Tuesday 24 NovemberMeSleepMedication');
-  });
-});
-
-describe('Today and the tabs', () => {
-  it('without Tasks, are the person’s tools: no task, no Tasks tab, no capture', async () => {
-    const m = await picking('sleep');
-    expect(tabNames(m)).toEqual(['Today', 'Tools']);
-    expect(maybe(m, 'b-capture')).toBeUndefined();
-    expect(shown(m)).toBe('Tuesday 24 NovemberMeSleep');
+    back(m);
+    expect($(m, 'ch-medication').getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('with Tasks, have the names above what is running', async () => {
-    const m = await mount(AT, 'example', (state) => ({
-      ...state,
-      bench: { ...state.bench, tools: ['tasks', 'sleep'] },
-    }));
-    expect(tabNames(m)).toEqual(['Today', 'Tasks', 'Tools']);
-    expect(maybe(m, 'td-sleep')).toBeDefined();
-    expect(maybe(m, 'b-lit')).toBeDefined();
-  });
-
-  it('say the same of a tool whether or not its day is filled in', async () => {
-    const m = await picking('sleep');
-    const before = maybe(m, 'td-sleep')!.outerHTML;
-    tap(m, 'td-sleep');
-    write(m, 'l-bed', '23:40');
-    maybe(m, 'b-back')!.focus();
-    tap(m, 'b-back');
-    expect(maybe(m, 'td-sleep')!.outerHTML).toBe(before);
-    expect(document.activeElement?.id).toBe('td-sleep');
-  });
-
-  it('put a running task away when Tasks is taken away, and bring its list back', async () => {
-    const m = await mount(AT);
-    const held = domains(m).tasks.length;
-    tap(m, 't-tools', 'tl-choose', 'ch-tasks');
-    expect(tabNames(m)).toEqual(['Today', 'Routines', 'Tools']);
-    expect(m.container.querySelector('.capsule')).toBeNull();
-    press(m.container, 'Today');
-    expect(shown(m)).toContain('Nothing here yet');
-    tap(m, 't-tools', 'tl-tasks', 'tl-add');
-    expect(maybe(m, 't-tasks')?.getAttribute('aria-current')).toBe('page');
-    expect(domains(m).tasks).toHaveLength(held);
+  it('is where the app opens after a while away, and where it was after a moment', async () => {
+    let m = await open('plans');
+    m = await reload(m, 5);
+    expect(title(m)).toBe('If-then plans');
+    m = await reload(m, 20);
+    expect(title(m)).toBe('What would help right now?');
   });
 });
 
 describe('Tools', () => {
-  it('lists what was chosen, then the rest with how sure we are, then what is coming', async () => {
-    const m = await picking('sleep');
-    press(m.container, 'Tools');
-    const [yours, more] = [...m.container.querySelectorAll('.tools ul')];
-    const names = (list?: Element) =>
-      [...(list?.querySelectorAll('.rt > span') ?? [])].map((node) => node.textContent);
-    expect(names(yours)).toEqual(['Sleep', 'Add or remove tools']);
-    expect(names(more)).toEqual(['Tasks', 'Routines', 'Medication']);
-    expect(more?.textContent).toContain('Established. This is based on');
-    expect(shown(m)).toContain('Mindfulness, Exercise');
-    expect(shown(m)).not.toMatch(/\bTier [ABC]\b/);
+  it('lists every tool, each open to anybody now, Tasks as one of them', async () => {
+    const m = await fresh();
+    tap(m, 't-tools');
+    expect(shown(m)).toContain('All of these are free');
+    expect(idsOf(m, '.screen .rowbtn')).toEqual(TOOL_IDS.map((id) => `tl-${id}`));
+    for (const id of TOOL_IDS) {
+      tap(m, `tl-${id}`);
+      expect(title(m)).toContain(TOOLS.names[id]);
+      expect(nameOf($(m, 'b-back'))).toBe('Back to Tools');
+      back(m);
+      expect(document.activeElement?.id).toBe(`tl-${id}`);
+    }
   });
 
-  it('says what a tool is before it is added, then opens it', async () => {
-    const m = await picking();
-    tap(m, 't-tools', 'tl-sleep');
-    expect(shown(m)).toContain('Promising.');
-    expect(shown(m)).toContain('Every tier here is a proposal.');
-    tap(m, 'tl-add');
-    expect(shown(m)).toContain('So far today');
-    expect(nameOf(maybe(m, 'b-back')!)).toBe('Back to Tools');
-    goBack();
-    expect(nameOf(maybe(m, 'p-head')!)).toBe('Tools');
+  it('says how sure anybody is before a tool is used, and never as a letter', async () => {
+    const m = await fresh();
+    tap(m, 't-tools');
+    for (const [id, words] of [
+      ['timer', 'Plausible.'],
+      ['tasks', 'Plausible.'],
+      ['plans', 'Plausible.'],
+      ['mindfulness', 'Promising.'],
+      ['exercise', 'Promising.'],
+      ['sleep', 'Promising.'],
+      ['medication', 'Established.'],
+      ['preparation', 'Established.'],
+      ['routines', 'Nobody has yet looked at how good the evidence'],
+    ] as const) {
+      tap(m, `tl-${id}`);
+      expect(shown(m), id).toContain(words);
+      expect(shown(m), id).not.toMatch(/\bTier [ABC]\b/);
+      back(m);
+    }
+  });
+
+  it('opens Tasks on its day once it is wanted, with the way back beside it', async () => {
+    const m = await open('tasks');
+    tap(m, 'tl-use');
+    expect(m.container.querySelector('.screen.today')).not.toBeNull();
+    expect(domains(m).bench.tools).toEqual(['tasks']);
+    expect(nameOf($(m, 'b-back'))).toBe('Back to Tools');
+    back(m);
+    tap(m, 'tl-tasks');
+    expect(m.container.querySelector('.screen.today')).not.toBeNull();
+  });
+});
+
+describe('Learn', () => {
+  it('has what the words mean, what is not here, and what the evidence says of each tool', async () => {
+    const m = await fresh();
+    tap(m, 't-learn', 'm-words');
+    for (const phrase of ['Established.', 'Promising.', 'Plausible.', 'Widely used.']) {
+      expect(shown(m)).toContain(phrase);
+    }
+    back(m);
+    tap(m, 'm-notHere');
+    expect(idsOf(m, '.screen .rowbtn')).toEqual([
+      ...EXCLUSIONS.map((item) => `x-${item.id}`),
+      'x-child-medication',
+    ]);
+    tap(m, 'x-neurofeedback');
+    expect(shown(m)).toContain('What the evidence says');
+    back(m);
+    back(m);
+    for (const id of TOOL_IDS) {
+      tap(m, `ev-${id}`);
+      expect(shown(m), id).toContain('What it will not do');
+      expect(shown(m), id).toContain('References');
+      expect(shown(m), id).toContain('not been checked against the originals');
+      back(m);
+    }
+  });
+
+  it('says what seeking an assessment involves, and holds no questionnaire', async () => {
+    const m = await fresh();
+    tap(m, 't-learn', 'm-assessing');
+    expect(m.container.querySelectorAll('.screen :is(input, textarea)')).toHaveLength(0);
+    tap(m, 'tl-preparation');
+    expect(title(m)).toBe('Preparing for an assessment');
+  });
+});
+
+describe('the Focus timer', () => {
+  it('runs on one thing, with what is left of it on every page but its own', async () => {
+    const m = await open('timer');
+    expect($(m, 'k-length-10').getAttribute('aria-checked')).toBe('true');
+    write(m, 'k-timer-what', 'Ring the surgery');
+    tap(m, 'k-length-5', 'k-start');
+    expect($(m, 'k-what').textContent).toBe('Ring the surgery');
+    expect(shown(m)).toContain('5 min left');
+    expect(maybe(m, 'b-clock')?.closest('[hidden]') ?? null).toBe(
+      maybe(m, 'b-clock') ? expect.anything() : null,
+    );
+    advance(m, 2);
+    expect(shown(m)).toContain('3 min left');
+    tap(m, 't-learn');
+    expect(nameOf($(m, 'b-clock'))).toMatch(/^Now: Ring the surgery\. 3 minutes left, ends 10:10/);
+    tap(m, 'b-clock');
+    expect(title(m)).toBe('Focus timer');
+  });
+
+  it('says so once when the time is up, and offers more, a break, or to finish', async () => {
+    const m = await open('timer');
+    tap(m, 'k-length-5', 'k-start');
+    advance(m, 5);
+    expect(shown(m)).toContain('Time is up');
+    expect(idsOf(m, '.acts button')).toEqual(['k-again', 'k-rest', 'k-stop']);
+    tap(m, 'k-rest');
+    expect(domains(m).bench.clock).toMatchObject({ rest: true, minutes: 5 });
+    tap(m, 'k-stop');
+    expect(shown(m)).toContain('5 minutes');
+    // A break is written down nowhere.
+    expect(domains(m).timer?.days?.[DAY]?.['stretches']).toHaveLength(1);
+  });
+
+  it('stopped early, says how long it was and nothing of what was left; Undo runs it on', async () => {
+    const m = await open('timer');
+    tap(m, 'k-start');
+    advance(m, 4);
+    tap(m, 'k-stop');
+    expect(shown(m)).toContain('4 minutes');
+    expect(shown(m)).not.toMatch(/\bof 10\b|left|only|early/);
+    press(m.container, /^Undo/);
+    expect(domains(m).bench.clock).toMatchObject({ minutes: 10 });
+    expect(domains(m).timer).toBeUndefined();
+  });
+
+  it('says what starting it would stop, and stops it', async () => {
+    const m = await mount(AT, 'example');
+    tap(m, 't-tools', 'tl-timer');
+    expect(shown(m)).toContain('Starting this stops the timer on Write the school email.');
+    tap(m, 'k-start');
+    expect(domains(m).tasks.some((task) => task.sessions.some((one) => !one.stop))).toBe(false);
+  });
+});
+
+describe('If-then plans', () => {
+  it('takes both halves, says so when one is missing, and gives each a way out', async () => {
+    const m = await open('plans');
+    write(m, 'k-plan-cue', 'I put the kettle on');
+    tap(m, 'k-add');
+    expect($(m, 'k-need').hidden).toBe(false);
+    expect(document.activeElement?.id).toBe('k-plan-action');
+    write(m, 'k-plan-action', 'I open the post');
+    tap(m, 'k-add');
+    const whole = 'If I put the kettle on, then I open the post';
+    expect(shown(m)).toContain(whole);
+    expect(($(m, 'k-plan-cue') as HTMLInputElement).value).toBe('');
+    press(m.container, `Remove: ${whole}`);
+    expect(shown(m)).toContain('None yet.');
+    press(m.container, /^Undo/);
+    expect(shown(m)).toContain(whole);
+  });
+
+  it('keeps a half-written plan until it is wanted', async () => {
+    const m = await open('plans');
+    write(m, 'k-plan-cue', 'I sit down');
+    tap(m, 't-home', 't-tools', 'tl-plans');
+    expect(($(m, 'k-plan-cue') as HTMLInputElement).value).toBe('I sit down');
+  });
+});
+
+describe('Mindfulness', () => {
+  it('is words to read with a clock, and is written down only when the person says so', async () => {
+    const m = await open('mindfulness');
+    expect(idsOf(m, '.screen .rowbtn').slice(0, PRACTICES.length)).toEqual(
+      PRACTICES.map((one) => `pr-${one.id}`),
+    );
+    const first = PRACTICES[0]!;
+    tap(m, `pr-${first.id}`);
+    for (const step of first.steps) expect(shown(m)).toContain(step);
+    tap(m, 'k-start');
+    advance(m, first.minutes);
+    expect(shown(m)).toContain('Time is up');
+    expect(domains(m).mindfulness).toBeUndefined();
+    tap(m, 'k-did');
+    expect(domains(m).bench.clock).toBeUndefined();
+    back(m);
+    expect(shown(m)).toContain('24 Nov, Tue');
+    expect(domains(m).mindfulness?.days?.[DAY]?.['sessions']).toHaveLength(1);
+  });
+});
+
+describe('Exercise', () => {
+  it('notes what was done and for how long, and has no target', async () => {
+    const m = await open('exercise');
+    tap(m, 'k-add');
+    expect($(m, 'k-need').hidden).toBe(false);
+    tap(m, 'k-kind-walk');
+    write(m, 'k-other', '25');
+    write(m, 'k-move-note', 'To the shops');
+    tap(m, 'k-add');
+    expect(domains(m).exercise?.days?.[DAY]?.['moved']).toMatchObject([
+      { kind: 'walk', minutes: 25, note: 'To the shops' },
+    ]);
+    expect(shown(m)).toContain('To the shops');
+    expect(shown(m)).not.toMatch(/\bgoal\b|this week|total/i);
   });
 });
 
 describe('Sleep', () => {
   it('records a night, and shows it on its page and in its records', async () => {
-    const m = await picking('sleep');
-    tap(m, 'td-sleep');
-    expect(nameOf(maybe(m, 'b-back')!)).toBe('Back to Today');
-    expect(maybe(m, 'l-rest')!.hidden).toBe(true);
+    const m = await open('sleep');
+    tap(m, 'm-sleepDay');
     write(m, 'l-bed', '23:40');
     write(m, 'l-wake', '07:00');
-    expect((maybe(m, 'l-hours') as HTMLInputElement).value).toBe('7.25');
+    expect(($(m, 'l-hours') as HTMLInputElement).value).toBe('7.25');
     tap(m, 'l-more', 'l-quality-latency');
-    expect(maybe(m, 'l-latency')!.closest('[hidden]')).toBeNull();
+    expect($(m, 'l-latency').closest('[hidden]')).toBeNull();
     write(m, 'l-latency', '45');
     write(m, 'l-note', 'Too hot');
-    press(m.container, 'Tools');
-    tap(m, 'tl-sleep');
+    back(m);
     expect(shown(m)).toContain('about 45 minutes to drop off');
     tap(m, 'm-sleepRecords');
     expect(shown(m)).toContain('Too hot');
     expect(domains(m).medication).toBeUndefined();
+    tap(m, 't-home');
+    expect(idsOf(m, '.toolcard')).toEqual(['tl-sleep']);
   });
 
   it('gives an answer six seconds to be taken back', async () => {
-    const m = await picking('sleep');
-    tap(m, 'td-sleep');
+    const m = await open('sleep');
+    tap(m, 'm-sleepDay');
     write(m, 'l-bed', '23:40');
     press(m.container, /^Undo/);
     expect(domains(m).sleep?.days).toEqual({});
   });
 
-  it('can be turned off with its nights kept, and deleted only after a second question', async () => {
-    const m = await picking('sleep');
-    tap(m, 'td-sleep');
+  it('comes off Home with its nights kept, and is deleted only after a second question', async () => {
+    const m = await open('sleep');
+    tap(m, 'm-sleepDay');
     write(m, 'l-bed', '23:40');
-    press(m.container, 'Tools');
-    tap(m, 'tl-sleep', 'b-more', 'l-off');
-    expect(nameOf(maybe(m, 'p-head')!)).toBe('Tools');
-    expect(domains(m).sleep?.days).toHaveProperty('2026-11-24');
+    back(m);
+    tap(m, 'b-more', 'l-off');
+    expect(domains(m).sleep?.days).toHaveProperty(DAY);
+    expect(domains(m).bench.tools).toEqual([]);
     press(m.container, /^Undo/);
-    tap(m, 'tl-sleep', 'b-more', 'l-delete');
+    expect(domains(m).bench.tools).toEqual(['sleep']);
+    tap(m, 'b-more', 'l-delete');
     expect(m.container.textContent).toContain('Delete all Sleep data?');
     tap(m, 'l-delete-yes');
     expect(domains(m).sleep).toBeUndefined();
-    expect(shown(m)).toContain('Nothing to record yet');
+  });
+});
+
+describe('Preparing for an assessment', () => {
+  it('takes an example in the person’s own words, on the day it happened', async () => {
+    const m = await open('preparation');
+    tap(m, 'k-add');
+    expect($(m, 'k-need').hidden).toBe(false);
+    write(m, 'k-prep-what', 'Paid the same bill twice');
+    write(m, 'k-when', '2026-11-20');
+    tap(m, 'k-where-work', 'k-add');
+    expect(domains(m).preparation?.days?.['2026-11-20']?.['entries']).toMatchObject([
+      { what: 'Paid the same bill twice', where: 'work' },
+    ]);
+    expect(shown(m)).toContain('Paid the same bill twice');
+    // The Next line stands under whatever page comes after, so it does not repeat them.
+    expect(m.container.querySelector('.drawer')?.textContent).not.toContain('bill');
+    expect(said(m)).not.toContain('bill');
+  });
+
+  it('sets it out to take to an appointment, as it will print', async () => {
+    const m = await open('preparation');
+    tap(m, 'm-prepSheet');
+    expect(maybe(m, 's-print')).toBeUndefined();
+    back(m);
+    write(m, 'k-prep-what', 'Paid the same bill twice');
+    tap(m, 'k-add', 'm-childhood');
+    write(m, 'k-childhood', 'School reports said I was dreaming');
+    back(m);
+    tap(m, 'm-prepSheet');
+    const paper = m.container.querySelector('.paper')!;
+    expect(paper.textContent).toContain('Paid the same bill twice');
+    expect(paper.textContent).toContain('School reports said I was dreaming');
+    const copy = document.querySelector('body > .print-sheet')!.cloneNode(true) as HTMLElement;
+    copy.querySelector('style')!.remove();
+    expect(copy.textContent).toBe(paper.textContent);
+    tap(m, 's-print');
+    expect(globalThis.print).toHaveBeenCalledOnce();
+    back(m);
+    expect(document.querySelector('body > .print-sheet')).toBeNull();
+  });
+});
+
+describe('Routines', () => {
+  const routines = (m: Mounted) => domains(m).routines;
+  /** The example's four, with Leaving the house open. */
+  const house = async () => {
+    const m = await mount(AT, 'example');
+    tap(m, 't-tools', 'tl-routines');
+    const row = [...m.container.querySelectorAll<HTMLElement>('.screen .rowbtn[id^="rt-"]')].find(
+      (one) => nameOf(one).startsWith('Leaving the house'),
+    )!;
+    tap(m, row.id);
+    return m;
+  };
+
+  it('lists each with its steps, and says only that one ran today', async () => {
+    const m = await mount(AT, 'example');
+    tap(m, 't-tools', 'tl-routines');
+    const rows = [...m.container.querySelectorAll('.screen .rowbtn[id^="rt-"]')].map(nameOf);
+    expect(rows).toEqual([
+      'Morning, 6 steps. Ran today',
+      'Leaving the house, 4 steps',
+      'Evening wind-down, 5 steps',
+      'Sunday reset, 7 steps',
+    ]);
+    // The day turns at the next touch after 04:00, not under somebody reading it.
+    advance(m, 24 * 60);
+    m.container.dispatchEvent(new Event('pointerdown'));
+    expect(shown(m)).not.toContain('Ran today');
+  });
+
+  it('makes one, step by step, and keeps a step left typed when it is done', async () => {
+    const m = await open('routines');
+    tap(m, 'r-new', 'r-make');
+    expect(document.activeElement?.id).toBe('k-routine-name');
+    write(m, 'k-routine-name', 'End of the day');
+    tap(m, 'r-make');
+    write(m, 'k-step-title', 'Shut the laptop');
+    tap(m, 'r-add');
+    expect(document.activeElement?.id).toBe('k-step-title');
+    write(m, 'k-step-title', 'Put it in the drawer');
+    tap(m, 'r-changed');
+    expect(title(m)).toBe('End of the day');
+    expect(routines(m).routines[0]?.steps.map((step) => step.title)).toEqual([
+      'Shut the laptop',
+      'Put it in the drawer',
+    ]);
+    back(m);
+    expect(shown(m)).toContain('2 steps');
+  });
+
+  it('runs with the next step large, takes any step in any order, and finishes with the last', async () => {
+    const m = await house();
+    tap(m, 'r-start');
+    const steps = idsOf(m, '[id^="rs-"]');
+    expect(m.container.querySelector('.runstep')?.textContent).toContain('Step 1 of 4');
+    tap(m, steps[2]!);
+    expect($(m, steps[2]!).getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement?.id).toBe(steps[2]);
+    expect(m.container.querySelector('.runstep')?.textContent).toContain('Step 1 of 4');
+    // A tick taken back.
+    tap(m, steps[2]!);
+    expect($(m, steps[2]!).getAttribute('aria-checked')).toBe('false');
+    tap(m, 'r-done', 'r-done', 'r-done', 'r-done');
+    expect(shown(m)).toContain('Ran today');
+    expect(maybe(m, 'r-done')).toBeUndefined();
+    expect(document.activeElement?.id).toBe('p-head');
+    press(m.container, /^Undo/);
+    expect(m.container.querySelector('.runstep')?.textContent).toContain('Step 4 of 4');
+  });
+
+  it('keeps its place, and can be finished where it is with nothing said of the rest', async () => {
+    let m = await house();
+    tap(m, 'r-start', 'r-done');
+    m = await reload(m, 60);
+    tap(m, 't-tools', 'tl-routines');
+    expect(shown(m)).toContain('4 steps. Now');
+    tap(m, idsOf(m, '.screen .rowbtn[id^="rt-"]')[1]!);
+    expect(m.container.querySelector('.runstep')?.textContent).toContain('Step 2 of 4');
+    tap(m, 'r-finish');
+    expect(shown(m)).toContain('Ran today');
+    expect(shown(m)).not.toMatch(/skipped|left|of 4/);
+  });
+
+  it('is changed in place: its name, and a step’s words, minutes, order and place', async () => {
+    const m = await house();
+    tap(m, 'r-change');
+    const [first, second] = routines(m).routines[1]!.steps;
+    write(m, 'r-name', 'Going out');
+    write(m, `rn-${first!.id}`, 'Shoes');
+    write(m, `rm-${first!.id}`, '3');
+    tap(m, `ru-${second!.id}`);
+    expect(routines(m).routines[1]).toMatchObject({ title: 'Going out' });
+    expect(routines(m).routines[1]!.steps[1]).toMatchObject({ title: 'Shoes', minutes: 3 });
+    tap(m, `x-${first!.id}`);
+    expect(routines(m).routines[1]!.steps).toHaveLength(3);
+    press(m.container, /^Undo/);
+    expect(routines(m).routines[1]!.steps[1]).toMatchObject({ title: 'Shoes' });
+  });
+
+  it('is deleted with its runs, back to the list, and six seconds bring it back', async () => {
+    const m = await house();
+    const before = routines(m);
+    tap(m, 'r-change', 'r-delete');
+    expect(routines(m).routines).toHaveLength(3);
+    expect(title(m)).toBe('Routines');
+    press(m.container, /^Undo/);
+    expect(routines(m)).toEqual(before);
+  });
+});
+
+describe('a tool’s “⋯”', () => {
+  it('deletes what is in it only after a second question, and says which tool', async () => {
+    const m = await open('plans');
+    write(m, 'k-plan-cue', 'I wake');
+    write(m, 'k-plan-action', 'I drink water');
+    tap(m, 'k-add', 'b-more', 'l-delete');
+    expect(m.container.textContent).toContain('Delete all If-then plans data?');
+    expect(domains(m).plans).toHaveLength(1);
+    tap(m, 'l-delete-yes');
+    expect(domains(m).plans).toBeUndefined();
+    expect(title(m)).toBe('If-then plans');
+    expect(shown(m)).toContain('None yet.');
   });
 });

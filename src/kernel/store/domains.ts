@@ -29,6 +29,15 @@ export interface MedicationLog extends DayLog {
   lastAppointment?: string;
 }
 
+/** "If I put the kettle on, then I take the tablet out": both halves in the person's words. */
+export interface Plan {
+  [key: string]: unknown;
+  id: string;
+  cue: string;
+  action: string;
+  createdAt: string;
+}
+
 export interface DomainsState {
   [key: string]: unknown;
   tasks: readonly Task[];
@@ -37,12 +46,16 @@ export interface DomainsState {
   rewards: RewardSettings;
   completions: readonly Completion[];
   reminders: readonly Reminder[];
-  /** These five are absent until something is written in them. */
+  /** What follows is absent until something is written in them. */
   medication?: MedicationLog;
   sleep?: DayLog;
   exercise?: DayLog;
   mindfulness?: DayLog;
   preparation?: DayLog;
+  /** The Focus timer's stretches, by day (ADR-058). */
+  timer?: DayLog;
+  /** If-then plans, in the order they were made (ADR-058). */
+  plans?: readonly Plan[];
 }
 
 export function emptyDomains(): DomainsState {

@@ -19,6 +19,10 @@ A builder can draw the board from this document alone.
 
 ---
 
+**Changed, 23 December 2026** (ADR-058). The tabs are Home, Tools and Learn. What this document calls Today is the Tasks tool's own page, with "All tasks" in its header for what was the Tasks tab, and that button is counted as frame. The drawer and capture's disc are on the Tasks tool's pages and in Focus, and nowhere else; an Undo still raises the drawer's Next line for its six seconds on any page. Everything else here, the lantern, Focus, the drawer, capture, a task's page and its sheets, is as written, inside Tasks.
+
+---
+
 ## 1. The idea
 
 The app is a dark charcoal canvas lit by one sentence. That sentence is the step you are on, in very large white type, with one terracotta bar burning down beneath it. Wherever else you go in the app, the same lit sentence goes with you, folded into a charcoal Now capsule that sits in one fixed place above the day and the tabs, so what you are doing now is always one tap away. Charcoal means now and stone is the rest of today.
@@ -1687,7 +1691,7 @@ The running task's own page was described here in draft 1 and is drawn as screen
 
 **What Pause means for a routine** (answer 53). Pause freezes the current step's minutes, with Resume and Set aside as for a task, so Pause has one meaning across the app. Starting a routine stops the running task, which keeps its place. Running routines are not in the prototype's first round, and are not needed before the build route is chosen.
 
-**Changed, 22 December 2026.** The Library tab is Tools. It lists the tools the person has, then the ones not added with their tier in words, then "How we know". Tasks and Routines have a tab, and capture is there, only while they are chosen. Today has the names of the chosen tools that keep a day: a row of 44 pt pills under the header, or beside Me in place of the date under 740 pt high. Medication is no longer in Me. What follows describes the place as it was drawn. See `docs/decisions/ADR-057-the-person-chooses-their-tools.md`.
+**Changed, 23 December 2026.** Not drawn first; built from the parts of this specification. **Home** has the date at the left of the header row, "What would help right now?" as its title, five rows of a tool's glyph over ash-20 (stone on white places) with what somebody might say in 17/22 at 600 over what the tool does in 15/20, then "Your tools", cards of one size in two columns with a hairline edge, then "If things are bad right now". **Tools** lists all nine under three labels, each row 64 or taller with its glyph. **Learn** lists what the words mean, what is not here, the assessment page and each tool's evidence. A tool's page is a place's page: back pill, "⋯", Me, title, one line, and its tier above anything that can be started until it has been used. The Focus timer and a practice ride in the capsule's place over the tabs, built from the capsule's parts. What follows describes the Library as it was drawn. See `docs/decisions/ADR-058-help-first-and-tasks-one-tool-among-many.md`.
 
 **Library.** A place with "Library", Me, and six rows, each a name in white 17/22 over one plain line in ash 15/20, the row 64 tall (section 9.7). The second lines say in a few plain words what is behind each name, and none makes a claim about evidence (answers 21, 73 and 105):
 

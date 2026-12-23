@@ -34,6 +34,9 @@ import {
   stateOf,
   type Mounted,
   unmount,
+  toDay,
+  toRoutines,
+  toTasks,
 } from './mount';
 
 const TUE_1005 = '2026-11-24T10:05:00';
@@ -293,12 +296,12 @@ describe('the animated path is gated on data-motion=full', () => {
       expect(lantern.classList.contains('lighting')).toBe(way === 'reduced');
       over(m);
       await drawn();
-      press(m.container, 'Tasks');
+      press(m.container, 'Tools');
       await drawn();
       // A tab switch fades either way.
       expect(m.container.querySelector('.screen > .enter')).not.toBeNull();
       over(m);
-      m.container.querySelector<HTMLElement>('.body.tasks .rowbtn')!.click();
+      m.container.querySelector<HTMLElement>('.body.tools .rowbtn')!.click();
       // A page pushed on the tab fades, or slides.
       expect(m.container.querySelector('.screen > .enter') !== null).toBe(way === 'reduced');
       await drawn();
@@ -330,20 +333,20 @@ describe('every motion ends on the Reduce Motion path’s page', () => {
     expect(calls.every((n) => n > 0)).toBe(true);
   });
 
-  it('Today left by a tab and reached again', async () => {
+  it('All tasks opened from Today, and Today come back to', async () => {
     const { calls } = await bothWays(TUE_1005, 'example', [
-      (m) => press(m.container, 'Tasks'),
-      (m) => press(m.container, 'Today'),
+      (m) => toTasks(m.container),
+      (m) => toDay(m.container),
     ]);
     expect(calls.every((n) => n > 0)).toBe(true);
   });
 
   it('the capsule grown into Focus and back, and the lantern into Focus and back', async () => {
     const { calls } = await bothWays(TUE_1005, 'example', [
-      (m) => press(m.container, 'Routines'),
+      (m) => toRoutines(m.container),
       (m) => press(m.container, /^Now: Write the question/),
       (m) => press(m.container, 'Back to Routines'),
-      (m) => press(m.container, 'Today'),
+      (m) => toDay(m.container),
       (m) => press(m.container, /^Now: Write the question/),
       (m) => press(m.container, 'Back to Today'),
     ]);
@@ -366,7 +369,7 @@ describe('every motion ends on the Reduce Motion path’s page', () => {
 
   it('capture opened over a place and closed', async () => {
     await bothWays(TUE_1005, 'example', [
-      (m) => press(m.container, 'Tasks'),
+      (m) => toTasks(m.container),
       (m) => press(m.container, 'Capture'),
       (m) => press(m.container, 'Close'),
     ]);
@@ -392,7 +395,7 @@ describe('every motion ends on the Reduce Motion path’s page', () => {
 
   it('a page pushed on a tab and popped', async () => {
     const { calls } = await bothWays(TUE_1005, 'example', [
-      (m) => press(m.container, 'Tasks'),
+      (m) => toTasks(m.container),
       (m) => {
         m.container.querySelector<HTMLElement>('.body.tasks .rowbtn')!.click();
       },
@@ -456,7 +459,7 @@ describe('the capsule is drawn once', () => {
   it('opening capture over a place, the capsule riding the sheet waits for its picture to rise', async () => {
     const m = await mount(TUE_1005);
     settle(m);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     await drawn();
     over(m);
     press(m.container, 'Capture');
@@ -602,7 +605,7 @@ describe('a step that wraps in Focus travels as one line', () => {
       const m = await mount(TUE_1005);
       settle(m);
       if (from === 'capsule') {
-        press(m.container, 'Routines');
+        toRoutines(m.container);
         await drawn();
         over(m);
       }
@@ -863,7 +866,7 @@ describe('a tap that moves the drawer is quicker than the drawer’s spring (ans
     const m = await mount(TUE_1005);
     settle(m);
     const before = played.length;
-    press(m.container, 'Tasks');
+    press(m.container, 'Tools');
     await drawn();
     // Over the canvas's frame and under everything that travels.
     const light = m.container.querySelector<HTMLElement>('.morph > .mlight')!;
@@ -872,27 +875,29 @@ describe('a tap that moves the drawer is quicker than the drawer’s spring (ans
     expect(light.previousElementSibling?.classList.contains('mframe')).toBe(true);
     const mine = since(before).filter((p) => p.el === light);
     // It goes over 150 ms, never at once, and it does not travel: no transform.
+    // The rest of today goes with it, so all of it takes a tap's time (answer 30).
+    const whole = LIGHT_MS * TAP_RATE;
     const fade = mine.find((p) => p.frames.some((f) => 'opacity' in f))!;
     expect(opacityAt(fade, 0)).toBe(1);
-    expect(opacityAt(fade, LIGHT_MS / 2)).toBeCloseTo(0.5, 1);
-    expect(opacityAt(fade, LIGHT_MS)).toBe(0);
+    expect(opacityAt(fade, whole / 2)).toBeCloseTo(0.5, 1);
+    expect(opacityAt(fade, whole)).toBeCloseTo(0, 6);
     expect(mine.some((p) => p.frames.some((f) => 'transform' in f))).toBe(false);
     // Cut to the canvas as it closes on the capsule's slot.
     expect(mine.some((p) => p.frames.some((f) => 'clipPath' in f))).toBe(true);
     over(m);
     nothingLeft(m);
     // Coming back, Today's own light comes with Today: nothing is drawn for it.
-    press(m.container, 'Today');
+    toDay(m.container);
     await drawn();
     expect(m.container.querySelector('.morph > .mlight')).toBeNull();
     over(m);
   });
 
-  it('leaves a tab switch, where no drawer moves, on the spring’s own time', async () => {
+  it('leaves a page pushed over Today, where no drawer moves, on the spring’s own time', async () => {
     const m = await mount(TUE_1005);
     settle(m);
     const before = played.length;
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     await drawn();
     const frame = since(before).filter((p) => p.el.closest('.morph .mframe'));
     expect(frame.length).toBeGreaterThan(0);
@@ -905,14 +910,14 @@ describe('the capsule is not drawn beside what sets off from it', () => {
   it('goes within the first frame as it grows into Focus or the lantern', async () => {
     const m = await mount(TUE_1005);
     settle(m);
-    press(m.container, 'Routines');
+    toRoutines(m.container);
     await drawn();
     over(m);
     let cuts = 0;
     for (const go of [
       () => press(m.container, /^Now: Write the question/),
       () => press(m.container, 'Back to Routines'),
-      () => press(m.container, 'Today'),
+      () => toDay(m.container),
     ]) {
       const before = played.length;
       go();
@@ -953,7 +958,7 @@ describe('Focus is drawn inside its frame', () => {
     boxes();
     const m = await mount(TUE_1005);
     settle(m);
-    press(m.container, 'Routines');
+    toRoutines(m.container);
     await drawn();
     over(m);
     press(m.container, /^Now: Write the question/);
@@ -997,7 +1002,7 @@ describe('a motion runs to its own end', () => {
       const m = await mount(TUE_1005);
       settle(m);
       if (from === 'capsule') {
-        press(m.container, 'Routines');
+        toRoutines(m.container);
         await drawn();
         over(m);
       }
@@ -1025,7 +1030,7 @@ describe('a motion runs to its own end', () => {
   it('the capsule is drawn all the way as the sheet drops, and the sheet goes with the drop', async () => {
     const m = await mount(TUE_1005);
     settle(m);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     await drawn();
     over(m);
     press(m.container, 'Capture');
@@ -1079,7 +1084,7 @@ describe('a way out cut short by the next tap takes what was leaving with it', (
   it('the capture sheet, as its drop is cut short', async () => {
     const m = await mount(TUE_1005);
     settle(m);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     await drawn();
     over(m);
     press(m.container, 'Capture');
@@ -1090,7 +1095,7 @@ describe('a way out cut short by the next tap takes what was leaving with it', (
     const sheet = m.container.querySelector<HTMLElement>('.sheet-layer[data-capture]')!;
     vi.advanceTimersByTime(100);
     expect(sheet.hidden).toBe(false);
-    press(m.container, 'Routines');
+    toRoutines(m.container);
     await drawn();
     expect(sheet.hidden).toBe(true);
     over(m);

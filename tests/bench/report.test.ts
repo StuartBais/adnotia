@@ -55,7 +55,10 @@ async function daily(held: Partial<Held> = {}, bench: object = {}): Promise<Moun
     medication: held as Held,
     bench: { ...(state as AppDomains).bench, medicationOn: true, ...bench },
   }));
-  tap(m, 't-tools', 'tl-medication', 'm-logSheet');
+  tap(m, 't-tools');
+  // The page Tools was opened over is gone back from first.
+  vi.advanceTimersByTime(1);
+  tap(m, 'tl-medication', 'm-logSheet');
   return m;
 }
 const days = (count: number, last = TODAY): NonNullable<Held['days']> =>
@@ -95,7 +98,7 @@ describe('Daily record', () => {
     const m = await daily({ days: days(7), overall: 'mi', lastAppointment: '2026-11-03' });
     expect(rows(m)).toEqual(['d-cover', 'd-overall', 'd-questions', 'd-notes']);
     expect(screen(m)).toContain('Your last appointment was 3 Nov.');
-    expect($(m, 'd-cover').textContent).toBe('Coverthe last 30 days');
+    expect($(m, 'd-cover').textContent).toBe('Cover, the last 30 days');
     expect($(m, 'd-overall').textContent).toContain('Much better');
     expect($(m, 'd-notes').textContent).toContain('is not part of what prints.');
   });
@@ -129,7 +132,7 @@ describe('Cover', () => {
       'false',
     ]);
     tap(m, 'd-c-14');
-    expect($(m, 'd-cover').textContent).toBe('Coverthe last 14 days');
+    expect($(m, 'd-cover').textContent).toBe('Cover, the last 14 days');
     expect(document.activeElement).toBe($(m, 'd-cover'));
     tap(m, 'd-read');
     expect(m.container.querySelector('.paper')!.textContent).toContain('14 of 14 days logged');

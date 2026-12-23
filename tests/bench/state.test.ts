@@ -1054,7 +1054,13 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
         drawer: { running: 'open', idle: 'open' },
         setAside: { taskId: 'x', at: TUE_1005.toISOString() },
         closedByApp: { taskId: 'x', at: TUE_1005.toISOString() },
-        ui: { at: TUE_1005.toISOString(), tab: 'tasks', stack: [], list: 'inbox', scroll: {} },
+        ui: {
+          at: TUE_1005.toISOString(),
+          tab: 'home',
+          stack: [{ kind: 'day' }],
+          list: 'inbox',
+          scroll: {},
+        },
         drafts: { fields: { step: 'half a thought' } },
         settings: { places: 'white', motion: 'reduced' },
       },
@@ -1107,8 +1113,8 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
         ...open.bench,
         ui: {
           at: at('2026-11-24T10:40:00').toISOString(),
-          tab: 'tasks',
-          stack: [],
+          tab: 'home',
+          stack: [{ kind: 'day' }],
           list: 'inbox',
           scroll: {},
         },
@@ -1195,7 +1201,7 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
     expect(lastStop(booted)).toBe(at('2026-11-25T04:13:00').toISOString());
     const woken = wake(booted, WED_0900, { boot: true });
     expect(present(woken.state, WED_0900)).toMatchObject({ kind: 'paused', closedByApp: true });
-    expect(woken.restore).toBe('today');
+    expect(woken.restore).toBe('home');
   });
 
   it('lets marks from the day that ended go', () => {
@@ -1275,15 +1281,22 @@ describe('migrateApp', () => {
       settings: { places: 'white', motion: 'system', extra: true },
       drafts: { fields: { note: 'kept' }, capture: { text: 'Ask Ana', to: 'inbox' } },
       other: 'kept',
-      // Somebody who had words here had Tasks (ADR-057).
-      tools: ['tasks', 'routines'],
+      // Somebody with words waiting in capture had Tasks (ADR-058).
+      tools: ['tasks'],
     });
   });
 
-  it('opens a page left on the Library on Tools (ADR-057)', () => {
-    const ui = { at: TUE_1005.toISOString(), tab: 'library', list: 'today', stack: [], scroll: {} };
-    const domains = { ...emptyDomains(), bench: { day: '2026-11-24', ui } };
-    expect(migrateApp(domains, TUE_1005).bench.ui?.tab).toBe('tools');
+  it('opens on Home from a place no longer a tab, and as far in as it knows the pages', () => {
+    const at = { at: TUE_1005.toISOString(), list: 'today', scroll: {} };
+    const ui = (held: object) =>
+      migrateApp(
+        { ...emptyDomains(), bench: { day: '2026-11-24', ui: { ...at, ...held } } },
+        TUE_1005,
+      ).bench.ui;
+    expect(ui({ tab: 'library', stack: [] })).toBeUndefined();
+    expect(ui({ tab: 'tools', stack: [{ kind: 'timer' }, { kind: 'zodiac' }] })?.stack).toEqual([
+      { kind: 'timer' },
+    ]);
   });
 
   it('puts data from another day in order: past items back to the inbox', () => {
@@ -1305,31 +1318,37 @@ describe('wake (plan section 12)', () => {
     ]);
   });
 
-  it('closes a forgotten clock first, and then opens on Today', () => {
+  it('closes a forgotten clock first, and then opens on Home', () => {
     const state = scene('example', TUE_1005);
     const away = { ...state, bench: { ...state.bench, away: { since: TUE_1005.toISOString() } } };
     const woken = wake(away, at('2026-11-25T09:00:00'));
     expect(woken.closed).toBe(idOf(state, EMAIL));
-    expect(woken.restore).toBe('today');
+    expect(woken.restore).toBe('home');
     expect(byTitle(woken.state.tasks, EMAIL).sessions.at(-1)?.stop).toBe(
       at('2026-11-24T10:23:00').toISOString(),
     );
   });
 
-  it('restores exactly under 15 minutes away, and opens on Today after that', () => {
+  it('restores exactly under 15 minutes away, and opens on Home after that', () => {
     const state = scene('example', TUE_1005);
     const left: AppDomains = {
       ...state,
       bench: {
         ...state.bench,
         away: { since: TUE_1005.toISOString() },
-        ui: { at: TUE_1005.toISOString(), tab: 'tasks', stack: [], list: 'inbox', scroll: {} },
+        ui: {
+          at: TUE_1005.toISOString(),
+          tab: 'home',
+          stack: [{ kind: 'day' }],
+          list: 'inbox',
+          scroll: {},
+        },
       },
     };
     expect(wake(left, at('2026-11-24T10:19:59')).restore).toBe('exact');
-    expect(wake(left, at('2026-11-24T10:20:00')).restore).toBe('today');
+    expect(wake(left, at('2026-11-24T10:20:00')).restore).toBe('home');
     expect(wake(left, at('2026-11-24T10:19:59'), { boot: true }).restore).toBe('exact');
-    expect(wake(left, at('2026-11-24T10:20:00'), { boot: true }).restore).toBe('today');
+    expect(wake(left, at('2026-11-24T10:20:00'), { boot: true }).restore).toBe('home');
   });
 
   it('stays exactly where it is on a wake with no record of going away', () => {
@@ -1342,9 +1361,9 @@ describe('wake (plan section 12)', () => {
         ...state.bench,
         ui: {
           at: TUE_1005.toISOString(),
-          tab: 'today',
-          stack: [],
-          focus: { returnTo: 'today' },
+          tab: 'home',
+          stack: [{ kind: 'day' }],
+          focus: { returnTo: 'home' },
           list: 'inbox',
           scroll: {},
         },
@@ -1360,22 +1379,28 @@ describe('wake (plan section 12)', () => {
       ...state,
       bench: {
         ...state.bench,
-        ui: { at: TUE_1005.toISOString(), tab: 'tasks', stack: [], list: 'inbox', scroll: {} },
+        ui: {
+          at: TUE_1005.toISOString(),
+          tab: 'home',
+          stack: [{ kind: 'day' }],
+          list: 'inbox',
+          scroll: {},
+        },
       },
     };
     expect(wake(killed, at('2026-11-24T10:10:00'), { boot: true }).restore).toBe('exact');
-    expect(wake(killed, at('2026-11-24T10:30:00'), { boot: true }).restore).toBe('today');
+    expect(wake(killed, at('2026-11-24T10:30:00'), { boot: true }).restore).toBe('home');
   });
 
-  it('on boot with nowhere recorded, opens on Today', () => {
+  it('on boot with nowhere recorded, opens on Home', () => {
     const state = scene('example', TUE_1005);
     const away = { ...state, bench: { ...state.bench, away: { since: TUE_1005.toISOString() } } };
-    expect(wake(away, plus(TUE_1005, 1), { boot: true }).restore).toBe('today');
+    expect(wake(away, plus(TUE_1005, 1), { boot: true }).restore).toBe('home');
   });
 
-  it('opens on Today when the day turned, even with no record of going away', () => {
+  it('opens on Home when the day turned, even with no record of going away', () => {
     const state = scene('example', TUE_1005);
-    expect(wake(state, at('2026-11-25T04:01:00')).restore).toBe('today');
+    expect(wake(state, at('2026-11-25T04:01:00')).restore).toBe('home');
   });
 
   it('spends the record of going away, and changes nothing when nothing moved', () => {
@@ -1461,7 +1486,13 @@ describe('two copies that differ only in where the person was', () => {
         ...reversed,
         drawer: { running: 'open', idle: 'folded' },
         away: { since: '2026-11-24T10:01:00.000Z' },
-        ui: { at: '2026-11-24T10:01:00.000Z', tab: 'tasks', stack: [], list: 'done', scroll: {} },
+        ui: {
+          at: '2026-11-24T10:01:00.000Z',
+          tab: 'home',
+          stack: [{ kind: 'day' }],
+          list: 'done',
+          scroll: {},
+        },
       },
     } as unknown as AppDomains;
     expect(Object.keys(other.bench)).not.toEqual(Object.keys(one.bench));

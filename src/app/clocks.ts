@@ -1,0 +1,108 @@
+// The clock of the Focus timer and of a mindfulness practice (ADR-058): what it
+// says at a moment, starting it, and stopping it. Pure, as actions.ts is. It is
+// kept as when it began, so nothing has to run for it to be right.
+//
+// Nothing here is counted, added up or compared. A stretch is written down as what
+// it was on and how long it lasted, whether or not it went to its end (ADR-038),
+// and a practice only when the person says they did it.
+
+import { loggingDay } from '../kernel/dates';
+import * as model from '../domains/tasks';
+import { pause } from './actions';
+import { putEntry, type Entry } from './entries';
+import type { AppDomains, Clock } from './state';
+
+const MINUTE = 60_000;
+/** How long after its end a clock still says so. After that it is put away. */
+export const LINGER = 15 * MINUTE;
+
+export interface ClockFacts {
+  clock: Clock;
+  ends: Date;
+  /** The time is up. */
+  over: boolean;
+  /** Whole minutes left, never nought while there is time left. */
+  left: number;
+  /** What is left of the bar, 1 to 0. */
+  p: number;
+}
+
+export function clockFacts(state: AppDomains, now: Date): ClockFacts | undefined {
+  const { clock } = state.bench;
+  if (clock === undefined) return undefined;
+  const ends = Date.parse(clock.startedAt) + clock.minutes * MINUTE;
+  // A phone's clock moved back does not give a clock more than its own length.
+  const left = Math.min(Math.max(0, ends - now.getTime()), clock.minutes * MINUTE);
+  return {
+    clock,
+    ends: new Date(ends),
+    over: left === 0,
+    left: Math.ceil(left / MINUTE),
+    p: left / (clock.minutes * MINUTE),
+  };
+}
+
+/** When what the clock says next changes: a minute of its own, or its end. */
+export function clockTurns(state: AppDomains, now: Date): number | undefined {
+  const facts = clockFacts(state, now);
+  if (facts === undefined || facts.over) return undefined;
+  return facts.ends.getTime() - (facts.left - 1) * MINUTE;
+}
+
+/** One stretch of the Focus timer, as it is kept. */
+export interface Stretch extends Entry {
+  at: string;
+  minutes: number;
+  what?: string;
+}
+
+/** The clock put away. What a stretch came to is written down, to the minute it stopped. */
+export function stopClock(state: AppDomains, now: Date): AppDomains {
+  const facts = clockFacts(state, now);
+  if (facts === undefined) return state;
+  const { clock: _clock, ...bench } = state.bench;
+  const next = { ...state, bench } as AppDomains;
+  const { clock } = facts;
+  if (clock.tool !== 'timer' || clock.rest) return next;
+  const ran = Math.min(now.getTime(), facts.ends.getTime()) - Date.parse(clock.startedAt);
+  const minutes = Math.round(ran / MINUTE);
+  if (minutes < 1) return next;
+  const date = loggingDay(new Date(clock.startedAt));
+  const stretch: Stretch = {
+    id: clock.startedAt,
+    at: clock.startedAt,
+    minutes,
+    ...(clock.what === undefined ? {} : { what: clock.what }),
+  };
+  return putEntry(next, 'timer', date, stretch, now);
+}
+
+/** A clock begins. One thing runs at a time, so a task that is running is paused. */
+export function startClock(
+  state: AppDomains,
+  clock: Omit<Clock, 'startedAt'>,
+  now: Date,
+): AppDomains {
+  const stopped = stopClock(state, now);
+  const running = model.running(stopped.tasks);
+  const quiet = running ? pause(stopped, running.id, now).state : stopped;
+  return {
+    ...quiet,
+    bench: { ...quiet.bench, clock: { ...clock, startedAt: now.toISOString() } },
+  };
+}
+
+/**
+ * Before a task's own clock starts, this one stops, for the same reason. The state
+ * comes back as it was when there is nothing to do.
+ */
+export const oneThing = (before: AppDomains, after: AppDomains, now: Date): AppDomains =>
+  after.bench.clock !== undefined && !model.running(before.tasks) && model.running(after.tasks)
+    ? stopClock(after, now)
+    : after;
+
+/** A clock whose time was up a while ago is put away, with nothing said. */
+export function settleClock(state: AppDomains, now: Date): AppDomains {
+  const facts = clockFacts(state, now);
+  return facts && now.getTime() - facts.ends.getTime() >= LINGER ? stopClock(state, now) : state;
+}

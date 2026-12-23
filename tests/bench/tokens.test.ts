@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -275,5 +275,56 @@ describe('every colour in the file', () => {
     const named =
       /(?:color|background|fill|stroke|border|outline)[a-z-]*:\s*[^;]*\b(red|orange|yellow|green|blue|purple|pink|crimson|tomato|gold)\b/i;
     expect(css).not.toMatch(named);
+  });
+});
+
+describe('on white places', () => {
+  const read = (name: string) =>
+    readFileSync(resolve(root, `src/bench/screens/${name}`), 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    );
+  const WHITE = ".app[data-places='white'][data-ground='place'] .screen";
+  const body = (selector: string) =>
+    rules
+      .filter((rule) => rule.selectors.includes(selector))
+      .map((rule) => rule.body)
+      .join(' ');
+
+  it('turns every main button charcoal, and the one beside it a tint, wherever they stand', () => {
+    expect(body(`${WHITE} .pill.white`)).toMatch(/background: var\(--charcoal\)/);
+    expect(body(`${WHITE} .pill.white`)).toMatch(/(?<!-)color: var\(--white\)/);
+    expect(body(`${WHITE} .pill.ash`)).toMatch(/background: var\(--tint-stone\)/);
+    expect(body(`${WHITE} .pill.ash`)).toMatch(/(?<!-)color: var\(--charcoal\)/);
+    expect(body(`${WHITE} .date`)).toMatch(/(?<!-)color: var\(--muted\)/);
+  });
+
+  it('leaves nothing the tools draw to the sheet’s stylesheet, which comes later or not at all', () => {
+    // report.css arrives with the clinician's sheet. A rule in it for a part of
+    // another tool's page would hold only for somebody who had opened that sheet.
+    const sheets = ['report.ts', 'paper.ts', 'prep-sheet.ts'];
+    const others = [
+      ...readdirSync(resolve(root, 'src/bench/screens'))
+        .filter((name) => name.endsWith('.ts') && !sheets.includes(name))
+        .map((name) => `screens/${name}`),
+      'frame.ts',
+      'controls.ts',
+      'ui.ts',
+    ]
+      .map((name) => readFileSync(resolve(root, 'src/bench', name), 'utf8'))
+      .join('\n');
+    const FRAME = ['app', 'screen', 'body', 'log'];
+    const elsewhere = (name: string) =>
+      new RegExp(`class: (['"\`])(?:[^'"\`]* )?${name}(?: [^'"\`]*)?\\1`).test(others);
+    const reaching = [...read('report.css').matchAll(/([^{}]+)\{[^{}]*\}/g)]
+      .flatMap((match) => match[1]!.split(','))
+      .map((selector) => selector.trim().replace(/\s+/g, ' '))
+      // A rule under the sheet itself reaches nothing else.
+      .filter((selector) => !selector.includes('.sheet)'))
+      .filter((selector) => {
+        const names = [...selector.matchAll(/\.([a-z][\w-]*)/g)].map((match) => match[1]!);
+        return names.length > 0 && names.every((name) => FRAME.includes(name) || elsewhere(name));
+      });
+    expect(reaching).toEqual([]);
   });
 });

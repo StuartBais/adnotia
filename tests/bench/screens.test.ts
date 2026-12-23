@@ -1,7 +1,7 @@
+import { HOME } from '../../src/app/strings';
 import { ABOUT } from '../../src/bench/words';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as model from '../../src/domains/tasks';
-import * as routineModel from '../../src/domains/routines';
 import { setOption } from '../../src/domains/options';
 import { EMAIL } from '../../src/bench/example';
 import type { AppDomains } from '../../src/app/state';
@@ -36,6 +36,9 @@ import {
   unmount,
   visibleText,
   type Mounted,
+  toDay,
+  toRoutines,
+  toTasks,
 } from './mount';
 
 // The screens of design/lantern/SPEC.md section 5, as built so far (plan
@@ -51,7 +54,9 @@ const MON_0912 = '2026-12-14T09:12:00';
 
 afterEach(unmount);
 
-const TABS = ['Today', 'Tasks', 'Routines', 'Tools'];
+const TABS = ['Home', 'Tools', 'Learn'];
+/** The day of tasks, opened from Home: its header row, as it is read. */
+const HEADER = ['Back to Home', 'All tasks', 'Me'];
 const id = (m: Mounted, key: string) => m.container.querySelector<HTMLElement>(`#${key}`);
 const emailOf = (state: AppDomains) =>
   state.tasks.find((task) => task.title === EMAIL && task.parentId === undefined)!;
@@ -130,8 +135,9 @@ describe('1 · Today, running (SPEC 5.1)', () => {
     const m = await mount(TUE_1005);
     expect(choices(m.container)).toBe(4);
     expect(readingOrder(m.container)).toEqual([
+      HEADER[0]!,
       'Tuesday 24 November',
-      'Me',
+      ...HEADER.slice(1),
       LIT,
       'Step done: Write the question',
       'Pause',
@@ -339,8 +345,9 @@ describe('7c · Paused (SPEC 5.7c)', () => {
     const m = await mount(TUE_1320, 'pauseLeft');
     expect(choices(m.container)).toBe(5);
     expect(readingOrder(m.container)).toEqual([
+      HEADER[0]!,
       'Tuesday 24 November',
-      'Me',
+      ...HEADER.slice(1),
       BLOCK,
       ASIDE,
       'Step done: Write the question',
@@ -382,7 +389,7 @@ describe('7c · Paused (SPEC 5.7c)', () => {
     expect(visibleText(m.container)).not.toContain('Paused');
     expect(nameOf(id(m, 'b-lit')!).startsWith('Timer stopped: Write the question.')).toBe(true);
     // One word for one thing, in the room the capsule has, drawn and said.
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     const capsule = id(m, 'b-capsule')!;
     expect(capsule.querySelector('.c1')?.textContent).toBe('StoppedWrite the question');
     expect(capsule.querySelector('.ptag')?.className).toBe('ptag stopped');
@@ -397,7 +404,7 @@ describe('7c · Paused (SPEC 5.7c)', () => {
     const m = await mount(TUE_1320, 'pauseLeft');
     expect(visibleText(m.container)).toContain('Paused · step 2 of 3');
     expect(visibleText(m.container)).not.toContain('Timer stopped');
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     expect(id(m, 'b-capsule')!.querySelector('.c1')?.textContent).toBe('PausedWrite the question');
   });
 
@@ -490,8 +497,9 @@ describe('7 · Nothing running (SPEC 5.7)', () => {
     const names = readingOrder(m.container);
     expect(
       inOrder(names, [
+        HEADER[0]!,
         'Tuesday 24 November',
-        'Me',
+        ...HEADER.slice(1),
         'Nothing running, free until 10:30',
         ITEM,
         'Start',
@@ -502,8 +510,9 @@ describe('7 · Nothing running (SPEC 5.7)', () => {
         ...TABS,
       ]),
     ).toEqual([
+      HEADER[0]!,
       'Tuesday 24 November',
-      'Me',
+      ...HEADER.slice(1),
       'Nothing running, free until 10:30',
       ITEM,
       'Start',
@@ -741,8 +750,9 @@ describe('7b · Nothing planned (SPEC 5.7b)', () => {
     const m = await mount(MON_0912, 'weeksAway');
     expect(choices(m.container)).toBe(2);
     expect(readingOrder(m.container)).toEqual([
+      HEADER[0]!,
       'Monday 14 December',
-      'Me',
+      ...HEADER.slice(1),
       'Nothing planned for today',
       'Anything without a date is in the inbox.',
       'Open the inbox',
@@ -754,7 +764,7 @@ describe('7b · Nothing planned (SPEC 5.7b)', () => {
   it('opens the inbox on Tasks', async () => {
     const m = await mount(MON_0912, 'weeksAway');
     press(m.container, 'Open the inbox');
-    expect(id(m, 't-tasks')?.getAttribute('aria-current')).toBe('page');
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     expect(m.container.querySelector('h1')?.textContent).toBe('Tasks');
   });
 
@@ -808,7 +818,7 @@ describe('2 · The rest of today, the drawer open (SPEC 5.2)', () => {
     const heading = m.container.querySelector('.drawer h1')!;
     expect(heading.textContent).toBe('Rest of today');
     expect(document.activeElement).toBe(heading);
-    expect(id(m, 't-today')?.getAttribute('aria-current')).toBe('page');
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     // What is under the drawer is neither read nor reached.
     expect(m.container.querySelector('.screen')?.hasAttribute('inert')).toBe(true);
   });
@@ -898,26 +908,29 @@ describe('2 · The rest of today, the drawer open (SPEC 5.2)', () => {
     expect(m.container.dataset['drawer']).toBe('half');
   });
 
-  it('folds when the current tab is tapped, and goes when another is', async () => {
+  it('folds and goes when a tab is tapped, the current one too', async () => {
     const m = await opened();
-    press(m.container, 'Today');
+    press(m.container, 'Home');
+    expect(m.container.dataset['drawer']).toBe('lip');
+    expect(id(m, 'b-lit')).toBeNull();
+    expect(m.container.querySelector('.screen h1')?.textContent).toBe(HOME.question);
+    toDay(m.container);
     expect(m.container.dataset['drawer']).toBe('folded');
-    expect(id(m, 'b-lit')).not.toBeNull();
     press(m.container, HANDLE);
-    press(m.container, 'Tasks');
-    expect(m.container.dataset['drawer']).toBe('folded');
-    expect(id(m, 't-tasks')?.getAttribute('aria-current')).toBe('page');
+    press(m.container, 'Tools');
+    expect(m.container.dataset['drawer']).toBe('lip');
+    expect(id(m, 't-tools')?.getAttribute('aria-current')).toBe('page');
   });
 
   it('opens over a place, which stays current', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
+    toTasks(m.container);
     press(m.container, HANDLE);
     expect(m.container.dataset['drawer']).toBe('open');
-    expect(id(m, 't-routines')?.getAttribute('aria-current')).toBe('page');
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     expect(m.container.querySelector('.fade')?.hasAttribute('hidden')).toBe(true);
     press(m.container, 'Hide the rest of today');
-    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Routines');
+    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Tasks');
   });
 
   it('opens a row’s task, folding the drawer', async () => {
@@ -936,10 +949,10 @@ describe('2 · The rest of today, the drawer open (SPEC 5.2)', () => {
     expect(titled(stateOf(m), 'Order printer ink').doneAt).toBeUndefined();
   });
 
-  it('opens Me from its header, folding the drawer', async () => {
+  it('opens Me from its header, putting the drawer away', async () => {
     const m = await opened();
     press(m.container, 'Me');
-    expect(m.container.dataset['drawer']).toBe('folded');
+    expect(m.container.dataset['drawer']).toBe('lip');
     expect(m.container.querySelector('.screen h1')?.textContent).toBe('Me');
   });
 
@@ -1013,14 +1026,14 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     expect(visibleText(m.container)).not.toMatch(/Family|Medication/);
   });
 
-  it('offers three choices while something runs, and two with nothing (SPEC 3)', async () => {
+  it('offers two choices while something runs, and one with nothing (SPEC 3)', async () => {
     for (const [scenario, count] of [
-      ['example', 3],
-      ['empty', 2],
+      ['example', 2],
+      ['empty', 1],
     ] as const) {
       const m = await mount(TUE_1005, scenario);
       press(m.container, 'Me');
-      // The rows, which are one list, the capsule while something runs, and capture.
+      // The rows, which are one list, and the capsule while something runs.
       expect(choices(m.container), scenario).toBe(count);
       unmount();
     }
@@ -1050,10 +1063,10 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
 
   it('is one list of three rows, a switch in each, within five choices (SPEC 3)', async () => {
     for (const [scenario, count] of [
-      ['example', 3],
-      ['pauseLeft', 3],
-      ['clockLeftRunning', 3],
-      ['empty', 2],
+      ['example', 2],
+      ['pauseLeft', 2],
+      ['clockLeftRunning', 2],
+      ['empty', 1],
     ] as const) {
       const m = await mount(TUE_1005, scenario);
       press(m.container, 'Me');
@@ -1069,7 +1082,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
         expect(row.querySelectorAll('[role="radio"]')).toHaveLength(2);
         expect(row.querySelectorAll('[role="radio"][aria-checked="true"]')).toHaveLength(1);
       }
-      // The list, capture, and the capsule while something runs or is paused.
+      // The list, and the capsule while something runs or is paused.
       expect(choices(m.container), scenario).toBe(count);
       unmount();
     }
@@ -1082,7 +1095,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       hintOf(group),
     ]);
     expect(hints).toEqual([
-      ['Places', 'Tasks, Routines, Library and Me. Today and Focus stay charcoal.'],
+      ['Places', 'Home and every page but Today and Focus, which stay charcoal.'],
       ['List what got done today', 'Adds Done today to the rest of today, after Anytime today.'],
       [
         'Motion',
@@ -1108,7 +1121,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     ]);
     expect(document.activeElement?.id).toBe('s-places-white');
     // Today stays charcoal.
-    press(m.container, 'Today');
+    toDay(m.container);
     expect(m.container.dataset['ground']).toBe('present');
   });
 
@@ -1117,14 +1130,14 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     expect(themeColour()).toBe('#222624');
     press(m.container, 'White');
     expect(themeColour()).toBe('#FFFFFF');
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     expect(themeColour()).toBe('#FFFFFF');
     press(m.container, /^Now: Write the question, step 2 of 3/);
     expect(m.container.dataset['focus']).toBe('open');
     expect(themeColour()).toBe('#222624');
     press(m.container, 'Back to Tasks');
     expect(themeColour()).toBe('#FFFFFF');
-    press(m.container, 'Today');
+    toDay(m.container);
     expect(themeColour()).toBe('#222624');
   });
 
@@ -1159,6 +1172,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
   it('turns on the real "List what got done today", and the open drawer lists it', async () => {
     const m = await settings();
     press(m.container, 'On');
+    toDay(m.container);
     press(m.container, /^Next, in 25 minutes/);
     expect(m.container.querySelector('.drawer')?.textContent).toContain('Done today');
     expect(readingOrder(m.container)).toContain('Bins out, done');
@@ -1184,8 +1198,8 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       expect(text).toContain(words);
     }
     // The scenario buttons are one list (SPEC 3, "a list counts once"):
-    // the list, Delete everything, the capsule, capture and the first version.
-    expect(choices(m.container)).toBe(5);
+    // the list, Delete everything, the capsule and the first version.
+    expect(choices(m.container)).toBe(4);
     // The first build is a link of its own, at its own address (ADR-056).
     expect(text).toContain(ABOUT.first);
     expect(id(m, 'm-first')?.getAttribute('href')).toBe('/app/');
@@ -1222,13 +1236,13 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     ]);
   });
 
-  it('starts empty from About, on nothing planned', async () => {
+  it('starts empty from About, and opens at Home', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Me');
     press(m.container, 'About this prototype');
     press(m.container, 'Start empty');
     expect(stateOf(m).tasks).toEqual([]);
-    expect(visibleText(m.container)).toContain('Nothing planned for today');
+    expect(m.container.querySelector('.screen h1')?.textContent).toBe(HOME.question);
     expect(m.container.dataset['drawer']).toBe('lip');
   });
 
@@ -1245,43 +1259,45 @@ describe('back, by Safari’s edge swipe or the back button (plan section 8)', (
   const HANDLE = /^Next, in 25 minutes: 10:30, Call the dentist/;
   const screenTitle = (m: Mounted) => m.container.querySelector('.screen h1')?.textContent;
 
-  it('closes the top level each time: the open drawer, then the pages under Me', async () => {
+  it('closes the top level each time: the open drawer, then the pages under it', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Me');
-    press(m.container, 'About this prototype');
+    toTasks(m.container);
+    press(m.container, 'Fix the bike light');
     press(m.container, HANDLE);
-    expect(historyDepth()).toBe(3);
+    expect(historyDepth()).toBe(4);
 
     goBack();
     expect(m.container.dataset['drawer']).toBe('folded');
     expect(document.activeElement).toBe(id(m, 'b-handle'));
-    expect(screenTitle(m)).toBe('About this prototype');
+    expect(screenTitle(m)).toBe('Fix the bike light');
     goBack();
-    expect(screenTitle(m)).toBe('Me');
+    expect(screenTitle(m)).toBe('Tasks');
     goBack();
     expect(id(m, 'b-lit')).not.toBeNull();
-    expect(id(m, 't-today')?.getAttribute('aria-current')).toBe('page');
+    goBack();
+    expect(screenTitle(m)).toBe(HOME.question);
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     expect(historyDepth()).toBe(0);
   });
 
   it('takes back the entry of a level closed here, so back never lands on nothing', async () => {
     const m = await mount(TUE_1005);
     press(m.container, HANDLE);
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     press(m.container, 'Hide the rest of today');
     vi.advanceTimersByTime(1);
-    expect(historyDepth()).toBe(0);
+    expect(historyDepth()).toBe(1);
 
     press(m.container, 'Me');
     press(m.container, 'If things are bad right now');
-    expect(historyDepth()).toBe(2);
+    expect(historyDepth()).toBe(3);
     press(m.container, 'Back to Me');
     vi.advanceTimersByTime(1);
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     // A tab clears the pages on the current one, and their entries with them.
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     vi.advanceTimersByTime(1);
-    expect(historyDepth()).toBe(0);
+    expect(historyDepth()).toBe(2);
     expect(screenTitle(m)).toBe('Tasks');
   });
 
@@ -1296,9 +1312,11 @@ describe('back, by Safari’s edge swipe or the back button (plan section 8)', (
       bench: { ...state.bench, ui: stored, away: { since: at(TUE_1005).toISOString() } },
     }));
     expect(screenTitle(again)).toBe('Me');
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     goBack();
     expect(id(again, 'b-lit')).not.toBeNull();
+    goBack();
+    expect(screenTitle(again)).toBe(HOME.question);
   });
 
   it('takes back past a reload as back to the tab, and closes the drawer after', async () => {
@@ -1314,11 +1332,14 @@ describe('back, by Safari’s edge swipe or the back button (plan section 8)', (
     expect(screenTitle(again)).toBe('Me');
     goBack();
     expect(id(again, 'b-lit')).not.toBeNull();
-    // Back once more lands on the earlier load's own entry for Today.
+    goBack();
+    expect(screenTitle(again)).toBe(HOME.question);
+    // Back once more lands on the earlier load's own entries, and is Home still.
     goBack();
     expect(historyDepth()).toBe(0);
-    expect(id(again, 'b-lit')).not.toBeNull();
+    expect(screenTitle(again)).toBe(HOME.question);
 
+    toDay(again.container);
     press(again.container, HANDLE);
     expect(again.container.dataset['drawer']).toBe('open');
     goBack();
@@ -1330,19 +1351,19 @@ describe('back, by Safari’s edge swipe or the back button (plan section 8)', (
     'takes history back once when About, over a task’s page, runs %s',
     async (name) => {
       const m = await mount(TUE_1005);
-      press(m.container, 'Tasks');
+      toTasks(m.container);
       press(m.container, 'Fix the bike light');
       press(m.container, 'Me');
       press(m.container, 'About this prototype');
-      expect(historyDepth()).toBe(3);
+      expect(historyDepth()).toBe(5);
       const go = vi.spyOn(history, 'go');
       press(m.container, name);
-      // The task's page went with the day, and Today came back: one move.
-      expect(go.mock.calls).toEqual([[-3]]);
+      // The task's page went with the day, and Home came back: one move.
+      expect(go.mock.calls).toEqual([[-5]]);
       go.mockRestore();
       vi.advanceTimersByTime(1);
       expect(historyDepth()).toBe(0);
-      expect(id(m, 't-today')?.getAttribute('aria-current')).toBe('page');
+      expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
       // Nothing is left owed, so the next back closes the next level.
       press(m.container, 'Me');
       expect(historyDepth()).toBe(1);
@@ -1356,22 +1377,22 @@ describe('back, by Safari’s edge swipe or the back button (plan section 8)', (
     const m = await mount(TUE_1005);
     press(m.container, 'Me');
     press(m.container, 'If things are bad right now');
-    expect(historyDepth()).toBe(2);
+    expect(historyDepth()).toBe(3);
     // The browser does nothing with the move back for Back to Me.
     const go = vi.spyOn(history, 'go').mockImplementationOnce(() => undefined);
     press(m.container, 'Back to Me');
     expect(screenTitle(m)).toBe('Me');
-    expect(historyDepth()).toBe(2);
+    expect(historyDepth()).toBe(3);
     // Given up on, the move is made again from where history really is.
     vi.advanceTimersByTime(MOVE_GIVE_UP);
     vi.advanceTimersByTime(5);
     expect(go.mock.calls).toEqual([[-1], [-1]]);
     go.mockRestore();
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     // So the next back closes Me rather than being taken for that move.
     goBack();
     expect(id(m, 'b-lit')).not.toBeNull();
-    expect(historyDepth()).toBe(0);
+    expect(historyDepth()).toBe(1);
   });
 
   it('moves history back one move at a time, landing each before the next', async () => {
@@ -1381,13 +1402,13 @@ describe('back, by Safari’s edge swipe or the back button (plan section 8)', (
     const go = vi.spyOn(history, 'go');
     press(m.container, 'Back to Me');
     // A second level closed before the first move lands waits for it.
-    press(m.container, 'Today');
+    toDay(m.container);
     expect(go.mock.calls).toEqual([[-1]]);
     // jsdom lands each traversal a few timer turns later.
     vi.advanceTimersByTime(5);
     expect(go.mock.calls).toEqual([[-1], [-1]]);
     go.mockRestore();
-    expect(historyDepth()).toBe(0);
+    expect(historyDepth()).toBe(1);
     expect(id(m, 'b-lit')).not.toBeNull();
     press(m.container, 'Me');
     goBack();
@@ -1397,21 +1418,24 @@ describe('back, by Safari’s edge swipe or the back button (plan section 8)', (
   it('hands the open drawer’s entry to the page a row or Me opens from it', async () => {
     const m = await mount(TUE_1005);
     press(m.container, HANDLE);
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     const moves = [vi.spyOn(history, 'go'), vi.spyOn(history, 'pushState')];
     press(m.container, 'Me');
     expect(screenTitle(m)).toBe('Me');
+    expect(historyDepth()).toBe(2);
+    // Nothing went back to be pushed again.
+    expect(moves[0]).not.toHaveBeenCalled();
+    expect(moves[1]).not.toHaveBeenCalled();
+    goBack();
+    expect(id(m, 'b-lit')).not.toBeNull();
+
     press(m.container, HANDLE);
     press(m.container, '10:30, Call the dentist, in 25 minutes, 10 minutes');
     expect(screenTitle(m)).toBe('Call the dentist');
     expect(historyDepth()).toBe(2);
-    // Opening the drawer over Me pushed once; nothing went back to be pushed again.
     expect(moves[0]).not.toHaveBeenCalled();
     expect(moves[1]).toHaveBeenCalledTimes(1);
     for (const move of moves) move.mockRestore();
-
-    goBack();
-    expect(screenTitle(m)).toBe('Me');
     goBack();
     expect(id(m, 'b-lit')).not.toBeNull();
   });
@@ -1428,17 +1452,17 @@ describe('back, by Safari’s edge swipe or the back button (plan section 8)', (
       bench: { ...state.bench, ui: stored, away: { since: at(TUE_1005).toISOString() } },
     }));
     expect(screenTitle(again)).toBe('Settings');
-    expect(historyDepth()).toBe(2);
-    // Three back at once, as from Safari's long-press list: past this load's
-    // Today onto the earlier load's entry for Me.
-    history.go(-3);
+    expect(historyDepth()).toBe(3);
+    // Four back at once, as from Safari's long-press list: past this load's
+    // Home onto one of the earlier load's entries.
+    history.go(-4);
     vi.advanceTimersByTime(1);
-    expect(id(again, 'b-lit')).not.toBeNull();
+    expect(screenTitle(again)).toBe(HOME.question);
     expect(historyDepth()).toBe(0);
     press(again.container, 'Me');
     expect(historyDepth()).toBe(1);
     goBack();
-    expect(id(again, 'b-lit')).not.toBeNull();
+    expect(screenTitle(again)).toBe(HOME.question);
   });
 });
 
@@ -1472,21 +1496,21 @@ describe('where focus lands as a page comes and goes (SPEC 11, reading order)', 
 
   it('lands back on the row a page was opened from, in Tasks, Routines and Tools', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressFocused(m, 'Fix the bike light');
     expect(focused()?.id).toBe('p-title');
     pressFocused(m, 'Back to Tasks');
     expect(nameOf(focused()!)).toBe('Fix the bike light');
 
-    press(m.container, 'Routines');
+    toRoutines(m.container);
     pressFocused(m, 'Leaving the house, 4 steps');
     pressFocused(m, 'Back to Routines');
     expect(nameOf(focused()!)).toBe('Leaving the house, 4 steps');
 
     press(m.container, 'Tools');
-    pressFocused(m, 'How we know, Why each tool is here, and how sure we are');
+    pressFocused(m, /^Exercise, /);
     pressFocused(m, 'Back to Tools');
-    expect(nameOf(focused()!)).toBe('How we know, Why each tool is here, and how sure we are');
+    expect(nameOf(focused()!)).toMatch(/^Exercise, /);
   });
 
   it('lands on the row after the edge swipe back too', async () => {
@@ -1506,7 +1530,7 @@ describe('where focus lands as a page comes and goes (SPEC 11, reading order)', 
     expect(focused()).toBe(titleOf(m));
     expect(focused()?.textContent).toBe('Me');
 
-    press(m.container, 'Today');
+    toDay(m.container);
     press(m.container, /^Next, in 25 minutes/);
     expect(m.container.dataset['drawer']).toBe('open');
     pressFocused(m, 'Me');
@@ -1515,7 +1539,7 @@ describe('where focus lands as a page comes and goes (SPEC 11, reading order)', 
 
   it('lands on the place’s title when a task opened from it is deleted', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Cancel the gym trial, 2 steps');
     press(m.container, 'More');
     press(m.container, 'Delete');
@@ -1530,7 +1554,7 @@ describe('the Now capsule (SPEC 4)', () => {
 
   it('rides the places, lifted on charcoal, and opens focus', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     const capsule = capsuleOf(m)!;
     expect(capsule.tagName).toBe('BUTTON');
     expect(capsule.classList.contains('lift')).toBe(true);
@@ -1551,14 +1575,14 @@ describe('the Now capsule (SPEC 4)', () => {
       ...state,
       bench: { ...state.bench, settings: { ...state.bench.settings, places: 'white' } },
     }));
-    press(m.container, 'Routines');
+    toRoutines(m.container);
     expect(capsuleOf(m)?.classList.contains('lift')).toBe(false);
     expect(m.container.dataset['places']).toBe('white');
   });
 
   it('counts up once the estimate is used up, and the name gives way', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     advance(m, 20);
     const capsule = capsuleOf(m)!;
     expect(capsule.querySelector('.c2 b')?.textContent).toBe('27 min so far');
@@ -1579,7 +1603,7 @@ describe('the Now capsule (SPEC 4)', () => {
 
   it('paused: the word where Now was, the minutes in white', async () => {
     const m = await mount(TUE_1320, 'pauseLeft');
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     const capsule = capsuleOf(m)!;
     expect(capsule.querySelector('.ptag')?.textContent).toBe('Paused');
     expect(capsule.querySelector('.nowtag')).toBeNull();
@@ -1591,7 +1615,7 @@ describe('the Now capsule (SPEC 4)', () => {
 
   it('paused with the estimate used up: "estimate 25" alone', async () => {
     const m = await mount(TUE_1005, 'clockLeftRunning');
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     const capsule = capsuleOf(m)!;
     expect(capsule.querySelector('.c2')?.textContent).toBe('estimate 25');
     expect(capsule.querySelector('.tn')).toBeNull();
@@ -1605,7 +1629,7 @@ describe('the Now capsule (SPEC 4)', () => {
       tasks = model.startWork(tasks, bins.id, new Date(now.getTime() - 7 * 60_000));
       return { ...state, tasks };
     });
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     const capsule = capsuleOf(m)!;
     expect(capsule.querySelector('.cstep')?.textContent).toBe('Book the boiler service');
     expect(capsule.querySelector('.c2')?.textContent).toBe('18 min left');
@@ -1621,10 +1645,9 @@ describe('the Now capsule (SPEC 4)', () => {
     expect(capsuleOf(m)).not.toBeNull();
     press(m.container, 'If things are bad right now');
     expect(capsuleOf(m)).toBeNull();
-    expect(id(m, 'b-capture')).not.toBeNull();
     unmount();
     const idle = await mount(TUE_0958, 'notStarted');
-    press(idle.container, 'Tasks');
+    toTasks(idle.container);
     expect(capsuleOf(idle)).toBeNull();
     // Without a capsule a place still ends on its drawn edge (answer 68).
     expect(idle.container.querySelector('.fade')?.hasAttribute('hidden')).toBe(false);
@@ -1632,16 +1655,21 @@ describe('the Now capsule (SPEC 4)', () => {
 });
 
 describe('the frame (SPEC 3)', () => {
-  it('has four tabs, the current one marked, and never a count', async () => {
+  it('has three tabs, the current one marked, and never a count', async () => {
     const m = await mount(TUE_1005);
     const tabs = [...m.container.querySelectorAll('nav button')];
     expect(tabs.map((tab) => tab.textContent)).toEqual(TABS);
-    expect(tabs.map((tab) => tab.getAttribute('aria-current'))).toEqual(['page', null, null, null]);
-    press(m.container, 'Routines');
-    expect(id(m, 't-routines')?.getAttribute('aria-current')).toBe('page');
+    expect(tabs.map((tab) => tab.getAttribute('aria-current'))).toEqual(['page', null, null]);
+    press(m.container, 'Tools');
+    expect(id(m, 't-tools')?.getAttribute('aria-current')).toBe('page');
+    // The day's list belongs to Tasks: elsewhere it is put away (ADR-058).
+    expect(m.container.dataset['drawer']).toBe('lip');
+    expect(m.container.dataset['bare']).toBe('');
+    toTasks(m.container);
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     expect(m.container.dataset['ground']).toBe('place');
-    expect(m.container.querySelector('h1')?.textContent).toBe('Routines');
-    // The drawer rests folded on a place, with the same Next line.
+    expect(m.container.querySelector('h1')?.textContent).toBe('Tasks');
+    // The drawer rests folded on the lists, with the same Next line.
     expect(m.container.dataset['drawer']).toBe('folded');
     expect(button(m.container, /^Next, in 25 minutes/)).toBeTruthy();
   });
@@ -1666,15 +1694,15 @@ describe('the frame (SPEC 3)', () => {
       press(m.container, 'Back to Me');
     }
     // A tab leaves Me for that place, the one it was pushed on included.
-    press(m.container, 'Today');
-    expect(current()).toEqual(['t-today']);
-    expect(id(m, 'b-lit')).not.toBeNull();
+    press(m.container, 'Home');
+    expect(current()).toEqual(['t-home']);
+    expect(m.container.querySelector('h1')?.textContent).toBe(HOME.question);
     expect(id(m, 'b-me')?.hasAttribute('aria-current')).toBe(false);
     // A page that is not under Me keeps naming where it returns to.
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, /Birthday present for Mum/);
     expect(drawnText(id(m, 'b-back')!)).toBe('Tasks');
-    expect(current()).toEqual(['t-tasks']);
+    expect(current()).toEqual(['t-home']);
   });
 
   it('keeps "If things are bad right now" two taps from anywhere', async () => {
@@ -1685,20 +1713,20 @@ describe('the frame (SPEC 3)', () => {
     expect(text).toContain('If you are in immediate danger, call your local emergency number.');
     expect(text).toContain('Samaritans');
     expect(m.container.querySelector('a[href^="tel:"]')).not.toBeNull();
-    // Its dial links count once, as a list does (SPEC 3): they, the link out
-    // for somewhere else (answer 15) and capture.
-    expect(choices(m.container)).toBe(3);
+    // Its dial links count once, as a list does (SPEC 3): they, and the link
+    // out for somewhere else (answer 15).
+    expect(choices(m.container)).toBe(2);
     press(m.container, 'Back to Me');
     expect(m.container.querySelector('h1')?.textContent).toBe('Me');
   });
 
-  it('loads a scenario from About and opens on Today', async () => {
+  it('loads a scenario from About and opens at Home', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Me');
     press(m.container, 'About this prototype');
     press(m.container, 'Load: weeks away');
-    expect(visibleText(m.container)).toContain('Nothing planned for today');
-    expect(id(m, 't-today')?.getAttribute('aria-current')).toBe('page');
+    expect(m.container.querySelector('h1')?.textContent).toBe(HOME.question);
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
   });
 
   it('deletes everything, after a confirm', async () => {
@@ -1707,48 +1735,55 @@ describe('the frame (SPEC 3)', () => {
     press(m.container, 'About this prototype');
     press(m.container, ABOUT.deleteAll);
     expect(stateOf(m).tasks).toEqual([]);
-    expect(visibleText(m.container)).toContain('What would you like help with?');
+    expect(stateOf(m).bench.tools).toBeUndefined();
+    expect(m.container.querySelector('h1')?.textContent).toBe(HOME.question);
+    expect(visibleText(m.container)).toContain(HOME.none);
   });
 
-  it('asks what is wanted the first time, with nothing stored (ADR-056, ADR-057)', async () => {
+  it('opens at Home the first time, asking for nothing (ADR-058)', async () => {
     const m = await mount(TUE_1005, 'nothing');
     expect(stateOf(m).tasks).toEqual([]);
-    expect(visibleText(m.container)).toContain('What would you like help with?');
+    expect(m.container.querySelector('h1')?.textContent).toBe(HOME.question);
+    expect(visibleText(m.container)).toContain(HOME.none);
     // The board's day is still a press away, for trying things.
     press(m.container, 'Me');
     press(m.container, 'About this prototype');
     press(m.container, 'Load the example day');
-    expect(button(m.container, /^Now: Write the question\./)).toBeTruthy();
+    expect(button(m.container, /^Now: Write the question,/)).toBeTruthy();
   });
 
   it('writes when it went away and where the person was, on hide', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     window.dispatchEvent(new Event('pagehide'));
     const bench = stateOf(m).bench;
     expect(bench.away).toEqual({ since: at(TUE_1005).toISOString() });
-    expect(bench.ui).toMatchObject({ tab: 'tasks', stack: [], at: at(TUE_1005).toISOString() });
+    expect(bench.ui).toMatchObject({
+      tab: 'home',
+      stack: [{ kind: 'day' }, { kind: 'lists' }],
+      at: at(TUE_1005).toISOString(),
+    });
   });
 
-  it('comes back exactly where it was after a short time, and to Today after longer', async () => {
+  it('comes back exactly where it was after a short time, and to Home after longer', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     window.dispatchEvent(new Event('pagehide'));
     m.clock.now = new Date(at(TUE_1005).getTime() + 5 * 60_000);
     window.dispatchEvent(new Event('pageshow'));
-    expect(id(m, 't-tasks')?.getAttribute('aria-current')).toBe('page');
+    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Tasks');
     expect(stateOf(m).bench.away).toBeUndefined();
 
     window.dispatchEvent(new Event('pagehide'));
     m.clock.now = new Date(at(TUE_1005).getTime() + 40 * 60_000);
     window.dispatchEvent(new Event('pageshow'));
-    expect(id(m, 't-today')?.getAttribute('aria-current')).toBe('page');
-    expect(id(m, 'b-lit')).not.toBeNull();
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
+    expect(m.container.querySelector('.screen h1')?.textContent).toBe(HOME.question);
   });
 
   it('keeps the Tasks list chosen after a short time, and opens the inbox after longer, as a reload does', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressTab(m.container, 'Done');
     window.dispatchEvent(new Event('pagehide'));
     m.clock.now = new Date(at(TUE_1005).getTime() + 5 * 60_000);
@@ -1758,18 +1793,19 @@ describe('the frame (SPEC 3)', () => {
     window.dispatchEvent(new Event('pagehide'));
     m.clock.now = new Date(at(TUE_1005).getTime() + 40 * 60_000);
     window.dispatchEvent(new Event('pageshow'));
-    expect(id(m, 't-today')?.getAttribute('aria-current')).toBe('page');
-    press(m.container, 'Tasks');
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
+    toTasks(m.container);
     expect(id(m, 'l-inbox')?.getAttribute('aria-selected')).toBe('true');
   });
 
-  it('closes a clock forgotten in the background, and opens on paused Today', async () => {
+  it('closes a clock forgotten in the background, and opens at Home with it stopped', async () => {
     const m = await mount(TUE_1005);
     window.dispatchEvent(new Event('pagehide'));
     m.clock.now = new Date(at(TUE_1005).getTime() + 45 * 60_000);
     window.dispatchEvent(new Event('pageshow'));
     const text = visibleText(m.container);
-    expect(text).toContain('Timer stopped');
+    expect(m.container.querySelector('.screen h1')?.textContent).toBe(HOME.question);
+    expect(text).toContain('Stopped');
     expect(text).toContain('estimate 25');
     expect(text).not.toMatch(/45|away|ago/);
   });
@@ -1876,7 +1912,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(m.container.querySelector('.capsule')).toBeNull();
     expect(themeColour()).toBe('#222624');
     // Today is not changed under it.
-    expect(id(m, 't-today')?.getAttribute('aria-current')).toBe('page');
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
   });
 
   it('says what it is in ash above the step, the bar edge to edge, +5 min beside the minutes', async () => {
@@ -2180,7 +2216,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
     ['Done itself, as VoiceOver leaves it', true],
   ])('Done over a place folds Focus back and lands on the handle, from %s', async (_, onDone) => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, CAPSULE);
     settle(m);
     press(m.container, 'Step done: Write the question');
@@ -2235,12 +2271,12 @@ describe('4 · Focus (SPEC 5.4)', () => {
 
   it('opens from the capsule on a place as "⌄ Tasks", and goes back there', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, CAPSULE);
     expect(m.container.dataset['focus']).toBe('open');
     const back = button(m.container, 'Back to Tasks');
     expect(back.textContent).toBe('Tasks');
-    expect(id(m, 't-tasks')?.getAttribute('aria-current')).toBe('page');
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     press(m.container, 'Back to Tasks');
     expect(screenTitle(m)).toBe('Tasks');
     expect(document.activeElement).toBe(id(m, 'b-capsule'));
@@ -2248,13 +2284,13 @@ describe('4 · Focus (SPEC 5.4)', () => {
 
   it('opens from the capsule on a page pushed on a tab, and goes back to that page', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
+    toRoutines(m.container);
     press(m.container, 'Me');
     press(m.container, CAPSULE);
-    press(m.container, 'Back to Routines');
+    press(m.container, 'Back to Me');
     expect(screenTitle(m)).toBe('Me');
-    // Me, pushed on Routines: no tab is current there (answer 72).
-    expect(id(m, 't-routines')?.hasAttribute('aria-current')).toBe(false);
+    // On Me no tab is current (answer 72).
+    expect(id(m, 't-home')?.hasAttribute('aria-current')).toBe(false);
   });
 
   it('opens from the capsule on the open drawer, and its way out returns to the open drawer (answer 7)', async () => {
@@ -2263,13 +2299,13 @@ describe('4 · Focus (SPEC 5.4)', () => {
     press(m.container, CAPSULE);
     expect(m.container.dataset['focus']).toBe('open');
     expect(m.container.dataset['drawer']).toBe('folded');
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     press(m.container, 'Back to Today');
     expect(m.container.dataset['focus']).toBeUndefined();
     expect(m.container.dataset['drawer']).toBe('open');
     expect(document.activeElement).toBe(id(m, 'b-capsule'));
     vi.advanceTimersByTime(1);
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     // Hide puts the drawer back where it rested before it was opened.
     press(m.container, 'Hide the rest of today');
     expect(id(m, 'b-lit')).not.toBeNull();
@@ -2316,7 +2352,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(id(m, 'b-stepdone')).toBe(stepDone);
     expect(stepDone?.classList.contains('enter')).toBe(false);
     press(m.container, 'Back to Today');
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     expect(id(m, 'b-capsule')?.classList.contains('enter')).toBe(true);
     press(m.container, CAPSULE);
     // Focus fades in whole, its buttons with it.
@@ -2333,28 +2369,28 @@ describe('4 · Focus (SPEC 5.4)', () => {
   it('is a level of its own in history: back closes it, as "⌄ Today" does', async () => {
     const m = await mount(TUE_1005);
     press(m.container, LIT);
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     goBack();
     expect(m.container.dataset['focus']).toBeUndefined();
     expect(id(m, 'b-lit')).not.toBeNull();
-    expect(historyDepth()).toBe(0);
+    expect(historyDepth()).toBe(1);
 
     settle(m);
     press(m.container, LIT);
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     press(m.container, 'Back to Today');
     vi.advanceTimersByTime(1);
-    expect(historyDepth()).toBe(0);
+    expect(historyDepth()).toBe(1);
   });
 
   it('closes before the page under it, and takes the entry of the drawer it folded', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Me');
+    toTasks(m.container);
     press(m.container, /^Next, in 25 minutes/);
-    expect(historyDepth()).toBe(2);
+    expect(historyDepth()).toBe(3);
     const moves = [vi.spyOn(history, 'go'), vi.spyOn(history, 'pushState')];
     press(m.container, CAPSULE);
-    expect(historyDepth()).toBe(2);
+    expect(historyDepth()).toBe(3);
     expect(moves[0]).not.toHaveBeenCalled();
     expect(moves[1]).not.toHaveBeenCalled();
     for (const move of moves) move.mockRestore();
@@ -2362,10 +2398,10 @@ describe('4 · Focus (SPEC 5.4)', () => {
     // Back from Focus is the open drawer it was opened from (answer 7).
     expect(m.container.dataset['focus']).toBeUndefined();
     expect(m.container.dataset['drawer']).toBe('open');
-    expect(historyDepth()).toBe(2);
+    expect(historyDepth()).toBe(3);
     goBack();
     expect(m.container.dataset['drawer']).toBe('folded');
-    expect(screenTitle(m)).toBe('Me');
+    expect(screenTitle(m)).toBe('Tasks');
     goBack();
     expect(id(m, 'b-lit')).not.toBeNull();
   });
@@ -2374,23 +2410,23 @@ describe('4 · Focus (SPEC 5.4)', () => {
     const m = await focused();
     press(m.container, 'Me');
     expect(m.container.dataset['focus']).toBeUndefined();
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     goBack();
     expect(m.container.dataset['focus']).toBe('open');
     expect(screenTitle(m)).not.toBe('Me');
     expect(document.activeElement).toBe(id(m, 'f-step'));
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     goBack();
     expect(m.container.dataset['focus']).toBeUndefined();
     expect(id(m, 'b-lit')).not.toBeNull();
-    expect(historyDepth()).toBe(0);
+    expect(historyDepth()).toBe(1);
   });
 
   it('Me opened another way does not lead back to Focus', async () => {
     const m = await focused();
     press(m.container, 'Me');
     // Left by a tab, not by back: that Me is gone, and the next is its own.
-    press(m.container, 'Today');
+    toDay(m.container);
     vi.advanceTimersByTime(1);
     expect(m.container.dataset['focus']).toBeUndefined();
     press(m.container, 'Me');
@@ -2413,7 +2449,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(m.container.dataset['focus']).toBeUndefined();
     expect(m.container.dataset['drawer']).toBe('open');
     expect(document.activeElement).toBe(id(m, 'b-capsule'));
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     press(m.container, 'Hide the rest of today');
     expect(m.container.dataset['drawer']).toBe('folded');
     expect(id(m, 'b-lit')).not.toBeNull();
@@ -2438,17 +2474,17 @@ describe('4 · Focus (SPEC 5.4)', () => {
       // The page's entry goes, as the pill's own move back lands.
       vi.advanceTimersByTime(1);
       expect(screenTitle(m), row).toBe('Me');
-      expect(historyDepth(), row).toBe(1);
+      expect(historyDepth(), row).toBe(2);
       goBack();
       expect(m.container.dataset['focus'], row).toBe('open');
       unmount();
     }
   });
 
-  it('comes back to Focus after a short time away, and to Today after longer', async () => {
+  it('comes back to Focus after a short time away, and to Home after longer', async () => {
     const m = await focused();
     window.dispatchEvent(new Event('pagehide'));
-    expect(stateOf(m).bench.ui?.focus).toEqual({ returnTo: 'today' });
+    expect(stateOf(m).bench.ui?.focus).toEqual({ returnTo: 'home' });
     m.clock.now = new Date(at(TUE_1005).getTime() + 5 * 60_000);
     window.dispatchEvent(new Event('pageshow'));
     expect(m.container.dataset['focus']).toBe('open');
@@ -2457,7 +2493,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
     m.clock.now = new Date(at(TUE_1005).getTime() + 30 * 60_000);
     window.dispatchEvent(new Event('pageshow'));
     expect(m.container.dataset['focus']).toBeUndefined();
-    expect(id(m, 'b-lit')).not.toBeNull();
+    expect(m.container.querySelector('.screen h1')?.textContent).toBe(HOME.question);
   });
 
   it('opens again on a reload in Focus', async () => {
@@ -2470,7 +2506,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
       bench: { ...state.bench, ui: stored, away: { since: at(TUE_1005).toISOString() } },
     }));
     expect(again.container.dataset['focus']).toBe('open');
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     goBack();
     expect(again.container.dataset['focus']).toBeUndefined();
   });
@@ -2569,7 +2605,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
 
   it('is a level of its own in history: back closes it and keeps the draft', async () => {
     const m = await captured();
-    expect(depth()).toBe(1);
+    expect(depth()).toBe(2);
     type(m, ASK);
     goBack();
     expect(m.container.dataset['sheet']).toBeUndefined();
@@ -2596,7 +2632,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     // Nothing is kept: the words went where they were going.
     expect(stateOf(m).bench.drafts.capture).toBeUndefined();
     expect(nameOf(disc(m))).toBe('Capture');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
   });
 
   it('lands without a ring after Save, Return and back, and the next key brings it back', async () => {
@@ -2727,7 +2763,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     expect(document.activeElement).toBe(field(m));
     expect(field(m).value).toBe(ASK);
     expect(said(m)).toBe('Undone. Now: Write the question');
-    expect(depth()).toBe(1);
+    expect(depth()).toBe(2);
   });
 
   it('Undo after Save to Today opens on Today again', async () => {
@@ -2745,13 +2781,13 @@ describe('5 · Capture (SPEC 5.5)', () => {
     type(m, ASK);
     press(m.container, 'Close');
     expect(m.container.dataset['sheet']).toBeUndefined();
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     expect(stateOf(m).bench.drafts.capture).toEqual({ text: ASK, to: 'inbox' });
     expect(nameOf(disc(m))).toBe('Capture, draft kept');
     expect(disc(m).querySelector('.draft-dot')?.getAttribute('aria-hidden')).toBe('true');
     // Back on the step, exactly where the person was.
     expect(document.activeElement).toBe(id(m, 'b-lit'));
-    expect(id(m, 't-today')?.getAttribute('aria-current')).toBe('page');
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     outlastSheet();
     expect(sheetOf(m).hidden).toBe(true);
     press(m.container, 'Capture, draft kept');
@@ -2812,7 +2848,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     expect(nameOf(disc(m))).toBe('Capture, draft kept');
     expect(document.activeElement).toBe(id(m, 'b-lit'));
     expect(id(m, 'b-lit')?.dataset['quiet']).toBeUndefined();
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
   });
 
   it('lets an empty draft go: no dot after closing with nothing in the field', async () => {
@@ -2833,7 +2869,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     expect(sheetOf(m).contains(document.activeElement)).toBe(false);
     expect(stateOf(m).bench.drafts.capture?.text).toBe(ASK);
     // The sheet's entry became Me's.
-    expect(depth()).toBe(1);
+    expect(depth()).toBe(2);
     press(m.container, 'If things are bad right now');
     expect(visibleText(m.container)).toContain('If things are bad right now');
   });
@@ -2886,7 +2922,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
         expect(m.container.querySelector(under)?.hasAttribute('inert'), under).toBe(true);
       }
       expect(m.container.querySelector('#b-capsule')).toBeNull();
-      expect(depth()).toBe(2);
+      expect(depth()).toBe(3);
     });
 
     it('closes back to the step in Focus', async () => {
@@ -2894,7 +2930,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
       press(m.container, 'Close');
       expect(m.container.dataset['focus']).toBe('open');
       expect(document.activeElement).toBe(id(m, 'f-step'));
-      expect(depth()).toBe(1);
+      expect(depth()).toBe(2);
     });
 
     it('saves back to Focus on the same step, its foot offering Undo', async () => {
@@ -2924,14 +2960,14 @@ describe('5 · Capture (SPEC 5.5)', () => {
       press(m.container, 'Me');
       expect(m.container.dataset['focus']).toBeUndefined();
       expect(m.container.querySelector('.screen h1')?.textContent).toBe('Me');
-      expect(depth()).toBe(1);
+      expect(depth()).toBe(2);
     });
   });
 
   describe('from a place', () => {
     it('carries the capsule on the sheet’s top edge, as a picture only', async () => {
       const m = await mount(TUE_1005);
-      press(m.container, 'Tasks');
+      toTasks(m.container);
       press(m.container, 'Capture');
       expect(m.container.dataset['sheet']).toBe('place');
       expect(m.container.dataset['ride']).toBe('');
@@ -2948,18 +2984,18 @@ describe('5 · Capture (SPEC 5.5)', () => {
 
     it('closes back to the disc, and the capsule is a button again', async () => {
       const m = await mount(TUE_1005);
-      press(m.container, 'Tasks');
+      toTasks(m.container);
       press(m.container, 'Capture');
       press(m.container, 'Close');
       expect(document.activeElement).toBe(id(m, 'b-capture'));
       expect(m.container.dataset['ride']).toBeUndefined();
       expect(id(m, 'b-capsule')?.tagName).toBe('BUTTON');
-      expect(id(m, 't-tasks')?.getAttribute('aria-current')).toBe('page');
+      expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     });
 
     it('saves back to the disc', async () => {
       const m = await mount(TUE_1005);
-      press(m.container, 'Tasks');
+      toTasks(m.container);
       press(m.container, 'Capture');
       type(m, ASK);
       press(m.container, 'Save');
@@ -2968,34 +3004,17 @@ describe('5 · Capture (SPEC 5.5)', () => {
       expect(drawnText(id(m, 'b-handle')!)).toContain('Saved to the inbox');
     });
 
-    it('rides no timer on the crisis page, where capture stays', async () => {
-      const m = await mount(TUE_1005);
-      press(m.container, 'Me');
-      press(m.container, 'If things are bad right now');
-      press(m.container, 'Capture');
-      expect(m.container.dataset['sheet']).toBe('place');
-      expect(sheetOf(m).querySelector('.capsule')).toBeNull();
-      expect(m.container.dataset['ride']).toBeUndefined();
-    });
-
-    it('has no Me above it on Me itself, where there is none to keep', async () => {
-      const m = await mount(TUE_1005);
-      press(m.container, 'Me');
-      press(m.container, 'Capture');
-      expect(id(m, 'c-me')).toBeNull();
-    });
-
     it('over the open drawer: Me above the sheet is the drawer’s, and closing keeps the drawer open', async () => {
       const m = await mount(TUE_1005);
       press(m.container, /^Next, in 25 minutes/);
       press(m.container, 'Capture');
       expect(m.container.dataset['sheet']).toBe('place');
       expect(m.container.dataset['ride']).toBe('');
-      expect(depth()).toBe(2);
+      expect(depth()).toBe(3);
       press(m.container, 'Close');
       expect(m.container.dataset['drawer']).toBe('open');
       expect(document.activeElement).toBe(id(m, 'b-capture'));
-      expect(depth()).toBe(1);
+      expect(depth()).toBe(2);
     });
 
     it('over the open drawer: Save says so on the Hide band, with Undo, and the drawer stays open', async () => {
@@ -3108,7 +3127,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
 
   it('opens on the inbox: the switcher, its helper line, and what has no date in the order it came', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     expect(m.container.querySelector('h1')?.textContent).toBe('Tasks');
     expect(switcherOf(m)).toEqual([
       ['Inbox', 'true'],
@@ -3147,10 +3166,11 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
 
   it('offers four choices, and reads them in SPEC 11’s order', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     expect(choices(m.container)).toBe(4);
     const order = readingOrder(m.container);
-    expect(order.slice(0, 7)).toEqual([
+    expect(order.slice(0, 8)).toEqual([
+      'Back to Today',
       'Tasks',
       'Me',
       'Inbox',
@@ -3159,14 +3179,14 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
       'Done',
       'Anything with no date waits here.',
     ]);
-    expect(order.slice(7, 11)).toEqual([
+    expect(order.slice(8, 12)).toEqual([
       // "Each a row button and a ring": the name first, then its tick.
       'Birthday present for Mum',
       'Mark done: Birthday present for Mum',
       'Cancel the gym trial, 2 steps',
       'Mark done: Cancel the gym trial',
     ]);
-    expect(order.slice(-7)).toEqual([
+    expect(order.slice(-6)).toEqual([
       'Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23.',
       'Capture',
       'Next, in 25 minutes: 10:30, Call the dentist. Rest of today',
@@ -3176,7 +3196,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
 
   it('moves along the switcher with the arrow keys, choosing as it goes', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     id(m, 'l-inbox')!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
     );
@@ -3193,7 +3213,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
     try {
       const m = await mount(TUE_1005);
       const list = () => m.container.querySelector<HTMLElement>('[data-scroll-key="tasks-inbox"]')!;
-      press(m.container, 'Tasks');
+      toTasks(m.container);
       expect(list().scrollTop).toBe(900);
       list().scrollTop = 300;
       press(m.container, 'Capture');
@@ -3206,8 +3226,8 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
       press(m.container, 'Back to Tasks');
       expect(list().scrollTop).toBe(300);
       // Opened again: the newest end.
-      press(m.container, 'Today');
-      press(m.container, 'Tasks');
+      toDay(m.container);
+      toTasks(m.container);
       expect(list().scrollTop).toBe(900);
       pressTab(m.container, 'Done');
       list;
@@ -3220,7 +3240,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
 
   it('ticks a ring in place, its disc the way back, and the Next line offers Undo', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Mark done: Fix the bike light');
     expect(titled(stateOf(m), 'Fix the bike light').doneAt).toBeDefined();
     expect(rowTitles(m)).toEqual(INBOX);
@@ -3239,10 +3259,10 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
 
   it('opens a row’s page pushed on Tasks, which stays current', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Cancel the gym trial, 2 steps');
     expect(id(m, 'p-title')?.textContent).toBe('Cancel the gym trial');
-    expect(id(m, 't-tasks')?.getAttribute('aria-current')).toBe('page');
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     expect(nameOf(id(m, 'b-back')!)).toBe('Back to Tasks');
     press(m.container, 'Back to Tasks');
     expect(switcherOf(m)[0]).toEqual(['Inbox', 'true']);
@@ -3250,7 +3270,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
 
   it('Today: the drawer’s list, the present in it with its Now tag, and what got done under Done', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressTab(m.container, 'Today');
     const labels = [...m.container.querySelectorAll('.screen .lbl')].map(
       (node) => node.textContent,
@@ -3283,7 +3303,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
 
   it('Today: says Paused where Now would be, for a task paused today', async () => {
     const m = await mount(TUE_1320, 'pauseLeft');
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressTab(m.container, 'Today');
     const email = id(m, `r-${emailOf(stateOf(m)).id}`)!;
     expect(nameOf(email)).toBe('Paused: Write the school email');
@@ -3293,7 +3313,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
 
   it('Today: ticking the running task finishes it, and Undo runs its clock again', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressTab(m.container, 'Today');
     press(m.container, 'Mark done: Write the school email');
     expect(model.running(stateOf(m).tasks)).toBeUndefined();
@@ -3317,7 +3337,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
       tasks = model.schedule(tasks, mum, { kind: 'anytime', date: '2026-11-26' });
       return { ...state, tasks };
     });
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressTab(m.container, 'Coming up');
     expect(drawnText(m.container.querySelector('.body .helper')!)).toBe(
       'Anything with a date after today waits here.',
@@ -3337,7 +3357,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
 
   it('Coming up and Done say only their helper line when they hold nothing', async () => {
     const m = await mount(TUE_1005, 'empty');
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressTab(m.container, 'Coming up');
     expect(m.container.querySelectorAll('.screen [data-row]')).toHaveLength(0);
     pressTab(m.container, 'Done');
@@ -3353,7 +3373,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
 
   it('Done: newest first, each a disc that un-ticks it, the row kept until the list is next opened', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Mark done: Fix the bike light');
     pressTab(m.container, 'Done');
     expect(rowTitles(m)).toEqual(['Fix the bike light', 'Bins out']);
@@ -3380,7 +3400,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
       ...state,
       bench: { ...state.bench, settings: { ...state.bench.settings, places: 'white' } },
     }));
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     expect(m.container.dataset['places']).toBe('white');
     expect(m.container.dataset['ground']).toBe('place');
     expect(m.container.querySelector('.capsule')?.classList.contains('lift')).toBe(false);
@@ -3392,7 +3412,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
 describe('the capsule’s scroll guard (SPEC 4, "Gestures")', () => {
   it('takes no tap for 150 ms after the list under it scrolled', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     m.container.querySelector('.body')!.dispatchEvent(new Event('scroll'));
     press(m.container, /^Now: Write the question, step 2 of 3/);
     expect(m.container.dataset['focus']).toBeUndefined();
@@ -3441,7 +3461,7 @@ describe('3a and 3b · A task opened while another runs (SPEC 5.3)', () => {
     expect(nameOf(id(m, 'b-handle')!)).toBe(
       'Next, in 25 minutes: 10:30, Call the dentist. Rest of today',
     );
-    expect(id(m, 't-today')?.getAttribute('aria-current')).toBe('page');
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
   });
 
   it('offers five choices, and reads them in SPEC 11’s order', async () => {
@@ -3537,7 +3557,7 @@ describe('3a and 3b · A task opened while another runs (SPEC 5.3)', () => {
 describe('8 · The running task’s own page (SPEC 5.8)', () => {
   async function own(scenario: 'example' | 'pauseLeft' = 'example', local = TUE_1005) {
     const m = await mount(local, scenario);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressTab(m.container, 'Today');
     press(
       m.container,
@@ -3647,7 +3667,7 @@ describe('8 · The running task’s own page (SPEC 5.8)', () => {
 
   it('done: a sage Done line, and "Not done after all"', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressTab(m.container, 'Done');
     // A done row says so (SPEC 11).
     press(m.container, 'Bins out, done');
@@ -3878,7 +3898,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     let top = 500;
     laidWith(667, () => top, 126);
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Capture');
     expect(m.container.dataset['ride']).toBe('');
     expect(m.container.dataset['noride']).toBeUndefined();
@@ -3896,16 +3916,9 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     // on the switcher (80–124) and the helper line under it (132–152).
     laidWith(667, () => 172, 126, { tswitch: 124, helper: 152 });
     const short = await mount(TUE_1005);
-    press(short.container, 'Tasks');
+    toTasks(short.container);
     press(short.container, 'Capture');
     expect(short.container.dataset['ride']).toBe('');
-    expect(short.container.dataset['noride']).toBe('');
-    press(short.container, 'Close');
-    // Routines has no switcher: its helper line ends at 100, and 94 is over it.
-    press(short.container, 'Routines');
-    expect(short.container.querySelector('.screen .tswitch')).toBeNull();
-    expect(short.container.querySelector('.screen .helper')).not.toBeNull();
-    press(short.container, 'Capture');
     expect(short.container.dataset['noride']).toBe('');
     unmount();
     vi.restoreAllMocks();
@@ -3913,42 +3926,10 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     // the helper line ending at 158. It rides, over the rows.
     laidWith(844, () => 278, 126, { tswitch: 124, helper: 158 });
     const tall = await mount(TUE_1005);
-    press(tall.container, 'Tasks');
+    toTasks(tall.container);
     press(tall.container, 'Capture');
     expect(tall.container.dataset['ride']).toBe('');
     expect(tall.container.dataset['noride']).toBeUndefined();
-  });
-
-  it('capture’s capsule rides over Settings, whose helper lines belong to its rows', async () => {
-    // The board's height: the sheet from 278, the capsule at 200–264. Each
-    // setting's helper line is laid out under that, ending at 500: a row's
-    // own line, not what heads the place, so the capsule rides as elsewhere.
-    laidWith(844, () => 278, 126, { tswitch: 124, helper: 500 });
-    const m = await mount(TUE_1005);
-    press(m.container, 'Me');
-    press(m.container, 'Settings');
-    expect(m.container.querySelector('.screen .setting .helper')).not.toBeNull();
-    press(m.container, 'Capture');
-    expect(m.container.dataset['ride']).toBe('');
-    expect(m.container.dataset['noride']).toBeUndefined();
-  });
-
-  it('capture’s capsule does not ride over the title of a page under Me', async () => {
-    // An SE: the capture sheet from 172, so the capsule would stand at 94–158,
-    // on the title "Settings" or "About this prototype" (88–126).
-    laidWith(667, () => 172, 126);
-    const m = await mount(TUE_1005);
-    press(m.container, 'Me');
-    press(m.container, 'Settings');
-    expect(m.container.querySelector('.screen .page-title')).not.toBeNull();
-    press(m.container, 'Capture');
-    expect(m.container.dataset['ride']).toBe('');
-    expect(m.container.dataset['noride']).toBe('');
-    press(m.container, 'Close');
-    press(m.container, 'Me');
-    press(m.container, 'About this prototype');
-    press(m.container, 'Capture');
-    expect(m.container.dataset['noride']).toBe('');
   });
 
   it('a choice takes effect at once, and Done closes it, back on the pill', async () => {
@@ -4023,7 +4004,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
 
   it('the arrow keys move the check and focus together, round the rows', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Fix the bike light');
     press(m.container, /^When: /);
     const key = (name: string) =>
@@ -4073,7 +4054,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
 
   it('focus on −5 as it goes lands on the minutes, which say why', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Return the library books, 15 minutes');
     press(m.container, /^When: /);
     id(m, 'w-less')!.focus();
@@ -4191,7 +4172,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
 
   it('Delete: confirms, says what goes, and the page drops back with its level (answer 11)', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     const base = depth();
     press(m.container, 'Cancel the gym trial, 2 steps');
     press(m.container, 'More');
@@ -4214,7 +4195,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
 
   it('Delete leaves six seconds of Undo, which puts the task back with its steps where it was', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     const before = stateOf(m).tasks;
     const rows = rowTitles(m);
     press(m.container, 'Cancel the gym trial, 2 steps');
@@ -4233,7 +4214,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
 
   it('Delete’s Undo goes after six seconds, and the task stays gone', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Fix the bike light');
     press(m.container, 'More');
     press(m.container, 'Delete');
@@ -4265,7 +4246,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
 
   it('Delete is the newer undoable tap: it replaces an Undo about another task', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Mark done: Fix the bike light');
     press(m.container, 'Cancel the gym trial, 2 steps');
     press(m.container, 'More');
@@ -4277,7 +4258,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
 
   it('opens over the running task’s own page with nothing riding its edge', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressTab(m.container, 'Today');
     press(m.container, 'Now: Write the school email');
     press(m.container, 'Note: When is the permission slip due?');
@@ -4289,266 +4270,21 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
   });
 });
 
-describe('9 · Routines (SPEC 5.9)', () => {
-  const HANDLE = 'Next, in 25 minutes: 10:30, Call the dentist. Rest of today';
-  /** Each row as drawn: its title, its second line, and "Ran today" where it shows. */
-  const rowsOf = (m: Mounted) =>
-    [...m.container.querySelectorAll('.screen [data-row]')].map((row) =>
-      [...row.querySelectorAll('.rt > span, .rt > small, .ran')].map(drawnText).join(' · '),
-    );
-
-  it('lists the routines under the helper line, Morning saying only that it ran today', async () => {
-    const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
-    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Routines');
-    expect(id(m, 't-routines')?.getAttribute('aria-current')).toBe('page');
-    expect(drawnText(m.container.querySelector('.body .helper')!)).toBe(
-      'Open a routine to see its steps.',
-    );
-    expect(rowsOf(m)).toEqual([
-      'Morning · 6 steps · Ran today',
-      'Leaving the house · 4 steps',
-      'Evening wind-down · 5 steps',
-      'Sunday reset · 7 steps',
-    ]);
-    // No ring: a routine is not ticked from the list. Each row says by its
-    // chevron that it opens the routine; "Ran today" is a check and words.
-    expect(m.container.querySelectorAll('.screen .ring, .screen .disc')).toHaveLength(0);
-    expect(m.container.querySelectorAll('.screen .rrow.routine use[href="#i-right"]')).toHaveLength(
-      4,
-    );
-    expect(m.container.querySelectorAll('.screen .ran')).toHaveLength(1);
-    expect(m.container.querySelector('.screen .ran use')?.getAttribute('href')).toBe('#i-check-s');
-    expect(drawnText(id(m, 'r-new')!)).toBe('New routine');
-    // The capsule rides it, lifted on charcoal, over the fade.
-    expect(m.container.querySelector('.capsule')?.classList.contains('lift')).toBe(true);
-    expect(m.container.querySelector('.fade')?.hasAttribute('hidden')).toBe(false);
-  });
-
-  it('names each row in SPEC 11’s words, with its hint', async () => {
-    const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
-    const rows = [...m.container.querySelectorAll<HTMLElement>('.screen [data-row] .rowbtn')];
-    expect(rows.map(nameOf)).toEqual([
-      'Morning, 6 steps, ran today',
-      'Leaving the house, 4 steps',
-      'Evening wind-down, 5 steps',
-      'Sunday reset, 7 steps',
-    ]);
-    expect(rows.map(hintOf)).toEqual(Array(4).fill('Opens the routine.'));
-  });
-
-  it('offers four choices, and reads them in SPEC 11’s order', async () => {
-    const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
-    expect(choices(m.container)).toBe(4);
-    expect(readingOrder(m.container)).toEqual([
-      'Routines',
-      'Me',
-      'Open a routine to see its steps.',
-      'Morning, 6 steps, ran today',
-      'Leaving the house, 4 steps',
-      'Evening wind-down, 5 steps',
-      'Sunday reset, 7 steps',
-      'New routine',
-      'Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23.',
-      'Capture',
-      HANDLE,
-      ...TABS,
-    ]);
-  });
-
-  it('says "Ran today" only for a run finished today, and lets it go at 04:00', async () => {
-    const m = await mount(TUE_1005, 'example', (state, now) => {
-      // Evening wind-down begun and left unfinished: it did not run, and
-      // nothing says so either.
-      const evening = state.routines.routines[2]!;
-      return {
-        ...state,
-        routines: {
-          ...state.routines,
-          runs: routineModel.startRun(state.routines.runs, evening, now),
-        },
-      };
-    });
-    press(m.container, 'Routines');
-    expect(rowsOf(m)[0]).toBe('Morning · 6 steps · Ran today');
-    expect(rowsOf(m)[2]).toBe('Evening wind-down · 5 steps');
-    m.clock.now = at('2026-11-25T04:01:00');
-    vi.advanceTimersByTime(60_000);
-    // Held as it stood until the next touch (answer 4), then let go.
-    expect(rowsOf(m)[0]).toBe('Morning · 6 steps · Ran today');
-    m.container.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Routines');
-    expect(m.container.querySelectorAll('.screen .ran')).toHaveLength(0);
-    expect(rowsOf(m)[0]).toBe('Morning · 6 steps');
-    expect(nameOf(id(m, 'rt-' + stateOf(m).routines.routines[0]!.id)!)).toBe('Morning, 6 steps');
-  });
-
-  it('on white places: the same list, the capsule the one dark thing', async () => {
-    const m = await mount(TUE_1005, 'example', (state) => ({
-      ...state,
-      bench: { ...state.bench, settings: { ...state.bench.settings, places: 'white' } },
-    }));
-    press(m.container, 'Routines');
-    expect(m.container.dataset['places']).toBe('white');
-    expect(m.container.dataset['ground']).toBe('place');
-    expect(m.container.querySelector('.capsule')?.classList.contains('lift')).toBe(false);
-    expect(rowsOf(m)).toHaveLength(4);
-    expect(choices(m.container)).toBe(4);
-  });
-
-  it('with nothing running carries no capsule: the list, New routine and capture', async () => {
-    const m = await mount(TUE_0958, 'notStarted');
-    press(m.container, 'Routines');
-    expect(m.container.querySelector('.capsule')).toBeNull();
-    expect(choices(m.container)).toBe(3);
-  });
-
-  it('with no routines says only its helper line, and still offers New routine', async () => {
-    const m = await mount(TUE_1005, 'empty');
-    press(m.container, 'Routines');
-    expect(rowsOf(m)).toEqual([]);
-    expect(m.container.querySelector('.screen [data-list]')).toBeNull();
-    expect(readingOrder(m.container).slice(0, 4)).toEqual([
-      'Routines',
-      'Me',
-      'Open a routine to see its steps.',
-      'New routine',
-    ]);
-  });
-});
-
-describe('a routine’s own page, without running (SPEC 12; owner default 10)', () => {
-  const LEAVING = 'Leaving the house, 4 steps';
-  /** A step on the rail as drawn: its number, its title, and its minutes where set. */
-  const railDrawn = (li: Element) =>
-    [...li.querySelectorAll('.mk, .s, .sm')].map(drawnText).join(' · ');
-  const opened = async (at = TUE_1005, scenario: 'example' | 'notStarted' = 'example') => {
-    const m = await mount(at, scenario);
-    press(m.container, 'Routines');
-    press(m.container, LEAVING);
-    return m;
-  };
-
-  it('opens pushed on Routines, which stays current: its name, and that running one is not here', async () => {
-    const m = await opened();
-    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Leaving the house');
-    expect(id(m, 't-routines')?.getAttribute('aria-current')).toBe('page');
-    expect(nameOf(id(m, 'b-back')!)).toBe('Back to Routines');
-    const sentences = [...m.container.querySelectorAll('.page .sentence')].map(drawnText);
-    expect(sentences).toEqual(['Running a routine is not in this prototype.']);
-    // Nothing offers to start it: no Start, no Start this instead.
-    expect(controls(m.container).map(nameOf)).not.toContain('Start');
-    expect(controls(m.container).map(nameOf)).not.toContain('Start this instead');
-    // The capsule rides the page, as on any other page that is not the present's.
-    expect(m.container.querySelector('#b-capsule')).not.toBeNull();
-  });
-
-  it('shows its steps on the rail, with their minutes where a step is timed', async () => {
-    const m = await opened();
-    const rail = [...m.container.querySelectorAll('.rail li')];
-    expect(rail.map(railDrawn)).toEqual([
-      '1 · Keys, phone and wallet · 1 min',
-      '2 · Put shoes on · 2 min',
-      '3 · Coat on · 1 min',
-      '4 · Lock the back door · 1 min',
-    ]);
-    expect(rail.map((li) => readText(li))).toEqual([
-      'Step 1: Keys, phone and wallet, 1 minute',
-      'Step 2: Put shoes on, 2 minutes',
-      'Step 3: Coat on, 1 minute',
-      'Step 4: Lock the back door, 1 minute',
-    ]);
-    // Nothing on the rail is a control: the page keeps to its choices.
-    expect(m.container.querySelectorAll('.rail button')).toHaveLength(0);
-  });
-
-  it('offers two choices, the capsule and capture, and reads top to bottom', async () => {
-    const m = await opened();
-    expect(choices(m.container)).toBe(2);
-    expect(readingOrder(m.container)).toEqual([
-      'Back to Routines',
-      'Me',
-      'Leaving the house',
-      'Running a routine is not in this prototype.',
-      'Steps',
-      'Step 1: Keys, phone and wallet, 1 minute',
-      'Step 2: Put shoes on, 2 minutes',
-      'Step 3: Coat on, 1 minute',
-      'Step 4: Lock the back door, 1 minute',
-      'Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23.',
-      'Capture',
-      'Next, in 25 minutes: 10:30, Call the dentist. Rest of today',
-      ...TABS,
-    ]);
-  });
-
-  it('with nothing running says the same one sentence, and a step with no minutes says none', async () => {
-    const m = await mount(TUE_0958, 'notStarted');
-    press(m.container, 'Routines');
-    press(m.container, 'Morning, 6 steps, ran today');
-    expect([...m.container.querySelectorAll('.page .sentence')].map(drawnText)).toEqual([
-      'Running a routine is not in this prototype.',
-    ]);
-    expect(railDrawn(m.container.querySelector('.rail li')!)).toBe('1 · Open the curtains');
-    expect(readText(m.container.querySelector('.rail li')!)).toBe('Step 1: Open the curtains');
-    expect(m.container.querySelector('.capsule')).toBeNull();
-  });
-
-  it('is a level of its own in history: back goes back to Routines, as its back pill does', async () => {
-    const m = await opened();
-    expect(historyDepth()).toBe(1);
-    goBack();
-    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Routines');
-    expect(historyDepth()).toBe(0);
-    press(m.container, LEAVING);
-    press(m.container, 'Back to Routines');
-    vi.advanceTimersByTime(1);
-    expect(historyDepth()).toBe(0);
-    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Routines');
-  });
-
-  it('keeps help two taps away: Me over the page, then back to it', async () => {
-    const m = await opened();
-    press(m.container, 'Me');
-    expect(historyDepth()).toBe(2);
-    expect(button(m.container, 'If things are bad right now')).toBeTruthy();
-    goBack();
-    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Leaving the house');
-  });
-
-  it('"+ New routine" opens a page that says making one is not in this prototype', async () => {
-    const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
-    press(m.container, 'New routine');
-    expect(m.container.querySelector('.screen h1')?.textContent).toBe('New routine');
-    expect(nameOf(id(m, 'b-back')!)).toBe('Back to Routines');
-    expect([...m.container.querySelectorAll('.page .sentence')].map(drawnText)).toEqual([
-      'Making a routine is not in this prototype.',
-    ]);
-    expect(choices(m.container)).toBe(2);
-    expect(historyDepth()).toBe(1);
-    goBack();
-    expect(m.container.querySelector('.screen h1')?.textContent).toBe('Routines');
-  });
-});
-
 describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
   // Under 15 minutes away, exactly where the person was, level by level: the
   // tab, its list and its scroll, the pages pushed on it, Focus, and what an
-  // open sheet held. After that, Today. Each reload goes away as Safari does
+  // open sheet held. After that, Home. Each reload goes away as Safari does
   // and boots from exactly what was stored.
   const title = (m: Mounted) => m.container.querySelector('.screen h1')?.textContent;
-  const onToday = (m: Mounted) => {
-    expect(id(m, 'b-lit')).not.toBeNull();
-    expect(id(m, 't-today')?.getAttribute('aria-current')).toBe('page');
+  const atHome = (m: Mounted) => {
+    expect(title(m)).toBe(HOME.question);
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     expect(historyDepth()).toBe(0);
   };
 
-  it('the tab, its list and where the list was scrolled; Today after 15 minutes', async () => {
+  it('the tab, its list and where the list was scrolled; Home after 15 minutes', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     pressTab(m.container, 'Today');
     m.container.querySelector<HTMLElement>('[data-scroll-key="tasks-today"]')!.scrollTop = 120;
     const again = await reload(m, 14);
@@ -4557,16 +4293,16 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     expect(
       again.container.querySelector<HTMLElement>('[data-scroll-key="tasks-today"]')!.scrollTop,
     ).toBe(120);
-    expect(historyDepth()).toBe(0);
+    expect(historyDepth()).toBe(2);
     const later = await reload(again, 15);
-    onToday(later);
-    press(later.container, 'Tasks');
+    atHome(later);
+    toTasks(later.container);
     expect(id(later, 'l-inbox')?.getAttribute('aria-selected')).toBe('true');
   });
 
   it('the Tasks list under a pushed page, scrolled where it was when back finds it', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     const inbox = () => m.container.querySelector<HTMLElement>('[data-scroll-key="tasks-inbox"]')!;
     inbox().scrollTop = 80;
     press(m.container, 'Cancel the gym trial, 2 steps');
@@ -4581,30 +4317,30 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
 
   it('a routine’s page pushed on Routines, with its entry, so back goes to the list', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
+    toRoutines(m.container);
     press(m.container, 'Leaving the house, 4 steps');
     const again = await reload(m, 10);
     expect(title(again)).toBe('Leaving the house');
-    expect(id(again, 't-routines')?.getAttribute('aria-current')).toBe('page');
-    expect(historyDepth()).toBe(1);
+    expect(id(again, 't-home')?.getAttribute('aria-current')).toBe('page');
+    expect(historyDepth()).toBe(2);
     goBack();
     expect(title(again)).toBe('Routines');
     press(again.container, 'Leaving the house, 4 steps');
-    onToday(await reload(again, 30));
+    atHome(await reload(again, 30));
   });
 
-  it('two pages deep: Me over a page of Tools, each back a page', async () => {
+  it('two pages deep: Me over a page of Learn, each back a page', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tools');
-    press(m.container, 'How we know, Why each tool is here, and how sure we are');
+    press(m.container, 'Learn');
+    press(m.container, /^What is not here/);
     press(m.container, 'Me');
     const again = await reload(m, 5);
     expect(title(again)).toBe('Me');
     expect(historyDepth()).toBe(2);
     goBack();
-    expect(title(again)).toBe('How we know');
+    expect(title(again)).toBe('What is not here');
     goBack();
-    expect(title(again)).toBe('Tools');
+    expect(title(again)).toBe('Learn');
   });
 
   it('the open drawer, over Today, a place or a page, with its entry, so back folds it first', async () => {
@@ -4615,49 +4351,50 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     press(m.container, /^Next/);
     const today = await reload(m, 5);
     open(today);
-    expect(id(today, 't-today')?.getAttribute('aria-current')).toBe('page');
-    expect(historyDepth()).toBe(1);
+    expect(id(today, 't-home')?.getAttribute('aria-current')).toBe('page');
+    expect(historyDepth()).toBe(2);
     goBack();
     folded(today);
     expect(id(today, 'b-lit')).not.toBeNull();
-    expect(historyDepth()).toBe(0);
+    expect(historyDepth()).toBe(1);
     // Over a place, which stays current under it.
-    press(today.container, 'Routines');
+    toTasks(today.container);
     press(today.container, /^Next/);
     const place = await reload(today, 5);
     open(place);
-    expect(id(place, 't-routines')?.getAttribute('aria-current')).toBe('page');
-    expect(historyDepth()).toBe(1);
+    expect(id(place, 't-home')?.getAttribute('aria-current')).toBe('page');
+    expect(historyDepth()).toBe(3);
     goBack();
     folded(place);
-    expect(title(place)).toBe('Routines');
-    expect(historyDepth()).toBe(0);
+    expect(title(place)).toBe('Tasks');
+    expect(historyDepth()).toBe(2);
     // Over a page pushed on the place: back goes the drawer first, then the page.
-    press(place.container, 'Leaving the house, 4 steps');
+    press(place.container, 'Fix the bike light');
     press(place.container, /^Next/);
     const page = await reload(place, 5);
     open(page);
-    expect(historyDepth()).toBe(2);
+    expect(historyDepth()).toBe(4);
     goBack();
     folded(page);
-    expect(title(page)).toBe('Leaving the house');
+    expect(title(page)).toBe('Fix the bike light');
     goBack();
-    expect(title(page)).toBe('Routines');
-    expect(historyDepth()).toBe(0);
+    expect(title(page)).toBe('Tasks');
+    expect(historyDepth()).toBe(2);
   });
 
-  it('after 15 minutes, a drawer left open comes back folded, so Today opens on the lantern (answer 8)', async () => {
+  it('after 15 minutes, a drawer left open comes back folded, so Tasks opens on the lantern (answer 8)', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
-    press(m.container, 'Leaving the house, 4 steps');
+    toTasks(m.container);
+    press(m.container, 'Fix the bike light');
     press(m.container, /^Next/);
     expect(m.container.dataset['drawer']).toBe('open');
     const later = await reload(m, 20);
-    expect(id(later, 't-today')?.getAttribute('aria-current')).toBe('page');
-    expect(later.container.dataset['drawer']).toBe('folded');
+    expect(id(later, 't-home')?.getAttribute('aria-current')).toBe('page');
     expect(stateOf(later).bench.drawer.running).toBe('folded');
     expect(historyDepth()).toBe(0);
-    onToday(later);
+    atHome(later);
+    toDay(later.container);
+    expect(later.container.dataset['drawer']).toBe('folded');
   });
 
   it('after 15 minutes with nothing running, an open drawer comes back at half, and one left folded stays folded', async () => {
@@ -4665,6 +4402,7 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     press(m.container, 'Rest of today');
     expect(m.container.dataset['drawer']).toBe('open');
     const later = await reload(m, 20);
+    toDay(later.container);
     expect(later.container.dataset['drawer']).toBe('half');
     expect(stateOf(later).bench.drawer.idle).toBe('half');
 
@@ -4677,12 +4415,13 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     });
     expect(again.container.dataset['drawer']).toBe('folded');
     const longer = await reload(again, 20);
+    toDay(longer.container);
     expect(longer.container.dataset['drawer']).toBe('folded');
   });
 
   it('a task’s page, and the words left in its "Add a step" field', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Cancel the gym trial, 2 steps');
     id(m, 'p-addstep')!.click();
     const input = id(m, 'p-stepfield') as HTMLInputElement;
@@ -4691,31 +4430,31 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     const again = await reload(m, 5);
     expect(title(again)).toBe('Cancel the gym trial');
     expect((id(again, 'p-stepfield') as HTMLInputElement).value).toBe('Find the contract');
-    expect(historyDepth()).toBe(1);
-    // After longer, Today; the words are still kept for the field.
+    expect(historyDepth()).toBe(3);
+    // After longer, Home; the words are still kept for the field.
     const later = await reload(again, 20);
-    onToday(later);
-    press(later.container, 'Tasks');
+    atHome(later);
+    toTasks(later.container);
     press(later.container, 'Cancel the gym trial, 2 steps');
     expect((id(later, 'p-stepfield') as HTMLInputElement).value).toBe('Find the contract');
   });
 
   it('Focus, over the tab it was opened on, which "⌄" names', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
+    toRoutines(m.container);
     press(m.container, /^Now: Write the question, step 2 of 3/);
     expect(m.container.dataset['focus']).toBe('open');
     const again = await reload(m, 5);
     expect(again.container.dataset['focus']).toBe('open');
     expect(button(again.container, 'Back to Routines')).toBeTruthy();
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(2);
     goBack();
     expect(again.container.dataset['focus']).toBeUndefined();
     expect(title(again)).toBe('Routines');
     press(again.container, /^Now: Write the question, step 2 of 3/);
     const later = await reload(again, 15);
     expect(later.container.dataset['focus']).toBeUndefined();
-    onToday(later);
+    atHome(later);
   });
 
   it('capture’s words and where they go; the sheet waits for a tap, which brings the keyboard', async () => {
@@ -4730,13 +4469,14 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     expect(id(again, 'c-to-today')?.getAttribute('aria-checked')).toBe('true');
     // A draft is kept however long the person was away; only where they open changes.
     const later = await reload(again, 60);
-    onToday(later);
+    atHome(later);
+    toDay(later.container);
     expect(nameOf(id(later, 'b-capture')!)).toBe('Capture, draft kept');
   });
 
   it('a note being written in its sheet: the words are the task’s, the sheet waits for a tap', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Fix the bike light');
     press(m.container, 'More');
     press(m.container, 'Add a note');
@@ -4747,7 +4487,7 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     expect(title(again)).toBe('Fix the bike light');
     expect(again.container.dataset['tsheet']).toBeUndefined();
     expect(titled(stateOf(again), 'Fix the bike light').notes).toBe('The front one');
-    expect(historyDepth()).toBe(1);
+    expect(historyDepth()).toBe(3);
   });
 
   it('the when, ⋯ and delete sheets: the page comes back, the sheet waits to be opened again', async () => {
@@ -4757,15 +4497,15 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
       ['delete', ['More', 'Delete']],
     ] as const) {
       const m = await mount(TUE_1005);
-      press(m.container, 'Tasks');
+      toTasks(m.container);
       press(m.container, 'Cancel the gym trial, 2 steps');
       for (const name of open) press(m.container, name);
       expect(m.container.dataset['tsheet'], kind).toBe(kind);
-      expect(historyDepth(), kind).toBe(2);
+      expect(historyDepth(), kind).toBe(4);
       const again = await reload(m, 5);
       expect(title(again), kind).toBe('Cancel the gym trial');
       expect(again.container.dataset['tsheet'], kind).toBeUndefined();
-      expect(historyDepth(), kind).toBe(1);
+      expect(historyDepth(), kind).toBe(3);
       // Nothing was chosen in the sheet, so nothing changed: the task is there.
       expect(titled(stateOf(again), 'Cancel the gym trial'), kind).toBeDefined();
       goBack();
@@ -4774,9 +4514,9 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     }
   });
 
-  it('after 15 minutes: Today, whether a note was being written or two pages were open', async () => {
+  it('after 15 minutes: Home, whether a note was being written or two pages were open', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     press(m.container, 'Fix the bike light');
     press(m.container, 'More');
     press(m.container, 'Add a note');
@@ -4784,55 +4524,59 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
     note.value = 'The front one';
     note.dispatchEvent(new Event('input', { bubbles: true }));
     const later = await reload(m, 20);
-    onToday(later);
+    atHome(later);
     expect(later.container.dataset['tsheet']).toBeUndefined();
     // The words are the task's, kept however long the person was away.
     expect(titled(stateOf(later), 'Fix the bike light').notes).toBe('The front one');
 
-    press(later.container, 'Tools');
-    press(later.container, 'How we know, Why each tool is here, and how sure we are');
+    press(later.container, 'Learn');
+    press(later.container, /^What is not here/);
     press(later.container, 'Me');
     expect(historyDepth()).toBe(2);
-    onToday(await reload(later, 15));
+    atHome(await reload(later, 15));
   });
 
-  it('leaves out a restored topic this build does not have, and opens on Tools', async () => {
+  it('leaves out a restored topic this build does not have, and opens on Learn', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tools');
-    press(m.container, 'How we know, Why each tool is here, and how sure we are');
+    press(m.container, 'Learn');
+    press(m.container, /^What is not here/);
+    press(m.container, 'Neurofeedback');
     const again = await reload(m, 5, {
       edit: (state) => ({
         ...state,
         bench: {
           ...state.bench,
-          ui: { ...state.bench.ui!, stack: [{ kind: 'library', topic: 'astrology' }] },
+          ui: {
+            ...state.bench.ui!,
+            stack: [{ kind: 'evidence', id: 'astrology' }] as never,
+          },
         },
       }),
     });
-    expect(title(again)).toBe('Tools');
-    expect(id(again, 't-tools')?.getAttribute('aria-current')).toBe('page');
+    expect(title(again)).toBe('Learn');
+    expect(id(again, 't-learn')?.getAttribute('aria-current')).toBe('page');
     expect(historyDepth()).toBe(0);
   });
 
   it('a page killed before it could say it went away: from where it was last, if that was recent', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
-    press(m.container, 'New routine');
+    toTasks(m.container);
+    press(m.container, 'Fix the bike light');
     // No pagehide: the last page change is the only record, once the store's
     // debounce has written it, as it has a moment after the tap.
     vi.advanceTimersByTime(500);
     const again = await reload(m, 10, { hide: false });
-    expect(title(again)).toBe('New routine');
-    press(again.container, 'Back to Routines');
+    expect(title(again)).toBe('Fix the bike light');
+    press(again.container, 'Back to Tasks');
     vi.advanceTimersByTime(1);
     press(again.container, 'Tools');
     vi.advanceTimersByTime(500);
-    onToday(await reload(again, 15, { hide: false }));
+    atHome(await reload(again, 15, { hide: false }));
   });
 
-  it('leaves out a restored page whose routine has gone, and opens on its tab', async () => {
+  it('leaves out a restored page whose routine has gone, and opens on the list it was in', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
+    toRoutines(m.container);
     press(m.container, 'Sunday reset, 7 steps');
     const again = await reload(m, 5, {
       edit: (state) => ({
@@ -4844,7 +4588,7 @@ describe('coming back after a reload (plan sections 4 and 8; SPEC 5.7)', () => {
       }),
     });
     expect(title(again)).toBe('Routines');
-    expect(historyDepth()).toBe(0);
+    expect(historyDepth()).toBe(1);
   });
 });
 
@@ -4858,27 +4602,27 @@ describe('Reduce Motion between pages, and lighting on Start (SPEC 10; plan sect
     const m = await mount(TUE_1005);
     // Nothing fades on launch: the page is simply there.
     expect(faded(m).some(Boolean)).toBe(false);
-    press(m.container, 'Routines');
+    toRoutines(m.container);
     expect(faded(m).length).toBeGreaterThan(0);
     expect(faded(m).every(Boolean)).toBe(true);
     vi.advanceTimersByTime(300);
     expect(faded(m).some(Boolean)).toBe(false);
     advance(m, 1);
     expect(faded(m).some(Boolean)).toBe(false);
-    press(m.container, 'Today');
+    toDay(m.container);
     expect(faded(m).every(Boolean)).toBe(true);
   });
 
   it('fades a page pushed or popped, by the back pill or by back, but not a choice in the switcher', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Routines');
+    toTasks(m.container);
     vi.advanceTimersByTime(300);
-    press(m.container, 'Leaving the house, 4 steps');
+    press(m.container, 'Fix the bike light');
     expect(faded(m).every(Boolean)).toBe(true);
     vi.advanceTimersByTime(300);
     goBack();
     expect(faded(m).every(Boolean)).toBe(true);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     vi.advanceTimersByTime(300);
     pressTab(m.container, 'Done');
     expect(faded(m).some(Boolean)).toBe(false);
@@ -4928,7 +4672,7 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     const m = await mount(TUE_1005, 'example', reduced);
     pull(m, handle(m), [720, 600, 480, 300]);
     expect(at(m)).toBe('open');
-    expect(depth()).toBe(1);
+    expect(depth()).toBe(2);
     expect(document.activeElement).toBe(heading(m));
     expect(stateOf(m).bench.drawer.running).toBe('open');
     // The lantern has folded into the capsule, on the cover with capture.
@@ -4937,17 +4681,17 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     // Back folds it, as after a tap.
     goBack();
     expect(at(m)).toBe('folded');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
   });
 
   it('pulled down by its header row, or the grabber’s band above it, it folds: the entry goes, focus on the handle', async () => {
     layOut();
     const m = await mount(TUE_1005, 'example', reduced);
     press(m.container, HANDLE);
-    expect(depth()).toBe(1);
+    expect(depth()).toBe(2);
     pull(m, heading(m), [90, 300, 500, 700]);
     expect(at(m)).toBe('folded');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     expect(document.activeElement).toBe(handle(m));
     expect(stateOf(m).bench.drawer.running).toBe('folded');
     press(m.container, HANDLE);
@@ -4955,7 +4699,7 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     expect(band.getAttribute('aria-hidden')).toBe('true');
     pull(m, band, [66, 300, 500, 700]);
     expect(at(m)).toBe('folded');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
   });
 
   it('Escape folds it as Hide does, unless a sheet over it takes the key', async () => {
@@ -4967,12 +4711,12 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     handle(m).dispatchEvent(idle);
     expect(idle.defaultPrevented).toBe(false);
     press(m.container, HANDLE);
-    expect(depth()).toBe(1);
+    expect(depth()).toBe(2);
     const key = escape();
     heading(m).dispatchEvent(key);
     expect(key.defaultPrevented).toBe(true);
     expect(at(m)).toBe('folded');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     expect(document.activeElement).toBe(handle(m));
     // Over the open drawer, the capture sheet closes, and the drawer stays.
     press(m.container, HANDLE);
@@ -4981,7 +4725,7 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     type(m, 'Ring the garage').dispatchEvent(escape());
     expect(m.container.dataset['sheet']).toBeUndefined();
     expect(at(m)).toBe('open');
-    expect(depth()).toBe(1);
+    expect(depth()).toBe(2);
   });
 
   it('pulled down by Hide at its foot, it folds as Hide would', async () => {
@@ -4991,7 +4735,7 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     const hide = button(m.container, 'Hide the rest of today');
     pull(m, hide, [720, 800, 900, 1300]);
     expect(at(m)).toBe('folded');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     expect(document.activeElement).toBe(handle(m));
   });
 
@@ -5004,29 +4748,29 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     pull(m, half(), [389, 450, 520, 607]);
     expect(at(m)).toBe('folded');
     expect(stateOf(m).bench.drawer.idle).toBe('folded');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     // Folded to half: let go at 400.
     pull(m, handle(m), [720, 600, 500, 436]);
     expect(at(m)).toBe('half');
     expect(stateOf(m).bench.drawer.idle).toBe('half');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     // Half to open: let go at 140.
     pull(m, half(), [389, 300, 200, 163]);
     expect(at(m)).toBe('open');
-    expect(depth()).toBe(1);
+    expect(depth()).toBe(2);
     // Open to half, by the header: let go at 340.
     pull(m, heading(m), [90, 200, 300, 370]);
     expect(at(m)).toBe('half');
     expect(stateOf(m).bench.drawer.idle).toBe('half');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     // Open to folded, past half.
     press(m.container, 'Rest of today');
     pull(m, heading(m), [90, 300, 500, 700]);
     expect(at(m)).toBe('folded');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     // A tab away and back: the drawer rests where it was left, for the day.
-    press(m.container, 'Tasks');
-    press(m.container, 'Today');
+    toTasks(m.container);
+    toDay(m.container);
     expect(at(m)).toBe('folded');
   });
 
@@ -5098,7 +4842,7 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     fly(m);
     expect(at(m)).toBe('half');
     expect(stateOf(m)).toBe(before);
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     expect(drawerOf(m).style.transform).toBe('');
     // Lifted at once, it is not flung either.
     pull(m, button(m.container, 'Rest of today'), [389, 380, 370, 360, 349], {
@@ -5116,7 +4860,7 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     pull(m, handle(m), [720, 660, 700, 730]);
     expect(at(m)).toBe('folded');
     expect(stateOf(m)).toBe(before);
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     expect(m.container.querySelector('.ghost')).toBeNull();
     expect(drawerOf(m).style.transform).toBe('');
   });
@@ -5229,7 +4973,7 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     pull(m, handle(m), [720, 600, 480, 300]);
     // On its way: still folded in the record and in history.
     expect(at(m)).toBe('folded');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     const first = drawerOf(m).style.transform;
     expect(first).toBe('translateY(264px)');
     fly(m, 64);
@@ -5238,7 +4982,7 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     expect(y).toBeGreaterThan(60);
     fly(m);
     expect(at(m)).toBe('open');
-    expect(depth()).toBe(1);
+    expect(depth()).toBe(2);
     expect(drawerOf(m).style.transform).toBe('');
     expect(document.activeElement).toBe(heading(m));
   });
@@ -5282,11 +5026,11 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     // It finishes to where it was going, folded, and opens nothing.
     expect(m.container.dataset['travel']).toBeUndefined();
     expect(at(m)).toBe('folded');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(1);
     // The next tap, on the drawer at rest, opens it.
     handle(m).click();
     expect(at(m)).toBe('open');
-    expect(depth()).toBe(1);
+    expect(depth()).toBe(2);
     expect(document.activeElement).toBe(heading(m));
   });
 
@@ -5320,12 +5064,12 @@ describe('the drawer in the hand (SPEC 9.8 and 10; plan section 13)', () => {
     pull(m, handle(m), [720, 600, 480, 300]);
     fly(m, 32);
     // Heading open: it opens, then the tab folds it and goes, as on the open drawer.
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     expect(m.container.dataset['travel']).toBeUndefined();
     expect(at(m)).toBe('folded');
-    expect(id(m, 't-tasks')?.getAttribute('aria-current')).toBe('page');
+    expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     expect(stateOf(m).bench.drawer.running).toBe('folded');
-    expect(depth()).toBe(0);
+    expect(depth()).toBe(2);
   });
 
   it('leaving the app mid-spring lands it where it was going', async () => {
