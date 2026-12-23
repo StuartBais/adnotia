@@ -2,7 +2,8 @@
 
 Status: accepted, the owner's decision, 22 December 2026 · Amends ADR-043
 (decision 7, where Medication sits), ADR-047, ADR-048 and ADR-049 (answers 69,
-83, 84, 100 and 113)
+83, 84, 100 and 113) · The first question, the tabs that come and go and the row of
+tools on Today are replaced by ADR-058, 23 December 2026
 
 ## Context
 

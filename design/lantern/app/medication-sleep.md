@@ -17,7 +17,7 @@ Every field label, option and anchor below is the first build's, copied from `sr
 
 ## 2. Where it lives in the five places
 
-**Changed, 22 December 2026.** Medication and Sleep are both on the Tools tab, two taps from any screen, and on Today by name once chosen, one tap from today’s entry. Medication is not in Me. The rest of this section, and phones 1 and 9, show the earlier place. See `docs/decisions/ADR-057-the-person-chooses-their-tools.md`.
+**Changed, 23 December 2026.** Medication and Sleep are both on the Tools tab, two taps from any screen, and on Home by name once used. Neither is on Today, which is the Tasks tool's page. Medication is not in Me. The rest of this section, and phones 1 and 9, show the earlier place. See `docs/decisions/ADR-058-help-first-and-tasks-one-tool-among-many.md`.
 
 | Place | What is there | Dose field in sight |
 |---|---|---|

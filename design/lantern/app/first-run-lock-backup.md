@@ -91,7 +91,7 @@ Every page under Me is pushed from a place: a back pill, Me, and a page title at
 
 ## 4. First run: one page, once (phones 1, 2 and 45)
 
-**Changed, 22 December 2026.** First run asks one thing, which can be skipped: "What would you like help with?" The prototype shows only that question. How it sits with the page drawn here is still to be drawn. See `docs/decisions/ADR-057-the-person-chooses-their-tools.md`.
+**Changed, 23 December 2026.** First run asks nothing, as this page has it, and Home comes after it in place of Today. The prototype opens on Home with no page before it. See `docs/decisions/ADR-058-help-first-and-tasks-one-tool-among-many.md`.
 
 The brief: "First run asks for nothing it can ask for later, and the app is usable before any setup." Answer 132 takes one page, once, then Today, and keeps all three paragraphs. The first build's three steps were drawn as phones 3 to 5 and set aside.
 

@@ -652,6 +652,8 @@ Why: First run asks for nothing, so a row that appears only once asked for has n
 
 **Changed, 22 December 2026 (ADR-057):** Medication has left Me for Tools, and is named on Today once it is on. Family is still to be placed.
 
+**Changed, 23 December 2026 (ADR-058):** Medication is named in Tools for everyone, and on Home once somebody has turned it on. It is not on Today, which is the Tasks tool's page.
+
 **70. The capsule behind the two doors.** It is drawn on pages under Medication and on the parent's Family pages, as on every place. The alternative for Family is a quiet room with no capsule, as the crisis page is. Should it show under Medication at all, and in Family? See `medication-sleep-03-index`, `family-05-child-page` and `family-07-child-page-no-capsule`.
 
 **Answer, 17 December 2026:** The capsule shows on pages under Medication and on the parent's Family pages, as on every place. It is absent only where it already is: the crisis page and the child's surface.
@@ -675,6 +677,8 @@ Why: Me is the fifth place and not a tab, so "Today, current" is untrue to the e
 **Answer, 17 December 2026:** "Exercise" and "Mindfulness", so a row opens a page with the same name. "Planning and getting started" has no row: its tools are now Tasks, Routines, Focus and Thinking tools, and its evidence entry sits behind "About this tool" in Thinking tools. "Preparing for an assessment" becomes a sixth row in the Library, open with no question first, and the assessment page under How we know points to it.
 
 Why: A notebook for someone wondering about an assessment is the first thing that person looks for and would be lost under the evidence pages, and a list counts once, so a sixth row costs nothing.
+
+**Changed, 23 December 2026 (ADR-058):** "Planning and getting started" is not a name in the app. Its three parts are tools of their own: Focus timer, If-then plans and Tasks.
 
 **74. Charcoal or white, for reading (question 46).** The Library is the only long reading in the app. The recommendation is that reading pages follow the places setting and never get a setting of their own. The child's surface and the page before unlocking are drawn always charcoal. Agreed? Nothing in the app may say either ground helps attention. See `library-08-entry-a-top` beside `library-11-entry-white`, and `family-24-child-home`.
 
@@ -740,6 +744,8 @@ Why: A row on Today that waits to be filled is a reminder nobody set and would s
 
 **Changed, 22 December 2026 (ADR-057):** The owner has chosen the shorter way. Today opens the log in one tap, under its name alone: no mark, no count and nothing about whether it is filled in.
 
+**Changed, 23 December 2026 (ADR-058):** Two taps: Home, then the day. Its card on Home is its name alone, as before.
+
 **84. Sleep with no question first.** Sleep is open to everyone from the Library. Agreed? See `medication-sleep-09-sleep`.
 
 **Answer, 17 December 2026:** Agreed. Sleep is open to everyone from the Library with no question first, and the first build's "Would you like to keep a note of how you sleep?" is dropped. The same holds for Exercise, Mindfulness and Preparing for an assessment.
@@ -747,6 +753,8 @@ Why: A row on Today that waits to be filled is a reminder nobody set and would s
 Why: A question in front of a harmless log is one more decision for no protection; the door stays only where it guards something, which is Medication and Family.
 
 **Changed, 22 December 2026 (ADR-057):** Sleep still asks nothing first. The tab is Tools now, and a tool is added before it is used.
+
+**Changed, 23 December 2026 (ADR-058):** No tool is added before it is used. Every one is open from the start, as this answer first said.
 
 **85. The carried date.** "Carried from Monday 23 November." in words, where the first build wrote 2026-11-23. Better? See `medication-sleep-05a-entry`.
 
@@ -850,6 +858,8 @@ Why: The tier belongs where a person decides to use a tool, and B puts a list of
 
 **Changed, 22 December 2026 (ADR-057):** The entry still lives with its tool. Its tier in words is also read under the tool’s name wherever it can be added. Tools stand in one fixed order and are not sorted by tier.
 
+**Changed, 23 December 2026 (ADR-058):** The entry lives with its tool and is also listed in Learn, by the tool's name and with no tier beside it. No list of tools carries a tier.
+
 **101. The entry.** A, one reading page (recommended). B, its parts folded into rows, which puts "What it will not do" behind a tap. Which? See `library-08-entry-a-top` and `library-12-entry-b`.
 
 **Answer, 17 December 2026:** A. One reading page, top to bottom, nothing folded.
@@ -867,6 +877,8 @@ Why: The tool's own page is titled with its name, so a second page titled "Sleep
 **Answer, 17 December 2026:** Yes. On every tool the full tier sentence is text of its own at 15/20, directly under the summary and before anything can be started or switched on.
 
 Why: The rubric requires the tier in its full wording where a person decides, and as a row's second line at 13/18 it is the least readable form of the most important sentence on the page.
+
+**Changed, 23 December 2026 (ADR-058):** As answered, until the tool has been used. After that the sentence is under "About this tool".
 
 **104. The proposal notice.** Should "Every tier here is a proposal." stand under the tier wherever one is assigned, until a second reader exists: in full on an entry and a guidance page, and as that one sentence on a tool's first page? May "module" in it be reworded? See `library-03-how-we-know-a` and `library-07-tool-first-page`.
 
@@ -933,6 +945,8 @@ Note, 18 December 2026: one of the three accepted sentences, About's fifth point
 ### Family and the child's surface
 
 **Changed, 22 December 2026 (ADR-057):** About stays as answered. The tools’ names are on the first open and in Tools.
+
+**Changed, 23 December 2026 (ADR-058):** There is no first open. The tools' names are in Tools, in Learn and, once used, on Home.
 
 **114. Choosing a child.** B, a page for each child (recommended). A, one page with the child in a switch, which holds six things to tap. Which? See `family-03-family-b` and `family-04-family-a`.
 

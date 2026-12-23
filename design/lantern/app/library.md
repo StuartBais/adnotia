@@ -19,7 +19,7 @@ This area covers the Library tab, "How we know" and the pages under it, a tool's
 
 ## 2. The map
 
-**Changed, 22 December 2026.** The tab is Tools, and holds the person’s own tools before the evidence. It names Medication, which answer 106 had kept off it. See `docs/decisions/ADR-057-the-person-chooses-their-tools.md`.
+**Changed, 23 December 2026.** The Library is two tabs. Tools holds every tool, Medication by name among them, which answer 106 had kept off it. Learn holds what the table below calls How we know, and each tool's entry as well. The pages themselves are as drawn. See `docs/decisions/ADR-058-help-first-and-tasks-one-tool-among-many.md`.
 
 | Page | Reached from | Taps from anywhere |
 |---|---|---|

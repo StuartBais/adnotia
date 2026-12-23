@@ -82,7 +82,7 @@ for that reason.
 
 Five places. Nothing else is top-level.
 
-**Changed, 22 December 2026.** The person chooses their tools at the first open. The Library is Tools and holds what they chose first; Tasks and Routines are tabs only while chosen; the door to Medication is in Tools, not Me; and first run asks that one question, which can be skipped. The table and rules below are as first written. See `docs/decisions/ADR-057-the-person-chooses-their-tools.md`.
+**Changed, 23 December 2026.** Three places: Home, Tools and Learn, with Me at the top of each. Home asks what would help right now and opens the one tool for it. Tools holds every tool, free and open from the start, and Tasks is one of nine. Learn says how sure we are of each. There is no first question. The table and rules below are as first written, and what they say of Today is now the Tasks tool's own page. See `docs/decisions/ADR-058-help-first-and-tasks-one-tool-among-many.md`.
 
 | Place | Holds |
 |---|---|
