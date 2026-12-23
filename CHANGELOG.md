@@ -32,6 +32,8 @@ waiting on a person.
   Medication, and Preparing for an assessment. Tasks is one of them. The tabs are Home, Tools and
   Learn. A tool you use is kept on Home until you take it off, and nothing you wrote goes with it.
   See ADR-058.
+- Coming back to the prototype on a past day of the medication log, a past night, Before
+  medication, a new routine or a tool's evidence opens that page again. It had opened empty.
 - The page about brain-type quizzes no longer says that Adnotia has a screening questionnaire. It
   does not.
 - The medication log asks for its own night, under "Last night", and the report uses only that.
