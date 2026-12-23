@@ -52,9 +52,12 @@ export interface CoverOption {
 
 export function coverOptions(state: AppDomains, now: Date): CoverOption[] {
   const when = appointmentWords(state, now);
+  // The first build sets these inside a sentence. Here each begins its own line.
+  const line = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
   return RANGE_OPTIONS.flatMap(({ v, l }): CoverOption[] => {
-    if (v === 'since') return when === undefined ? [] : [{ choice: v, text: REPORT.since(when) }];
-    return [{ choice: v === 'all' ? v : Number(v), text: l }];
+    if (v === 'since')
+      return when === undefined ? [] : [{ choice: v, text: line(REPORT.since(when)) }];
+    return [{ choice: v === 'all' ? v : Number(v), text: line(l) }];
   });
 }
 

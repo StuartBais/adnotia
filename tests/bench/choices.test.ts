@@ -192,17 +192,21 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
         visit('tl-medication', 'medication', () => {
           visit('m-logAbout', 'log: about');
           byId(m, 'l-yes')!.click();
-          count('log: index');
-          visit('m-logDay', 'log: entry', () => {
-            byId(m, 'l-more')!.click();
-            count('log: entry, open');
-            byId(m, 'l-side-dry')!.click();
-            byId(m, 'l-rebound-mild')!.click();
-            count('log: entry, with follow-ups');
-            visit('l-take', 'log: what you take', () => visit('lt-times', 'log: times'));
-          });
-          for (const page of ['m-logRecords', 'm-logBefore']) visit(page, `log: ${page}`);
-          visit('m-logSheet', 'log: daily record', () => {
+          // What is taken is asked first, over the page it is for.
+          count('log: what you take');
+          byId(m, 'lt-done')!.click();
+          rest(m);
+          count('log: today');
+          for (const group of ['worked', 'effects', 'night', 'life']) {
+            byId(m, `l-more-${group}`)!.click();
+          }
+          count('log: today, open');
+          byId(m, 'l-side-dry')!.click();
+          byId(m, 'l-rebound-mild')!.click();
+          count('log: today, with follow-ups');
+          visit('m-logBefore', 'log: before');
+          visit('m-logRecords', 'log: past days', () => visit('ld-2026-11-24', 'log: a day'));
+          visit('m-logSheet', 'log: for your prescriber', () => {
             visit('d-read', 'log: the sheet');
             visit('d-cover', 'log: cover');
             visit('d-overall', 'log: overall');
@@ -217,11 +221,12 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
           more('log');
         });
         visit('tl-sleep', 'sleep', () => {
-          visit('m-sleepDay', 'sleep: a night', () => {
-            byId(m, 'l-more')!.click();
-            count('sleep: a night, open');
-          });
-          visit('m-sleepRecords', 'sleep: records');
+          byId(m, 'l-more-how')!.click();
+          count('sleep, open');
+          byId(m, 'l-quality-latency')!.click();
+          visit('m-sleepRecords', 'sleep: past nights', () =>
+            visit('ld-2026-11-24', 'sleep: a night'),
+          );
           visit('m-sleepAbout', 'sleep: about');
           more('sleep');
         });
@@ -234,7 +239,11 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
             byId(m, pick)!.click();
             rest(m);
             // Medication asks its own question first.
-            byId(m, 'l-yes')?.click();
+            if (byId(m, 'l-yes')) {
+              byId(m, 'l-yes')!.click();
+              byId(m, 'lt-done')?.click();
+              rest(m);
+            }
             if (!byId(m, 'ch-timer')) goBack();
             rest(m);
           }
@@ -255,7 +264,8 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
           'mindfulness: pr-three-minutes, its clock running',
           'timer, up',
           'preparation: m-prepSheet',
-          'log: index',
+          'log: what you take',
+          'log: a day',
           'sleep: a night',
           'home, every tool on it',
         ]) {

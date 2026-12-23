@@ -276,32 +276,46 @@ export function dayKit(deps: LogDeps) {
     return { answer, typed, timePart, hoursPart };
   }
 
-  /** The row that holds back what is not always asked, and what it holds. */
-  function foldRow(text: string, parts: readonly HTMLElement[], onTurn: () => void): Node[] {
-    if (parts.length === 0) return [];
-    const fold = h(
+  /**
+   * A row that says what it holds and opens where it stands (ADR-059). It is open
+   * from the start where something in it is answered already.
+   */
+  function fold(props: {
+    id: string;
+    title: string;
+    line?: string;
+    parts: readonly HTMLElement[];
+    open: boolean;
+    onTurn?: () => void;
+  }): HTMLElement[] {
+    const inside = h(
       'div',
-      { class: 'questions', id: 'l-rest', hidden: true, 'data-list': 'questions' },
-      ...parts,
+      { class: 'questions inside', id: `l-in-${props.id}`, hidden: !props.open },
+      ...props.parts,
     );
     const turn = h(
       'button',
       {
         class: 'morerow',
         type: 'button',
-        id: 'l-more',
-        'aria-expanded': 'false',
-        'aria-controls': 'l-rest',
+        id: `l-more-${props.id}`,
+        'aria-expanded': String(props.open),
+        'aria-controls': inside.id,
         onclick: () => {
-          fold.hidden = !fold.hidden;
-          turn.setAttribute('aria-expanded', String(!fold.hidden));
-          onTurn();
+          inside.hidden = !inside.hidden;
+          turn.setAttribute('aria-expanded', String(!inside.hidden));
+          props.onTurn?.();
         },
       },
-      h('span', { text }),
+      h(
+        'span',
+        { class: 'rt' },
+        h('span', { text: props.title }),
+        ...(props.line === undefined ? [] : [spoken(','), ' ', h('small', { text: props.line })]),
+      ),
       icon('down', 20),
     );
-    return [turn, fold];
+    return [turn, inside];
   }
 
   /** Every day with something in it, the newest first, and a way to add one. */
@@ -310,6 +324,9 @@ export function dayKit(deps: LogDeps) {
     back: string;
     dates: readonly IsoDate[];
     lines: (date: IsoDate) => (Node | string)[][];
+    title: string;
+    /** On the row that adds one. */
+    add: string;
     empty: string;
     onOpen: (date: IsoDate) => void;
   }): Built {
@@ -329,7 +346,7 @@ export function dayKit(deps: LogDeps) {
     const input = h('input', {
       type: 'date',
       id: 'l-addday',
-      'aria-label': LOG.addDay,
+      'aria-label': page.add,
       max: today(),
       onclick: openPicker,
     }) as HTMLInputElement;
@@ -348,20 +365,14 @@ export function dayKit(deps: LogDeps) {
     return pageOf(
       page.key,
       header(page.back),
-      titleOf(LOG.records),
+      titleOf(page.title),
       ...(rows.length > 0
         ? [h('ul', { class: 'llist', 'data-list': true }, ...rows)]
         : [
             h('p', { class: 'none', text: LOG.noRecords }),
             h('p', { class: 't-meta soft', text: page.empty }),
           ]),
-      h(
-        'label',
-        { class: 'addstep over' },
-        icon('plus', 24),
-        h('span', { text: LOG.addDay }),
-        input,
-      ),
+      h('label', { class: 'addstep over' }, icon('plus', 24), h('span', { text: page.add }), input),
     );
   }
 
@@ -435,7 +446,7 @@ export function dayKit(deps: LogDeps) {
     holds: (id: string) => pending.has(id),
     watchTyping,
     questions,
-    foldRow,
+    fold,
     recordsPage,
     moreSheet,
     deleteSheet,

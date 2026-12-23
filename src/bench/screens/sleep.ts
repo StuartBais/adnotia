@@ -1,15 +1,13 @@
-// Sleep (design/lantern/app/medication-sleep.md 3.8): its page, a night, its
-// records and its evidence. The medication log has a night of its own, and
+// Sleep (design/lantern/app/medication-sleep.md 3.8, ADR-059): last night's
+// questions, the nights before it, and its evidence. The medication log has a night of its own, and
 // neither reads the other (ADR-044). Nothing here says how much sleep is enough.
 
-import { longDate } from '../../app/format';
 import * as sleep from '../../app/sleep';
 import type { SleepPage } from '../../app/state';
 import { homeSwitch, homeWords } from '../../app/kit';
 import { LOG, SLEEP } from '../../app/strings';
 import { has } from '../../app/tools';
 import type { IsoDate } from '../../kernel/dates';
-import { TODAY_STRINGS } from '../../kernel/today';
 import { library } from '../../modules/sleep/library';
 import { NIGHT_QUALITY, strings as S } from '../../modules/sleep/strings';
 import { chipsMany, followUps, numberField, valueRow, wordsField } from '../controls';
@@ -29,6 +27,7 @@ export interface SleepBook {
 
 export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
   const { today, header, titleOf, pageOf, row, change, watchTyping } = kit;
+  const helper = (text: string): HTMLElement => h('p', { class: 't-meta soft', text });
   const { answer, typed, timePart, hoursPart } = kit.questions<sleep.Night>(sleep);
 
   /** A night in lines: what was answered, then the person's own note. */
@@ -37,24 +36,22 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
     return [partNodes(parts), note === '' ? [] : [note]];
   }
 
-  function indexPage(): Built {
+  /** Last night's questions, how sure anybody is until it is used, and the nights before. */
+  function lastNightPage(): Built {
     const date = today();
-    const [line = [], note = []] = lines(date);
-    const said = line.length > 0 ? line : note;
-    return pageOf(
+    return nightPage(
+      date,
       'sleep-index',
       header(deps.from(), 'logSleepMore'),
       titleOf(S.name),
-      h('p', { class: 't-meta soft', text: S.summary }),
+      helper(SLEEP.thisOne),
       ...(has(deps.read(), 'sleep') ? [] : tierLines(library.tier, LOG.tierProposed)),
-      h('h2', { class: 't-label soft sofar', text: LOG.soFarToday }),
       h(
         'ul',
-        { class: 'llist', 'data-list': true },
-        row('m-sleepDay', longDate(date), said.length > 0 ? said : LOG.nothingYet, () =>
-          deps.onPush({ kind: 'sleepDay', date: today() }),
+        { class: 'llist after', 'data-list': true },
+        row('m-sleepRecords', SLEEP.records, SLEEP.recordsLine, () =>
+          deps.onPush({ kind: 'sleepRecords' }),
         ),
-        row('m-sleepRecords', LOG.records, undefined, () => deps.onPush({ kind: 'sleepRecords' })),
         kit.aboutRow('m-sleepAbout', () => deps.onPush({ kind: 'sleepAbout' })),
       ),
     );
@@ -93,7 +90,15 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
     return { el: field.el, show: (night) => field.set(night.note) };
   }
 
-  function nightPage(date: IsoDate): Built {
+  /** A night's questions, on Sleep's own page and on a night's. */
+  function nightPage(
+    date: IsoDate,
+    key: string,
+    head: HTMLElement,
+    title: HTMLElement,
+    line: HTMLElement,
+    ...after: Node[]
+  ): Built {
     const time = (id: 'bed' | 'wake') =>
       timePart(
         date,
@@ -102,37 +107,35 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
         (night) => night[id],
         (_night, at) => ({ [id]: at }),
       );
-    // Which questions stand outside the row is as the page opened, and does not
-    // move while it is in use.
-    const folded = sleep.behind(sleep.dayOf(deps.read(), date));
-    const more = { quality: qualityPart(date), note: notePart(date) };
-    const out = (['quality', 'note'] as const).filter((id) => !folded.includes(id));
-    const daily = [
-      time('bed'),
-      time('wake'),
-      hoursPart(date, S.hours, S.hoursHint),
-      ...out.map((id) => more[id]),
-    ];
-    const behind = folded.map((id) => more[id]);
+    const daily = [time('bed'), time('wake'), hoursPart(date, S.hours, S.hoursHint)];
+    const how = [qualityPart(date), notePart(date)];
 
     let drawn: unknown = null;
     const show = (): void => {
       const state = deps.read();
       drawn = state.sleep;
       const night = sleep.dayOf(state, date);
-      for (const part of [...daily, ...behind]) part.show(night);
+      for (const part of [...daily, ...how]) part.show(night);
     };
     const built = pageOf(
-      'sleep-day',
-      header(S.name),
-      titleOf(dated(date, today())),
-      h('p', { class: 't-meta soft', text: SLEEP.lastNight }),
+      key,
+      head,
+      title,
+      line,
       h('div', { class: 'questions', 'data-list': 'questions' }, ...daily.map((part) => part.el)),
-      ...kit.foldRow(
-        TODAY_STRINGS.more(behind.length),
-        behind.map((part) => part.el),
-        show,
+      h(
+        'div',
+        { class: 'folds', 'data-list': 'questions' },
+        ...kit.fold({
+          id: 'how',
+          ...SLEEP.how,
+          parts: how.map((part) => part.el),
+          // As the page opened: it does not move while it is in use.
+          open: sleep.saidHow(sleep.dayOf(deps.read(), date)),
+          onTurn: show,
+        }),
       ),
+      ...after,
     );
     watchTyping(built.nodes[1] as HTMLElement, show);
     show();
@@ -149,7 +152,7 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
       const state = deps.read();
       switch (page.kind) {
         case 'sleep':
-          return [today(), has(state, 'sleep'), sleep.nightRow(state, today())];
+          return today();
         case 'sleepRecords':
           return [today(), sleep.writtenDays(state).map((date) => sleep.nightRow(state, date))];
         default:
@@ -159,15 +162,23 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
     page(page) {
       switch (page.kind) {
         case 'sleep':
-          return indexPage();
+          return lastNightPage();
         case 'sleepDay':
-          return nightPage(page.date);
+          return nightPage(
+            page.date,
+            'sleep-day',
+            header(deps.from()),
+            titleOf(dated(page.date, today())),
+            helper(SLEEP.lastNight),
+          );
         case 'sleepRecords':
           return kit.recordsPage({
             key: 'sleep-records',
             back: S.name,
             dates: sleep.writtenDays(deps.read()),
             lines,
+            title: SLEEP.records,
+            add: SLEEP.addNight,
             empty: SLEEP.noRecordsLine,
             onOpen: (date) => deps.onPush({ kind: 'sleepDay', date }),
           });

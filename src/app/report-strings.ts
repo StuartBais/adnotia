@@ -14,14 +14,16 @@ import { REPORTS } from '../kernel/reports/types';
 const [ask = '', ...then] = QUESTIONS.confirm.split(/(?<=\?) /);
 
 export const REPORT = {
+  /** The sheet's own name, on paper. The page it is reached from is LOG.sheet. */
   title: 'Daily record',
   sub: EXPORT.sub,
   lastAppointment: (date: string) => `Your last appointment was ${date}.`,
-  read: 'Read the sheet',
+  read: 'See the sheet',
   emptyTitle: REPORTS['clinical']!.emptyTitle,
   emptyBody: REPORTS['clinical']!.emptyBody,
 
-  cover: EXPORT.rangeLabel,
+  /** The first build says "Cover", which on the sheet means the hours a dose worked. */
+  cover: 'Which days',
   since: (date: string) => `since ${date}`,
 
   overall: EXPORT.overallLabel,
@@ -30,8 +32,8 @@ export const REPORT = {
   leaveOut: 'Leave this out',
 
   questions: QUESTIONS.heading,
-  questionsLine: 'They print at the end of the report.',
-  questionsSub: QUESTIONS.sub,
+  questionsLine: 'They print at the end of the sheet.',
+  questionsSub: 'Add them as they occur to you. They print at the end of the sheet.',
   questionsSince: (date: string) =>
     `Since your appointment on ${date}. Add them as they occur to you.`,
   newQuestion: QUESTIONS.inputLabel,

@@ -878,7 +878,7 @@ Why: The tool's own page is titled with its name, so a second page titled "Sleep
 
 Why: The rubric requires the tier in its full wording where a person decides, and as a row's second line at 13/18 it is the least readable form of the most important sentence on the page.
 
-**Changed, 23 December 2026 (ADR-058):** As answered, until the tool has been used. After that the sentence is under "About this tool".
+**Changed, 23 December 2026 (ADR-058):** As answered, until the tool has been used. After that the sentence is under "About this tool". Since ADR-059, the same day, it stands under the tool's main action and not above it.
 
 **104. The proposal notice.** Should "Every tier here is a proposal." stand under the tier wherever one is assigned, until a second reader exists: in full on an entry and a guidance page, and as that one sentence on a tool's first page? May "module" in it be reworded? See `library-03-how-we-know-a` and `library-07-tool-first-page`.
 

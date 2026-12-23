@@ -10,6 +10,8 @@ The build route is provisional and nothing here assumes one. The phone screens a
 
 The questions this area asked are answered in `design/lantern/QUESTIONS.md`, by delegation. Section 11 lists each with its number. Every answer stands until the owner says otherwise.
 
+**Changed, 23 December 2026 (ADR-059).** In the app the page called "Daily record" below is "For your prescriber", its button is "See the sheet", and "Cover" is "Which days". The sheet, its heading and every word on paper are as they were. See `docs/decisions/ADR-059-a-tool-opens-on-the-thing-you-do.md`.
+
 ## 1. What is fixed
 
 - **The sheet's words are the first build's, with three changes.** Every word and figure on the sheet in this board was made by the first build's engine (`src/kernel/reports`, `src/modules/medication`, `src/modules/sleep`) from its thirty-day fixtures, moved to end on 23 November 2026. The answers change three things and no other:

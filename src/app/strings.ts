@@ -40,6 +40,8 @@ export const T = {
   nothingElsePlanned: 'Nothing else planned for today',
   nothingPlanned: 'Nothing planned for today',
   inboxHelp: 'Anything without a date is in the inbox.',
+  /** With nothing in the inbox either, there is nothing to open (ADR-059). */
+  writeFirst: 'Write something down and it waits in the inbox until you pick it.',
   openInbox: 'Open the inbox',
 
   // The drawer and the Next line.
@@ -143,6 +145,8 @@ export const SAY = {
   hide: 'Hide the rest of today',
   handleHalf: 'Rest of today',
   openInbox: 'Open the inbox',
+  inboxEmpty: 'Write something down. It waits in the inbox until you pick it.',
+  writeDown: 'Write one down',
   startInstead: 'Start this instead',
   timeLeft: 'Time left',
   me: 'Me',
@@ -418,7 +422,14 @@ export const HOME = {
 export const TOOLS = {
   free: 'All of these are free, and you can open any of them now.',
   groups: { going: 'Getting going', body: 'Body and mind', care: 'Appointments' },
-  use: (name: string) => `Use ${name}`,
+  /** Tasks, before it is first used: how it goes, and two ways in (ADR-059). */
+  tasksHow: [
+    'Write down what is on your mind. It waits in the inbox.',
+    'Pick one for today.',
+    'Start it. A clock shows how long is left.',
+  ],
+  tasksWrite: 'Write one down',
+  tasksOpen: 'Have a look first',
   allTasks: 'All tasks',
   names: {
     timer: 'Focus timer',
@@ -467,8 +478,8 @@ export const LEARN = {
   name: 'Learn',
   line: 'How we know what helps, and how sure we are.',
   each: 'Each tool',
-  words: 'What the words mean',
-  wordsLine: 'The phrases a tool can carry',
+  words: 'How sure we are',
+  wordsLine: 'What Established, Promising and Plausible mean here',
   notHere: 'What is not here',
   notHereLine: 'Things people ask about that this app does not include, and why',
   assessing: 'Is a formal assessment worth seeking?',
@@ -477,8 +488,13 @@ export const LEARN = {
 
 /** Sleep's own words that the first build did not have. */
 export const SLEEP = {
-  lastNight: 'The night that ended on this day.',
-  noRecordsLine: 'A night you write down shows up here.',
+  lastNight: 'The night that ended on this day. Saved as you go.',
+  thisOne: 'Last night. Saved as you go.',
+  how: { title: 'How the night went', line: 'Slow to drop off, woke in the night, and so on' },
+  records: 'Past nights',
+  recordsLine: 'Look back, change one, or fill one in',
+  addNight: 'Fill in another night',
+  noRecordsLine: 'Each night you write down shows up here.',
 } as const;
 
 /**
@@ -520,23 +536,52 @@ export const LOG = {
     'Every tier here is a proposal. The rubric requires that a tier is assigned by someone ' +
     'other than the person who wrote the tool, and that has not happened yet.',
 
-  soFarToday: 'So far today',
-  nothingYet: 'Nothing to record yet',
-  records: 'Records',
-  sheet: 'Daily record',
-  sheetLine: 'What you logged, set out for your prescriber to read.',
-  before: 'Before medication',
+  /** The door, and a day's page (ADR-059). */
+  what: 'Note how each day goes. The app sets it out on a sheet to take to your prescriber.',
+  dayLine: (date: string) => `${date}. Saved as you go.`,
+  asYouGo: 'Saved as you go.',
 
-  carriedFrom: (date: string) => `Carried from ${date}.`,
-  carriedBack: (date: string) => `Carried back from ${date}, because there is nothing earlier.`,
+  takeTitle: 'What do you take?',
+  takeLine: 'Add the name, the dose and the time',
+  takeOnce: 'Fill this in once. Each new day starts with the same, until you change it.',
+  takeName: 'Name',
+  takeHint: 'As it says on the box',
+  takeTimes: 'When do you take it?',
+  addTime: 'Add a time',
+  add: 'Add',
+  change: 'Change',
+  done: 'Done',
+
+  took: 'Did you take it?',
+  howToday: 'How did today go?',
+  howDay: 'How did the day go?',
+  howLater: 'These are easier to answer later in the day.',
+  anythingElse: 'Anything else?',
+  groups: {
+    worked: { title: 'When it worked', line: 'When it started, and when it wore off' },
+    effects: { title: 'Side effects', line: 'Eating, heart, headaches and anything else' },
+    night: { title: 'Last night', line: 'When you went to bed, and when you woke' },
+    life: { title: 'What happened', line: 'What went better, what fell apart, and notes' },
+  },
+
+  record: 'Your record',
+  sheet: 'For your prescriber',
+  sheetLine: 'The days you logged, on a sheet to print or show',
+  records: 'Past days',
+  recordsLine: 'Look back, change one, or fill one in',
+  before: 'Before medication',
+  beforeLine: 'How things were, for the sheet to compare with',
+
+  carriedFrom: (date: string) => `The same as ${date}.`,
+  carriedBack: (date: string) => `The same as ${date}. Nothing earlier is written down.`,
   setTime: 'Set a time',
   nightSub:
     'For this log’s own chart. It is kept apart from Sleep, so a night ' +
     'written there is not copied here.',
 
-  noRecords: 'Nothing recorded yet',
-  noRecordsLine: 'What you write in an entry shows up here, day by day.',
-  addDay: 'Add a day',
+  noRecords: 'Nothing written down yet',
+  noRecordsLine: 'Each day you answer something shows up here.',
+  addDay: 'Fill in another day',
   better: (text: string) => `Better: ${text}`,
   fellApart: (text: string) => `Fell apart: ${text}`,
 

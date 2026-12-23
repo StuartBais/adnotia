@@ -24,18 +24,18 @@ describe('what is carried', () => {
   it('comes from the nearest earlier day, and says which in words', () => {
     const taken = log.takenOn(taking(), TUE);
     expect(taken.words).toBe('Elvanse 50mg at 8am');
-    expect(taken.carried).toBe('Carried from Monday 23 November.');
+    expect(taken.carried).toBe('The same as Monday 23 November.');
   });
 
   it('is said to be carried back when there is nothing earlier', () => {
     expect(log.takenOn(taking(), '2026-11-20').carried).toBe(
-      'Carried back from Monday 23 November, because there is nothing earlier.',
+      'The same as Monday 23 November. Nothing earlier is written down.',
     );
   });
 
   it('names the year only when it is another one', () => {
     expect(log.takenOn(taking(), '2027-01-02').carried).toBe(
-      'Carried from Monday 23 November 2026.',
+      'The same as Monday 23 November 2026.',
     );
   });
 
@@ -156,12 +156,32 @@ describe('Records', () => {
   });
 });
 
-describe('the questions, if they apply', () => {
-  it('are twelve on a new day, and those answered stand outside the row', () => {
-    expect(log.sortOptional({}).count).toBe(12);
-    const { out, count } = log.sortOptional({ onset: '09:30', win: 'Sent it' });
-    expect(out).toEqual([['onset'], ['win', 'miss', 'notes']]);
-    expect(count).toBe(8);
+describe('the four rows', () => {
+  it('hold every question the page does not ask at once, each in one of them', () => {
+    const asked = log.GROUPS.flatMap((group) => [...group.asks]);
+    expect(new Set(asked).size).toBe(asked.length);
+    expect(asked).toEqual([
+      'onset',
+      'woreOff',
+      'rebound',
+      'appetite',
+      'heart',
+      'side',
+      'bed',
+      'wake',
+      'hours',
+      'win',
+      'miss',
+      'notes',
+    ]);
+  });
+
+  it('know which of them holds something', () => {
+    const open = (day: log.LogDay) =>
+      log.GROUPS.filter((group) => log.anyIn(day, group)).map((group) => group.id);
+    expect(open({})).toEqual([]);
+    expect(open({ focus: 4, side: [], win: '' })).toEqual([]);
+    expect(open({ onset: '09:30', win: 'Sent it' })).toEqual(['worked', 'life']);
   });
 });
 

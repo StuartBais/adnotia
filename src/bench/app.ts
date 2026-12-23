@@ -842,14 +842,10 @@ export function mountBench(options: BenchOptions): Bench {
       case 'sleep':
       case 'medication':
         return nav.stack.length === 0 && through ? `n-${through}` : `tl-${page.kind}`;
-      // A day is opened from its tool's own page and from its records.
+      // A day that is not today's is opened from the list of them.
       case 'sleepDay':
-      case 'logDay': {
-        const from = nav.stack[nav.stack.length - 1]?.kind;
-        return from === 'logRecords' || from === 'sleepRecords'
-          ? `ld-${page.date}`
-          : `m-${page.kind}`;
-      }
+      case 'logDay':
+        return `ld-${page.date}`;
       default:
         return `m-${page.kind}`;
     }
@@ -1751,6 +1747,7 @@ export function mountBench(options: BenchOptions): Bench {
           onOpenInbox: () => {
             openLists('inbox');
           },
+          onCapture: openCapture,
           onBack: back,
           onLists: () => openLists(nav.list),
         },
@@ -2676,14 +2673,15 @@ export function mountBench(options: BenchOptions): Bench {
     }
   }
 
-  /** The page that said what Tasks is gives way to it. */
-  function useTasks(): void {
+  /** The page that said how Tasks goes gives way to it, with a task being written or not. */
+  function useTasks(writing: boolean): void {
     arrival = 'morph';
     together(() => {
       nav = { ...nav, stack: [...nav.stack.slice(0, -1), { kind: 'day' }] };
       commit(keep(read(), 'tasks'));
     });
-    if (focusLost()) landFocus();
+    if (writing) openCapture();
+    else if (focusLost()) landFocus();
   }
 
   /** On Home, or off it. Medication asks its own question before it turns on. */
@@ -3569,13 +3567,6 @@ export function mountBench(options: BenchOptions): Bench {
     if (!tsheet) return;
     flushSheetText();
     const closing = tsheet;
-    // The times are a step inside "What you take", and close back to it.
-    if (closing.kind === 'logTimes') {
-      openTaskSheet('logTake', closing.taskId, closing.opener);
-      const row = document.getElementById('lt-times');
-      if (row) focusOn(row, way !== 'escape');
-      return;
-    }
     tsheet = undefined;
     tsheetField = undefined;
     if (isTyped(closing.kind)) keyboard.release();

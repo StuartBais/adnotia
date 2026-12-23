@@ -1,8 +1,8 @@
 // The pages of the tools that keep things and ask for nothing by the day (ADR-058):
 // the Focus timer, If-then plans, Mindfulness, Exercise and Preparing for an
-// assessment. Each opens ready to use. Until it has been used it says how well
-// founded it is, above anything that can be started; after that it says so under
-// About this tool. Nothing is counted, and no page says a day was missed.
+// assessment. Each opens ready to use, with what is done first at the top (ADR-059).
+// Until it has been used it says how well founded it is, under that and on the same
+// page; after that it says so under About this tool. Nothing is counted, and no page says a day was missed.
 
 import type { Changed } from '../../app/actions';
 import { clockFacts, startClock, stopClock, type ClockFacts, type Stretch } from '../../app/clocks';
@@ -16,7 +16,6 @@ import { TIER_OF, has } from '../../app/tools';
 import { KIT, MOVE, PLANS, PREP, SIT, TIMER } from '../../app/tool-words';
 import { running } from '../../domains/tasks';
 import { isIsoDate, type IsoDate } from '../../kernel/dates';
-import { TODAY_STRINGS } from '../../kernel/today';
 import {
   KIND_LABELS,
   KINDS,
@@ -34,7 +33,6 @@ import {
   LABELS,
   TOOL_STRINGS as WRITTEN,
   WHERE,
-  strings as P,
 } from '../../modules/preparation/strings';
 import { chips, numberField, openPicker, valueRow, wordsField } from '../controls';
 import type { Built } from '../frame';
@@ -61,14 +59,17 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
   const button = (look: string, id: string, text: string, onclick: () => void): HTMLElement =>
     h('button', { class: look, type: 'button', id, text, onclick });
 
-  /** A tool's own page: its name, what it is, and how sure anybody is until it is used. */
+  /** How sure anybody is, on a tool's page until it has been used. */
+  const sure = (id: KitTool): HTMLElement[] =>
+    has(deps.read(), id) ? [] : tierLines(TIER_OF[id], LOG.tierProposed);
+
+  /** A tool's own page: its name, what to do with it, and the doing of it. */
   function toolPage(id: KitTool, line: string, ...body: Node[]): Built {
     const built = kit.pageOf(
       `kit-${id}`,
       kit.header(deps.from(), 'logToolMore'),
       kit.titleOf(TOOLS.names[id]),
       helper(line),
-      ...(has(deps.read(), id) ? [] : tierLines(TIER_OF[id], LOG.tierProposed)),
       ...body,
     );
     kit.watchTyping(built.nodes[1] as HTMLElement, () => {});
@@ -340,6 +341,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       ),
       ...[instead()].filter((node): node is HTMLElement => node !== null),
       helper(TIMER.convention),
+      ...sure('timer'),
       ...done,
       h('ul', { class: 'llist', 'data-list': true }, about('timer')),
     );
@@ -350,17 +352,17 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
   function plansPage(): Built {
     const I = INTENTION_STRINGS;
     const plans = rules.plansOf(deps.read());
-    const cue = draft('plan-cue', PLANS.if, I.cuePlaceholder);
-    const action = draft('plan-action', PLANS.then, I.actionPlaceholder);
+    const cue = draft('plan-cue', PLANS.if, PLANS.ifHint);
+    const action = draft('plan-action', PLANS.then, PLANS.thenHint);
     const both = needs('k-need', I.needBoth);
     return toolPage(
       'plans',
-      I.sub,
+      PLANS.line,
       h('div', { class: 'questions kitform' }, cue.el, action.el),
       h(
         'div',
         { class: 'acts' },
-        button('pill white', 'k-add', I.add, () => {
+        button('pill white', 'k-add', KIT.save, () => {
           if (cue.read() === '' || action.read() === '') {
             both.say();
             (cue.read() === '' ? cue : action).focus();
@@ -370,9 +372,10 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
         }),
       ),
       both.el,
+      ...sure('plans'),
       heading(PLANS.yours, 'g-plans'),
       plans.length === 0
-        ? h('p', { class: 'none', text: PLANS.empty })
+        ? helper(PLANS.empty)
         : itemList(
             plans.map((plan) => ({
               id: plan.id,
@@ -419,7 +422,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
   function sitPage(): Built {
     return toolPage(
       'mindfulness',
-      SAT.sub,
+      SIT.line,
       h(
         'ul',
         { class: 'llist', 'data-list': true },
@@ -433,6 +436,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
           ),
         ),
       ),
+      ...sure('mindfulness'),
       ...history(
         SAT.history,
         'mindfulness',
@@ -463,15 +467,15 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
         { class: 'acts' },
         ...(own
           ? [
-              button('pill ash', 'k-stop', TIMER.stop, stop),
               button('pill white', 'k-did', SAT.log, () => did(one)),
+              button('pill ash', 'k-stop', TIMER.stop, stop),
             ]
           : [
               button('pill white', 'k-start', SIT.start, () => {
                 deps.write(rules.keepTool(deps.read(), 'mindfulness'));
                 start({ tool: 'mindfulness', minutes: one.minutes, practice: one.id });
               }),
-              button('pill ash', 'k-did', SAT.log, () => did(one)),
+              button('textbtn', 'k-did', SIT.already, () => did(one)),
             ]),
       ),
       ...(own ? [] : [instead()].filter((node): node is HTMLElement => node !== null)),
@@ -494,6 +498,9 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
     deps.write(rules.typeIn(deps.read(), field, value));
   };
 
+  /** Whether a length is one of the chips. */
+  const onChip = (text: string): boolean => MOVE.lengths.some((n) => String(n) === text);
+
   function movePage(): Built {
     const typed = (field: string) => rules.typedIn(deps.read(), field);
     const kind = chips({ id: 'k-kind', label: MOVED.kind, options: KINDS }, (value) => {
@@ -502,9 +509,8 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
     });
     kind.set(typed('move-kind') || undefined);
     const show = (text: string) => {
-      const chip = MOVE.lengths.some((n) => String(n) === text);
-      minutes.set(chip ? text : undefined);
-      other.set(chip ? '' : text);
+      minutes.set(onChip(text) ? text : undefined);
+      other.set(onChip(text) ? '' : text);
     };
     const minutes = chips(
       {
@@ -527,23 +533,28 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
     const need = needs('k-need', MOVED.needMinutes);
     return toolPage(
       'exercise',
-      MOVED.sub,
+      MOVE.line,
+      h('div', { class: 'questions kitform', 'data-list': 'questions' }, kind.el, minutes.el),
       h(
         'div',
-        { class: 'questions kitform', 'data-list': 'questions' },
-        kind.el,
-        h('div', { class: 'qgroup' }, minutes.el, valueRow('k-other', MOVE.other, other.el)),
-        note.el,
+        { class: 'folds', 'data-list': 'questions' },
+        ...kit.fold({
+          id: 'more',
+          title: MOVE.more,
+          parts: [valueRow('k-other', MOVE.other, other.el), note.el],
+          open:
+            note.read() !== '' || (typed('move-minutes') !== '' && !onChip(typed('move-minutes'))),
+        }),
       ),
       h(
         'div',
         { class: 'acts' },
-        button('pill white', 'k-add', MOVED.add, () => {
+        button('pill white', 'k-add', KIT.save, () => {
           kit.flush();
           const long = Math.round(Number(typed('move-minutes')));
           if (!(long >= 1)) {
             need.say();
-            document.getElementById('k-other')?.focus();
+            document.getElementById('k-minutes-5')?.focus();
             return;
           }
           const which = typed('move-kind') || 'other';
@@ -559,6 +570,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
         }),
       ),
       need.el,
+      ...sure('exercise'),
       helper(MOVE_LIMIT),
       ...history(
         MOVED.history,
@@ -621,22 +633,25 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
     const need = needs('k-need', WRITTEN.needWhat);
     return toolPage(
       'preparation',
-      P.eligibilityNote,
+      PREP.line,
       h('h2', { class: 'eligible', text: WRITTEN.title }),
-      helper(WRITTEN.sub),
+      helper(PREP.how),
       h(
         'div',
         { class: 'questions kitform', 'data-list': 'questions' },
         what.el,
         where.el,
         when.el,
-        ...(begun ? rest : []),
       ),
-      ...(begun ? [] : kit.foldRow(TODAY_STRINGS.more(2), rest, () => {})),
+      h(
+        'div',
+        { class: 'folds', 'data-list': 'questions' },
+        ...kit.fold({ id: 'more', ...PREP.more, parts: rest, open: begun }),
+      ),
       h(
         'div',
         { class: 'acts' },
-        button('pill white', 'k-add', WRITTEN.add, () => {
+        button('pill white', 'k-add', KIT.save, () => {
           if (what.read() === '') {
             need.say();
             what.focus();
@@ -660,9 +675,10 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
         }),
       ),
       need.el,
+      ...sure('preparation'),
       heading(WRITTEN.listTitle, 'g-had'),
       entries.length === 0
-        ? h('p', { class: 'none', text: WRITTEN.empty })
+        ? helper(WRITTEN.empty)
         : itemList(
             entries.map((one) => ({
               id: one.id,
@@ -677,14 +693,15 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
             'k-add',
             'g-had',
           ),
+      heading(PREP.appointment, 'g-take'),
       h(
         'ul',
-        { class: 'llist', 'data-list': true },
-        kit.row('m-childhood', CHILDHOOD_STRINGS.title, PREP.childhoodLine, () =>
-          deps.onPush({ kind: 'childhood' }),
-        ),
+        { class: 'llist', 'data-list': true, 'aria-labelledby': 'g-take' },
         kit.row('m-prepSheet', PREP.sheet, PREP.sheetLine, () =>
           deps.onPush({ kind: 'prepSheet' }),
+        ),
+        kit.row('m-childhood', CHILDHOOD_STRINGS.title, PREP.childhoodLine, () =>
+          deps.onPush({ kind: 'childhood' }),
         ),
         about('preparation'),
       ),
@@ -715,6 +732,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
   return {
     toolPage,
     about,
+    sure,
     helper,
     heading,
     button,

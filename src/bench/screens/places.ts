@@ -7,7 +7,7 @@ import { ABOUT } from '../words';
 import { CRISIS_LINES, CRISIS_REVIEWED, CRISIS_STRINGS } from '../../kernel/shell/crisis';
 import { SCENARIOS, type ScenarioId } from '../example';
 import { isMedicationPage, isSleepPage, type Page, type Tab } from '../../app/state';
-import { HOME, LEARN, T, TOOLS } from '../../app/strings';
+import { HOME, LEARN, LOG, SLEEP, T, TOOLS } from '../../app/strings';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, icon } from '../ui';
 
@@ -28,6 +28,9 @@ export const PLACE: Readonly<Record<Tab, string>> = {
 
 /** What a back pill calls a page: its tool's name, or its own. Undefined for one named by the person. */
 export function pageName(page: Page): string | undefined {
+  if (page.kind === 'sleepRecords') return SLEEP.records;
+  if (page.kind === 'logRecords') return LOG.records;
+  if (page.kind === 'logSheet') return LOG.sheet;
   if (isSleepPage(page)) return TOOLS.names.sleep;
   if (isMedicationPage(page)) return TOOLS.names.medication;
   switch (page.kind) {

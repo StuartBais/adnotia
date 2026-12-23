@@ -24,46 +24,73 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
   const { button, helper } = tools;
   /** The routine being changed on its page, if one is. */
   let changing: string | undefined;
+  /** The step there whose minutes, place and Remove are showing. */
+  let step: string | undefined;
 
   const run = (id: string) => rules.runOf(deps.read(), id, deps.now());
+
+  const openNew = (): void => deps.onPush({ kind: 'newRoutine' });
+
+  /** Before there is one: what it does, a button, and three to begin from (ADR-059). */
+  function firstPage(): Built {
+    return tools.toolPage(
+      'routines',
+      R.empty,
+      h('div', { class: 'acts' }, button('pill white', 'r-new', R.own, openNew)),
+      tools.heading(R.starters, 'g-starters'),
+      h(
+        'ul',
+        { class: 'llist', 'data-list': true, 'aria-labelledby': 'g-starters' },
+        ...R.starter.map(({ id, title, steps }) =>
+          kit.row(`st-${id}`, title, steps.join(', '), () => {
+            const made = rules.starterRoutine(deps.read(), title, steps, deps.now());
+            kit.change(() => made);
+            deps.onPush({ kind: 'routine', id: made.id });
+          }),
+        ),
+      ),
+      ...tools.sure('routines'),
+      h('ul', { class: 'llist', 'data-list': true }, tools.about('routines')),
+    );
+  }
 
   function listPage(): Built {
     const state = deps.read();
     const all = state.routines.routines;
+    if (all.length === 0) return firstPage();
     return tools.toolPage(
       'routines',
       R.line,
-      all.length === 0
-        ? h('p', { class: 'none', text: R.empty })
-        : h(
-            'ul',
-            { class: 'llist', 'data-list': true },
-            ...all.map((routine) => {
-              const steps = stepCount(routine.steps.length);
-              const now = run(routine.id)
-                ? T.now
-                : rules.ranToday(state, routine.id, deps.now())
-                  ? T.ranToday
-                  : undefined;
-              return kit.row(
-                `rt-${routine.id}`,
-                routine.title,
-                now === undefined ? steps : `${steps}. ${now}`,
-                () => deps.onPush({ kind: 'routine', id: routine.id }),
-              );
-            }),
-          ),
+      h(
+        'ul',
+        { class: 'llist', 'data-list': true },
+        ...all.map((routine) => {
+          const steps = stepCount(routine.steps.length);
+          const now = run(routine.id)
+            ? T.now
+            : rules.ranToday(state, routine.id, deps.now())
+              ? T.ranToday
+              : undefined;
+          return kit.row(
+            `rt-${routine.id}`,
+            routine.title,
+            now === undefined ? steps : `${steps}. ${now}`,
+            () => deps.onPush({ kind: 'routine', id: routine.id }),
+          );
+        }),
+      ),
       h(
         'button',
         {
           class: 'addstep',
           type: 'button',
           id: 'r-new',
-          onclick: () => deps.onPush({ kind: 'newRoutine' }),
+          onclick: openNew,
         },
         icon('plus', 24),
         h('span', { text: T.newRoutine }),
       ),
+      ...tools.sure('routines'),
       h('ul', { class: 'llist', 'data-list': true }, tools.about('routines')),
     );
   }
@@ -78,6 +105,8 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
       changing = made.id;
       deps.onReplace({ kind: 'routine', id: made.id });
       deps.announce(LOG.saved);
+      // The name is written: what is written next is its first step.
+      document.getElementById('k-step-title')?.focus();
     };
     name.el.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' || composing(event)) return;
@@ -136,6 +165,7 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
             ]),
         button(steps.length === 0 ? 'pill white' : 'textbtn', 'r-change', R.change, () => {
           changing = id;
+          step = undefined;
           deps.refresh();
           deps.onTitle();
         }),
@@ -207,7 +237,11 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
     );
   }
 
-  /** Being changed: its name, each step with its minutes, and a step to add. */
+  /**
+   * Being changed: its steps, a step to add, and Done. What can be done to one step
+   * shows under it once it is tapped, and its name and Delete are put away at the
+   * foot, so that adding steps is all there is to do at first.
+   */
   function changePage(routine: Routine): Built {
     const { id, steps } = routine;
     const input = (
@@ -233,7 +267,7 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
       }) as HTMLInputElement;
       return node;
     };
-    const add = tools.draft('step-title', steps.length === 0 ? R.addStep : R.nextStep);
+    const add = tools.draft('step-title', steps.length === 0 ? R.firstStep : R.nextStep);
     const take = (): void => {
       if (add.read() === '') return add.focus();
       const title = add.read();
@@ -248,92 +282,117 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
       event.preventDefault();
       take();
     });
+
+    const rows = steps.map((one, index) => {
+      const n = index + 1;
+      const minutes = numberField(
+        { id: `rm-${one.id}`, class: 'vnum', name: R.stepMinutes(n) },
+        (text) => kit.later(`rm-${one.id}`, (state) => rules.timeStep(state, id, one.id, text)),
+      );
+      minutes.set(one.minutes === undefined ? '' : String(one.minutes));
+      (minutes.el as HTMLInputElement).placeholder = R.minutes;
+      const extras = h(
+        'div',
+        { class: 'editrow', hidden: step !== one.id },
+        minutes.el,
+        index === 0
+          ? null
+          : h(
+              'button',
+              {
+                class: 'circ',
+                type: 'button',
+                id: `ru-${one.id}`,
+                'aria-label': R.up(n),
+                onclick: () => {
+                  kit.flush();
+                  deps.write(rules.moveStepUp(deps.read(), id, one.id));
+                  const at = document.getElementById(`ru-${one.id}`);
+                  (at ?? document.getElementById(`rn-${one.id}`))?.focus();
+                },
+              },
+              icon('up', 20),
+            ),
+        h('button', {
+          class: 'qremove',
+          type: 'button',
+          id: `x-${one.id}`,
+          'aria-label': R.removeStep(n),
+          text: KIT.remove,
+          onclick: () => {
+            step = undefined;
+            kit.change((state) => rules.removeStep(state, id, one.id));
+            document.getElementById('k-step-title')?.focus({ preventScroll: true });
+          },
+        }),
+      );
+      const el = h(
+        'div',
+        { class: 'editstep' },
+        input(`rn-${one.id}`, R.step(n), one.title, (text) =>
+          kit.later(`rn-${one.id}`, (state) => rules.nameStep(state, id, one.id, text)),
+        ),
+        extras,
+      );
+      el.addEventListener('focusin', () => {
+        step = one.id;
+        for (const row of rows) row.extras.hidden = row.extras !== extras;
+      });
+      return { el, extras };
+    });
+
+    const title = kit.titleOf(routine.title);
     const built = kit.pageOf(
       'routine',
       kit.header(deps.from()),
-      kit.titleOf(R.change),
+      title,
+      helper(R.adding),
       h(
         'div',
         { class: 'questions kitform', 'data-list': 'steps' },
-        h(
-          'div',
-          { class: 'q' },
-          h('label', { class: 'qlabel t-label', for: 'r-name', text: R.name }),
-          input('r-name', R.name, routine.title, (text) =>
-            kit.later('r-name', (state) => rules.nameRoutine(state, id, text)),
-          ),
-        ),
-        ...steps.map((step, index) => {
-          const n = index + 1;
-          const minutes = numberField(
-            { id: `rm-${step.id}`, class: 'vnum', name: R.stepMinutes(n) },
-            (text) =>
-              kit.later(`rm-${step.id}`, (state) => rules.timeStep(state, id, step.id, text)),
-          );
-          minutes.set(step.minutes === undefined ? '' : String(step.minutes));
-          (minutes.el as HTMLInputElement).placeholder = R.minutes;
-          return h(
-            'div',
-            { class: 'editstep' },
-            input(`rn-${step.id}`, R.step(n), step.title, (text) =>
-              kit.later(`rn-${step.id}`, (state) => rules.nameStep(state, id, step.id, text)),
-            ),
-            h(
-              'div',
-              { class: 'editrow' },
-              minutes.el,
-              index === 0
-                ? null
-                : h(
-                    'button',
-                    {
-                      class: 'circ',
-                      type: 'button',
-                      id: `ru-${step.id}`,
-                      'aria-label': R.up(n),
-                      onclick: () => {
-                        kit.flush();
-                        deps.write(rules.moveStepUp(deps.read(), id, step.id));
-                        const at = document.getElementById(`ru-${step.id}`);
-                        (at ?? document.getElementById(`rn-${step.id}`))?.focus();
-                      },
-                    },
-                    icon('up', 20),
-                  ),
-              h('button', {
-                class: 'qremove',
-                type: 'button',
-                id: `x-${step.id}`,
-                'aria-label': R.removeStep(n),
-                text: KIT.remove,
-                onclick: () => {
-                  const near = steps[index + 1] ?? steps[index - 1];
-                  kit.change((state) => rules.removeStep(state, id, step.id));
-                  document.getElementById(near ? `x-${near.id}` : 'k-step-title')?.focus();
-                },
-              }),
-            ),
-          );
-        }),
+        ...rows.map((row) => row.el),
+        steps.length === 0 ? null : helper(R.tools),
         add.el,
       ),
       h(
         'div',
         { class: 'acts' },
-        button('pill ash', 'r-add', R.addStep, take),
-        button('pill white', 'r-changed', R.changed, () => {
-          kit.flush();
-          // Words left in the field are a step that nobody pressed Add for.
-          if (add.read() !== '') {
-            deps.write(rules.addStep(deps.read(), id, add.read(), deps.now()));
-          }
-          changing = undefined;
-          deps.refresh();
-          deps.onTitle();
-        }),
-        button('textbtn', 'r-delete', R.remove, () => {
-          changing = undefined;
-          kit.change((state) => rules.removeRoutine(state, id));
+        button(steps.length === 0 ? 'pill white' : 'pill ash', 'r-add', R.addStep, take),
+        steps.length === 0
+          ? null
+          : button('pill white', 'r-changed', R.changed, () => {
+              kit.flush();
+              // Words left in the field are a step that nobody pressed Add for.
+              if (add.read() !== '') {
+                deps.write(rules.addStep(deps.read(), id, add.read(), deps.now()));
+              }
+              changing = undefined;
+              deps.refresh();
+              deps.onTitle();
+            }),
+      ),
+      h(
+        'div',
+        { class: 'folds', 'data-list': 'steps' },
+        ...kit.fold({
+          id: 'name',
+          title: R.naming,
+          open: false,
+          parts: [
+            h(
+              'div',
+              { class: 'q' },
+              h('label', { class: 'qlabel t-label', for: 'r-name', text: R.name }),
+              input('r-name', R.name, routine.title, (text) => {
+                title.textContent = text.trim() === '' ? routine.title : text;
+                kit.later('r-name', (state) => rules.nameRoutine(state, id, text));
+              }),
+            ),
+            button('textbtn', 'r-delete', R.remove, () => {
+              changing = undefined;
+              kit.change((state) => rules.removeRoutine(state, id));
+            }),
+          ],
         }),
       ),
     );

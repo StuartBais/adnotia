@@ -40,9 +40,8 @@ export function nightRow(
   };
 }
 
-/** Which questions stand behind the row, as the page opened: those with no answer. */
-export const behind = (night: Night): ('quality' | 'note')[] =>
-  (['quality', 'note'] as const).filter((id) => !filled(night[id]));
+/** Whether anything is said of how the night went, beyond its times. */
+export const saidHow = (night: Night): boolean => filled(night.quality) || filled(night.note);
 
 /** Every night goes. Sleep stays, empty, and there is no Undo. */
 export function deleteNights(state: AppDomains): Changed {
