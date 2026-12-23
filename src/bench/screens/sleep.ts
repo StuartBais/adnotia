@@ -5,7 +5,9 @@
 import { longDate } from '../../app/format';
 import * as sleep from '../../app/sleep';
 import type { SleepPage } from '../../app/state';
-import { LOG, SLEEP, T } from '../../app/strings';
+import { homeSwitch, homeWords } from '../../app/kit';
+import { LOG, SLEEP } from '../../app/strings';
+import { has } from '../../app/tools';
 import type { IsoDate } from '../../kernel/dates';
 import { TODAY_STRINGS } from '../../kernel/today';
 import { library } from '../../modules/sleep/library';
@@ -41,10 +43,10 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
     const said = line.length > 0 ? line : note;
     return pageOf(
       'sleep-index',
-      header(T.tools, 'logSleepMore'),
+      header(deps.from(), 'logSleepMore'),
       titleOf(S.name),
       h('p', { class: 't-meta soft', text: S.summary }),
-      ...tierLines(library.tier, LOG.tierProposed),
+      ...(has(deps.read(), 'sleep') ? [] : tierLines(library.tier, LOG.tierProposed)),
       h('h2', { class: 't-label soft sofar', text: LOG.soFarToday }),
       h(
         'ul',
@@ -147,7 +149,7 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
       const state = deps.read();
       switch (page.kind) {
         case 'sleep':
-          return [today(), sleep.nightRow(state, today())];
+          return [today(), has(state, 'sleep'), sleep.nightRow(state, today())];
         case 'sleepRecords':
           return [today(), sleep.writtenDays(state).map((date) => sleep.nightRow(state, date))];
         default:
@@ -182,8 +184,9 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
       return kind === 'logSleepMore'
         ? kit.moreSheet(
             props(S.name),
-            () => change((state) => sleep.turnOff(state, deps.now())),
+            () => change((state) => homeSwitch(state, 'sleep', deps.now())),
             'logSleepDelete',
+            homeWords(deps.read(), 'sleep'),
           )
         : kit.deleteSheet(props(LOG.deleteData), S.name, sleep.deleteNights);
     },

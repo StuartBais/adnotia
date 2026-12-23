@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { controls, mount, press, pressTab, unmount, type Mounted } from './mount';
+import {
+  controls,
+  mount,
+  press,
+  pressTab,
+  unmount,
+  type Mounted,
+  toRoutines,
+  toTasks,
+} from './mount';
 
 // Nothing a person taps is still under the finger (PROTOTYPE-PLAN.md section
 // 13, "CSS for the hand"): the tap highlight is off, so every control has a
@@ -51,7 +60,7 @@ const SCENES: [string, (m: Mounted) => void][] = [
   ['Focus', (m) => press(m.container, /^Now: Write the question\. Step 2 of 3/)],
   ['the open drawer', (m) => press(m.container, /^Next, in 25 minutes/)],
   ['capture', (m) => press(m.container, 'Capture')],
-  ['Tasks', (m) => press(m.container, 'Tasks')],
+  ['Tasks', (m) => toTasks(m.container)],
   [
     'a task’s page and its When sheet',
     (m) => {
@@ -63,7 +72,7 @@ const SCENES: [string, (m: Mounted) => void][] = [
   [
     'the running task’s page',
     (m) => {
-      press(m.container, 'Tasks');
+      toTasks(m.container);
       pressTab(m.container, 'Today');
       press(m.container, 'Now: Write the school email');
     },
@@ -85,7 +94,7 @@ const SCENES: [string, (m: Mounted) => void][] = [
   [
     'a routine',
     (m) => {
-      press(m.container, 'Routines');
+      toRoutines(m.container);
       press(m.container, 'Leaving the house, 4 steps');
     },
   ],

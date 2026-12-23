@@ -80,9 +80,6 @@ export const T = {
   comingUp: 'Coming up',
   inboxWaits: 'Anything with no date waits here.',
   routines: 'Routines',
-  // For now, while running one is left out: SPEC's "Open a routine to start
-  // it." returns when routines run (answer 20).
-  openRoutine: 'Open a routine to see its steps.',
   newRoutine: 'New routine',
   ranToday: 'Ran today',
   tools: 'Tools',
@@ -90,10 +87,6 @@ export const T = {
   crisis: 'If things are bad right now',
   settings: 'Settings',
   about: 'About this prototype',
-  notInPrototype: 'Not in this prototype.',
-  routineNotInPrototype: 'Running a routine is not in this prototype.',
-  /** Undrawn: what "+ New routine" opens without running routines (plan section 11). A proposal. */
-  newRoutineNotInPrototype: 'Making a routine is not in this prototype.',
 
   // Tasks (SPEC 5.6). The helper lines for Coming up and Done, and the line
   // for a Today with nothing on it, are undrawn: proposals.
@@ -136,7 +129,6 @@ export const HINT = {
   timerKeepsRunning: 'The timer keeps running.',
   showsRestOfToday: 'Shows the rest of today.',
   opensNewest: 'Opens at the newest items.',
-  opensRoutine: 'Opens the routine.',
   me: 'Settings and help.',
   meKeepsDraft: 'Keeps your draft.',
 } as const;
@@ -190,18 +182,11 @@ export const say = {
     step === undefined
       ? `Stops the timer on ${title}.`
       : `Stops the timer on ${title}. It keeps its place at step ${step}.`,
-  routineRow: (title: string, steps: number, ranToday: boolean) =>
-    `${title}, ${steps === 1 ? '1 step' : `${steps} steps`}${ranToday ? ', ran today' : ''}`,
   /** A task's page, a step on its rail (SPEC 11, list 8). */
   railStep: (number: number, title: string, lead?: string) =>
     lead === undefined ? `Step ${number}: ${title}` : `${lead}, step ${number}: ${title}`,
   /** A done step that is read, not tapped: on a page that is not lit. */
   railDone: (number: number, title: string) => `Step ${number}, done: ${title}`,
-  /** A routine's step, read on its page: "Step 2: Put shoes on, 2 minutes". */
-  routineStep: (number: number, title: string, minutes: number | undefined) =>
-    minutes === undefined
-      ? `Step ${number}: ${title}`
-      : `Step ${number}: ${title}, ${durationSpoken(minutes)}`,
   /** The when pill: "When: Today, 10:30, 10 minutes, in 25 minutes". Undrawn words. */
   when: (parts: readonly string[]) => `When: ${parts.join(', ')}`,
   /** Page 8's meta line: "Today, 25 minute estimate, 7 minutes so far" (SPEC 11). */
@@ -395,7 +380,7 @@ export function deleteLine(hasSteps: boolean, hasNote = false): string {
 /** The Settings page. */
 export const SETTINGS = {
   places: 'Places',
-  placesHelp: 'Tasks, Routines, Library and Me. Today and Focus stay charcoal.',
+  placesHelp: 'Home and every page but Today and Focus, which stay charcoal.',
   charcoal: 'Charcoal',
   white: 'White',
   doneList: 'List what got done today',
@@ -409,44 +394,85 @@ export const SETTINGS = {
   reduced: 'Reduced',
 } as const;
 
-/** The pages about evidence, which belong to no one tool (answer 100). */
-export const LIBRARY: readonly { topic: string; name: string; line: string }[] = [
-  { topic: 'evidence', name: 'How we know', line: 'Why each tool is here, and how sure we are' },
-];
-
-/** Choosing tools, and the Tools tab (ADR-057). All of it is new wording. */
-export const TOOLS = {
-  question: 'What would you like help with?',
-  help: 'Pick as many as you like, or none. You can change this at any time in Tools.',
-  done: 'Done',
-  skip: 'Skip',
-  change: 'Add or remove tools',
-  changeHelp: 'A tool you take away keeps everything you wrote in it.',
-  add: (name: string) => `Add ${name}`,
+/** Home (ADR-058). All of it is new wording. */
+export const HOME = {
+  name: 'Home',
+  question: 'What would help right now?',
+  /** What somebody might say, and what the tool behind it does. */
+  needs: {
+    start: { say: 'I can’t get started', line: 'One small thing, for a few minutes' },
+    full: { say: 'My head is full', line: 'Write it down, and let go of it' },
+    settle: { say: 'I can’t settle', line: 'A short practice, read as you go' },
+    forget: { say: 'Things slip my mind', line: 'Tie it to something you already do' },
+    sleep: { say: 'I’m not sleeping well', line: 'Write down how the nights go' },
+  },
   yours: 'Your tools',
-  more: 'Not added',
-  none: 'You have not added any tools yet.',
-  noneToday: 'Nothing here yet',
-  noneTodayLine: 'Today shows the tools you choose.',
-  choose: 'Choose your tools',
-  coming:
-    'Mindfulness, Exercise, Thinking tools and Preparing for an assessment are still being built.',
-  /** Said where a tool has been given no tier. */
-  noTier: 'Nobody has yet looked at how good the evidence for this is, for adults with ADHD.',
+  none: 'The tools you use are kept here.',
+  change: 'Change what is here',
+  kept: 'What is on Home',
+  keptHelp:
+    'Using a tool puts it here. Take one off and everything you wrote in it stays, in Tools.',
+} as const;
+
+/** The tools, by name, wherever they are listed (ADR-058). */
+export const TOOLS = {
+  free: 'All of these are free, and you can open any of them now.',
+  groups: { going: 'Getting going', body: 'Body and mind', care: 'Appointments' },
+  use: (name: string) => `Use ${name}`,
+  allTasks: 'All tasks',
   names: {
+    timer: 'Focus timer',
     tasks: 'Tasks',
     routines: 'Routines',
+    plans: 'If-then plans',
+    mindfulness: 'Mindfulness',
+    exercise: 'Exercise',
     sleep: 'Sleep',
     medication: 'Medication',
+    preparation: 'Preparing for an assessment',
   },
   lines: {
+    timer: 'One thing, for a few minutes, with the time where you can see it',
     tasks: 'Things to do, in small steps, with a clock for the one you are on',
-    routines: 'The same steps in the same order. You can look at one, but not run it yet',
+    routines: 'The same steps in the same order, one at a time',
+    plans: 'Decide now what will remind you later',
+    mindfulness: 'Three short practices, as words and a timer',
+    exercise: 'Note what you did. There is no target',
     sleep: 'When you went to bed, when you woke, and how the night went',
     medication: 'A daily record to take to your prescriber',
+    preparation: 'Write down examples while they are fresh',
   },
-  /** Under Medication until it is on: picking it is not a yes to its own question. */
-  medicationAsks: 'It asks one question first',
+  /** On a tool's "⋯": what turning it off is, now that every tool is always there. */
+  takeOff: 'Take it off Home',
+  takeOffLine: 'Everything you wrote in it stays, in Tools.',
+  takenOff: 'Taken off Home',
+  putOn: 'Put it on Home',
+  putOnLine: 'What you wrote in it is still here.',
+  /** Said where a tool has been given no tier. */
+  noTier: 'Nobody has yet looked at how good the evidence for this is, for adults with ADHD.',
+} as const;
+
+/** The clock of the Focus timer or a practice, wherever it shows (ADR-058). */
+export const CLOCK = {
+  rest: 'Break',
+  left: (n: number) => `${n} min left`,
+  up: 'Time is up',
+  running: (name: string, left: number, at: Date) =>
+    `Now: ${name}. ${left === 1 ? '1 minute' : `${left} minutes`} left, ends ${clock24(at)}.`,
+  over: (name: string) => `${name}. Time is up.`,
+} as const;
+
+/** Learn (ADR-058, design/lantern/app/library.md section 4). */
+export const LEARN = {
+  name: 'Learn',
+  line: 'How we know what helps, and how sure we are.',
+  each: 'Each tool',
+  words: 'What the words mean',
+  wordsLine: 'The phrases a tool can carry',
+  notHere: 'What is not here',
+  notHereLine: 'Things people ask about that this app does not include, and why',
+  assessing: 'Is a formal assessment worth seeking?',
+  assessingLine: 'What seeking an assessment involves',
 } as const;
 
 /** Sleep's own words that the first build did not have. */

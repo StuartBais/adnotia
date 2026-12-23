@@ -24,6 +24,8 @@ import {
   unmount,
   visibleText,
   type Mounted,
+  toDay,
+  toTasks,
 } from './mount';
 
 // Every quick tap can be taken back (design/lantern/SPEC.md 9.8; plan section
@@ -512,9 +514,9 @@ describe('the tap guard (SPEC 5.1; plan section 12)', () => {
 
   it('ignores Step done for a second after Today grows out of the capsule, by a tab', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     settle(m);
-    press(m.container, 'Today');
+    toDay(m.container);
     stepDone(m);
     expect(questionDone(m)).toBeUndefined();
     settle(m, GREW - 1);
@@ -541,11 +543,11 @@ describe('the tap guard (SPEC 5.1; plan section 12)', () => {
 
   it('and when the Today tab folds the open drawer over a place', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     settle(m);
     press(m.container, /^Next, in 25 minutes/);
     expect(m.container.dataset['drawer']).toBe('open');
-    press(m.container, 'Today');
+    toDay(m.container);
     expect(m.container.dataset['drawer']).toBe('folded');
     settle(m, TAP_GUARD.other + 1);
     stepDone(m);
@@ -559,7 +561,7 @@ describe('the tap guard (SPEC 5.1; plan section 12)', () => {
     const m = await mount(TUE_1320, 'pauseLeft');
     press(m.container, 'Me');
     settle(m);
-    press(m.container, 'Today');
+    toDay(m.container);
     press(m.container, 'Resume');
     expect(model.running(stateOf(m).tasks)).toBeUndefined();
     settle(m, GREW);
@@ -580,14 +582,15 @@ describe('the tap guard (SPEC 5.1; plan section 12)', () => {
     expect(questionDone(m)).toBeDefined();
   });
 
-  it('for half a second when Today is reached another way: a scenario from About', async () => {
+  it('and when Tasks on Home opens Today, where the capsule was pinned', async () => {
     const m = await mount(TUE_1005);
     press(m.container, 'Me');
     press(m.container, 'About this prototype');
     press(m.container, 'Load the example day');
+    toDay(m.container);
     stepDone(m);
     expect(questionDone(m)).toBeUndefined();
-    settle(m, TAP_GUARD.other);
+    settle(m, GREW);
     stepDone(m);
     expect(questionDone(m)).toBeDefined();
   });
@@ -614,7 +617,7 @@ describe('the tap guard (SPEC 5.1; plan section 12)', () => {
 
   it('for a morph and a second as Focus grows out of the capsule', async () => {
     const m = await mount(TUE_1005);
-    press(m.container, 'Tasks');
+    toTasks(m.container);
     settle(m);
     press(m.container, /^Now: Write the question, step 2 of 3/);
     press(m.container, 'Pause');

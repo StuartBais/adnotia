@@ -4,8 +4,7 @@
 // open it.
 //
 // The sheet is the engine's own HTML, on the phone and on paper: nothing here
-// writes a word of it. What prints is a copy of it that stands outside the app,
-// there only while the sheet's page is open, so nothing else can be printed.
+// writes a word of it. paper.ts shows it and prints it.
 
 import * as report from '../../app/report';
 import { REPORT } from '../../app/report-strings';
@@ -14,14 +13,15 @@ import { LOG } from '../../app/strings';
 import { writtenDays } from '../../app/medication';
 import { library } from '../../modules/medication/library';
 import { strings as M } from '../../modules/medication/strings';
-import { writeToClipboard } from '../../kernel/reports/clipboard';
-import print from '../../styles/print.css?inline';
 import { TITLE, type Built } from '../frame';
-import { composing, h, icon, spoken } from '../ui';
+import { composing, h, icon } from '../ui';
 import type { DayKit, LogDeps } from './daykit';
 import { aboutPage } from './tool-about';
+import { paperOf } from './paper';
 import { shell, type ShellProps } from './sheets';
 import './report.css';
+
+export { prepSheet } from './prep-sheet';
 
 export type ReportPage = Extract<
   LogPage,
@@ -62,7 +62,11 @@ function options(
       icon('check', 20),
     ),
   );
-  const el = h('div', { class: 'opts', role: 'radiogroup', 'aria-labelledby': labelledBy }, rows);
+  const el = h(
+    'div',
+    { class: 'opts choices', role: 'radiogroup', 'aria-labelledby': labelledBy },
+    rows,
+  );
   const reach = (at: number): void =>
     rows.forEach((row, index) => row.setAttribute('tabindex', index === at ? '0' : '-1'));
   el.addEventListener('keydown', (event) => {
@@ -328,75 +332,16 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
     return made.report;
   }
 
+  const paper = paperOf(deps, kit);
+
   function paperPage(): Built {
     const sheet = current();
     // The range can only have emptied since the page was opened.
     if (sheet.empty) return dailyPage();
-    const said = h('p', { class: 't-meta soft copied', hidden: true });
-    const say = (text: string): void => {
-      said.textContent = text;
-      said.hidden = false;
-      deps.announce(text);
-    };
-    const paper = h('article', { class: 'paper sheet', 'aria-label': REPORT.paper });
-    paper.innerHTML = sheet.html;
-    return pageOf(
-      'log-paper',
-      header(REPORT.title),
-      h('h1', { ...TITLE }, spoken(REPORT.paper)),
-      h(
-        'div',
-        { class: 'sheetbar' },
-        h('button', {
-          class: 'pill white',
-          type: 'button',
-          id: 's-print',
-          text: REPORT.print,
-          onclick: () => globalThis.print(),
-        }),
-        h('button', {
-          class: 'textbtn',
-          type: 'button',
-          id: 's-copy',
-          text: REPORT.copy,
-          onclick: () =>
-            void writeToClipboard(sheet.text).then(
-              () => say(REPORT.copied),
-              () => say(REPORT.copyFailed),
-            ),
-        }),
-        said,
-      ),
-      paper,
-    );
+    return paper.page('log-paper', REPORT.title, REPORT.paper, sheet);
   }
 
-  let printed: { el: HTMLElement; html: string; title: string } | undefined;
-
-  function onPaper(open: boolean): void {
-    const html = open ? current().html : '';
-    if (printed?.html === html) return;
-    if (printed) {
-      printed.el.remove();
-      document.title = printed.title;
-      printed = undefined;
-    }
-    if (!open || current().empty) return;
-    const el = h('div', { class: 'print-sheet sheet' });
-    el.innerHTML = html;
-    // After every other rule on the page, so that the paper's sizes are the last said.
-    el.prepend(h('style', { text: print }));
-    // Two of the same id on one page, and the mark would be cut to the wrong one.
-    for (const node of el.querySelectorAll('[id]')) node.id += '-print';
-    for (const node of el.querySelectorAll('[clip-path]')) {
-      const path = node.getAttribute('clip-path') ?? '';
-      node.setAttribute('clip-path', path.replace(')', '-print)'));
-    }
-    // What a saved PDF is called.
-    printed = { el, html, title: document.title };
-    document.title = REPORT.title;
-    document.body.append(el);
-  }
+  const onPaper = (open: boolean): void => paper.hold(open ? current() : undefined, REPORT.title);
 
   return {
     onPaper,

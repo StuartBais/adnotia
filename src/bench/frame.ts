@@ -4,11 +4,11 @@
 // calls in place of a rebuild.
 
 import type { Tab } from '../app/state';
-import { HINT, SAY, T, say } from '../app/strings';
+import { HINT, HOME, LEARN, SAY, T, say } from '../app/strings';
 import { capsule } from './capsule';
+import { clockPill, type ClockPillProps } from './clockpill';
 import { durationTrack, h, icon } from './ui';
 import type { DayList, PresentLive, PresentView } from './view';
-import type { IconName } from './icons';
 
 /** What a builder hands back: its nodes, and a patch for the live parts. */
 export interface Built {
@@ -25,7 +25,6 @@ export const HINT_IDS = {
   meDraft: 'hint-me-draft',
   inbox: 'hint-inbox',
   timer: 'hint-timer',
-  routine: 'hint-routine',
 } as const;
 
 export function hints(): HTMLElement {
@@ -39,7 +38,6 @@ export function hints(): HTMLElement {
     h('span', { id: HINT_IDS.meDraft, text: HINT.meKeepsDraft }),
     h('span', { id: HINT_IDS.inbox, text: HINT.opensNewest }),
     h('span', { id: HINT_IDS.timer, text: HINT.timerKeepsRunning }),
-    h('span', { id: HINT_IDS.routine, text: HINT.opensRoutine }),
   );
 }
 
@@ -87,7 +85,7 @@ export function backPill(to: string, onBack: () => void, shown = to): HTMLElemen
       onclick: onBack,
     },
     icon('back', 20),
-    shown,
+    h('span', { text: shown }),
   );
 }
 
@@ -120,11 +118,13 @@ export interface DockProps {
    * as long as the capsule (SPEC 5.8). Focus opens upward out of the page.
    */
   focusPill?: { onOpen: () => void };
+  /** The Focus timer or a practice, in the capsule's slot (ADR-058). */
+  clock?: ClockPillProps;
   /** Capture sits on light: the half drawer under it, or a white place. */
   captureOnLight: boolean;
   /** A draft is kept: a white dot at the disc's top right, and its name says so. */
   draftKept: boolean;
-  /** Absent while Tasks is not chosen: capture writes to its inbox. */
+  /** Only in Tasks and Focus: capture writes to its inbox (ADR-058). */
   onCapture?: () => void;
 }
 
@@ -201,6 +201,10 @@ export function dock(props: DockProps): Built {
     patch = (live) => {
       if (live) built.patch(live);
     };
+  } else if (props.clock) {
+    const built = clockPill(props.clock);
+    nodes.push(built.el);
+    patch = built.patch;
   }
 
   if (props.onCapture === undefined) return { nodes, ...(patch ? { patch } : {}) };
@@ -658,29 +662,24 @@ export function dayListNodes(
 
 // ---------------------------------------------------------------- the tabs
 
-const TABS: readonly { tab: Tab; name: string; glyph: IconName }[] = [
-  { tab: 'today', name: T.today, glyph: 'today' },
-  { tab: 'tasks', name: T.tasks, glyph: 'tasks' },
-  { tab: 'routines', name: T.routines, glyph: 'routines' },
-  { tab: 'tools', name: T.tools, glyph: 'tools' },
+const TABS: readonly { tab: Tab; name: string }[] = [
+  { tab: 'home', name: HOME.name },
+  { tab: 'tools', name: T.tools },
+  { tab: 'learn', name: LEARN.name },
 ];
 
 /**
- * Equal tabs on stone: Today, Tools, and between them Tasks and Routines while
- * they are chosen (ADR-057). The current one: a white lozenge, a filled glyph,
- * 700. On Me and the pages under it none is current (answer 72).
+ * Three equal tabs on stone, none of them any one tool's (ADR-058). The current
+ * one: a white lozenge, a filled glyph, 700. On Me and the pages under it none is
+ * current (answer 72).
  */
-export function tabs(
-  shown: readonly Tab[],
-  current: Tab | undefined,
-  onTab: (tab: Tab) => void,
-): Node[] {
+export function tabs(current: Tab | undefined, onTab: (tab: Tab) => void): Node[] {
   return [
     h('span', { class: 'hair', 'data-geo': 'hair', 'aria-hidden': 'true' }),
     h(
       'nav',
       { 'aria-label': 'Main', 'data-geo': 'tabs' },
-      ...TABS.filter(({ tab }) => shown.includes(tab)).map(({ tab, name, glyph }) =>
+      ...TABS.map(({ tab, name }) =>
         h(
           'button',
           {
@@ -690,7 +689,7 @@ export function tabs(
             'aria-current': tab === current ? 'page' : undefined,
             onclick: () => onTab(tab),
           },
-          icon(tab === current ? (`${glyph}-f` as IconName) : glyph, 24),
+          icon(tab === current ? (`${tab}-f` as const) : tab, 24),
           name,
         ),
       ),

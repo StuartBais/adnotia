@@ -1,14 +1,13 @@
 // Me and the pages pushed under it (design/lantern/SPEC.md section 12). Me
 // holds "If things are bad right now", two taps from anywhere, Settings, and
-// About this prototype, where the scenario buttons are. Tasks, Routines and
-// Tools have screens of their own.
+// About this prototype, where the scenario buttons are.
 
 import { CRISIS_LINK } from '../../app/strings';
 import { ABOUT } from '../words';
 import { CRISIS_LINES, CRISIS_REVIEWED, CRISIS_STRINGS } from '../../kernel/shell/crisis';
 import { SCENARIOS, type ScenarioId } from '../example';
-import type { Page, Tab } from '../../app/state';
-import { T, TOOLS } from '../../app/strings';
+import { isMedicationPage, isSleepPage, type Page, type Tab } from '../../app/state';
+import { HOME, LEARN, T, TOOLS } from '../../app/strings';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, icon } from '../ui';
 
@@ -20,13 +19,50 @@ export interface PlaceActions {
   onDeleteAll: () => void;
 }
 
-/** What a back pill under a page names: the place it returns to. */
-export const BACK_TO: Record<Tab, string> = {
-  today: T.today,
-  tasks: T.tasks,
-  routines: T.routines,
+/** The tabs, by the name a back pill gives them. */
+export const PLACE: Readonly<Record<Tab, string>> = {
+  home: HOME.name,
   tools: T.tools,
+  learn: LEARN.name,
 };
+
+/** What a back pill calls a page: its tool's name, or its own. Undefined for one named by the person. */
+export function pageName(page: Page): string | undefined {
+  if (isSleepPage(page)) return TOOLS.names.sleep;
+  if (isMedicationPage(page)) return TOOLS.names.medication;
+  switch (page.kind) {
+    case 'day':
+      return T.today;
+    case 'lists':
+      return T.tasks;
+    case 'me':
+      return T.me;
+    case 'kept':
+      return HOME.kept;
+    case 'practice':
+      return TOOLS.names.mindfulness;
+    case 'childhood':
+    case 'prepSheet':
+      return TOOLS.names.preparation;
+    case 'routine':
+    case 'newRoutine':
+      return TOOLS.names.routines;
+    case 'words':
+    case 'notHere':
+    case 'assessing':
+      return LEARN[page.kind];
+    case 'tasks':
+    case 'timer':
+    case 'plans':
+    case 'mindfulness':
+    case 'exercise':
+    case 'preparation':
+    case 'routines':
+      return TOOLS.names[page.kind];
+    default:
+      return undefined;
+  }
+}
 
 /** The header of a page one level under Me: "Back", spoken "Back to Me", and Me as current. */
 function pageHeader(back: string, actions: PlaceActions, withMe = true): HTMLElement {
@@ -60,15 +96,13 @@ function row(text: string, onOpen: () => void, id: string): HTMLElement {
  * Family, which SPEC 12 puts here too, is left out of the prototype, and About
  * says so.
  */
-export function meScreen(actions: PlaceActions, asking = false): Built {
+export function meScreen(actions: PlaceActions): Built {
   return {
     nodes: [
       h(
         'header',
         { class: 'hdr' },
         h('h1', { class: 'place-title t-place', ...TITLE, text: T.me }),
-        // The tabs are the way out of Me. Over the first open's question there are none.
-        asking ? backPill(TOOLS.question, actions.onBack, T.back) : null,
         // Me is the current place here, and no tab is (answer 72; SPEC 9.10).
         meButton(actions.onMe, 'b-me', true),
       ),

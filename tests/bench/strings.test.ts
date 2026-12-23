@@ -185,9 +185,6 @@ describe('strings.ts, against SPEC 11', () => {
       'Stops the timer on Write the school email. It keeps its place at step 2.',
     );
     expect(say.doneRow('Bins out')).toBe('Bins out, done');
-    expect(say.routineRow('Morning', 6, true)).toBe('Morning, 6 steps, ran today');
-    expect(say.routineRow('Sunday reset', 7, false)).toBe('Sunday reset, 7 steps');
-    expect(HINT.opensRoutine).toBe('Opens the routine.');
     expect(SAY.capture).toBe('Capture');
     expect(SAY.captureDraftKept).toBe('Capture, draft kept');
     expect(HINT.capture).toBe('Write something down. It goes to the inbox.');

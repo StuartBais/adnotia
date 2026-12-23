@@ -7,7 +7,8 @@
 // docs/decisions/ADR-024: this never says whether an assessment is worth seeking.
 // It makes the appointment worth having.
 
-import { escapeHtml, formatShortDate, type IsoDate } from '../../../kernel/index';
+import { formatShortDate, type IsoDate } from '../../../kernel/dates';
+import { escapeHtml } from '../../../kernel/reports/html';
 import { reportSection } from '../../../kernel/reports/section';
 import { LABELS, REPORT_STRINGS } from '../strings';
 import {

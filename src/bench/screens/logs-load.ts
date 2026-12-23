@@ -1,5 +1,5 @@
-// Sleep and Medication are loaded when one of them is chosen or about to be, and
-// not before: the app opens for somebody who has neither.
+// The tools' pages and Learn's are asked for once the app has opened, so that it
+// opens as fast for somebody who wants none of them.
 
 import { lazily } from '../lazily';
 import type { logBooks } from './logs';

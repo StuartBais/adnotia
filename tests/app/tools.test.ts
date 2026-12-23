@@ -1,63 +1,83 @@
 import { describe, expect, it } from 'vitest';
-import { migrateApp, present, type AppDomains } from '../../src/app/state';
+import { OPEN_TOOLS, migrateApp, present, type AppDomains, type ToolId } from '../../src/app/state';
+import { TOOLS } from '../../src/app/strings';
+import { PLANS_ENTRY, ROUTINES_ENTRY, TASKS_ENTRY, TIMER_ENTRY } from '../../src/app/tool-library';
 import * as sleep from '../../src/app/sleep';
 import * as tools from '../../src/app/tools';
 import { emptyDomains } from '../../src/kernel/store';
+import { library as exercise } from '../../src/modules/exercise/library';
 import { library as medication } from '../../src/modules/medication/library';
+import { library as mindfulness } from '../../src/modules/mindfulness/library';
+import { library as preparation } from '../../src/modules/preparation/library';
 import { library as sleepEntry } from '../../src/modules/sleep/library';
 import { loadScenario } from '../../src/bench/scenario';
 
 const NOW = new Date('2026-11-24T10:05:00');
+const ENTRIES = {
+  timer: TIMER_ENTRY,
+  tasks: TASKS_ENTRY,
+  plans: PLANS_ENTRY,
+  sleep: sleepEntry,
+  mindfulness,
+  exercise,
+  medication,
+  preparation,
+};
 const fresh = () => migrateApp(emptyDomains(), NOW);
 
-describe('which tools are here (ADR-057)', () => {
-  it('asks once: none is an answer', () => {
-    expect(tools.asked(fresh())).toBe(false);
-    const skipped = tools.choose(fresh(), []);
-    expect(tools.asked(skipped)).toBe(true);
-    expect(tools.asked(migrateApp(skipped, NOW))).toBe(true);
-    expect(tools.tabsOf(skipped)).toEqual(['today', 'tools']);
+describe('the tools (ADR-058)', () => {
+  it('are each listed once, under one heading, and every one can be put on Home', () => {
+    expect(new Set(tools.TOOLS).size).toBe(9);
+    expect([...tools.TOOLS].sort()).toEqual([...OPEN_TOOLS, 'medication'].sort());
+    expect(Object.keys(TOOLS.names).sort()).toEqual([...tools.TOOLS].sort());
   });
 
-  it('does not ask somebody who had something here, and keeps what they had', () => {
+  it('start with none on Home, and asks nobody to choose', () => {
+    expect(tools.kept(fresh())).toEqual([]);
+  });
+
+  it('are on Home for somebody who had something in them before, and stay as they were left', () => {
     const { tools: _none, ...bench } = loadScenario(fresh(), 'example', NOW).bench;
     const before = { ...loadScenario(fresh(), 'example', NOW), bench } as AppDomains;
-    const after = migrateApp(before, NOW);
-    expect(tools.chosen(after)).toEqual(['tasks', 'routines']);
+    expect(tools.kept(migrateApp(before, NOW))).toEqual(['tasks', 'routines']);
+    const emptied = { ...before, bench: { ...bench, tools: [] } } as AppDomains;
+    expect(tools.kept(migrateApp(emptied, NOW))).toEqual([]);
     const log = migrateApp({ ...emptyDomains(), bench: { medicationOn: true } }, NOW);
-    expect(tools.chosen(log)).toEqual(['tasks', 'routines', 'medication']);
+    expect(tools.kept(log)).toEqual(['medication']);
   });
 
-  it('keeps only tools it knows, in one order', () => {
-    const odd = migrateApp(
-      { ...emptyDomains(), bench: { tools: ['sleep', 'astrology', 'tasks'] } },
-      NOW,
-    );
-    expect(odd.bench.tools).toEqual(['tasks', 'sleep']);
+  it('are kept in one order, and one this build does not know is left out', () => {
+    const odd = { ...emptyDomains(), bench: { tools: ['sleep', 'astrology', 'timer'] } };
+    expect(tools.kept(migrateApp(odd, NOW))).toEqual(['timer', 'sleep']);
+    expect(tools.kept(tools.keep(tools.keep(fresh(), 'preparation'), 'tasks'))).toEqual([
+      'tasks',
+      'preparation',
+    ]);
   });
 
-  it('takes a tool away and leaves everything in it', () => {
-    let state = tools.choose(fresh(), ['sleep']);
-    state = sleep.answer(state, '2026-11-24', { bed: '23:40' }, 'Lights out', NOW).state;
+  it('come off Home with everything in them kept', () => {
+    const state = sleep.answer(fresh(), '2026-11-24', { bed: '23:40' }, 'Lights out', NOW).state;
+    expect(tools.kept(state)).toEqual(['sleep']);
     const away = tools.remove(state, 'sleep', NOW);
-    expect(tools.onToday(away)).toEqual([]);
+    expect(tools.kept(away)).toEqual([]);
     expect(away.sleep).toEqual(state.sleep);
-    expect(tools.add(away, 'sleep')).toEqual(state);
+    expect(tools.keep(away, 'sleep')).toEqual(state);
   });
 
-  it('leaves no clock running where nobody can see it', () => {
+  it('leave no task running when Tasks is put away', () => {
     const state = loadScenario(fresh(), 'example', NOW);
     expect(present(state, NOW).kind).toBe('running');
     const away = tools.remove(state, 'tasks', NOW);
     expect(present(away, NOW).kind).toBe('none');
     expect(away.tasks).toHaveLength(state.tasks.length);
-    expect(tools.inView(away).tasks).toEqual([]);
   });
 
-  it('states the tier each tool’s own entry has, and gives none that nobody gave', () => {
-    expect(tools.TIER_OF.sleep).toBe(sleepEntry.tier);
-    expect(tools.TIER_OF.medication).toBe(medication.tier);
+  it('say the tier each one’s own entry has, and none where nobody has given one', () => {
+    for (const [id, entry] of Object.entries(ENTRIES)) {
+      expect(tools.TIER_OF[id as ToolId], id).toBe(entry.tier);
+    }
     expect(tools.TIER_OF.routines).toBeUndefined();
+    expect(ROUTINES_ENTRY.tier).toBeUndefined();
   });
 });
 

@@ -1,16 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SCENARIOS } from '../../src/bench/example';
 import {
+  advance,
   choices,
   goBack,
+  historyDepth,
   mount,
   outlastFade,
   outlastSheet,
-  press,
   pressTab,
   settle,
   unmount,
   type Mounted,
+  toTasks,
 } from './mount';
 
 // SPEC 3, "Counting the five choices": no screen offers more than five main
@@ -51,21 +53,23 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
         const count = (screen: string) => {
           rest(m);
           seen.push(screen);
-          // Paused, Today has five of its own, and the tools' names make six. It
-          // is the one place over the five, and ADR-057 says why.
-          const most = screen === 'today, with tools' ? 6 : 5;
           expect(choices(m.container), `${scenario.id}, ${places}: ${screen}`).toBeLessThanOrEqual(
-            most,
+            5,
           );
         };
+        /** How deep this is, and which sheet is up: one can take another's place. */
+        const here = () =>
+          `${historyDepth()} ${m.container.querySelector('[role="dialog"]')?.textContent ?? ''}`;
         /** Opens what `key` names, counts it, runs `inside`, and comes back. */
         const visit = (key: string, screen: string, inside?: () => void) => {
           const control = byId(m, key);
           if (!control) return;
+          const from = here();
           control.click();
           count(screen);
           inside?.();
-          goBack();
+          // Some open in place, with nothing to come back from.
+          if (here() !== from) goBack();
           rest(m);
         };
         /** A task's own page, and every sheet it raises. */
@@ -103,13 +107,20 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
             visit('m-about', `${from}: about`);
           });
 
+        /** A tool's "⋯", and the question that takes its place before a delete. */
+        const more = (tool: string) =>
+          visit('b-more', `${tool}: more`, () => {
+            byId(m, 'l-delete')!.click();
+            count(`${tool}: delete`);
+          });
+
         count('today');
         visit('b-lit', 'today: focus', () => visit('b-capture', 'focus: capture'));
         visit('b-capture', 'today: capture');
         visit('b-handle', 'today: drawer');
         me('today');
 
-        press(m.container, 'Tasks');
+        toTasks(m.container);
         count('tasks');
         visit('b-capture', 'tasks: capture');
         visit('b-handle', 'tasks: drawer');
@@ -121,17 +132,61 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
             taskPage(row);
           }
         }
-        me('tasks');
 
-        press(m.container, 'Routines');
-        count('routines');
-        for (const row of ids(m, '.screen .rowbtn[id^="rt-"]')) visit(row, `routine ${row}`);
-        visit('r-new', 'new routine');
-        me('routines');
+        for (const tab of ['home', 'tools', 'learn']) {
+          byId(m, `t-${tab}`)!.click();
+          count(tab);
+          me(tab);
+        }
+        // Learn, and every page it opens, and every page they open.
+        for (const row of ids(m, '.screen .rowbtn')) {
+          visit(row, `learn ${row}`, () => {
+            for (const next of ids(m, '.screen .rowbtn')) visit(next, `learn ${row} ${next}`);
+          });
+        }
 
-        press(m.container, 'Tools');
-        count('tools');
-        for (const row of ids(m, '.screen .rowbtn[id^="lib-"]')) visit(row, `library ${row}`);
+        byId(m, 't-tools')!.click();
+        rest(m);
+        // Each tool as it opens, what it opens in turn, and its "⋯".
+        for (const tool of ['timer', 'plans', 'mindfulness', 'exercise', 'preparation']) {
+          visit(`tl-${tool}`, `tool ${tool}`, () => {
+            const fold = m.container.querySelector<HTMLElement>('.screen [aria-expanded="false"]');
+            if (fold) {
+              fold.click();
+              count(`${tool}, unfolded`);
+            }
+            for (const row of ids(m, '.screen .rowbtn')) {
+              visit(row, `${tool}: ${row}`, () => {
+                const start = byId(m, 'k-start');
+                if (!start) return;
+                start.click();
+                count(`${tool}: ${row}, its clock running`);
+                byId(m, 'k-stop')!.click();
+              });
+            }
+            more(tool);
+          });
+        }
+        visit('tl-timer', 'timer', () => {
+          byId(m, 'k-start')!.click();
+          count('timer, running');
+          advance(m, 10);
+          count('timer, up');
+          byId(m, 'k-stop')!.click();
+          count('timer, with a stretch');
+        });
+        visit('tl-routines', 'routines', () => {
+          for (const row of ids(m, '.screen .rowbtn[id^="rt-"]')) {
+            visit(row, `routine ${row}`, () => {
+              byId(m, 'r-start')?.click();
+              if (byId(m, 'r-done')) count(`routine ${row}, running`);
+              byId(m, 'r-finish')?.click();
+              byId(m, 'r-change')!.click();
+              count(`routine ${row}, changing`);
+            });
+          }
+          visit('r-new', 'new routine');
+        });
         // The medication log: its door, and once it is on, every page and
         // sheet behind it (medication-sleep.md section 3).
         visit('tl-medication', 'medication', () => {
@@ -159,13 +214,7 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
               count('log: appointment marked');
             });
           });
-          visit('b-more', 'log: more');
-          byId(m, 'b-more')!.click();
-          visit('l-delete', 'log: delete');
-        });
-        visit('tl-choose', 'choose', () => {
-          byId(m, 'ch-sleep')!.click();
-          count('choose, sleep');
+          more('log');
         });
         visit('tl-sleep', 'sleep', () => {
           visit('m-sleepDay', 'sleep: a night', () => {
@@ -174,13 +223,25 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
           });
           visit('m-sleepRecords', 'sleep: records');
           visit('m-sleepAbout', 'sleep: about');
-          visit('b-more', 'sleep: more');
+          more('sleep');
         });
-        press(m.container, 'Today');
-        count('today, with tools');
-        byId(m, 't-tools')!.click();
+
+        // Home with all nine on it, and the page that says which are.
+        byId(m, 't-home')!.click();
         rest(m);
-        me('tools');
+        visit('m-kept', 'kept', () => {
+          for (const pick of ids(m, '.pick[aria-pressed="false"]')) {
+            byId(m, pick)!.click();
+            rest(m);
+            // Medication asks its own question first.
+            byId(m, 'l-yes')?.click();
+            if (!byId(m, 'ch-timer')) goBack();
+            rest(m);
+          }
+          count('kept, all of them');
+        });
+        count('home, every tool on it');
+        expect(ids(m, '.toolcard')).toHaveLength(9);
 
         // The walk reached what it set out to: a page that silently failed
         // to open would otherwise pass by being skipped.
@@ -188,9 +249,15 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
           'today: settings',
           'today: crisis',
           'today: about',
+          'home',
           'tools',
+          'learn m-notHere x-child-medication',
+          'mindfulness: pr-three-minutes, its clock running',
+          'timer, up',
+          'preparation: m-prepSheet',
           'log: index',
           'sleep: a night',
+          'home, every tool on it',
         ]) {
           expect(seen).toContain(screen);
         }

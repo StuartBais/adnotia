@@ -101,7 +101,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       h('button', { class: `pill ${look}`, type: 'button', id, text, onclick });
     return pageOf(
       'log-off',
-      header(T.tools),
+      header(deps.from()),
       titleOf(M.name),
       h('p', { class: 't-meta soft', text: M.summary }),
       ...tierLines(library.tier, LOG.tierProposed),
@@ -127,9 +127,8 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     const line = partNodes([...parts, ...said.map((text) => ({ text, typed: true }))]);
     return pageOf(
       'log-index',
-      header(T.tools, 'logMore'),
+      header(deps.from(), 'logMore'),
       titleOf(M.name),
-      ...tierLines(library.tier, LOG.tierProposed),
       h('h2', { class: 't-label soft sofar', text: LOG.soFarToday }),
       h(
         'ul',

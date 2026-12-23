@@ -312,8 +312,14 @@ export function wordsField(
   const grow = (): void => {
     if (area.offsetParent === null) return;
     area.style.height = 'auto';
+    // An empty field is measured with its hint in it, so that a long hint is not cut.
+    const empty = area.value === '';
+    if (empty) area.value = area.placeholder;
     area.style.height = `${area.scrollHeight}px`;
+    if (empty) area.value = '';
   };
+  // It is measured once it is on the page, and again when its width or its type changes.
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(grow).observe(area);
   return {
     el: h(
       'div',

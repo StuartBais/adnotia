@@ -37,6 +37,15 @@ export interface Mounted {
 
 let current: Mounted | undefined;
 
+/** Left a moment ago on the day of tasks, opened from Home: where most of these tests begin. */
+const onTheDay = (state: AppDomains, now: Date): AppDomains => ({
+  ...state,
+  bench: {
+    ...state.bench,
+    ui: { at: now.toISOString(), tab: 'home', stack: [{ kind: 'day' }], list: 'inbox', scroll: {} },
+  },
+});
+
 /**
  * The prototype on a memory store at `at` (local time), loaded with a
  * scenario as its button would load it, optionally changed after.
@@ -51,7 +60,7 @@ export async function mount(
     const opened = migrateApp(state, now);
     // Somebody who has chosen Tasks and Routines, unless the test says otherwise.
     const begun = { ...opened, bench: { ...opened.bench, tools: ['tasks', 'routines'] as const } };
-    const loaded = loadScenario(begun, scenario, now);
+    const loaded = onTheDay(loadScenario(begun, scenario, now), now);
     return edit ? edit(loaded, now) : loaded;
   });
 }
@@ -384,10 +393,13 @@ export function controls(container: HTMLElement): HTMLElement[] {
   );
 }
 
+const FRAME = ['b-handle', 'b-hide', 'b-back', 'f-back', 'b-undo', 'c-me', 'b-more', 'm-lists'];
+
 /**
  * The main choices on a screen (SPEC 3 "Counting the five choices"): the
  * frame is not counted (the tabs, Me, a back control, "⋯" and the drawer's
- * handle, which on the open drawer is Hide), and a list counts once however
+ * handle, which on the open drawer is Hide), and so is "All tasks", which stands
+ * in the header row for the tab it took the place of (ADR-058). A list counts once however
  * many rows it has, as a switch of parts does ("Inbox or Today", SPEC 5.5),
  * the Tasks switcher, and How long's −5 and +5 around its minutes. Settings
  * is one list of rows, each row a setting with its switch.
@@ -400,9 +412,7 @@ export function choices(container: HTMLElement): number {
   let count = 0;
   for (const node of controls(container)) {
     if (node.closest('nav') || node.classList.contains('me')) continue;
-    if (['b-handle', 'b-hide', 'b-back', 'f-back', 'b-undo', 'c-me', 'b-more'].includes(node.id)) {
-      continue;
-    }
+    if (FRAME.includes(node.id)) continue;
     // A row's own switch is part of its row: the list it is a row of is
     // what counts, once (Settings, whose rows each hold a switch).
     const list =
@@ -484,6 +494,23 @@ export function keyPress(container: HTMLElement, name: string | RegExp): void {
   keyDown('Tab');
   node.focus();
   keyDown('Enter');
+}
+
+/** A tool on Home, reached the way a person reaches it: the tab, then its card. */
+function fromHome(container: HTMLElement, id: string): void {
+  container.querySelector<HTMLElement>('#t-home')?.click();
+  const card = container.querySelector<HTMLElement>(`#tl-${id}`);
+  if (!card) throw new Error(`${id} is not on Home`);
+  card.click();
+}
+
+/** The day of tasks, its four lists, and the routines, from wherever the app is. */
+export const toDay = (container: HTMLElement): void => fromHome(container, 'tasks');
+export const toRoutines = (container: HTMLElement): void => fromHome(container, 'routines');
+export function toTasks(container: HTMLElement): void {
+  const lists = () => container.querySelector<HTMLElement>('#m-lists');
+  if (!lists()) toDay(container);
+  lists()?.click();
 }
 
 /** A part of a tab list by its name: the Tasks switcher's "Today", say. */

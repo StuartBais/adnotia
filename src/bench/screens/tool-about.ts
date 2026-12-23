@@ -2,8 +2,9 @@
 // (design/lantern/app/library.md 5.2).
 
 import { LOG } from '../../app/strings';
+import type { ToolEntry } from '../../app/tool-library';
+import type { Citation } from '../../kernel/registry/types';
 import { LIBRARY_STRINGS } from '../../kernel/library/page';
-import type { LibraryEntry } from '../../kernel/registry/types';
 import type { Built } from '../frame';
 import { h } from '../ui';
 import { tierLines, type DayKit } from './daykit';
@@ -15,12 +16,19 @@ const monthWords = (month: string): string =>
     year: 'numeric',
   });
 
+/** Each reference on a line of its own. */
+export const reference = (source: Citation): HTMLElement =>
+  h('li', {
+    class: 't-meta',
+    text: `${source.authors} (${source.year}). ${source.title}. ${source.venue}. ${source.doi_or_url}`,
+  });
+
 export function aboutPage(
   { header, titleOf, pageOf }: DayKit,
   key: string,
   name: string,
   back: string,
-  library: LibraryEntry,
+  library: ToolEntry,
 ): Built {
   const L = LIBRARY_STRINGS;
   const title = titleOf(LOG.aboutTool);
@@ -42,16 +50,7 @@ export function aboutPage(
       ...part(L.evidence, library.whatTheEvidenceSays),
       ...part(L.wontDo, library.whatItWontDo),
       h('h2', { text: L.references }),
-      h(
-        'ul',
-        { class: 'refs' },
-        ...library.citations.map((source) =>
-          h('li', {
-            class: 't-meta',
-            text: `${source.authors} (${source.year}). ${source.title}. ${source.venue}. ${source.doi_or_url}`,
-          }),
-        ),
-      ),
+      h('ul', { class: 'refs' }, ...library.citations.map(reference)),
       h('p', {
         class: 't-meta',
         text:

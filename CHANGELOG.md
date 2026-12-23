@@ -21,16 +21,23 @@ waiting on a person.
 
 ### Changed
 
-- The prototype asks once what you would like help with, and is made of what you choose. The
-  Library tab is Tools: yours first, then the ones not added with how sure we are of each. Tasks
-  and Routines are tabs only while chosen, and Today opens your other tools by name. Medication
-  has moved there from Me. See ADR-057.
+- The prototype opens on "What would help right now?" and is made of nine tools, all free and
+  open from the start: Focus timer, Tasks, Routines, If-then plans, Mindfulness, Exercise, Sleep,
+  Medication, and Preparing for an assessment. Tasks is one of them. The tabs are Home, Tools and
+  Learn. A tool you use is kept on Home until you take it off, and nothing you wrote goes with it.
+  See ADR-058.
+- The page about brain-type quizzes no longer says that Adnotia has a screening questionnaire. It
+  does not.
 - The medication log asks for its own night, under "Last night", and the report uses only that.
   Nights kept in Sleep are for you and are no longer printed for a clinician. The report's
   Sleep section is two lines instead of a table. See ADR-044 and ADR-051.
 
 ### Added
 
+- The prototype has a Focus timer, If-then plans, three short mindfulness practices, a note of
+  exercise, and a notebook for an assessment with a sheet to print or save. Routines can be made,
+  changed and run, one step at a time.
+- A backup brings the Focus timer's days and your if-then plans with it.
 - The prototype has Sleep: a night's entry, its records and its evidence.
 - The prototype has the sheet for a clinician, under Daily record in the medication log: read it,
   then print it, save it as a PDF or copy it as text. It is the first version's sheet, word for

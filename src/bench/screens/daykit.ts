@@ -8,13 +8,13 @@ import type { Changed, Undo } from '../../app/actions';
 import { mayOpen, type DayRecord, type DayRules } from '../../app/daylog';
 import { longDate, shortDate } from '../../app/format';
 import type { AppDomains, Page } from '../../app/state';
-import { LOG, T } from '../../app/strings';
+import { LOG, T, TOOLS } from '../../app/strings';
 import { isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
 import { tierWording } from '../../kernel/library/tiers';
 import type { Tier } from '../../kernel/registry/types';
 import { numberField, openPicker, timePill, valueRow } from '../controls';
 import { TITLE, backPill, meButton, type Built } from '../frame';
-import { h, icon, sep } from '../ui';
+import { h, icon, sep, spoken } from '../ui';
 import type { CloseWay } from './capture';
 import { shell, type ShellProps } from './sheets';
 import type { LogSheetKind } from './logs';
@@ -33,7 +33,13 @@ export interface LogDeps {
   onBack: () => void;
   /** The tab a page stands directly on, by name; undefined under another page. */
   root: () => string | undefined;
+  /** What the back pill goes to, by name: the page underneath, or the tab. */
+  from: () => string;
+  /** Bars step once a minute, under Reduce Motion. */
+  byMinute: () => boolean;
   onPush: (page: Page) => void;
+  /** The page on top gives way to this one: a thing just made takes the form's place. */
+  onReplace: (page: Page) => void;
   onSheet: (kind: LogSheetKind, date: IsoDate, opener: string) => void;
   onCloseSheet: (way: CloseWay) => void;
   /** Focus on the page's title, after a tap that took what had it. */
@@ -72,7 +78,8 @@ export function partNodes(parts: readonly { text: string; typed: boolean }[]): (
 }
 
 /** The tier in the rubric's words, its first one marked, and what it is worth yet. */
-export function tierLines(tier: Tier, notice: string): HTMLElement[] {
+export function tierLines(tier: Tier | undefined, notice: string): HTMLElement[] {
+  if (tier === undefined) return [h('p', { class: 't-meta soft tier', text: TOOLS.noTier })];
   const [first = '', ...rest] = tierWording(tier, 'adult').split(' ');
   return [
     h('p', { class: 't-meta soft tier' }, h('b', { text: first }), ` ${rest.join(' ')}`),
@@ -191,7 +198,9 @@ export function dayKit(deps: LogDeps) {
           'span',
           { class: 'rt' },
           h('span', { text }),
-          line === undefined ? null : h('small', {}, ...(typeof line === 'string' ? [line] : line)),
+          ...(line === undefined
+            ? []
+            : [spoken(','), ' ', h('small', {}, ...(typeof line === 'string' ? [line] : line))]),
         ),
         icon('right', 20),
       ),
@@ -356,8 +365,13 @@ export function dayKit(deps: LogDeps) {
     );
   }
 
-  /** "⋯": turn it off, or delete what is in it. */
-  function moreSheet(props: ShellProps, off: () => void, confirm: LogSheetKind): Built {
+  /** "⋯": turn it off or take it off Home, or delete what is in it. */
+  function moreSheet(
+    props: ShellProps,
+    off: () => void,
+    confirm: LogSheetKind,
+    words: { off: string; line: string } = { off: LOG.turnOff, line: LOG.turnOffLine },
+  ): Built {
     return shell(props, 'logmore', [
       h(
         'div',
@@ -373,10 +387,10 @@ export function dayKit(deps: LogDeps) {
               off();
             },
           },
-          h('span', { text: LOG.turnOff }),
+          h('span', { text: words.off }),
         ),
       ),
-      h('p', { class: 'ts-line t-meta', text: LOG.turnOffLine }),
+      h('p', { class: 'ts-line t-meta', text: words.line }),
       h('button', {
         class: 'textbtn quiet m-delete',
         type: 'button',

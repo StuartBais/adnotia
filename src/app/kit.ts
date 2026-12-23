@@ -1,0 +1,466 @@
+// The rules of the tools that keep things and ask for nothing by the day (ADR-058):
+// if-then plans, practices, movement, examples for an assessment, and routines.
+// Pure, as actions.ts is. Writing in a tool puts it on Home.
+
+import * as routines from '../domains/routines';
+import { loggingDay, type IsoDate } from '../kernel/dates';
+import type { Plan } from '../kernel/store/domains';
+import type { Session } from '../modules/mindfulness/state';
+import type { Movement } from '../modules/exercise/state';
+import type { PreparationEntry } from '../modules/preparation/entries';
+import type { Changed } from './actions';
+import { dropEntry, putEntry, type EntryTool } from './entries';
+import type { AppDomains, OpenTool } from './state';
+import { LOG, TOOLS } from './strings';
+import { has, keep, remove } from './tools';
+import { KIT, PLANS, ROUTINES } from './tool-words';
+
+/** The tools whose pages are here. Sleep and Medication keep days, and have rules of their own. */
+export type KitTool = Exclude<OpenTool, 'tasks' | 'sleep'>;
+
+function freshId(taken: Iterable<string>, now: Date): string {
+  const held = new Set(taken);
+  let id = String(now.getTime());
+  while (held.has(id)) id += '+';
+  return id;
+}
+
+/** Something new, on the Next line for six seconds. */
+const saved = (state: AppDomains, what: string, inverse: (now: AppDomains) => AppDomains) => ({
+  state,
+  announce: LOG.saved,
+  undo: {
+    lines: { line1: LOG.savedLine, line2: what },
+    name: LOG.undo(what),
+    inverse,
+    about: [],
+  },
+});
+
+// ---------------------------------------------------------------- what is typed
+
+/** Words in a tool's own field that nobody has added yet: kept as every draft is. */
+const draftKey = (field: string): string => `kit:${field}`;
+
+export const typedIn = (state: AppDomains, field: string): string =>
+  state.bench.drafts.fields[draftKey(field)] ?? '';
+
+export function typeIn(state: AppDomains, field: string, text: string): AppDomains {
+  if (typedIn(state, field) === text) return state;
+  const { [draftKey(field)]: _was, ...rest } = state.bench.drafts.fields;
+  const fields = text === '' ? rest : { ...rest, [draftKey(field)]: text };
+  return { ...state, bench: { ...state.bench, drafts: { ...state.bench.drafts, fields } } };
+}
+
+/** Every field whose name begins so, empty again. */
+export function clearTyped(state: AppDomains, prefix: string): AppDomains {
+  const fields = Object.fromEntries(
+    Object.entries(state.bench.drafts.fields).filter(([key]) => !key.startsWith(draftKey(prefix))),
+  );
+  return { ...state, bench: { ...state.bench, drafts: { ...state.bench.drafts, fields } } };
+}
+
+/** Starting a clock is using the tool, so it is on Home from then on. */
+export const keepTool = (state: AppDomains, id: KitTool): AppDomains => keep(state, id);
+
+// ---------------------------------------------------------------- if-then plans
+
+/** One that cannot be read is passed over, and left where it is. */
+const isPlan = (value: unknown): value is Plan =>
+  typeof value === 'object' &&
+  value !== null &&
+  (['id', 'cue', 'action'] as const).every((key) => typeof (value as Plan)[key] === 'string');
+
+const isOther = (id: string) => (plan: Plan) => !isPlan(plan) || plan.id !== id;
+
+export const plansOf = (state: AppDomains): readonly Plan[] => (state.plans ?? []).filter(isPlan);
+
+/** Both halves, or nothing: a plan is the two of them together. */
+export function addPlan(state: AppDomains, cue: string, action: string, now: Date): Changed {
+  const plan = { cue: cue.trim(), action: action.trim() };
+  if (plan.cue === '' || plan.action === '') return { state };
+  const id = freshId(
+    plansOf(state).map((held) => held.id),
+    now,
+  );
+  const next = {
+    ...state,
+    plans: [...(state.plans ?? []), { id, ...plan, createdAt: now.toISOString() }],
+  };
+  return saved(clearTyped(keep(next, 'plans'), 'plan'), plan.cue, (later) => ({
+    ...later,
+    plans: (later.plans ?? []).filter(isOther(id)),
+  }));
+}
+
+export function removePlan(state: AppDomains, id: string): Changed {
+  const at = (state.plans ?? []).findIndex((plan) => isPlan(plan) && plan.id === id);
+  const gone = state.plans?.[at];
+  if (gone === undefined) return { state };
+  const whole = PLANS.whole(gone.cue, gone.action);
+  return {
+    state: { ...state, plans: (state.plans ?? []).filter(isOther(id)) },
+    announce: `${KIT.removed}.`,
+    undo: {
+      lines: { line1: KIT.removed, line2: gone.cue },
+      name: LOG.undo(KIT.removeWhat(whole)),
+      inverse(later) {
+        const held = [...(later.plans ?? [])];
+        if (!held.every(isOther(id))) return later;
+        held.splice(at, 0, gone);
+        return { ...later, plans: held };
+      },
+      about: [],
+    },
+  };
+}
+
+// ---------------------------------------------------------------- by the day
+
+function write<E extends { id: string }>(
+  state: AppDomains,
+  tool: EntryTool,
+  date: IsoDate,
+  entry: Omit<E, 'id'>,
+  what: string,
+  now: Date,
+): Changed {
+  const taken = Object.values(state[tool]?.days ?? {})
+    .flatMap((day) => Object.values(day).flat())
+    .map((held) => (held as { id?: string } | undefined)?.id ?? '');
+  const whole = { ...entry, id: freshId(taken, now) } as E;
+  const was = state[tool];
+  return saved(keep(putEntry(state, tool, date, whole, now), tool), what, (later) => {
+    const next = dropEntry(later, tool, date, whole.id);
+    const left = next[tool];
+    // The first thing ever written in it, taken back, leaves nothing behind.
+    if (was === undefined && left?.days && Object.keys(left).length === 1) {
+      if (Object.keys(left.days).length === 0) {
+        const { [tool]: _gone, ...rest } = next;
+        return rest as AppDomains;
+      }
+    }
+    return next;
+  });
+}
+
+/** "I did this one": the only way a practice is written down. Its clock is put away. */
+export function didPractice(
+  state: AppDomains,
+  practice: { id: string; name: string; minutes: number },
+  now: Date,
+): Changed {
+  const { clock, ...bench } = state.bench;
+  const still =
+    clock?.tool === 'mindfulness' && clock.practice === practice.id
+      ? ({ ...state, bench } as AppDomains)
+      : state;
+  return write<Session>(
+    still,
+    'mindfulness',
+    loggingDay(now),
+    { practice: practice.id, minutes: practice.minutes },
+    practice.name,
+    now,
+  );
+}
+
+export const noteMovement = (
+  state: AppDomains,
+  moved: Omit<Movement, 'id'>,
+  what: string,
+  now: Date,
+): Changed => {
+  const changed = write<Movement>(state, 'exercise', loggingDay(now), moved, what, now);
+  return { ...changed, state: clearTyped(changed.state, 'move') };
+};
+
+/** The words stay out of the Next line: it stands under whatever page comes after. */
+export const addExample = (
+  state: AppDomains,
+  date: IsoDate,
+  example: Omit<PreparationEntry, 'id'>,
+  now: Date,
+): Changed => {
+  const what = TOOLS.names.preparation;
+  const changed = write<PreparationEntry>(state, 'preparation', date, example, what, now);
+  return { ...changed, state: clearTyped(changed.state, 'prep') };
+};
+
+export const childhoodOf = (state: AppDomains): string => {
+  const held = state.preparation?.['childhood'];
+  return typeof held === 'string' ? held : '';
+};
+
+export function typeChildhood(state: AppDomains, text: string): AppDomains {
+  if (childhoodOf(state) === text) return state;
+  return keep({ ...state, preparation: { ...state.preparation, childhood: text } }, 'preparation');
+}
+
+// ---------------------------------------------------------------- routines
+
+type Routine = routines.Routine;
+
+const withShelf = (state: AppDomains, shelf: Partial<routines.Shelf>): AppDomains => ({
+  ...state,
+  routines: { ...state.routines, ...shelf },
+});
+
+export const routineOf = (state: AppDomains, id: string): Routine | undefined =>
+  state.routines.routines.find((routine) => routine.id === id);
+
+export const runOf = (state: AppDomains, id: string, now: Date): routines.RoutineRun | undefined =>
+  routines.currentRun(state.routines.runs, id, loggingDay(now));
+
+export const ranToday = (state: AppDomains, id: string, now: Date): boolean =>
+  routines
+    .runsOn(state.routines.runs, loggingDay(now))
+    .some((run) => run.routineId === id && run.finishedAt !== undefined);
+
+export function makeRoutine(
+  state: AppDomains,
+  title: string,
+  now: Date,
+): { state: AppDomains; id: string } | undefined {
+  const name = title.trim();
+  if (name === '') return undefined;
+  const made = routines.create(state.routines.routines, name, now);
+  const id = made[made.length - 1]!.id;
+  return {
+    state: clearTyped(keep(withShelf(state, { routines: made }), 'routines'), 'routine'),
+    id,
+  };
+}
+
+const edited = (state: AppDomains, next: (held: readonly Routine[]) => readonly Routine[]) =>
+  withShelf(state, { routines: next(state.routines.routines) });
+
+/** A name or a step cleared while it is typed keeps its last words, so none is nameless. */
+export const nameRoutine = (state: AppDomains, id: string, title: string): AppDomains =>
+  title.trim() === '' || routineOf(state, id) === undefined
+    ? state
+    : edited(state, (held) => routines.rename(held, id, title.trim()));
+
+const hasStep = (state: AppDomains, id: string, step: string): boolean =>
+  routineOf(state, id)?.steps.some((held) => held.id === step) === true;
+
+export const nameStep = (state: AppDomains, id: string, step: string, title: string): AppDomains =>
+  title.trim() === '' || !hasStep(state, id, step)
+    ? state
+    : edited(state, (held) => routines.renameStep(held, id, step, title.trim()));
+
+/** What was typed as a step's minutes: a whole number from 1, or none. */
+export function timeStep(state: AppDomains, id: string, step: string, typed: string): AppDomains {
+  if (!hasStep(state, id, step)) return state;
+  const minutes = Math.round(Number(typed));
+  const given = Number.isFinite(minutes) && minutes >= 1 ? Math.min(minutes, 600) : undefined;
+  return edited(state, (held) => routines.setStepMinutes(held, id, step, given));
+}
+
+export function addStep(state: AppDomains, id: string, title: string, now: Date): AppDomains {
+  const name = title.trim();
+  if (name === '' || routineOf(state, id) === undefined) return state;
+  return clearTyped(
+    edited(state, (held) => routines.addStep(held, id, name, now)),
+    'step',
+  );
+}
+
+export function moveStepUp(state: AppDomains, id: string, step: string): AppDomains {
+  const ids = routineOf(state, id)?.steps.map((held) => held.id) ?? [];
+  const at = ids.indexOf(step);
+  if (at < 1) return state;
+  ids.splice(at - 1, 2, ids[at]!, ids[at - 1]!);
+  return edited(state, (held) => routines.reorderSteps(held, id, ids));
+}
+
+export function removeStep(state: AppDomains, id: string, step: string): Changed {
+  const steps = routineOf(state, id)?.steps ?? [];
+  const at = steps.findIndex((held) => held.id === step);
+  const gone = steps[at];
+  if (gone === undefined) return { state };
+  return {
+    state: edited(state, (held) => routines.removeStep(held, id, step)),
+    announce: `${KIT.removed}.`,
+    undo: {
+      lines: { line1: KIT.removed, line2: gone.title },
+      name: LOG.undo(KIT.removeWhat(gone.title)),
+      inverse: (later) =>
+        edited(later, (held) =>
+          held.map((routine) => {
+            if (routine.id !== id || routine.steps.some((one) => one.id === step)) return routine;
+            const back = [...routine.steps];
+            back.splice(at, 0, gone);
+            return { ...routine, steps: back };
+          }),
+        ),
+      about: [],
+    },
+  };
+}
+
+/** The routine goes with every run of it, and Undo brings back all of it. */
+export function removeRoutine(state: AppDomains, id: string): Changed {
+  const at = state.routines.routines.findIndex((routine) => routine.id === id);
+  const gone = state.routines.routines[at];
+  if (gone === undefined) return { state };
+  const runs = state.routines.runs.filter((run) => run.routineId === id);
+  return {
+    state: withShelf(state, {
+      routines: routines.remove(state.routines.routines, id),
+      runs: routines.removeRunsOf(state.routines.runs, id),
+    }),
+    announce: `${ROUTINES.removed}.`,
+    undo: {
+      lines: { line1: ROUTINES.removed, line2: gone.title },
+      name: LOG.undo(KIT.removeWhat(gone.title)),
+      inverse(later) {
+        if (routineOf(later, id)) return later;
+        const held = [...later.routines.routines];
+        held.splice(at, 0, gone);
+        return withShelf(later, { routines: held, runs: [...later.routines.runs, ...runs] });
+      },
+      about: [],
+    },
+  };
+}
+
+const withRuns = (state: AppDomains, runs: readonly routines.RoutineRun[]): AppDomains =>
+  withShelf(state, { runs });
+
+/** Begun. Taken back within six seconds, it was never begun. */
+export function startRoutine(state: AppDomains, id: string, now: Date): Changed {
+  const routine = routineOf(state, id);
+  if (!routine || routine.steps.length === 0 || runOf(state, id, now)) return { state };
+  const next = withRuns(state, routines.startRun(state.routines.runs, routine, now));
+  const run = runOf(next, id, now)!.id;
+  return {
+    state: next,
+    announce: `${ROUTINES.started}. ${ROUTINES.at(1, routine.steps.length)}, ${routine.steps[0]!.title}.`,
+    undo: {
+      lines: { line1: ROUTINES.started, line2: routine.title },
+      name: LOG.undo(ROUTINES.started),
+      inverse: (later) =>
+        later.routines.runs.some((held) => held.id === run)
+          ? withRuns(later, routines.abandonRun(later.routines.runs, run))
+          : later,
+      about: [],
+    },
+  };
+}
+
+/**
+ * A step ticked, in any order. The last one finishes the run, and nothing is said
+ * anywhere about one that was not ticked.
+ */
+export function tickStep(state: AppDomains, id: string, step: string, now: Date): Changed {
+  const routine = routineOf(state, id);
+  const run = runOf(state, id, now);
+  if (!routine || !run || !hasStep(state, id, step)) return { state };
+  let runs = routines.tickStep(state.routines.runs, routine, run.id, step, now);
+  const next = routines.nextStep(
+    routine,
+    runs.find((held) => held.id === run.id),
+  );
+  if (!next) runs = routines.finishRun(runs, run.id, now);
+  const title = routine.steps.find((held) => held.id === step)!.title;
+  return {
+    state: withRuns(state, runs),
+    announce: next
+      ? `${ROUTINES.done}: ${title}. ${ROUTINES.at(routine.steps.indexOf(next) + 1, routine.steps.length)}, ${next.title}.`
+      : `${ROUTINES.done}: ${title}. ${ROUTINES.finished}`,
+    undo: {
+      lines: { line1: ROUTINES.done, line2: title },
+      name: LOG.undo(title),
+      inverse: (later) => untick(later, run.id, step),
+      about: [],
+    },
+  };
+}
+
+/** The tick taken back, and with it the finish it brought. */
+function untick(state: AppDomains, run: string, step: string): AppDomains {
+  if (!state.routines.runs.some((held) => held.id === run)) return state;
+  return withRuns(
+    state,
+    routines.untickStep(state.routines.runs, run, step).map((held) => {
+      if (held.id !== run) return held;
+      const { finishedAt: _finished, ...open } = held;
+      return open;
+    }),
+  );
+}
+
+export function untickStep(state: AppDomains, id: string, step: string, now: Date): AppDomains {
+  const run = runOf(state, id, now);
+  return run ? untick(state, run.id, step) : state;
+}
+
+/** Finished where it is. Nothing records which steps were left. */
+export function finishRoutine(state: AppDomains, id: string, now: Date): Changed {
+  const run = runOf(state, id, now);
+  const routine = routineOf(state, id);
+  if (!run || !routine) return { state };
+  return {
+    state: withRuns(state, routines.finishRun(state.routines.runs, run.id, now)),
+    announce: `${ROUTINES.finish}: ${routine.title}.`,
+    undo: {
+      lines: { line1: ROUTINES.finish, line2: routine.title },
+      name: LOG.undo(`${ROUTINES.finish}: ${routine.title}`),
+      inverse: (later) =>
+        withRuns(
+          later,
+          later.routines.runs.map((held) => {
+            if (held.id !== run.id) return held;
+            const { finishedAt: _finished, ...open } = held;
+            return open;
+          }),
+        ),
+      about: [],
+    },
+  };
+}
+
+// ---------------------------------------------------------------- the whole tool
+
+/** What its "⋯" offers: off Home with everything in it kept, or back on. */
+export const homeWords = (state: AppDomains, id: OpenTool): { off: string; line: string } =>
+  has(state, id)
+    ? { off: TOOLS.takeOff, line: TOOLS.takeOffLine }
+    : { off: TOOLS.putOn, line: TOOLS.putOnLine };
+
+export function homeSwitch(state: AppDomains, id: OpenTool, now: Date): Changed {
+  if (!has(state, id)) return { state: keep(state, id), announce: LOG.saved };
+  return {
+    state: remove(state, id, now),
+    announce: `${TOOLS.takenOff}. ${TOOLS.takeOffLine}`,
+    undo: {
+      lines: { line1: TOOLS.takenOff, line2: TOOLS.names[id] },
+      name: LOG.undo(TOOLS.takenOff),
+      inverse: (later) => keep(later, id),
+      about: [],
+    },
+  };
+}
+
+/** What is typed in each tool's fields and not added yet, by the names they begin with. */
+const TYPED: Readonly<Record<KitTool, readonly string[]>> = {
+  timer: ['timer'],
+  plans: ['plan'],
+  mindfulness: [],
+  exercise: ['move'],
+  preparation: ['prep'],
+  routines: ['routine', 'step'],
+};
+
+/** Everything in it goes, and there is no Undo. It stays on Home, empty. */
+export function deleteAll(state: AppDomains, id: KitTool): Changed {
+  let next: AppDomains = { ...state };
+  if (id === 'routines') next = withShelf(next, { routines: [], runs: [] });
+  else delete next[id as Exclude<KitTool, 'routines'>];
+  if (next.bench.clock?.tool === id) {
+    const { clock: _clock, ...bench } = next.bench;
+    next = { ...next, bench: bench as AppDomains['bench'] };
+  }
+  return { state: TYPED[id].reduce(clearTyped, next), announce: LOG.deleted };
+}

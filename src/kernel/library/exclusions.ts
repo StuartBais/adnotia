@@ -110,8 +110,9 @@ export const EXCLUSIONS: readonly Exclusion[] = [
       'on — usually as the entry point to a paid programme.',
     why:
       'The types are not validated and most are not falsifiable: there is no result that ' +
-      'would show one to be wrong. They also compete for attention with the one instrument ' +
-      'here that is validated, the ASRS, which is why they are named rather than ignored.',
+      'would show one to be wrong. They also compete for attention with validated screening ' +
+      'instruments such as the ASRS, which this app does not include. That is why they are ' +
+      'named rather than ignored.',
     citations: [KESSLER],
     whatWouldChangeIt: 'A typology with published validation and a stated way of being wrong.',
   },
@@ -135,8 +136,7 @@ export const EXCLUSIONS: readonly Exclusion[] = [
     why:
       'This one is not about evidence. It is the first of the hard exclusions in the scope ' +
       'document, and it is what keeps this a record of what you reported rather than something ' +
-      'that influences treatment. The medication log exists to bring your own record to the ' +
-      'person who prescribes; it never stands in for them.',
+      'that influences treatment. Nothing here stands in for the person who prescribes.',
     citations: [],
     whatWouldChangeIt:
       'Nothing. Removing this would need a change to the scope document and a very good ' +

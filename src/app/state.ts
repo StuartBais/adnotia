@@ -53,31 +53,57 @@ export type TimedTask = Task & { when: Timed };
 
 // ---------------------------------------------------------------- the state
 
-export type Tab = 'today' | 'tasks' | 'routines' | 'tools';
+export type Tab = 'home' | 'tools' | 'learn';
 export type TaskList = 'inbox' | 'today' | 'coming' | 'done';
 export type DrawerPosition = 'lip' | 'folded' | 'half' | 'open';
 
 /** A page pushed on the current tab. */
 export type Page =
+  /** Tasks' own page: the lantern, or what is first on today's list. */
+  | { kind: 'day' }
+  /** Every task, by list. */
+  | { kind: 'lists' }
   | { kind: 'task'; id: string }
-  | { kind: 'routine'; id: string }
-  | { kind: 'newRoutine' }
-  /** "How we know", and the other pages about evidence. */
-  | { kind: 'library'; topic: string }
-  /** Which tools are here: the first open's question, and the way back to it. */
-  | { kind: 'choose' }
-  /** What a tool is, before it is added. */
-  | { kind: 'tool'; id: OpenTool }
+  /** Which tools are on Home, to take one off. */
+  | { kind: 'kept' }
+  /** What Tasks is, before it is first used. */
+  | { kind: 'tasks' }
   | { kind: 'me' }
   | { kind: 'crisis' }
   | { kind: 'settings' }
   | { kind: 'about' }
-  | LogPage;
+  | BookPage;
 
-/** The tools a person can choose (ADR-057), in the order they are listed. */
+/** The tools (ADR-058), in the order they are listed. */
 export type ToolId = OpenTool | 'medication';
-/** Those added with a tap. Medication asks its own question first. */
-export type OpenTool = 'tasks' | 'routines' | 'sleep';
+/** Those that are kept by using them. Medication asks its own question first. */
+export type OpenTool =
+  'timer' | 'tasks' | 'routines' | 'plans' | 'mindfulness' | 'exercise' | 'sleep' | 'preparation';
+
+/** Every tool's pages but Tasks', and Learn's. Their code comes after the app has opened. */
+export type BookPage = LogPage | KitPage | LearnPage;
+
+/** The pages of the tools that hold no day of questions. */
+export type KitPage =
+  | { kind: 'timer' }
+  | { kind: 'plans' }
+  | { kind: 'mindfulness' }
+  | { kind: 'practice'; id: string }
+  | { kind: 'exercise' }
+  | { kind: 'preparation' }
+  | { kind: 'childhood' }
+  | { kind: 'prepSheet' }
+  | { kind: 'routines' }
+  | { kind: 'routine'; id: string }
+  | { kind: 'newRoutine' };
+
+/** The pages about evidence. `evidence` is one tool's own. */
+export type LearnPage =
+  | { kind: 'words' }
+  | { kind: 'notHere' }
+  | { kind: 'excluded'; id: string }
+  | { kind: 'assessing' }
+  | { kind: 'evidence'; id: ToolId };
 
 /** The pages of the tools that keep a day. Their code comes when it is wanted. */
 export type LogPage = MedicationPage | SleepPage;
@@ -126,6 +152,30 @@ export const isMedicationPage = (page: Page): page is MedicationPage =>
 export const isLogPage = (page: Page): page is LogPage =>
   isSleepPage(page) || isMedicationPage(page);
 
+const KIT_PAGES: readonly string[] = [
+  'timer',
+  'plans',
+  'mindfulness',
+  'practice',
+  'exercise',
+  'preparation',
+  'childhood',
+  'prepSheet',
+  'routines',
+  'routine',
+  'newRoutine',
+];
+const LEARN_PAGES: readonly string[] = ['words', 'notHere', 'excluded', 'assessing', 'evidence'];
+
+export const isKitPage = (page: Page): page is KitPage => KIT_PAGES.includes(page.kind);
+export const isLearnPage = (page: Page): page is LearnPage => LEARN_PAGES.includes(page.kind);
+export const isBookPage = (page: Page): page is BookPage =>
+  isLogPage(page) || isKitPage(page) || isLearnPage(page);
+
+/** Whether the page is Tasks' own, where its drawer and capture are (ADR-058). */
+export const isTasksPage = (page: Page | undefined): boolean =>
+  page?.kind === 'day' || page?.kind === 'lists' || page?.kind === 'task';
+
 /** Where the person was, written on hide and on a page change. */
 export interface AppUi {
   at: string;
@@ -153,6 +203,24 @@ export interface AppDrafts {
 /** A number of days up to today, everything, or since the last appointment. */
 export type LogCover = 'since' | 'all' | number;
 
+/**
+ * A length of time counting down: the Focus timer's stretch or its break, or a
+ * mindfulness practice. It is worked out from when it began, so nothing has to
+ * run for it to be right. One at a time, and kept with where the person is, so
+ * a backup never starts one (ADR-058). The rules are in clocks.ts.
+ */
+export interface Clock {
+  tool: 'timer' | 'mindfulness';
+  startedAt: string;
+  minutes: number;
+  /** A break between stretches. */
+  rest?: true;
+  /** What the stretch is on, in the person's words. */
+  what?: string;
+  /** Which practice. */
+  practice?: string;
+}
+
 export interface AppState {
   [key: string]: unknown;
   version: 1;
@@ -177,10 +245,12 @@ export interface AppState {
    */
   medicationOn?: boolean;
   /**
-   * The tools chosen, Medication aside, whose own answer is above. Absent until
-   * the first open's question has been answered or skipped (ADR-057).
+   * The tools on Home, Medication aside, whose own answer is above. Using one
+   * puts it there and nothing else does but the person (ADR-058).
    */
   tools?: readonly OpenTool[];
+  /** The Focus timer's clock or a practice's, while there is one. */
+  clock?: Clock;
   /** The days the clinician's sheet covers. Absent is the last 30. */
   logCover?: LogCover;
 }
@@ -842,7 +912,10 @@ export function idleStatus(idle: IdleLantern): string | undefined {
 
 // ---------------------------------------------------------------- the capsule
 
-/** What is on screen, for the capsule's table. */
+/**
+ * What is on screen, for the capsule's table. `today` is Tasks' own page, and
+ * `place` a tab or Tasks' lists.
+ */
 export type View =
   { kind: 'today' } | { kind: 'focus' } | { kind: 'place' } | { kind: 'page'; page: Page };
 
@@ -851,7 +924,8 @@ export type CapsuleMode = 'button' | 'picture' | 'hidden';
 /**
  * Where the capsule shows (SPEC 4 "Where it is shown and hidden"). Hidden with
  * nothing running or paused, in Focus, on the crisis page, on Today while the
- * lantern is on screen, and on the present task's own page. A button on the
+ * lantern is on screen, on the present task's own page, and on the Focus timer's,
+ * which says itself what starting it would stop. A button on the
  * places and their pages, on any other task's page, and on the open drawer over
  * any tab. Under a sheet raised from any of those, a picture only.
  */
@@ -863,7 +937,9 @@ export function capsuleMode(
 ): CapsuleMode {
   if (now.kind === 'none') return 'hidden';
   if (view.kind === 'focus') return 'hidden';
-  if (view.kind === 'page' && view.page.kind === 'crisis') return 'hidden';
+  if (view.kind === 'page' && (view.page.kind === 'crisis' || view.page.kind === 'timer')) {
+    return 'hidden';
+  }
   let mode: CapsuleMode = 'button';
   if (drawer !== 'open') {
     if (view.kind === 'today') mode = 'hidden';
@@ -896,6 +972,8 @@ export interface DrawerOptions {
   view?: View;
   /** At accessibility text sizes the half drawer rests folded. */
   largeText?: boolean;
+  /** Outside Tasks there is only the lip: the rest of today is a page of Tasks'. */
+  outside?: boolean;
 }
 
 /**
@@ -912,6 +990,7 @@ export function drawerPositions(
   now: Date,
   options: DrawerOptions = {},
 ): DrawerRule {
+  if (options.outside) return { mode: 'lip', allowed: ['lip'], position: 'lip' };
   const chosen = state.bench.drawer;
   if (present(state, now).kind !== 'none') {
     return { mode: 'present', allowed: ['folded', 'open'], position: chosen.running };
@@ -1110,7 +1189,7 @@ export function passSlots(state: AppDomains, now: Date): AppDomains {
 
 /**
  * Coming back the same day: exactly where the person was if they were away
- * under 15 minutes, otherwise Today (owner question 4).
+ * under 15 minutes, otherwise Home (owner question 4; ADR-058).
  *
  * A wake with no record of going away is one where the person never left: on
  * iOS, pulling down Control Centre or Notification Centre blurs and refocuses
@@ -1119,12 +1198,12 @@ export function passSlots(state: AppDomains, now: Date): AppDomains {
  * screen from `ui` and needs it, falls back to when `ui` was written, for a
  * page killed before it could say it went away.
  */
-export function restoreRule(bench: AppState, now: Date, boot = false): 'exact' | 'today' {
-  if (boot && !bench.ui) return 'today';
+export function restoreRule(bench: AppState, now: Date, boot = false): 'exact' | 'home' {
+  if (boot && !bench.ui) return 'home';
   const record = bench.away?.since ?? (boot ? bench.ui?.at : undefined);
   if (record === undefined) return 'exact';
   const since = Date.parse(record);
-  return Number.isFinite(since) && now.getTime() - since < MARGIN ? 'exact' : 'today';
+  return Number.isFinite(since) && now.getTime() - since < MARGIN ? 'exact' : 'home';
 }
 
 /**
@@ -1138,19 +1217,19 @@ export function wake(
   state: AppDomains,
   now: Date,
   options: { boot?: boolean } = {},
-): { state: AppDomains; restore: 'exact' | 'today'; closed: string | undefined } {
+): { state: AppDomains; restore: 'exact' | 'home'; closed: string | undefined } {
   const forgotten = closeForgotten(state, now);
   const turned = dayBoundary(forgotten.state, now);
   const passed = passSlots(turned, now);
   const restore =
     forgotten.closed !== undefined || turned !== forgotten.state
-      ? 'today'
+      ? 'home'
       : restoreRule(passed.bench, now, options.boot);
-  // Opening on Today after 15 minutes or more away, a drawer left open comes
-  // back at its default, so the screen opens on the lantern: folded while
+  // Opening on Home after 15 minutes or more away, a drawer left open comes
+  // back at its default, so Tasks opens on the lantern: folded while
   // something runs or is paused, half when nothing does. One left folded or
   // at half keeps its place for the day (answer 8).
-  const rested = restore === 'today' ? restDrawer(passed) : passed;
+  const rested = restore === 'home' ? restDrawer(passed) : passed;
   if (rested.bench.away === undefined) return { state: rested, restore, closed: forgotten.closed };
   const { away: _away, ...bench } = rested.bench;
   return { state: { ...rested, bench }, restore, closed: forgotten.closed };
@@ -1175,44 +1254,51 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
-const TABS: readonly Tab[] = ['today', 'tasks', 'routines', 'tools'];
-export const OPEN_TOOLS: readonly OpenTool[] = ['tasks', 'routines', 'sleep'];
+const TABS: readonly Tab[] = ['home', 'tools', 'learn'];
+export const OPEN_TOOLS: readonly OpenTool[] = [
+  'timer',
+  'tasks',
+  'routines',
+  'plans',
+  'mindfulness',
+  'exercise',
+  'sleep',
+  'preparation',
+];
+const TOOL_IDS: readonly string[] = [...OPEN_TOOLS, 'medication'];
 const LISTS: readonly TaskList[] = ['inbox', 'today', 'coming', 'done'];
+
+/** Pages that are only what they are, with nothing said about which. */
+const PLAIN_PAGES: readonly string[] = [
+  'day',
+  'lists',
+  'tasks',
+  'kept',
+  'me',
+  'crisis',
+  'settings',
+  'about',
+  ...SLEEP_PAGES,
+  ...MEDICATION_PAGES,
+  ...KIT_PAGES,
+  ...LEARN_PAGES,
+];
 
 function isPage(value: unknown): value is Page {
   if (!isRecord(value)) return false;
   switch (value['kind']) {
     case 'task':
     case 'routine':
+    case 'practice':
+    case 'excluded':
       return typeof value['id'] === 'string';
-    case 'library':
-      return typeof value['topic'] === 'string';
-    case 'tool':
-      return OPEN_TOOLS.includes(value['id'] as OpenTool);
-    case 'choose':
-    case 'sleep':
-    case 'sleepRecords':
-    case 'sleepAbout':
-    case 'newRoutine':
-    case 'me':
-    case 'crisis':
-    case 'settings':
-    case 'about':
-    case 'medication':
-    case 'logRecords':
-    case 'logSheet':
-    case 'logOverall':
-    case 'logQuestions':
-    case 'logNotes':
-    case 'logPaper':
-    case 'logBefore':
-    case 'logAbout':
-      return true;
+    case 'evidence':
+      return TOOL_IDS.includes(value['id'] as string);
     case 'logDay':
     case 'sleepDay':
       return isIsoDate(value['date']);
     default:
-      return false;
+      return PLAIN_PAGES.includes(value['kind'] as string);
   }
 }
 
@@ -1222,13 +1308,14 @@ function isMark(value: unknown): value is { taskId: string; at: string } {
 
 function readUi(value: unknown): AppUi | undefined {
   if (!isRecord(value) || typeof value['at'] !== 'string') return undefined;
-  // Tools was the Library until December 2026 (ADR-057).
-  const tab = (value['tab'] === 'library' ? 'tools' : value['tab']) as Tab;
+  const tab = value['tab'] as Tab;
   if (!TABS.includes(tab) || !LISTS.includes(value['list'] as TaskList)) {
     return undefined;
   }
-  const stack = Array.isArray(value['stack']) ? value['stack'] : [];
-  if (!stack.every(isPage)) return undefined;
+  // As far as the pages this build knows: the place a page was opened from is there.
+  const held = Array.isArray(value['stack']) ? value['stack'] : [];
+  const unknown = held.findIndex((page) => !isPage(page));
+  const stack = unknown === -1 ? held : held.slice(0, unknown);
   const scroll: Record<string, number> = {};
   if (isRecord(value['scroll'])) {
     for (const [key, top] of Object.entries(value['scroll'])) {
@@ -1248,6 +1335,15 @@ function readUi(value: unknown): AppUi | undefined {
   }
   return ui;
 }
+
+const isClock = (value: unknown): value is Clock =>
+  isRecord(value) &&
+  (value['tool'] === 'timer' || value['tool'] === 'mindfulness') &&
+  isMoment(value['startedAt']) &&
+  isCount(value['minutes']) &&
+  value['minutes'] > 0 &&
+  (value['what'] === undefined || isText(value['what'])) &&
+  (value['practice'] === undefined || isText(value['practice']));
 
 /** A stored bench object made whole, keeping any key it does not know. */
 function readApp(value: unknown): AppState {
@@ -1299,6 +1395,7 @@ function readApp(value: unknown): AppState {
   const tools = value['tools'];
   if (Array.isArray(tools)) bench['tools'] = OPEN_TOOLS.filter((id) => tools.includes(id));
   else delete bench['tools'];
+  if (!isClock(value['clock'])) delete bench['clock'];
   const ui = readUi(value['ui']);
   if (ui) bench['ui'] = ui;
   else delete bench['ui'];
@@ -1485,6 +1582,18 @@ function readRecords(domains: DomainsState, now: Date): DomainsState {
       throw new TypeError('The stored medication log is not whole.');
     }
   }
+  // Nor are the other tools' records, for the same reason: said as the copy opens,
+  // not when the tool is.
+  for (const tool of ['timer', 'mindfulness', 'exercise', 'sleep', 'preparation'] as const) {
+    const kept: unknown = domains[tool] ?? {};
+    const days = isRecord(kept) ? (kept['days'] ?? {}) : undefined;
+    if (!isRecord(days) || !Object.values(days).every(isRecord)) {
+      throw new TypeError(`The stored ${tool} days are not whole.`);
+    }
+  }
+  if (domains.plans !== undefined && !Array.isArray(domains.plans)) {
+    throw new TypeError('The stored plans are not a list.');
+  }
   const shelf: unknown = domains.routines;
   if (isRecord(shelf)) {
     const routines = listOr(shelf['routines']);
@@ -1525,19 +1634,18 @@ export function migrateApp(domains: DomainsState, now: Date): AppDomains {
 }
 
 /**
- * Somebody who had something in the app before it asked what they wanted keeps
- * what was there, and is not asked (ADR-057).
+ * Somebody who had something in the app before Home held their tools finds it
+ * there.
  */
 function keepTools(state: AppDomains): AppDomains {
-  const { bench } = state;
-  const used =
-    state.tasks.length > 0 ||
-    state.routines.routines.length > 0 ||
-    state.medication !== undefined ||
-    bench.medicationOn === true ||
-    bench.drafts.capture !== undefined;
-  if (bench.tools !== undefined || !used) return state;
-  return { ...state, bench: { ...bench, tools: ['tasks', 'routines'] } };
+  if (state.bench.tools !== undefined) return state;
+  const used: Partial<Record<OpenTool, boolean>> = {
+    tasks: state.tasks.length > 0 || state.bench.drafts.capture !== undefined,
+    routines: state.routines.routines.length > 0,
+    sleep: state.sleep !== undefined,
+  };
+  const tools = OPEN_TOOLS.filter((id) => used[id]);
+  return tools.length === 0 ? state : { ...state, bench: { ...state.bench, tools } };
 }
 
 // ---------------------------------------------------------------- two tabs

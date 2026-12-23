@@ -1,11 +1,13 @@
-// The clinician's sheet is loaded once, when Medication is first opened,
-// and not before: its engine would otherwise be a third of what the app
+// The two sheets that print are loaded once, when Medication or "To take with you"
+// is first opened, and not before: its engine would otherwise be a third of what the app
 // loads to open.
 
 import { lazily } from '../lazily';
-import type { reportBook } from './report';
+import type { prepSheet, reportBook } from './report';
 
-const area = lazily<{ reportBook: typeof reportBook }>(() => import('./report'));
+const area = lazily<{ reportBook: typeof reportBook; prepSheet: typeof prepSheet }>(
+  () => import('./report'),
+);
 
 /** The area's code, if it is here. */
 export const loadedReport = area.loaded;

@@ -8,11 +8,24 @@ import type { Changed } from './actions';
 import { dayRules, filled, type DayRecord } from './daylog';
 import type { AppDomains } from './state';
 import { LOG } from './strings';
-import { add, remove } from './tools';
+import { keep } from './tools';
 
 export interface Night extends SleepDay, DayRecord {}
 
-export const { dayOf, writtenDays, answer, type } = dayRules<Night>('sleep');
+const rules = dayRules<Night>('sleep');
+export const { dayOf, writtenDays } = rules;
+
+/** An answer, which also puts Sleep on Home (ADR-058). */
+export const answer: typeof rules.answer = (...given) => {
+  const changed = rules.answer(...given);
+  return { ...changed, state: keep(changed.state, 'sleep') };
+};
+
+/** Words being typed. A night they begin puts Sleep on Home too. */
+export const type: typeof rules.type = (state, ...given) => {
+  const next = rules.type(state, ...given);
+  return next === state ? state : keep(next, 'sleep');
+};
 
 /** The night in one line, its parts apart, and the person's own note. */
 export function nightRow(
@@ -30,19 +43,6 @@ export function nightRow(
 /** Which questions stand behind the row, as the page opened: those with no answer. */
 export const behind = (night: Night): ('quality' | 'note')[] =>
   (['quality', 'note'] as const).filter((id) => !filled(night[id]));
-
-export function turnOff(state: AppDomains, now: Date): Changed {
-  return {
-    state: remove(state, 'sleep', now),
-    announce: `${LOG.turnedOff} ${LOG.stillHere}`,
-    undo: {
-      lines: { line1: LOG.turnedOff, line2: LOG.stillHere },
-      name: LOG.undo(LOG.turnOff),
-      inverse: (later) => add(later, 'sleep'),
-      about: [],
-    },
-  };
-}
 
 /** Every night goes. Sleep stays, empty, and there is no Undo. */
 export function deleteNights(state: AppDomains): Changed {
