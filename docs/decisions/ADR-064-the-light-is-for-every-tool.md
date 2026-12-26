@@ -68,7 +68,7 @@ owner's.
 together by the person and the page says that this is the figure on the sheet. The times
 are kept in order. "Took it late" opens "What time?", which writes that day only, and
 the time carried to a new day is taken from the nearest day that was not late.
-"Missed a dose" is not offered where there is one time a day, since "Didn't take it"
+"Missed a dose" is not offered where there is one time a day, since "Skipped the day"
 says the same.
 
 **Nothing on the sheet for a prescriber changes.** A test holds its text.

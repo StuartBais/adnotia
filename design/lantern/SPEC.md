@@ -21,6 +21,16 @@ A builder can draw the board from this document alone.
 
 **Changed, 23 December 2026** (ADR-058). The tabs are Home, Tools and Learn. What this document calls Today is the Tasks tool's own page, with "All tasks" in its header for what was the Tasks tab, and that button is counted as frame. The drawer and capture's disc are on the Tasks tool's pages and in Focus, and nowhere else; an Undo still raises the drawer's Next line for its six seconds on any page. Everything else here, the lantern, Focus, the drawer, capture, a task's page and its sheets, is as written, inside Tasks.
 
+**Changed, 26 December 2026** (ADR-064). The look of this document now holds outside Tasks too, where it had been plainer. Not drawn first; built from the parts here.
+
+- **What is running is lit.** The page of a running Focus timer, practice or routine is charcoal on either background, with the falloff of section 7 centred at (170, 300). It has the tool's glyph (20) and name in ash 15/20 at 600 where a page title would be, then the block: "Now" (and "step 2 of 4"), the words at the step's 40/46, the bar at 342 × 10 where there is a length, the minutes at 22/28 in terracotta with "ends 10:23" in ash, and the buttons. A practice has its steps under the minutes, in 20/28.
+- **The light also stands behind Home,** centred at (170, 170), and behind a tool's opening question, at (170, 300), on charcoal. Never behind records, reading, settings, or on white.
+- **Outside Tasks the tab bar is charcoal,** with the current tab on ash-20 in white and the others in ash. On a white background, and in Tasks, it is stone as 9.11 draws it.
+- **Outside Tasks an Undo is a card,** not the drawer's Next line: stone, 68 tall, 12 in from each side and 10 above the tabs, radius 24, with what was done over the answer it was, and Undo. What is running stands 8 above it. It has no grabber and cannot be pulled.
+- **What is tapped or typed in is filled:** ash-20 on charcoal, stone on white, no ring. A chosen chip has a check at its left and a 1.5 edge in white (charcoal on white), over ash-30, and its width does not change. Pressed is ash-30.
+- **A page that asks** has its first question at 22/28 at 650, later ones at 17/22 at 600, 24 between questions and 8 from a question to its answers.
+- **Home** is as section 12's note says, with these changes: the five are rows with a 40 pt round glyph, 60 tall with their small line until a tool is kept, and 50 tall without it after, under the question at 24/30; "If things are bad right now" is directly under them; "Your tools" always has "Choose"; a card is 56 tall, its glyph left of its name.
+
 ---
 
 ## 1. The idea
@@ -1441,6 +1451,8 @@ A sheet, while it is open, covers these as it covers everything under it. Outsid
 - Today and Focus have no title: on Today the header row holds the date, and in Focus "Focus" leads the context line in ash at 15/20 and 650 under "⌄ Today". On both the lit step is the page and the one white heading. Draft 4 set "Focus" as a page title at 32, which gave Focus two white headings; draft 3 had four title treatments (Tasks at 28 in the header, a task's page at 32, Focus at 22 inline with its context, and Rest of today at 22 in a lowered header row).
 
 ### 9.11 Tab bar
+
+Three tabs since 23 December 2026, and charcoal outside Tasks since 26 December: see the two notes near the top.
 
 Four equal items, x 16–374 and y 760–812, each 52 tall with a 26 radius and 4 between them. Each item is a 24 pt glyph over a 12/16 label. The bar ends 19 pt above the home indicator and its lozenges stay clear of the display's rounded corners; draft 2's ran 12 pt into the bottom safe area, with the current lozenge 9 pt above the home indicator.
 

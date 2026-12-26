@@ -104,3 +104,10 @@ line. In Learn, "Each tool" is "What the evidence says about each tool". A task 
 estimate says how long it has been once, not twice.
 
 `design/lantern/SPEC.md` and its boards still say Capture. This record is what the app says.
+
+## Note, 26 December 2026
+
+`ADR-064-the-light-is-for-every-tool.md` changes three things here. A time carried forward in
+the medication log is taken from the nearest day that was not late, and "Took it late"
+asks what time. The row for a tool's evidence reads "What the evidence says", not "About
+this tool". And a question that follows from an answer opens directly under that answer.
