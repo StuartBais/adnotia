@@ -16,6 +16,8 @@ export const KIT = {
   minutes,
   /** How a timer, a practice and a routine end (ADR-064): no praise in it and no count. */
   ending: 'That is all of it.',
+  /** The same, for one that was stopped before its end. */
+  stopped: 'Stopped',
   kept: (what: string) => `Kept: ${what}.`,
   again: 'Again',
 } as const;
@@ -31,7 +33,7 @@ export const TIMER = {
   /** The first build says it, and it stays said: the numbers are nobody's finding. */
   convention: 'The lengths are a convention, not a finding. Short ones are for getting started.',
   /** ADR-038: somebody who puts the phone down is not left waiting for a sound. */
-  silent: 'It makes no sound at the end. The time left stays at the foot of the screen.',
+  silent: 'It makes no sound at the end. The time left stays in view.',
   start: 'Start',
   stop: 'Stop',
   stopped: 'Stopped',
@@ -61,6 +63,8 @@ export const PLANS = {
   thenHint: 'I wash up one thing',
   add: 'New plan',
   change: (whole: string) => `Change: ${whole}`,
+  /** Out of changing one, with nothing changed. */
+  leave: 'Leave it as it was',
   /** "If I put the kettle on, then I take the tablet out of the packet". */
   whole: (cue: string, action: string) => `If ${cue}, then ${action}`,
 } as const;

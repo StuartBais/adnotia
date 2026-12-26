@@ -3,8 +3,8 @@
 // the step it is at (ADR-064). It stands where the Now capsule does and is built from the
 // same parts, because it is the same thing: what is running now.
 
-import type { ClockFacts, Pinned } from '../app/clocks';
-import { CLOCK, T, TOOLS } from '../app/strings';
+import { clockName, type ClockFacts, type Pinned } from '../app/clocks';
+import { CLOCK, T } from '../app/strings';
 import { bar, h, patchBar, sep, type BarLook } from './ui';
 
 export interface PinLook {
@@ -20,7 +20,7 @@ export interface PinLook {
 
 function clockLook(facts: ClockFacts, byMinute: boolean): PinLook {
   const { clock, over, left } = facts;
-  const name = clock.rest ? CLOCK.rest : (clock.what ?? TOOLS.names[clock.tool]);
+  const name = clockName(clock);
   const up = clock.rest ? CLOCK.restOver : CLOCK.up;
   return {
     name,

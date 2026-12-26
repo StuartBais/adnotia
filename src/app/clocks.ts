@@ -8,12 +8,13 @@
 // and a practice only when the person says they did it.
 
 import { loggingDay } from '../kernel/dates';
-import type { Routine } from '../domains/routines';
+import type { Routine, RoutineRun, Runs } from '../domains/routines';
 import { currentRun, nextStep } from '../domains/routines/place';
 import * as model from '../domains/tasks';
 import { pause } from './actions';
-import { dropEntry, putEntry, type Entry } from './entries';
+import { putEntry, unwrite, type Entry } from './entries';
 import type { AppDomains, Clock } from './state';
+import { CLOCK, TOOLS } from './strings';
 
 const MINUTE = 60_000;
 /** How long after its end a clock still says so. After that it is put away. */
@@ -51,6 +52,10 @@ export function clockTurns(state: AppDomains, now: Date): number | undefined {
   if (facts === undefined || facts.over) return undefined;
   return facts.ends.getTime() - (facts.left - 1) * MINUTE;
 }
+
+/** What a clock is on, by name: the person's words, the practice, or the tool where neither. */
+export const clockName = ({ rest, what, tool }: Clock): string =>
+  rest ? CLOCK.rest : (what ?? TOOLS.names[tool]);
 
 /** One stretch of the Focus timer, as it is kept. */
 export interface Stretch extends Entry {
@@ -110,6 +115,22 @@ export function settleClock(state: AppDomains, now: Date): AppDomains {
   return facts && now.getTime() - facts.ends.getTime() >= LINGER ? stopClock(state, now) : state;
 }
 
+/** How long a routine begun before 04:00 goes on being the one under way after it. */
+const PAST_FOUR = 6 * 60 * MINUTE;
+
+/**
+ * The run of an adult's routine that has not ended: today's, or one begun in the last few
+ * hours, since the day turning at 04:00 does not end what somebody is in the middle of.
+ */
+export const runUnderWay = (runs: Runs, routineId: string, now: Date): RoutineRun | undefined =>
+  currentRun(runs, routineId, loggingDay(now)) ??
+  runs.find(
+    (run) =>
+      run.routineId === routineId &&
+      run.finishedAt === undefined &&
+      Math.abs(now.getTime() - Date.parse(run.startedAt)) < PAST_FOUR,
+  );
+
 /** What has the bar at the foot of the screen, where it is not a task. */
 export type Pinned =
   | { kind: 'clock'; facts: ClockFacts }
@@ -124,10 +145,9 @@ export function pinned(state: AppDomains, now: Date): Pinned | undefined {
   if (facts) return { kind: 'clock', facts };
   if (model.running(state.tasks)) return undefined;
   const { routines, runs } = state.routines;
-  const today = loggingDay(now);
   const begun = routines
     .flatMap((routine) => {
-      const run = currentRun(runs, routine.id, today);
+      const run = runUnderWay(runs, routine.id, now);
       const step = run && nextStep(routine, run);
       return step ? [{ routine, step, since: Date.parse(run.startedAt) }] : [];
     })
@@ -155,6 +175,7 @@ export function clockAgain(state: AppDomains, before: AppDomains): AppDomains {
     return state;
   }
   const date = loggingDay(new Date(clock.startedAt));
-  const rest = clock.tool === 'timer' ? dropEntry(state, 'timer', date, clock.startedAt) : state;
+  const rest =
+    clock.tool === 'timer' ? unwrite(state, before, 'timer', date, clock.startedAt) : state;
   return { ...rest, bench: { ...rest.bench, clock } };
 }

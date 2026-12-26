@@ -232,27 +232,30 @@ export const ANNOUNCE = {
   now: (step: string) => `Now: ${step}`,
 } as const;
 
-/** The sentence under "Start this instead" (SPEC 5.3). */
-export function startInsteadSentence(title: string, step: number | undefined): string {
-  return step === undefined
-    ? `Starting this stops the timer on ${title}.`
-    : `Starting this stops the timer on ${title}. It keeps its place at step ${step}.`;
+/** The sentence under "Start this instead" (SPEC 5.3), or over Resume. */
+export function startInsteadSentence(
+  title: string,
+  step: number | undefined,
+  resume = false,
+): string {
+  const stops = `${resume ? 'Resuming' : 'Starting'} this stops the timer on ${title}.`;
+  return step === undefined ? stops : `${stops} It keeps its place at step ${step}.`;
 }
 
 /**
  * What starting a task does to the Focus timer's clock or a practice's, which cannot
- * run beside it: said by Start before it is tapped.
+ * run beside it: said by Start, or by Resume where the task is paused, before it is tapped.
  */
-export function startEnds(clock: {
-  tool: 'timer' | 'mindfulness';
-  rest?: true;
-  what?: string;
-}): string {
-  if (clock.tool === 'mindfulness') return 'Starting this ends the practice.';
-  if (clock.rest) return 'Starting this ends the break.';
+export function startEnds(
+  clock: { tool: 'timer' | 'mindfulness'; rest?: true; what?: string },
+  resume = false,
+): string {
+  const doing = resume ? 'Resuming' : 'Starting';
+  if (clock.tool === 'mindfulness') return `${doing} this ends the practice.`;
+  if (clock.rest) return `${doing} this ends the break.`;
   return clock.what === undefined
-    ? 'Starting this stops the Focus timer.'
-    : startInsteadSentence(clock.what, undefined);
+    ? `${doing} this stops the Focus timer.`
+    : startInsteadSentence(clock.what, undefined, resume);
 }
 
 /** The six-second line after "Start this instead": "Write the school email at step 2". */

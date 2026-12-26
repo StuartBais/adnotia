@@ -5,13 +5,20 @@
 // page; after that it says so under About this tool. Nothing is counted, and no page says a day was missed.
 
 import type { Changed } from '../../app/actions';
-import { clockFacts, startClock, stopClock, type ClockFacts, type Stretch } from '../../app/clocks';
+import {
+  clockFacts,
+  clockName,
+  startClock,
+  stopClock,
+  type ClockFacts,
+  type Stretch,
+} from '../../app/clocks';
 import { allEntries, entriesOn } from '../../app/entries';
 import * as rules from '../../app/kit';
 import type { KitTool } from '../../app/kit';
 import type { Clock, KitPage } from '../../app/state';
 import { LOG } from '../../app/log-words';
-import { CLOCK, HOME, T, TOOLS, say, startInsteadSentence } from '../../app/strings';
+import { CLOCK, HOME, T, TOOLS, say, startEnds, startInsteadSentence } from '../../app/strings';
 import { TIER_OF, used } from '../../app/tools';
 import { KIT, MOVE, PLANS, PREP, SIT, TIMER } from '../../app/tool-words';
 import { running } from '../../domains/tasks';
@@ -72,6 +79,8 @@ interface Ended {
   /** The stretch, the practice noted or the run: an Undo takes it, and the ending with it. */
   id: string;
   again: () => void;
+  /** Stopped before its end, which is what it is then called. */
+  stopped?: boolean;
 }
 
 /** What every one of these pages is drawn from. */
@@ -239,7 +248,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
           h(
             'div',
             { class: 'nowblock' },
-            h('h1', { class: 't-step', ...TITLE, text: KIT.ending }),
+            h('h1', { class: 't-step', ...TITLE, text: what.stopped ? KIT.stopped : KIT.ending }),
             h('p', { class: 'kept', text: KIT.kept(kept) }),
           ),
           h(
@@ -257,18 +266,19 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
 
   const facts = (): ClockFacts | undefined => clockFacts(deps.read(), deps.clock());
 
-  /** What starting a clock would stop, if there is something. */
+  /** What starting a clock would stop, if there is something. One whose time is up has stopped. */
   function instead(): HTMLElement | null {
-    const state = deps.read();
-    const task = running(state.tasks);
-    const { clock } = state.bench;
-    const title = task?.title ?? (clock && (clock.what ?? TOOLS.names[clock.tool]));
-    return title === undefined ? null : helper(startInsteadSentence(title, undefined));
+    const task = running(deps.read().tasks);
+    if (task) return helper(startInsteadSentence(task.title, undefined));
+    const now = facts();
+    return now && !now.over ? helper(startEnds(now.clock)) : null;
   }
 
   const start = (clock: Omit<Clock, 'startedAt'>): void => {
     kit.flush();
     end();
+    // An Undo of what was just stopped would have nothing to go back to under this one.
+    deps.drop();
     const words = FOCUS_STRINGS;
     kit.change((state) => ({
       state: startClock(state, clock, deps.now()),
@@ -298,30 +308,32 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       const { clock } = state.bench;
       if (clock === undefined) return { state };
       const { timer: was } = state;
-      const name = clock.rest ? CLOCK.rest : (clock.what ?? TOOLS.names[clock.tool]);
       const { rest, startedAt: _began, ...same } = clock;
       let after = stopClock(state, deps.now());
       const written = after.timer !== was;
       const last = rules.stretchesBefore(after)[0];
+      const back = clock.tool === 'timer' && !written && !rest ? clock.what : undefined;
       end();
       if (last && clock.tool === 'timer' && (written || rest)) {
         const again = { ...same, minutes: lengthOf(clock) };
-        end({ tool: 'timer', id: last.id, again: () => start(again) });
-      } else if (clock.what !== undefined && !rest) {
-        after = rules.typeIn(after, WHAT, clock.what);
+        const stopped = said === TIMER.stopped;
+        end({ tool: 'timer', id: last.id, again: () => start(again), stopped });
+      } else if (back !== undefined) {
+        after = rules.typeIn(after, WHAT, back);
       }
       return {
         state: after,
         announce: `${said}.`,
         undo: {
-          lines: { line1: said, line2: name },
+          lines: { line1: said, line2: clockName(clock) },
           name: LOG.undo(said),
           inverse(later) {
             if (later.bench.clock !== undefined || running(later.tasks)) return later;
             const { timer: _now, ...others } = later;
-            const back = written ? (was === undefined ? others : { ...others, timer: was }) : later;
-            const going = { ...back, bench: { ...later.bench, clock } } as typeof later;
-            return written ? going : rules.typeIn(going, WHAT, '');
+            const held = written ? (was === undefined ? others : { ...others, timer: was }) : later;
+            const going = { ...held, bench: { ...later.bench, clock } } as typeof later;
+            // Only the words that Stop put in the box come out of it again.
+            return back === undefined ? going : rules.typeIn(going, WHAT, '');
           },
           about: [],
         },
@@ -422,6 +434,11 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       (value) => fill(value === undefined ? '' : (titles[Number(value)] ?? '')),
     );
     tasks.el.classList.add('fill');
+    // Tapped, what is next is Start. The arrow keys only move among the chips.
+    tasks.el.addEventListener('click', ({ target }) => {
+      const chip = target instanceof Element ? target.closest('[role="radio"]') : null;
+      if (chip?.getAttribute('aria-checked') === 'true') toStart();
+    });
     // A chip is chosen while its words are what is in the box, however they got there.
     const match = (): void => {
       const at = titles.indexOf(what.read());
@@ -449,6 +466,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
     );
     lengths.set(String(length()));
 
+    // Straight after what it needs, so that no number of tasks puts it out of sight.
     const begin = button('pill white', 'k-start', TIMER.start, () => {
       const text = what.read();
       kit.flush();
@@ -456,28 +474,29 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       start({ tool: 'timer', minutes: length(), ...(text === '' ? {} : { what: text }) });
     });
 
+    begin.setAttribute('aria-describedby', 'k-under');
+
+    /** On to Start, with what it will start on in sight over it where both have room. */
+    function toStart(): void {
+      begin.focus({ preventScroll: true });
+      for (const node of [what.el, begin]) node.scrollIntoView?.({ block: 'nearest' });
+    }
+
     /** The same again: its words in the box, and its length where that is one of the chips. */
     function reuse(one: Stretch): void {
       fill(one.what ?? '');
       if (LENGTHS.includes(one.minutes)) picked = one.minutes;
       lengths.set(String(length()));
-      begin.focus();
-      what.el.scrollIntoView?.({ block: 'nearest' });
+      toStart();
     }
 
     return toolPage(
       'timer',
       TOOLS.lines.timer,
-      h(
-        'div',
-        { class: 'questions kitform', 'data-list': 'questions' },
-        what.el,
-        titles.length === 0 ? null : tasks.el,
-        lengths.el,
-      ),
-      helper(TIMER.silent),
+      h('div', { class: 'questions kitform', 'data-list': 'questions' }, what.el, lengths.el),
       h('div', { class: 'acts' }, begin),
-      ...[instead()].filter((node): node is HTMLElement => node !== null),
+      h('div', { class: 'under', id: 'k-under' }, helper(TIMER.silent), instead()),
+      ...(titles.length === 0 ? [] : [tasks.el]),
       ...(before.length === 0
         ? []
         : [
@@ -632,6 +651,13 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
           deps.refresh();
           focusOn(`pl-${plan.id}`);
         },
+        button('textbtn', 'k-leave', PLANS.leave, () => {
+          kit.flush();
+          changing = undefined;
+          deps.write(rules.clearTyped(deps.read(), rules.planField(plan.id)));
+          deps.refresh();
+          focusOn(`pl-${plan.id}`);
+        }),
         h('button', {
           class: 'textbtn',
           type: 'button',
@@ -810,7 +836,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
 
   function sit(one: Practice): void {
     deps.write(rules.keepTool(deps.read(), 'mindfulness'));
-    start({ tool: 'mindfulness', minutes: one.minutes, practice: one.id });
+    start({ tool: 'mindfulness', minutes: one.minutes, practice: one.id, what: one.name });
   }
 
   function did(one: Practice): void {

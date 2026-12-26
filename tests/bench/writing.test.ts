@@ -345,7 +345,7 @@ describe('Tasks while the Focus timer or a practice runs (SPEC 5.1)', () => {
     );
     expect(visibleText(m.container)).toMatch(/Now ?Make tea ?· ?8 min left/);
     expect(visibleText(m.container)).toContain('Paused');
-    expect(describedBy(m, 'b-pause')).toBe('Starting this stops the timer on Make tea.');
+    expect(describedBy(m, 'b-pause')).toBe('Resuming this stops the timer on Make tea.');
     expect(choices(m.container)).toBeLessThanOrEqual(5);
     press(m.container, 'Resume');
     expect(stateOf(m).bench.clock).toBeUndefined();

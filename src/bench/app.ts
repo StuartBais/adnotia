@@ -3002,7 +3002,9 @@ export function mountBench(options: BenchOptions): Bench {
     const pin = pinHere(read());
     const look = pinNow();
     if (!pin || !look) return undefined;
-    const ends = pin.kind === 'clock' && !pin.facts.over ? startEnds(pin.facts.clock) : undefined;
+    const paused = present(read(), now()).kind === 'paused';
+    const ends =
+      pin.kind === 'clock' && !pin.facts.over ? startEnds(pin.facts.clock, paused) : undefined;
     return { look, ends, current: pinNow, onOpen: openPin };
   }
 

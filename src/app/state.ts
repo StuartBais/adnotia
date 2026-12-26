@@ -276,7 +276,7 @@ export interface Clock {
   minutes: number;
   /** A break between stretches. */
   rest?: true;
-  /** What the stretch is on, in the person's words. */
+  /** What the stretch is on, in the person's words, or the practice's own name. */
   what?: string;
   /** Which practice. */
   practice?: string;

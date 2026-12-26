@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   LINGER,
+  clockAgain,
   clockFacts,
+  clockName,
   clockTurns,
   oneThing,
   pinned,
@@ -75,6 +77,33 @@ describe('the clock of the Focus timer and of a practice', () => {
     expect(stretches(back)).toMatchObject([{ minutes: 4 }]);
     // Nothing started, nothing stopped.
     expect(oneThing(timing, timing, later(4))).toBe(timing);
+  });
+
+  it('goes on where a Start that stopped it is taken back, with nothing of it left behind', () => {
+    const day = loadScenario(fresh(), 'example', NOW);
+    const email = running(day.tasks)!;
+    const back = (before: AppDomains) => {
+      const begun = oneThing(before, startTask(before, email.id, later(4)).state, later(4));
+      expect(stretches(begun).length).toBeGreaterThan(0);
+      return clockAgain({ ...begun, tasks: before.tasks }, before);
+    };
+    const first = startClock(day, { tool: 'timer', minutes: 10 }, NOW);
+    expect(back(first).bench.clock).toEqual(first.bench.clock);
+    expect(back(first)).not.toHaveProperty('timer');
+    // What was there before it stays.
+    const second = startClock(first, { tool: 'timer', minutes: 10 }, later(2));
+    expect(stretches(back(second))).toEqual(stretches(second));
+  });
+
+  it('has a name: the words given, the practice, or its tool, and a break is a break', () => {
+    const at = { startedAt: NOW.toISOString(), minutes: 5 };
+    expect(clockName({ tool: 'timer', ...at, what: 'the post' })).toBe('the post');
+    expect(clockName({ tool: 'timer', ...at })).toBe('Focus timer');
+    expect(clockName({ tool: 'timer', ...at, what: 'the post', rest: true })).toBe('Break');
+    expect(clockName({ tool: 'mindfulness', ...at, practice: 'noting', what: 'Noting' })).toBe(
+      'Noting',
+    );
+    expect(clockName({ tool: 'mindfulness', ...at, practice: 'noting' })).toBe('Mindfulness');
   });
 
   it('is put away a while after its end, with what it came to written down', () => {
@@ -333,6 +362,49 @@ describe('routines', () => {
     const early = kit.finishRoutine(run, id, later(2));
     expect(kit.ranToday(early.state, id, later(2))).toBe(true);
     expect(`${early.announce} ${early.undo?.lines.line2}`).not.toMatch(/\d|left|not/);
+  });
+
+  it('are not kept when they end with no step ticked, however they end', () => {
+    const { id, state } = made();
+    const begun = kit.startRoutine(state, id, NOW).state;
+    const none = kit.finishRoutine(begun, id, later(1));
+    expect(none.state.routines.runs).toEqual([]);
+    expect(kit.ranToday(none.state, id, later(1))).toBe(false);
+    expect(none.undo?.lines).toEqual({ line1: 'Stopped', line2: 'Leaving the house' });
+    expect(undone(none)).toEqual(begun);
+    // Every step passed is the same.
+    let run = begun;
+    for (let n = 0; n < 2; n += 1) run = kit.skipStep(run, id, later(1)).state;
+    const past = kit.skipStep(run, id, later(2));
+    expect(past.state.routines.runs).toEqual([]);
+    expect(past.announce).toBe('Stopped: Leaving the house.');
+    expect(undone(past)).toEqual(run);
+    // One that ran earlier today still did.
+    const [shoes] = stepsOf(state, id);
+    const once = kit.tickStep(begun, id, shoes!.id, later(1)).state;
+    const twice = kit.startRoutine(kit.finishRoutine(once, id, later(2)).state, id, later(3));
+    const ended = kit.finishRoutine(twice.state, id, later(4)).state;
+    expect(kit.runToday(ended, id, later(4))?.ticked).toHaveLength(1);
+  });
+
+  it('go on past 04:00 until they end, and then ran today', () => {
+    const { id, state } = made();
+    const [shoes, keys] = stepsOf(state, id);
+    const begun = kit.startRoutine(state, id, new Date('2026-11-25T03:50:00')).state;
+    const one = kit.tickStep(begun, id, shoes!.id, new Date('2026-11-25T03:55:00')).state;
+    const after = new Date('2026-11-25T04:02:00');
+    expect(kit.placeOf(one, kit.routineOf(one, id)!, after)).toMatchObject({ n: 2 });
+    expect(pinned(one, after)).toMatchObject({ kind: 'routine', at: 2 });
+    expect(kit.startRoutine(one, id, after).state).toBe(one);
+    const two = kit.tickStep(one, id, keys!.id, after).state;
+    expect(kit.runOf(two, id, after)?.ticked).toHaveLength(2);
+    const ended = kit.finishRoutine(two, id, after).state;
+    expect(kit.runToday(ended, id, after)?.ticked).toHaveLength(2);
+    expect(kit.ranToday(ended, id, new Date('2026-11-26T04:02:00'))).toBe(false);
+    // Left since the evening, it is not what anybody is in the middle of.
+    const left = kit.startRoutine(state, id, new Date('2026-11-24T21:50:00')).state;
+    expect(kit.runOf(left, id, new Date('2026-11-25T03:59:00'))).toBeDefined();
+    expect(kit.runOf(left, id, after)).toBeUndefined();
   });
 
   it('go past a step with nothing written, and six seconds go back to it', () => {

@@ -403,8 +403,8 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
     const run = rules.runOf(deps.read(), id, deps.now())!;
     const ticked = new Set(run.ticked.map((tick) => tick.stepId));
     /** A step ticked, passed or taken back, or all of it stopped, and then where that leaves it. */
-    const act = (make: (state: AppDomains) => Changed): void => {
-      tools.end({ tool: 'routines', id: run.id, again: () => begin(id) });
+    const act = (make: (state: AppDomains) => Changed, stopped = false): void => {
+      tools.end({ tool: 'routines', id: run.id, again: () => begin(id), stopped });
       kit.change(make);
     };
     const tick = (step: string): void =>
@@ -448,7 +448,7 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
           settle('r-skip');
         }),
         button('textbtn', 'r-finish', R.stop, () => {
-          act((state) => rules.finishRoutine(state, id, deps.now()));
+          act((state) => rules.finishRoutine(state, id, deps.now()), true);
           deps.onTitle();
         }),
       ),
@@ -498,7 +498,13 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
           // What is typed on the page is already on it: only the steps there are and
           // their order make it another page.
           if (editor.changing(page.id)) return ['change', routine?.steps.map((step) => step.id)];
-          return [today, routine, state.routines.runs.filter((one) => one.routineId === page.id)];
+          // One under way is the same page after 04:00: a tap that turns the day still lands.
+          const at = rules.runOf(state, page.id, deps.now())?.id;
+          return [
+            at ?? today,
+            routine,
+            state.routines.runs.filter((one) => one.routineId === page.id),
+          ];
         }
       }
     },

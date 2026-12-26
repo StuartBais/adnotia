@@ -10,8 +10,16 @@ import type { Session } from '../modules/mindfulness/state';
 import type { Movement } from '../modules/exercise/state';
 import type { PreparationEntry } from '../modules/preparation/entries';
 import type { Changed } from './actions';
-import type { Stretch } from './clocks';
-import { allEntries, dropEntry, entriesOn, putEntry, withEntries, type EntryTool } from './entries';
+import { runUnderWay, type Stretch } from './clocks';
+import {
+  allEntries,
+  dropEntry,
+  entriesOn,
+  putEntry,
+  unwrite,
+  withEntries,
+  type EntryTool,
+} from './entries';
 import { present, restOfToday, type AppDomains, type OpenTool } from './state';
 import { LOG } from './log-words';
 import { TOOLS } from './strings';
@@ -185,19 +193,9 @@ function write<E extends { id: string }>(
     .flatMap((day) => Object.values(day).flat())
     .map((held) => (held as { id?: string } | undefined)?.id ?? '');
   const whole = { ...entry, id: freshId(taken, now) } as E;
-  const was = state[tool];
-  return saved(use(putEntry(state, tool, date, whole, now), tool), what, (later) => {
-    const next = dropEntry(later, tool, date, whole.id);
-    const left = next[tool];
-    // The first thing ever written in it, taken back, leaves nothing behind.
-    if (was === undefined && left?.days && Object.keys(left).length === 1) {
-      if (Object.keys(left.days).length === 0) {
-        const { [tool]: _gone, ...rest } = next;
-        return rest as AppDomains;
-      }
-    }
-    return next;
-  });
+  return saved(use(putEntry(state, tool, date, whole, now), tool), what, (later) =>
+    unwrite(later, state, tool, date, whole.id),
+  );
 }
 
 /** One entry taken away, with six seconds to put it back where it was. */
@@ -312,20 +310,29 @@ export const routineOf = (state: AppDomains, id: string): Routine | undefined =>
 /** Under way, with a step still to come. One whose last steps were taken out of it has ended. */
 export function runOf(state: AppDomains, id: string, now: Date): routines.RoutineRun | undefined {
   const routine = routineOf(state, id);
-  const run = routines.currentRun(state.routines.runs, id, loggingDay(now));
+  const run = runUnderWay(state.routines.runs, id, now);
   return routine && run && routines.nextStep(routine, run) ? run : undefined;
 }
 
-/** The last of today's runs that has ended. Its ticks stay until the day turns. */
-export const runToday = (
+/**
+ * The last of today's runs that has ended, and one from before 04:00 that ended after it.
+ * Its ticks stay until the day turns.
+ */
+export function runToday(
   state: AppDomains,
   id: string,
   now: Date,
-): routines.RoutineRun | undefined =>
-  routines
-    .runsOn(state.routines.runs, loggingDay(now))
-    .filter((run) => run.routineId === id && run !== runOf(state, id, now))
+): routines.RoutineRun | undefined {
+  const today = loggingDay(now);
+  const open = runOf(state, id, now);
+  return state.routines.runs
+    .filter((run) => run.routineId === id && run !== open)
+    .filter(
+      ({ date, finishedAt }) =>
+        date === today || (finishedAt !== undefined && loggingDay(new Date(finishedAt)) === today),
+    )
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0];
+}
 
 export const ranToday = (state: AppDomains, id: string, now: Date): boolean =>
   runToday(state, id, now) !== undefined;
@@ -482,7 +489,7 @@ export function startRoutine(state: AppDomains, id: string, now: Date): Changed 
   const routine = routineOf(state, id);
   if (!routine || routine.steps.length === 0 || runOf(state, id, now)) return { state };
   const { runs } = state.routines;
-  const held = routines.currentRun(runs, id, loggingDay(now));
+  const held = runUnderWay(runs, id, now);
   const ready = held ? routines.finishRun(runs, held.id, now) : runs;
   const next = withRuns(state, routines.startRun(ready, routine, now));
   const run = runOf(next, id, now)!.id;
@@ -577,7 +584,10 @@ export function skipStep(state: AppDomains, id: string, now: Date): Changed {
   };
 }
 
-/** Ended where it is. Nothing records which steps were left. */
+/**
+ * Ended where it is. Nothing records which steps were left, and one with no step ticked is
+ * not kept: it did not run.
+ */
 export function finishRoutine(
   state: AppDomains,
   id: string,
@@ -587,13 +597,20 @@ export function finishRoutine(
   const run = runOf(state, id, now);
   const routine = routineOf(state, id);
   if (!run || !routine) return { state };
+  const { runs } = state.routines;
+  const kept = run.ticked.length > 0;
+  const how = kept ? said : ROUTINES.stopped;
   return {
-    state: withRuns(state, routines.finishRun(state.routines.runs, run.id, now)),
-    announce: `${said}: ${routine.title}.`,
+    state: withRuns(
+      state,
+      kept ? routines.finishRun(runs, run.id, now) : routines.abandonRun(runs, run.id),
+    ),
+    announce: `${how}: ${routine.title}.`,
     undo: {
-      lines: { line1: said, line2: routine.title },
-      name: LOG.undo(`${said}: ${routine.title}`),
-      inverse: (later) => placed(later, run),
+      lines: { line1: how, line2: routine.title },
+      name: LOG.undo(`${how}: ${routine.title}`),
+      inverse: (later) =>
+        kept ? placed(later, run) : withRuns(later, [...later.routines.runs, run]),
       about: [],
     },
   };
