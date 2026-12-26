@@ -4607,8 +4607,10 @@ button.clockline {
   font-weight: 650;
   color: var(--white);
 }
-/* The first thing a tool asks: the one large sentence after its name. */
+/* The first thing a tool asks: the one large sentence after its name. In Medication it
+   is so from when something is being taken, which is what it asks until then. */
 .log .eligible,
+.log .opener > .qlabel,
 .body.log > .page-title ~ .kitform > :first-child .qlabel {
   font-size: calc(22 * var(--pt));
   line-height: calc(28 * var(--pt));

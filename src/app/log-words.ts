@@ -6,7 +6,7 @@ import { LOG_NAMES, SAVED } from './strings';
 /** The Settings page. */
 export const SETTINGS = {
   places: 'Background',
-  placesHelp: 'The day in Tasks, and its full screen, stay charcoal.',
+  placesHelp: 'The day in Tasks, its full screen, and anything that is running stay charcoal.',
   charcoal: 'Charcoal',
   white: 'White',
   doneList: 'List what got done today',
@@ -73,6 +73,8 @@ export const LOG = {
   doseWholeLine:
     'All your times added together. This is the figure on the sheet for your prescriber.',
   whichUnit: 'mg or ml?',
+  /** Under the unit, where it was put on more days than this one. */
+  unitAlso: 'Also added to the other days with this dose.',
   oneNumber: 'One number here.',
   add: 'Add',
   change: 'Change',
@@ -162,7 +164,8 @@ export const LOG = {
     reboundTime: (time: string) => `Roughly ${time}`,
     bed: (time: string) => `Lights out ${time}`,
     wake: (time: string) => `Awake ${time}`,
-    late: (time: string) => `Took it at ${time}`,
+    /** The time first, so that a line cut short still has it. */
+    late: (time: string) => `${time}, when you took it`,
     /** What was answered about one side effect: "Headache, mild". */
     effect: (effect: string, value: string) => `${effect}, ${value.toLowerCase()}`,
   },

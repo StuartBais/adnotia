@@ -55,7 +55,6 @@ import { NOT_LOADED } from '../words';
 import {
   dated,
   partNodes,
-  saidTime,
   tierLines,
   type DayKit,
   type LogDeps,
@@ -117,7 +116,7 @@ const words = (id: string): string =>
 
 export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
   const { today, header, titleOf, pageOf, row, dayLine, bringUp, change, later, watchTyping } = kit;
-  const { answer, typed, timePart, hoursPart } = kit.questions<log.LogDay>(log);
+  const { answer, typed, atStop, timePart, hoursPart } = kit.questions<log.LogDay>(log);
 
   // ------------------------------------------------------------ pages
 
@@ -250,12 +249,11 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         doses.forEach(({ usual }, which) => {
           const name = one ? LOG.tookWhen : LOG.insteadOf(formatClockTime(usual));
           const pill = timePill(`l-late-${which}`, name, (time) => {
-            const state = deps.read();
-            const was = log.lateDoses(state, date)[which]?.at;
-            answer(date, log.tookAt(state, date, which, time), saidTime(time, was, A.late), {
-              key: `${date} late ${which}`,
-            });
+            const stop = { was: log.lateDoses(deps.read(), date)[which]?.at, time };
+            const what = () => log.tookAt(deps.read(), date, which, time);
+            atStop(date, `${date} late ${which} ${run()}`, stop, what, A.late);
           });
+          const run = kit.runOf(pill.el);
           rows.push({ usual, pill, el: valueRow(`l-late-${which}`, name, pill.el) });
         });
         more.replaceChildren(
@@ -481,6 +479,8 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       taken.line.textContent = named === '' ? LOG.takeLine : ask ? LOG.whichUnit : (carried ?? '');
       taken.line.hidden = taken.pause.hidden = taken.line.textContent === '';
       taken.go.textContent = named === '' ? LOG.add : LOG.change;
+      // What is taken is the first thing asked here, and once it is said this is.
+      took.el.classList.toggle('opener', named !== '');
       for (const part of [took, ...went, ...groups.map((one) => one.part)]) part.show(day);
     };
     const built = pageOf(
@@ -691,14 +691,25 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     );
     const doseLabel = label('lt-dose', M.dose);
     const whole = h('p', { class: 'hint13', id: 'lt-dose-h', text: LOG.doseWholeLine });
+    /** The other days given their unit with this one, on this sheet. */
+    let given: readonly IsoDate[] = [];
     const units = unitSwitch({ id: 'lt-unit', label: M.unit, options: UNITS }, (unit) => {
-      const held = log.takenOn(deps.read(), date).values;
-      const said = (value: string) => `${held.dose ?? ''}${value}`;
-      answer(date, { unit: unit ?? '' }, unit ? said(unit) : { gone: said(held.unit ?? '') });
+      kit.flush();
+      const state = deps.read();
+      const held = log.takenOn(state, date);
+      const same = log.sameDose(state, date);
+      // Chosen again, or taken away, it moves on the days it was given to here and no others.
+      given = log.lacksUnit(held) ? same : same.filter((on) => given.includes(on));
+      const said = (value: string) => `${held.values.dose ?? ''}${value}`;
+      const named = unit ? said(unit) : { gone: said(held.values.unit ?? '') };
+      change((now) => log.chooseUnit(now, date, unit, given, named, deps.now()), {
+        also: unit && given.length > 0 ? LOG.unitAlso : undefined,
+      });
     });
     units.el.removeAttribute('aria-labelledby');
     units.el.setAttribute('aria-label', M.unit);
     const which = h('p', { class: 'hint13 which', text: LOG.whichUnit });
+    const also = h('p', { class: 'hint13', text: LOG.unitAlso });
     const times = timesPart(date);
     const line = h('p', { class: 'ts-line t-meta' });
     return sheetOf(
@@ -716,6 +727,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
           h('div', { class: 'amount' }, dose.el, units.el),
           dose.note,
           which,
+          also,
           whole,
         ),
         line,
@@ -728,7 +740,8 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         }),
       ],
       () => {
-        const held = log.takenOn(deps.read(), date);
+        const state = deps.read();
+        const held = log.takenOn(state, date);
         if (!kit.holds('med')) name.value = held.values.med ?? '';
         if (!kit.holds('dose')) dose.set(held.values.dose);
         units.set(held.values.unit);
@@ -739,6 +752,9 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         whole.hidden = !several;
         dose.el.setAttribute('aria-describedby', `${dose.note.id}${several ? ` ${whole.id}` : ''}`);
         which.hidden = !log.lacksUnit(held);
+        // Said while it is so: not once it is taken back, nor once this is another dose.
+        const same = given.length > 0 && !log.lacksUnit(held) ? log.sameDose(state, date) : [];
+        also.hidden = !same.some((on) => given.includes(on));
         line.textContent = held.carried ?? LOG.takeOnce;
       },
     );
@@ -749,19 +765,21 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     const read = () => log.takenOn(deps.read(), date).values.times ?? [];
     /** One time moved, added or taken away; `run` names the picker, whose stops are one act. */
     const move = (was: string | undefined, time: string, run: number): void =>
-      answer(date, log.moveTime(deps.read(), date, was, time), saidTime(time, was, String), {
-        key: `${date} times ${run}`,
-      });
+      atStop(
+        date,
+        `${date} times ${run}`,
+        { was, time },
+        () => log.moveTime(deps.read(), date, was, time),
+        String,
+      );
 
     interface Held {
       time: string;
       pill: ReturnType<typeof timePill>;
     }
     let pills: Held[] = [];
-    let runs = 0;
 
     function held(time: string): Held {
-      const run = ++runs;
       const one: Held = {
         time,
         pill: timePill('', LOG.takeTimes, (next) => {
@@ -769,14 +787,15 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
           // Taken away: its pill goes, so its picker lets go first, for the sheet's title.
           if (next === '') document.getElementById('ts-title')?.focus({ preventScroll: true });
           one.time = next;
-          move(was, next, run);
+          move(was, next, run());
         }),
       };
+      const run = kit.runOf(one.pill.el);
       return one;
     }
 
     /** The time the open "Add a time" picker has set so far: each tap on it starts another. */
-    let adding: { time: string | undefined; run: number } | undefined;
+    let adding: string | undefined;
     const fresh = (): void => {
       adding = undefined;
       add.value = '';
@@ -791,12 +810,11 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       },
       onchange: () => {
         if (add.value === '') return;
-        adding ??= { time: undefined, run: ++runs };
-        const was = adding.time;
+        const was = adding;
         const already = pills.find((one) => one.time === was);
         if (was !== undefined && already) already.time = add.value;
-        adding.time = add.value;
-        move(was, add.value, adding.run);
+        adding = add.value;
+        move(was, add.value, adds());
       },
       onblur: fresh,
     }) as HTMLInputElement;
@@ -806,6 +824,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       h('span', { 'aria-hidden': 'true' }, icon('plus', 16), LOG.addTime),
       add,
     );
+    const adds = kit.runOf(adder);
     const el = h('div', { class: 'chips', role: 'group', 'aria-labelledby': 'lt-times-l' }, adder);
 
     return {
@@ -897,8 +916,12 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       switch (kind) {
         case 'logTake':
           return takeSheet(date, props(LOG.takeTitle));
-        case 'logMore':
-          return kit.moreSheet(props(LOG.medication), () => change(log.turnOff), 'logDelete');
+        case 'logMore': {
+          const held = log.isWritten(deps.read());
+          const says = { off: LOG.turnOff, line: held ? LOG.turnOffLine : '' };
+          const off = () => change(log.turnOff);
+          return kit.moreSheet(props(LOG.medication), off, 'logDelete', says, held);
+        }
         case 'logDelete':
           return kit.deleteSheet(props(LOG.deleteData), LOG.medication, log.deleteLog);
       }

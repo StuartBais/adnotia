@@ -1265,7 +1265,10 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       hintOf(group),
     ]);
     expect(hints).toEqual([
-      ['Background', 'The day in Tasks, and its full screen, stay charcoal.'],
+      [
+        'Background',
+        'The day in Tasks, its full screen, and anything that is running stay charcoal.',
+      ],
       ['List what got done today', 'In Tasks, under what is left of today.'],
       ['Motion', 'Reduced keeps things from sliding and growing, whatever the phone is set to.'],
     ]);

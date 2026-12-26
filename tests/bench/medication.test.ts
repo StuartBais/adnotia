@@ -85,6 +85,19 @@ function add(m: Mounted, time: string): void {
   set(m, 'lt-add', time);
   input.blur();
 }
+/** A picker opened with a tap, taken past each of these, and left. '' is its own Clear. */
+function pick(m: Mounted, id: string, ...stops: string[]): void {
+  const input = $<HTMLInputElement>(m, id);
+  input.focus();
+  input.click();
+  for (const stop of stops) {
+    input.value = stop;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  input.blur();
+}
+/** The notice, as it reads. */
+const notice = (m: Mounted) => m.container.querySelector('.said')?.textContent ?? '';
 /** On, taking one thing at these times. */
 async function taking(...times: string[]): Promise<Mounted> {
   const m = await on();
@@ -377,6 +390,21 @@ describe('the entry', () => {
   });
 });
 
+describe('the first question', () => {
+  it('is set larger once something is being taken, and not before', async () => {
+    const m = await on();
+    const larger = () => [...m.container.querySelectorAll('.opener > .qlabel')].map(nameOf);
+    expect(larger()).toEqual([]);
+    tap(m, 'l-take');
+    write(m, 'lt-med', 'Elvanse');
+    tap(m, 'lt-done');
+    outlastSheet();
+    expect(larger()).toEqual(['Did you take it?']);
+    tap(m, 'l-yesterday');
+    expect(larger()).toEqual(['Did you take it?']);
+  });
+});
+
 describe('what you take', () => {
   it('is asked first of all, over the page it is for, and can be left', async () => {
     const m = await door();
@@ -517,6 +545,89 @@ describe('what you take', () => {
     expect(day(m)).toMatchObject({ dose: '15', unit: 'ml' });
   });
 
+  /** Days written before a unit was asked for, up to yesterday. */
+  const before = (...days: [date: string, med: string, dose: string][]) =>
+    mount(AT, 'empty', (state) => ({
+      ...state,
+      medication: {
+        days: Object.fromEntries(
+          days.map(([date, med, dose]) => [
+            date,
+            { med, dose, times: ['08:00'], focus: 4, createdAt: `${date}T20:00:00.000Z` },
+          ]),
+        ),
+      },
+      bench: { ...state.bench, medicationOn: true },
+    }));
+  const units = (m: Mounted) =>
+    Object.entries(domains(m).medication?.days ?? {})
+      .sort()
+      .map(([date, held]) => `${date.slice(8)} ${String(held['dose'])}${String(held['unit'])}`);
+  const openTake = (m: Mounted) => {
+    tap(m, 't-tools');
+    vi.advanceTimersByTime(1);
+    tap(m, 'tl-medication', 'l-take');
+  };
+  const ALSO = 'Also added to the other days with this dose.';
+
+  it('gives a unit to the other days with the same dose, says so, and takes it all back', async () => {
+    const m = await before(
+      ['2026-11-19', 'Concerta', '18'],
+      ['2026-11-20', 'Ritalin', '36'],
+      ['2026-11-21', 'Concerta', '36'],
+      ['2026-11-22', 'Concerta', '36'],
+      ['2026-11-23', 'Concerta', '36'],
+    );
+    const was = structuredClone(domains(m).medication);
+    openTake(m);
+    expect(shown(m)).not.toContain(ALSO);
+    tap(m, 'lt-unit-mg');
+    const others = ['19 18undefined', '20 36undefined'];
+    expect(units(m)).toEqual([...others, '21 36mg', '22 36mg', '23 36mg', '24 36mg']);
+    expect(shown(m)).toContain(ALSO);
+    expect(said(m)).toBe(`Saved. ${ALSO}`);
+    tap(m, 'lt-done');
+    outlastSheet();
+    press(m.container, 'Undo: 36mg');
+    expect(domains(m).medication).toEqual(was);
+  });
+
+  it('moves it on the same days when it is chosen again there, or taken away', async () => {
+    const m = await before(['2026-11-22', 'Concerta', '36'], ['2026-11-23', 'Concerta', '36']);
+    openTake(m);
+    tap(m, 'lt-unit-mg');
+    outlastUndo();
+    tap(m, 'lt-unit-ml');
+    expect(units(m)).toEqual(['22 36ml', '23 36ml', '24 36ml']);
+    expect(shown(m)).toContain(ALSO);
+    tap(m, 'lt-unit-ml');
+    expect(units(m)).toEqual(['22 36undefined', '23 36undefined', '24 36undefined']);
+    expect(shown(m)).not.toContain(ALSO);
+    expect(shown(m)).toContain('mg or ml?');
+    // Another dose by now: the days it was given to are not at this one.
+    tap(m, 'lt-unit-mg');
+    typed(m, 'lt-dose', '54');
+    expect(shown(m)).not.toContain(ALSO);
+    tap(m, 'lt-unit-ml');
+    expect(units(m)).toEqual(['22 36mg', '23 36mg', '24 54ml']);
+  });
+
+  it('changes this day alone where a unit was there already, or no other day has the dose', async () => {
+    const m = await before(['2026-11-23', 'Concerta', '18']);
+    openTake(m);
+    typed(m, 'lt-dose', '36');
+    tap(m, 'lt-unit-mg');
+    expect(units(m)).toEqual(['23 18undefined', '24 36mg']);
+    expect(shown(m)).not.toContain(ALSO);
+    expect(said(m)).toBe('Saved.');
+    tap(m, 'lt-done');
+    outlastSheet();
+    outlastUndo();
+    tap(m, 'l-take', 'lt-unit-ml');
+    expect(units(m)).toEqual(['23 18undefined', '24 36ml']);
+    expect(shown(m)).not.toContain(ALSO);
+  });
+
   it('is carried to the next day, and says from when', async () => {
     const m = await on();
     tap(m, 'l-take');
@@ -542,7 +653,7 @@ describe('the day it was taken late', () => {
     expect(said(m)).toContain('Saved. What time?');
     set(m, 'l-late-0', '10:45');
     expect(day(m)).toMatchObject({ adherence: 'late', times: ['10:45'] });
-    expect(nameOf($(m, 'b-undo'))).toBe('Undo: Took it at 10:45am');
+    expect(nameOf($(m, 'b-undo'))).toBe('Undo: 10:45am, when you took it');
     expect(nameOf($(m, 'l-take'))).toBe('Elvanse 50mg at 8am, Change');
     advance(m, 24 * 60);
     m.container.dispatchEvent(new Event('pointerdown'));
@@ -567,6 +678,90 @@ describe('the day it was taken late', () => {
     press(m.container, /^Undo/);
     expect(day(m)?.['times']).toEqual(['08:00', '15:10']);
     expect(more.hidden).toBe(false);
+  });
+});
+
+describe('a time that is cleared', () => {
+  const night = (m: Mounted) => domains(m).sleep?.days?.[TODAY];
+  async function asleep(): Promise<Mounted> {
+    const m = await mount(AT, 'empty');
+    tap(m, 't-tools');
+    vi.advanceTimersByTime(1);
+    tap(m, 'tl-sleep');
+    return m;
+  }
+
+  it('is named as it stood, and Undo puts it back', async () => {
+    const m = await asleep();
+    pick(m, 'l-bed', '23:40');
+    // Opened again before the notice has gone.
+    pick(m, 'l-bed', '');
+    expect(night(m)?.['bed']).toBeUndefined();
+    expect(notice(m)).toContain('Taken back Lights out 11:40pm');
+    press(m.container, /^Undo/);
+    expect(night(m)?.['bed']).toBe('23:40');
+  });
+
+  it('is so on a picker that never let go of the field, as Android leaves it', async () => {
+    const m = await asleep();
+    const input = $<HTMLInputElement>(m, 'l-bed');
+    input.focus();
+    input.click();
+    set(m, 'l-bed', '23:40');
+    input.click();
+    set(m, 'l-bed', '');
+    press(m.container, /^Undo/);
+    expect(night(m)?.['bed']).toBe('23:40');
+  });
+
+  it('is named as it stood before the picker was opened, not as it was passed', async () => {
+    const m = await asleep();
+    pick(m, 'l-bed', '23:40');
+    outlastUndo();
+    pick(m, 'l-bed', '23:00', '22:00', '');
+    expect(notice(m)).toContain('Taken back Lights out 11:40pm');
+    press(m.container, /^Undo/);
+    expect(night(m)?.['bed']).toBe('23:40');
+  });
+
+  it('is nothing done where the picker ends as it began', async () => {
+    const m = await asleep();
+    pick(m, 'l-bed', '23:00', '');
+    expect(has(m, 'b-undo')).toBe(false);
+    expect(night(m)).toBeUndefined();
+    pick(m, 'l-bed', '23:40');
+    outlastUndo();
+    const before = structuredClone(night(m));
+    pick(m, 'l-bed', '23:00', '23:40');
+    expect(has(m, 'b-undo')).toBe(false);
+    expect(night(m)).toEqual(before);
+    // The stops of one opening are still one act.
+    pick(m, 'l-bed', '23:00', '22:30');
+    press(m.container, 'Undo: Lights out 10:30pm');
+    expect(night(m)).toEqual(before);
+  });
+
+  it('is the same for a late dose, and for one of the times in what is taken', async () => {
+    const m = await taking('08:00');
+    tap(m, 'l-adherence-late');
+    pick(m, 'l-late-0', '15:30');
+    pick(m, 'l-late-0', '');
+    expect(day(m)?.['times']).toEqual(['08:00']);
+    expect(notice(m)).toContain('3:30pm');
+    press(m.container, /^Undo/);
+    expect(day(m)?.['times']).toEqual(['15:30']);
+    pick(m, 'l-late-0', '16:00', '15:30');
+    expect(day(m)?.['times']).toEqual(['15:30']);
+    expect(has(m, 'b-undo')).toBe(false);
+    tap(m, 'l-adherence-ontime', 'l-take');
+    pick(m, 'lt-time-0', '09:00');
+    pick(m, 'lt-time-0', '');
+    expect(day(m)?.['times']).toBeUndefined();
+    tap(m, 'lt-done');
+    outlastSheet();
+    expect(notice(m)).toContain('Taken back 9am');
+    press(m.container, /^Undo/);
+    expect(day(m)?.['times']).toEqual(['09:00']);
   });
 });
 
@@ -692,6 +887,30 @@ describe('off, and deleted', () => {
     expect(day(m)?.['focus']).toBe(4);
     press(m.container, /^Undo/);
     expect(shown(m)).toContain('Did you take it?');
+  });
+
+  it('offers Delete data only where something is written', async () => {
+    const m = await on();
+    const offered = () => {
+      tap(m, 'b-more');
+      const text = shown(m);
+      tap(m, 'ts-close');
+      outlastSheet();
+      return /Delete data/.test(text);
+    };
+    expect(offered()).toBe(false);
+    tap(m, 'b-more');
+    expect(shown(m)).not.toContain('Its data is still here');
+    tap(m, 'ts-close');
+    outlastSheet();
+    tap(m, 'l-focus-4');
+    expect(offered()).toBe(true);
+    // Tapped away again, there is nothing in the day.
+    tap(m, 'l-focus-4');
+    expect(offered()).toBe(false);
+    tap(m, 'm-logBefore', 'l-b-focus-2');
+    goBack();
+    expect(offered()).toBe(true);
   });
 
   it('deletes only after a second, plain question', async () => {
