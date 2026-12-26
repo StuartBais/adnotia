@@ -318,7 +318,6 @@ export function numberField(
 export const valueRow = (id: string, text: string, pill: HTMLElement): HTMLElement =>
   h('div', { class: 'vrow' }, h('label', { class: 't-label', for: id, id: `${id}-l`, text }), pill);
 
-/** A few lines of the person's own words, on ash-8. It grows and never cuts them. */
 /**
  * For words that are never kept empty: left empty, the field takes back the ones that are
  * kept. Staying blank, it would say that they had gone.
@@ -329,6 +328,7 @@ export function neverEmpty(at: HTMLElement, back: () => void): void {
   });
 }
 
+/** A few lines of the person's own words, on ash-8. It grows and never cuts them. */
 export function wordsField(
   props: { id: string; label: string; placeholder?: string },
   onInput: (text: string) => void,

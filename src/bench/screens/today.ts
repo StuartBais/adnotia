@@ -11,8 +11,8 @@
 //   tap from today's list, and See all.
 // - Nothing planned or written down: one plain sentence, one line, and a way to
 //   write one.
-// - The Focus timer or a practice running: its line stands where "Nothing running"
-//   would, and Start says what it does to it.
+// - The Focus timer, a practice or a routine under way: its line stands where "Nothing
+//   running" would. Start says what it does to the first two, and nothing to a routine.
 //
 // The lantern's falloff sits behind every one of them (screen.today in
 // bench.css); the screen tells it where the block stands.
@@ -24,10 +24,10 @@ import { taskRow } from './tasks';
 import type { PinLook } from '../clockpill';
 import type { IdleView, PresentLive, PresentView, TodayView } from '../view';
 
-/** The Focus timer's clock or a practice's, on this page while nothing in it runs. */
+/** What is under way in another tool, on this page while nothing in it runs. */
 export interface TodayClock {
   look: PinLook;
-  /** What Start or Resume does to it. Nothing once its time is up. */
+  /** What Start or Resume does to it. Nothing once its time is up, or for a routine. */
   ends: string | undefined;
   current: () => PinLook | undefined;
   onOpen: () => void;
@@ -161,9 +161,9 @@ function minutesRow(live: PresentLive): { row: HTMLElement; set(live: PresentLiv
 }
 
 /**
- * "Now  Make tea · 8 min left": the Focus timer or a practice, which is what runs
- * while no task does. With `ends` under it where Resume, not Start, is what would
- * stop it.
+ * "Now  Make tea · 8 min left": the Focus timer, a practice or a routine, which is what
+ * is under way while no task runs. With `ends` under it where Resume, not Start, is what
+ * would stop it.
  */
 function clockLine(clock: TodayClock, open: boolean): { el: HTMLElement; set(): void } {
   const name = h('span', { class: 'cl-name', text: clock.look.name });
@@ -312,7 +312,7 @@ function idleBlock(
 ): { el: HTMLElement; set(idle: IdleView): void } {
   const when = h('span', { class: 'idle-when' });
   const whenSpoken = spoken('');
-  // "Nothing running" is not so while the Focus timer or a practice is. Its line
+  // "Nothing running" is not so while another tool has something under way. Its line
   // stands there, and when a booked item starts joins that item's own label.
   const line = clock && clockLine(clock, true);
   const status = h(

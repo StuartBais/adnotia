@@ -229,7 +229,7 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
       return kind === 'logSleepMore'
         ? kit.moreSheet(
             props(S.name),
-            () => change((state) => homeSwitch(state, 'sleep', deps.now())),
+            () => change((state) => homeSwitch(state, 'sleep')),
             'logSleepDelete',
             homeWords(deps.read(), 'sleep'),
             holds(deps.read(), 'sleep'),

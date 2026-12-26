@@ -998,9 +998,10 @@ export function idleStatus(idle: IdleLantern): string | undefined {
 // ---------------------------------------------------------------- what was written down
 
 /**
- * Everything with no date, for when today is empty: what was planned or started on an
- * earlier day first, then the rest, each the newest first, so what has just been
- * written is in sight. `keep` holds rows ticked since the page was opened.
+ * Everything with no date, for when today is empty. What was written today is first, so
+ * it is there when somebody comes to look for it; then what was planned or started on an
+ * earlier day; then the rest. Each is the newest first. `keep` holds rows ticked since
+ * the page was opened.
  */
 export function writtenDown(
   state: AppDomains,
@@ -1009,18 +1010,20 @@ export function writtenDown(
 ): Task[] {
   const today = loggingDay(now);
   const dated = new Set(state.bench.dated);
-  const begun = (task: Task) =>
-    dated.has(task.id) ||
-    task.sessions.some((session) => loggingDay(new Date(session.start)) < today);
-  const all = state.tasks
+  const place = (task: Task): number => {
+    if (loggingDay(new Date(task.createdAt)) === today) return 0;
+    const begun = task.sessions.some((session) => loggingDay(new Date(session.start)) < today);
+    return begun || dated.has(task.id) ? 1 : 2;
+  };
+  return state.tasks
     .filter(
       (task) =>
         isTop(task) &&
         task.when.kind === 'none' &&
         (task.doneAt === undefined || keep.has(task.id)),
     )
-    .reverse();
-  return [...all.filter(begun), ...all.filter((task) => !begun(task))];
+    .reverse()
+    .sort((a, b) => place(a) - place(b));
 }
 
 // ---------------------------------------------------------------- the capsule

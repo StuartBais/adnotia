@@ -15,7 +15,7 @@ import {
 } from '../../app/state';
 import { LOG } from '../../app/log-words';
 import { TOOLS } from '../../app/strings';
-import { deleteTasks, tasksHome } from '../../app/tasks-tool';
+import { deleteTasks } from '../../app/tasks-tool';
 import { holds } from '../../app/tools';
 import { PREP } from '../../app/tool-words';
 import type { IsoDate } from '../../kernel/dates';
@@ -147,12 +147,7 @@ export function logBooks(deps: LogDeps): LogBooks {
     return kind === 'logToolMore'
       ? kit.moreSheet(
           props(TOOLS.names[id]),
-          () =>
-            kit.change((state) =>
-              id === 'tasks'
-                ? tasksHome(state, deps.now())
-                : rules.homeSwitch(state, id, deps.now()),
-            ),
+          () => kit.change((state) => rules.homeSwitch(state, id)),
           'logToolDelete',
           rules.homeWords(deps.read(), id),
           holds(deps.read(), id),

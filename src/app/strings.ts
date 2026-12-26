@@ -146,7 +146,6 @@ export const SAY = {
   addFive: 'Add 5 minutes',
   hide: 'Hide the rest of today',
   handleHalf: 'Rest of today',
-  writeDown: 'Write one down',
   startInstead: 'Start this instead',
   timeLeft: 'Time left',
   me: 'Me',
@@ -449,7 +448,7 @@ export const HOME = {
     sleep: { say: 'I’m not sleeping well', line: 'Write down how the nights go' },
   },
   yours: 'Your tools',
-  none: 'Tools you use stand here. You can also choose them.',
+  none: 'Tools you use appear here. You can also choose them.',
   change: 'Choose',
   /** For a screen reader, which hears it away from its heading. */
   changeSpoken: 'Choose your tools',

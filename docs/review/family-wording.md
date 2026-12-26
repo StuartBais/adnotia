@@ -49,7 +49,7 @@ No words of these are new. They are said in another place, or left out:
 - The page of a child of 12 to 17 has "If they are thirteen or older" among its rows. It is
   the same page as under Asking for an assessment.
 - First and then shows the pair once, and the two fields are under "Change it".
-- A note's Save is under "When did it happen?", above what came before and what helped.
+- A note's Save is under everything it saves, what came before and what helped included.
 - A routine with steps has "Print the schedule" on its own page as well.
 - At the star chart's goal it says how many stars there are, as "10 stars", and no longer
   "10 of 10 so far." "Start again at zero" is the main button there. It asks first, as

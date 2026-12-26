@@ -216,8 +216,10 @@ too, and `modules` is no longer where anything new is written.
 - **Optional since 26 December 2026** (ADR-064), with no migration. A day in
   `medication.days` marked late may hold `late: [{ usual, at }]`: `usual` is the time
   carried to other days, `at` the time given, empty until it is. `times` on that day is
-  still what was taken, and still what the sheet prints. A routine's run may hold `place`,
-  the step it has moved on to; it goes when the run ends.
+  still what was taken, and still what the sheet prints. A restore that brings a day's
+  `times` from a file with no `late` drops the `late` that was here, since the two could
+  disagree. A routine's run may hold `place`, the step it has moved on to; it goes when the
+  run ends.
 - **Everything about a child is directly in the child's profile:**
   `family.children[<id>].observations`, `.firstThen` and `.chart`, beside
   `.routines`. Deleting the profile still removes all of it.

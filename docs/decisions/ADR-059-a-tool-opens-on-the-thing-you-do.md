@@ -107,10 +107,12 @@ estimate says how long it has been once, not twice.
 
 ## Note, 26 December 2026
 
-`ADR-064-the-light-is-for-every-tool.md` changes three things here. A time carried forward in
-the medication log is taken from the nearest day that was not late, and "Took it late"
-asks what time. The row for a tool's evidence reads "What the evidence says", not "About
-this tool". And a question that follows from an answer opens directly under that answer.
+`ADR-064-the-light-is-for-every-tool.md` changes three things here. "Took it late" asks what
+time, and a time carried forward in the medication log is the usual one: a day marked late
+hands on when its dose is usually taken, and not when it was. One marked late before the app
+asked hands on its own time only where no other day says what is usual. The row for a tool's
+evidence reads "What the evidence says", not "About this tool". And a question that follows
+from an answer opens directly under that answer.
 
 It also changes two things in the note above. A day with nothing on it opens on what was
 written down, each one tap from today, and no longer offers the inbox. The + saves in

@@ -130,50 +130,73 @@ describe('the field words are written in (SPEC 5.5)', () => {
 });
 
 describe('what was written down, when today is empty (SPEC 5.7b)', () => {
-  it('has what is newest first, under what was planned or started on an earlier day', () => {
-    const now = new Date(AT);
-    let state = wroteBefore(
-      migrateApp(emptyDomains(), now),
-      now,
-      'One',
-      'Two',
-      'Three',
-      'Four',
-      'Five',
-    );
-    const two = titled(state, 'Two');
-    const three = titled(state, 'Three');
-    state = {
+  /** One to Five, written the evening before. Two was started then, and Three had a day. */
+  const yesterdays = (now: Date): AppDomains => {
+    const evening = new Date('2026-11-23T20:00:00');
+    const empty = migrateApp(emptyDomains(), now);
+    const state = wroteBefore(empty, evening, 'One', 'Two', 'Three', 'Four', 'Five');
+    const sessions = [{ start: '2026-11-23T19:00:00.000Z', stop: '2026-11-23T19:05:00.000Z' }];
+    return {
       ...state,
-      // Two was started yesterday, and Three had a day.
-      tasks: state.tasks.map((task) =>
-        task === two
-          ? {
-              ...task,
-              sessions: [{ start: '2026-11-23T09:00:00.000Z', stop: '2026-11-23T09:05:00.000Z' }],
-            }
-          : task,
-      ),
-      bench: { ...state.bench, dated: [three.id] },
+      tasks: state.tasks.map((task) => (task.title === 'Two' ? { ...task, sessions } : task)),
+      bench: { ...state.bench, dated: [titled(state, 'Three').id] },
     };
-    expect(writtenDown(state, now).map((task) => task.title)).toEqual([
-      'Three',
-      'Two',
-      'Five',
-      'Four',
-      'One',
-    ]);
+  };
+  const titles = (state: AppDomains, now: Date) =>
+    writtenDown(state, now).map((task) => task.title);
+
+  it('has what was planned or started on an earlier day first, then the newest', () => {
+    const now = new Date(AT);
+    const state = yesterdays(now);
+    expect(titles(state, now)).toEqual(['Three', 'Two', 'Five', 'Four', 'One']);
     // Started today is today's own business and moves nothing.
-    const five = titled(state, 'Five');
     const today = {
       ...state,
       tasks: state.tasks.map((task) =>
-        task.id === titled(state, 'One').id
+        task.title === 'One'
           ? { ...task, sessions: [{ start: minutesBefore(now, 9), stop: minutesBefore(now, 5) }] }
           : task,
       ),
     };
-    expect(writtenDown(today, now)[2]!.id).toBe(five.id);
+    expect(titles(today, now)[2]).toBe('Five');
+  });
+
+  it('has what was written today over all of those, the newest first, until 04:00', () => {
+    const now = new Date(AT);
+    const state = yesterdays(now);
+    const add = (tasks: AppDomains['tasks'], title: string, at: string) =>
+      model.capture(tasks, title, new Date(at));
+    const tasks = add(add(state.tasks, 'Bins', '2026-11-24T04:00:00'), 'Ring Sam', AT);
+    const later = { ...state, tasks };
+    const rest = ['Three', 'Two', 'Five', 'Four', 'One'];
+    expect(titles(later, now)).toEqual(['Ring Sam', 'Bins', ...rest]);
+    expect(titles(later, new Date('2026-11-25T03:59:00'))).toEqual(['Ring Sam', 'Bins', ...rest]);
+    // The day after, they are where anything else with no date is.
+    const after = ['Three', 'Two', 'Ring Sam', 'Bins', 'Five', 'Four', 'One'];
+    expect(titles(later, new Date('2026-11-25T04:00:00'))).toEqual(after);
+  });
+
+  it('shows what "My head is full" has just taken, whatever was planned before', async () => {
+    const m = await mount(AT, 'empty', (_state, now) => {
+      const state = yesterdays(now);
+      return { ...state, bench: { ...state.bench, dated: state.tasks.map((task) => task.id) } };
+    });
+    press(m.container, 'Home');
+    press(m.container, /^My head is full/);
+    type(m, 'Bins');
+    press(m.container, 'Save');
+    press(m.container, 'Done');
+    outlastSheet();
+    settle(m);
+    toDay(m.container);
+    expect(shown(m, '.rrow .rt')).toEqual(['Bins', 'Five', 'Four']);
+    // And from the plus, on the page itself.
+    press(m.container, 'Write it down');
+    type(m, 'Ring Sam');
+    press(m.container, 'Save');
+    outlastSheet();
+    settle(m);
+    expect(shown(m, '.rrow .rt')).toEqual(['Ring Sam', 'Bins', 'Five']);
   });
 
   it('reads what somebody already has, and drops a mark that is not one', () => {
@@ -413,16 +436,41 @@ describe('the running task, from its own page (SPEC 5.8)', () => {
 });
 
 describe('Tasks off Home, and back (ADR-058)', () => {
-  it('sets aside what runs, and Undo has it running from when it began', async () => {
+  it('leaves a running task running, with its bar over Home, and Undo puts Tasks back', async () => {
     const m = await mount(AT);
-    const before = titled(stateOf(m), EMAIL);
+    const before = stateOf(m);
     toTasks(m.container);
     press(m.container, 'More');
     press(m.container, 'Take it off Home');
     outlastSheet();
-    expect(model.running(stateOf(m).tasks)).toBeUndefined();
-    press(m.container, /^Undo/);
-    expect(titled(stateOf(m), EMAIL)).toEqual(before);
+    settle(m);
+    expect(stateOf(m).bench.tools).not.toContain('tasks');
+    expect(stateOf(m).tasks).toEqual(before.tasks);
     expect(stateOf(m).bench.setAside).toBeUndefined();
+    press(m.container, /^Undo/);
+    expect(stateOf(m).bench.tools).toEqual(before.bench.tools);
+    expect(stateOf(m).tasks).toEqual(before.tasks);
+
+    press(m.container, 'More');
+    press(m.container, 'Take it off Home');
+    outlastSheet();
+    press(m.container, 'Home');
+    settle(m);
+    expect(id(m, 'tl-tasks')).toBeNull();
+    // What is running is about now, not about what is on Home (ADR-058).
+    press(m.container, /^Now: .*Write the school email/);
+    settle(m);
+    expect(m.container.dataset['focus']).toBe('open');
+    expect(stateOf(m).bench.tools).not.toContain('tasks');
+  });
+
+  it('leaves it running when it is taken off under What is on Home as well', async () => {
+    const m = await mount(AT);
+    const { tasks } = stateOf(m);
+    press(m.container, 'Home');
+    press(m.container, 'Choose your tools');
+    id(m, 'ch-tasks')!.click();
+    expect(stateOf(m).bench.tools).not.toContain('tasks');
+    expect(stateOf(m).tasks).toEqual(tasks);
   });
 });

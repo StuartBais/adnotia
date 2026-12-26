@@ -103,8 +103,8 @@ export function observations(context: MirrorContext): MirrorObservation[] {
     const share = better / rated.length;
     const text =
       `Of the ${rated.length} days at ${label} with a focus rating, ` +
-      `${better === 0 ? 'none has anything' : `${better} ${better === 1 ? 'has' : 'have'} something`} ` +
-      `written down that went better. Focus averages ${oneDecimal(focus)} over the same days.` +
+      `${better === 0 ? 'none' : better} ${better > 1 ? 'have' : 'has'} an example of ` +
+      `something that went better. Focus averages ${oneDecimal(focus)} over the same days.` +
       (better === 0 ? '' : ' The sheet has both.');
     if (share > 0.5 && focus <= 3) out.push({ tag: 'More examples than the ratings show', text });
     if (share < 0.2 && focus >= 4) out.push({ tag: 'Few examples written down', text });

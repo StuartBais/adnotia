@@ -641,7 +641,7 @@ describe('medication: what it notices about the person’s own record', () => {
   it('notices when the notes are brighter than the ratings', () => {
     const out = mirrorObservations({ dates, days: withFocus([2]), kernelDays: wrote(dates) });
     expect(out.find((o) => o.tag === MORE)?.text).toBe(
-      'Of the 12 days at Elvanse 50mg with a focus rating, 12 have something written down ' +
+      'Of the 12 days at Elvanse 50mg with a focus rating, 12 have an example of something ' +
         'that went better. Focus averages 2.0 over the same days. The sheet has both.',
     );
   });
@@ -649,7 +649,7 @@ describe('medication: what it notices about the person’s own record', () => {
   it('notices when the ratings are brighter than the notes', () => {
     const out = mirrorObservations({ dates, days: withFocus([5]), kernelDays: {} });
     expect(out.find((o) => o.tag === FEW)?.text).toBe(
-      'Of the 12 days at Elvanse 50mg with a focus rating, none has anything written down ' +
+      'Of the 12 days at Elvanse 50mg with a focus rating, none has an example of something ' +
         'that went better. Focus averages 5.0 over the same days.',
     );
     const one = mirrorObservations({
@@ -657,7 +657,7 @@ describe('medication: what it notices about the person’s own record', () => {
       days: withFocus([5]),
       kernelDays: wrote(dates.slice(0, 1)),
     });
-    expect(one.find((o) => o.tag === FEW)?.text).toContain('1 has something written down');
+    expect(one.find((o) => o.tag === FEW)?.text).toContain('1 has an example of something that');
   });
 
   it('counts both over the same days: at this dose, and with a rating', () => {

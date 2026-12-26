@@ -2977,7 +2977,7 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** On Home, or off it. Medication asks its own question before it turns on. */
   function toggleKept(id: ToolId): void {
-    if (has(read(), id)) commit(remove(read(), id, now()));
+    if (has(read(), id)) commit(remove(read(), id));
     else if (id === 'medication') push({ kind: 'medication' });
     else commit(keep(read(), id));
   }
