@@ -348,8 +348,12 @@ describe('every control shows it is pressed (plan section 13)', () => {
       now: () => new Date('2026-11-24T16:10:00'),
       onCode: async () => 'wrong',
     } as unknown as Parameters<typeof handedScreen>[0]);
-    expect(unpressed({ container })).toEqual([]);
-    for (const page of ['h-timer', 'h-happening', 'h-pair', 'h-stars', 'h-leave']) {
+    // The four rows on the first of them are as the owner approved them (ADR-063), with no
+    // fill of their own. Everything else has one, so a new control there is still asked.
+    const rows = ['h-timer', 'h-happening', 'h-pair', 'h-stars'];
+    const still = unpressed({ container });
+    expect(still.map((one) => one.split(' ')[0])).toEqual(rows);
+    for (const page of [...rows, 'h-leave']) {
       tap(page);
       expect(unpressed({ container }), page).toEqual([]);
       window.dispatchEvent(new PopStateEvent('popstate'));

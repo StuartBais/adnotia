@@ -4180,7 +4180,7 @@ button.clockline {
 .app:not([data-travel]) .capsule.lift:active {
   background: var(--ash-8);
 }
-.app:not([data-travel]) :is(.hrow, a.dial):active {
+.app:not([data-travel]) a.dial:active {
   background: var(--ash-15);
 }
 .app:not([data-travel])[data-places='white'][data-ground='place']
