@@ -6,7 +6,7 @@ import { LOG_NAMES, SAVED } from './strings';
 /** The Settings page. */
 export const SETTINGS = {
   places: 'Background',
-  placesHelp: 'The day in Tasks, and its full screen, stay charcoal.',
+  placesHelp: 'The day in Tasks, its full screen, and anything that is running stay charcoal.',
   charcoal: 'Charcoal',
   white: 'White',
   doneList: 'List what got done today',
