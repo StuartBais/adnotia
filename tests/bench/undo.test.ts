@@ -491,6 +491,41 @@ describe('the Next line for six seconds (SPEC 9.8)', () => {
     expect(m.container.dataset['drawer']).toBe('half');
   });
 
+  it('says what runs on when it was not a task: the Focus timer, or a routine', async () => {
+    const timing = await mount(TUE_0958, 'notStarted', (state, now) => ({
+      ...state,
+      bench: {
+        ...state.bench,
+        clock: { tool: 'timer', startedAt: later(now, -120).toISOString(), minutes: 10 },
+      },
+    }));
+    press(timing.container, 'Start');
+    press(timing.container, `Undo start: ${EMAIL}`);
+    expect(said(timing)).toBe('Undone. Now: Focus timer. 8 minutes left, ends 10:06.');
+    unmount();
+    const routine = await mount(TUE_0958, 'notStarted');
+    const going = stateOf(routine).routines.routines.find(
+      (one) => one.title === 'Leaving the house',
+    )!;
+    for (const key of ['t-tools', 'tl-routines', `rt-${going.id}`]) id(routine, key)!.click();
+    press(routine.container, 'Start');
+    settle(routine);
+    press(routine.container, /^Done/);
+    press(routine.container, /^Undo/);
+    const [first] = going.steps;
+    expect(said(routine)).toBe(
+      `Undone. Now: ${first!.title}. Step 1 of ${going.steps.length} of ${going.title}.`,
+    );
+  });
+
+  it('says no more than that outside Tasks, where nothing was running to begin with', async () => {
+    const m = await mount(TUE_0958, 'notStarted');
+    expect(model.running(stateOf(m).tasks)).toBeUndefined();
+    for (const key of ['t-tools', 'tl-exercise', 'k-minutes-20', 'k-add']) id(m, key)!.click();
+    press(m.container, /^Undo/);
+    expect(said(m)).toBe('Undone');
+  });
+
   it('after a tick in the half drawer, leaves the list where it is, its disc the way back', async () => {
     const m = await mount(TUE_0958, 'notStarted');
     press(m.container, 'Mark done: Renew the parking permit');

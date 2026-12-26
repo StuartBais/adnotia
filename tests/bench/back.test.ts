@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { scrollTo } from '../../src/bench/left';
 import {
   button,
   controls,
@@ -239,6 +240,83 @@ describe('the tab already showing', () => {
   });
 });
 
+describe('the place the page was at when the app was last open', () => {
+  it('waits for a page whose own code is still on its way, and is then given up', () => {
+    const body = document.createElement('div');
+    const root = document.createElement('div');
+    body.dataset['scrollKey'] = 'log';
+    root.append(body);
+    // A page scrolls no further than it is tall.
+    let tall = 0;
+    let top = 0;
+    Object.defineProperty(body, 'scrollTop', {
+      get: () => top,
+      set: (to: number) => (top = Math.min(to, tall)),
+    });
+    const place = { log: 300 };
+    scrollTo(root, place);
+    expect([top, place]).toEqual([0, { log: 300 }]);
+    tall = 900;
+    scrollTo(root, place);
+    expect([top, place]).toEqual([300, {}]);
+    // Drawn again, it stays where the person has it now.
+    top = 40;
+    scrollTo(root, place);
+    expect(top).toBe(40);
+  });
+});
+
+describe('focus after a page is left', () => {
+  it.each([
+    ['Settings', 'Backups', ['b-me', 'm-settings', 'k-backups']],
+    ['Me', 'Backups', ['b-me', 'm-backup']],
+    ['Sleep', undefined, ['t-tools', 'tl-sleep', 'l-yesterday']],
+    ['Sleep', 'Mindfulness', ['t-tools', 'tl-sleep', 'm-also-mindfulness']],
+    ['Sleep', 'Past nights', ['t-tools', 'tl-sleep', 'm-sleepRecords']],
+  ])('goes back on %s to the row that opened %s', async (from, opened, way) => {
+    for (const [, back] of WAYS) {
+      const m = await mount(AT);
+      tap(m, ...way);
+      if (opened) expect(title(m)).toBe(opened);
+      back(m);
+      expect(title(m)).toBe(from);
+      expect(document.activeElement).toBe($(m, way.at(-1)!));
+      unmount();
+    }
+  });
+
+  it('is on the title where the row is not known, as after a restart', async () => {
+    const m = await reload(await mount(AT).then((one) => (tap(one, 'b-me', 'm-backup'), one)), 5);
+    tap(m, 'b-back');
+    expect(title(m)).toBe('Me');
+    expect(document.activeElement).toBe(m.container.querySelector('.screen h1'));
+  });
+
+  it('stays where it was when Back is tapped twice, and the second is on the bare header', async () => {
+    const m = await mount(AT);
+    tap(m, 't-tools', 'tl-sleep', 'm-sleepRecords', 'b-back');
+    const down = () => {
+      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      m.container.querySelector('.screen .hdr')!.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(document.activeElement).toBe($(m, 'm-sleepRecords'));
+    expect(down()).toBe(true);
+    // A field lets go of it there, which is how its keyboard is put away.
+    tap(m, 'b-back', 'tl-timer');
+    m.container.querySelector<HTMLElement>('.screen textarea')!.focus();
+    expect(down()).toBe(false);
+  });
+
+  it('is on Home’s title after Delete everything', async () => {
+    const m = await mount(AT);
+    tap(m, 'b-me', 'm-settings', 'k-data', 'k-all', 'k-all-yes');
+    outlastSheet();
+    expect(title(m)).toBe('What would help right now?');
+    expect(document.activeElement).toBe(m.container.querySelector('.screen h1'));
+  });
+});
+
 describe('a sheet with a field stays above the keyboard', () => {
   const inset = () => document.documentElement.style.getPropertyValue('--kb');
   const layer = (m: Mounted) =>
@@ -263,6 +341,82 @@ describe('a sheet with a field stays above the keyboard', () => {
     outlastSheet();
     expect(layer(m).hidden).toBe(true);
     expect(layer(m).style.getPropertyValue('--kb')).toBe('');
+  });
+
+  /**
+   * The parts of What do you take?, one under another as a phone has them: `lines` tall in
+   * all under the field, and the button held at the foot of the sheet, `tall` high.
+   */
+  function layTake(m: Mounted, tall: number) {
+    const scroller = layer(m).querySelector<HTMLElement>('.ts-scroll')!;
+    const parts = () => [
+      ...scroller.querySelectorAll<HTMLElement>('[data-list] > *, .ts-scroll > .ts-line'),
+    ];
+    const high = (node: Element) =>
+      node.closest('[hidden]') || node.textContent + (node.querySelector('input') ? 'x' : '') === ''
+        ? 0
+        : node.matches('.hint13, .ts-line')
+          ? 20
+          : 50;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (this === scroller) return new DOMRect(0, 100, 390, tall);
+      if (this.id === 'lt-done') return new DOMRect(0, 100 + tall - 44, 390, 44);
+      let top = 100 - scroller.scrollTop;
+      for (const part of parts()) {
+        if (part.contains(this)) return new DOMRect(0, top, 390, high(part));
+        top += high(part);
+      }
+      return new DOMRect(0, 0, 390, 844);
+    });
+    const box = (id: string) => $(m, id).getBoundingClientRect();
+    const lines = () => {
+      const under: Element[] = [];
+      let next = $(m, 'lt-dose').closest('.amount')!.nextElementSibling;
+      for (; next?.matches('.hint13'); next = next.nextElementSibling) {
+        if (high(next) > 0) under.push(next);
+      }
+      return under.map((node) => node.getBoundingClientRect().bottom);
+    };
+    // The stone round the button is 14 more than the button itself.
+    return { scroller, box, lines, clear: () => box('lt-done').top - 14 };
+  }
+
+  it('the dose, its label and the lines under it stand clear of the button, as they come up', async () => {
+    const m = await mount(AT, 'empty');
+    tap(m, 't-tools', 'tl-medication', 'l-yes');
+    const { scroller, box, lines, clear } = layTake(m, 300);
+    const dose = $(m, 'lt-dose') as HTMLInputElement;
+    const typed = (text: string) => {
+      dose.value = text;
+      dose.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    dose.focus();
+    expect(box('lt-dose').bottom).toBeLessThanOrEqual(clear());
+    typed('10 and 5');
+    const all = lines();
+    expect(all.length).toBeGreaterThan(0);
+    for (const foot of all) expect(foot).toBeLessThanOrEqual(clear());
+    expect(box('lt-dose-l').top).toBeGreaterThanOrEqual(100);
+    // The person's own scroll stands while the lines are the same.
+    const chosen = scroller.scrollTop - 30;
+    scroller.scrollTop = chosen;
+    typed('10 and 50');
+    expect(scroller.scrollTop).toBe(chosen);
+  });
+
+  it('and where there is not the room, it is the lines that wait, and never the field', async () => {
+    const m = await mount(AT, 'empty');
+    tap(m, 't-tools', 'tl-medication', 'l-yes');
+    const { box, lines, clear } = layTake(m, 120);
+    const dose = $(m, 'lt-dose') as HTMLInputElement;
+    dose.focus();
+    dose.value = '10 and 5';
+    dose.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(lines().at(-1)).toBeGreaterThan(clear());
+    expect(box('lt-dose').top).toBeGreaterThanOrEqual(100);
+    expect(box('lt-dose').bottom).toBeLessThanOrEqual(clear());
   });
 
   it('a time is chosen in the phone’s own way, and lifts nothing', async () => {

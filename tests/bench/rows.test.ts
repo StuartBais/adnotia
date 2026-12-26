@@ -2,7 +2,18 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import * as model from '../../src/domains/tasks';
-import { controls, mount, nameOf, press, pressTab, unmount, type Mounted, toTasks } from './mount';
+import {
+  controls,
+  mount,
+  nameOf,
+  press,
+  pressTab,
+  settle,
+  stateOf,
+  unmount,
+  type Mounted,
+  toTasks,
+} from './mount';
 
 // A row with a tick is two controls, and the row's name comes first: it is
 // read, and reached by Tab, before its ring (design/lantern/SPEC.md section
@@ -76,6 +87,29 @@ describe('a row is read before its ring', () => {
     }
     pressTab(m.container, 'Done');
     expectRowFirst(rows(m, '.screen'), 'disc');
+  });
+
+  it('and Today on one after another by keys goes from row to row, and never to the handle', async () => {
+    const m = await mount(TUE_1005, 'empty', (state, now) => ({
+      ...state,
+      tasks: ['One', 'Two', 'Three', 'Four'].reduce(
+        (tasks, title) => model.capture(tasks, title, now),
+        state.tasks,
+      ),
+    }));
+    toTasks(m.container);
+    pressTab(m.container, 'No date');
+    const first = m.container.querySelector<HTMLElement>('.rrow .today')!;
+    first.focus();
+    const went: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      went.push(nameOf(document.activeElement!));
+      (document.activeElement as HTMLElement).click();
+      settle(m);
+    }
+    expect(went).toEqual(['Today: Four', 'Today: Three', 'Today: Two', 'Today: One']);
+    expect(stateOf(m).tasks.every((task) => task.when.kind === 'anytime')).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it('with the ring still drawn at the left, placed by the stylesheet', () => {

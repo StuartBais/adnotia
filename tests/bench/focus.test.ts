@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import * as act from '../../src/app/actions';
+import { EMAIL } from '../../src/bench/example';
+import { advance, choices, mount, press, settle, stateOf, unmount, visibleText } from './mount';
 
 // Where keyboard focus is shown. The ring is drawn in the ground's own ink:
 // terracotta is kept to time and capture (design/lantern/SPEC.md section 7),
@@ -149,5 +152,57 @@ describe('the Reduce Motion fades (SPEC 10)', () => {
     const back = /@keyframes bench-fade-back\s*\{([^@]*?\})\s*\}/.exec(css)?.[1] ?? '';
     expect(back).toMatch(/opacity:\s*0/);
     expect(back).not.toMatch(/transform|translate|scale/);
+  });
+});
+
+describe('Full screen on a paused task while a timer runs', () => {
+  afterEach(unmount);
+
+  const paused = () =>
+    mount('2026-11-24T10:05:00', 'example', (state, now) => ({
+      ...state,
+      tasks: act.pause(state, state.tasks.find((task) => task.title === EMAIL)!.id, now).state
+        .tasks,
+      bench: {
+        ...state.bench,
+        clock: {
+          tool: 'timer',
+          startedAt: new Date(now.getTime() - 120_000).toISOString(),
+          minutes: 10,
+          what: 'Make tea',
+        },
+      },
+    }));
+  const ENDS = 'Starting this stops the timer on Make tea.';
+
+  it('says what Resume would stop, before it is tapped, and once on the page for its hint', async () => {
+    const m = await paused();
+    press(m.container, /^Paused: Write the question\./);
+    expect(m.container.dataset['focus']).toBe('open');
+    const focus = m.container.querySelector<HTMLElement>('.focus')!;
+    expect(visibleText(focus)).toContain(ENDS);
+    // What comes after the step waits for it, as on paused Today.
+    expect(focus.querySelector('.fafter')).toBeNull();
+    const hint = m.container.querySelector('#b-pause')!.getAttribute('aria-describedby')!;
+    const said = m.container.querySelectorAll(`[id="${hint}"]`);
+    expect(said).toHaveLength(1);
+    expect(said[0]!.closest('.focus')).toBe(focus);
+    expect(said[0]!.textContent).toBe(ENDS);
+    expect(choices(m.container)).toBeLessThanOrEqual(5);
+    settle(m);
+    press(m.container, 'Resume');
+    expect(stateOf(m).bench.clock).toBeUndefined();
+    expect(visibleText(focus)).not.toContain('Make tea');
+    expect(focus.querySelector('.fafter')?.textContent).toContain('After this');
+  });
+
+  it('says nothing of it once the time is up, when there is nothing left to stop', async () => {
+    const m = await paused();
+    press(m.container, /^Paused: Write the question\./);
+    advance(m, 9);
+    expect(visibleText(m.container.querySelector<HTMLElement>('.focus')!)).not.toContain(
+      'Make tea',
+    );
+    expect(m.container.querySelector('#b-pause')!.getAttribute('aria-describedby')).toBeNull();
   });
 });

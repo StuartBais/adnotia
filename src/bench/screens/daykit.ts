@@ -29,6 +29,8 @@ export interface LogDeps {
   read: () => AppDomains;
   write: (next: AppDomains) => void;
   now: () => Date;
+  /** The moment a clock under way is read at, which no held day stops. */
+  clock: () => Date;
   offer: (undo: Undo) => void;
   /** The Undo on the Next line goes: what it would bring back is deleted. */
   drop: () => void;

@@ -350,8 +350,8 @@ export const SCROLL_GUARD = 150;
 
 /** The line under a field outside a sheet, kept in view above the keys with it (SPEC 3). */
 const FIELD_LINE = 22;
-/** What stands between a field in a sheet and the button at the sheet's foot. */
-const SHEET_LINE = 22;
+/** The stone around the button at a sheet's foot, which what scrolls goes under (bench.css). */
+const SHEET_EDGE = 14;
 
 /** The sheets a task's page raises (SPEC 12; plan section 11). */
 type TaskSheetKind = 'when' | 'more' | 'note' | 'rename' | 'delete' | LogSheetKind;
@@ -483,6 +483,20 @@ export function mountBench(options: BenchOptions): Bench {
     seen = t;
     return t;
   };
+  /**
+   * What the Focus timer's clock and a practice's are read at. They run on while the day
+   * is held, and somebody watching one is told when its time is up. The page round them
+   * stays on the day before.
+   */
+  const clockTime = (): Date => {
+    const t = now();
+    return heldDay ? clock() : t;
+  };
+  const pinHere = (state: AppDomains): Pinned | undefined => {
+    const pin = pinned(state, now());
+    const facts = pin?.kind === 'clock' ? clockFacts(state, clockTime()) : undefined;
+    return facts ? { kind: 'clock', facts } : pin;
+  };
   const monotonic = options.monotonic ?? (() => performance.now());
 
   let last: { document: unknown; state: AppDomains } | undefined;
@@ -503,6 +517,7 @@ export function mountBench(options: BenchOptions): Bench {
   let nav: Nav = { ...HOME };
   /** Focus is open over the current tab and its pages (plan section 8). */
   let focusOpen = false;
+  /** Where the page the app opened on was scrolled, until it is there or is left. */
   let pendingScroll: Record<string, number> | undefined;
   /** The boot changed nothing but the place, so it and the first render save nothing. */
   let quietBoot = false;
@@ -527,7 +542,7 @@ export function mountBench(options: BenchOptions): Bench {
     const ui = woken.state.bench.ui;
     if (!firstOpen && woken.restore === 'exact' && ui) {
       nav = { tab: ui.tab, stack: [...ui.stack], list: ui.list };
-      pendingScroll = ui.scroll;
+      pendingScroll = { ...ui.scroll };
       focusOpen = ui.focus !== undefined && present(woken.state, t).kind !== 'none';
     }
   }
@@ -665,7 +680,7 @@ export function mountBench(options: BenchOptions): Bench {
    * "The order is top to bottom"). Spent once focus is put anywhere, and by
    * the person's next key or tap, and at the end of the task that made it.
    */
-  let landing: { page: string; opener?: string } | undefined;
+  let landing: { page: string; openers: string[] } | undefined;
   let shown:
     { position: DrawerPosition; tab: Tab; page: string | undefined; list: TaskList } | undefined;
   /** Taps on Step done, Pause and Resume are ignored until this moment (monotonic). */
@@ -744,6 +759,8 @@ export function mountBench(options: BenchOptions): Bench {
   /** Every page under the one on screen as it was left, and the one just gone back to. */
   const left = pagesLeft();
   let returning: LeftPage | undefined;
+  /** The control last tapped or pressed, by id: if a page opens, it is what opened it. */
+  let lastTapped: string | undefined;
   /** The page has changed and is not drawn yet: nothing on the old one is carried over. */
   let turned = false;
   /** The task whose "Add a step" field has the keyboard (SPEC 3, plan section 13). */
@@ -914,9 +931,8 @@ export function mountBench(options: BenchOptions): Bench {
    */
   function arrivedHome(): HTMLElement | undefined {
     if (!landing || landing.page !== pageNow) return undefined;
-    const opener = landing.opener ? document.getElementById(landing.opener) : null;
     const title = layer.screen.querySelector<HTMLElement>('[data-focus-title]');
-    return [opener, title].find(
+    return [...landing.openers.map((id) => document.getElementById(id)), title].find(
       (node): node is HTMLElement =>
         node instanceof HTMLElement && container.contains(node) && !node.closest('[inert]'),
     );
@@ -981,7 +997,16 @@ export function mountBench(options: BenchOptions): Bench {
         nav.stack.length < stack.length &&
         nav.stack.every((page, at) => JSON.stringify(page) === JSON.stringify(stack[at]));
       const from = wentBack ? stack[nav.stack.length] : undefined;
-      const arrival = { page: key, ...(from ? { opener: openerOf(from) } : {}) };
+      const open = [undefined, ...nav.stack].map((_, height) =>
+        JSON.stringify([nav.tab, nav.stack.slice(0, height)]),
+      );
+      const leaving = { ...leftAs(pageNow, layer.screen), opener: lastTapped };
+      lastTapped = undefined;
+      returning = left.turn(leaving, open);
+      // The row that names the page it opens, and otherwise what was tapped to open it: a
+      // page is opened from more than one place, and not every row is named for its page.
+      const openers = from ? [openerOf(from), returning?.opener ?? ''] : [];
+      const arrival = { page: key, openers };
       landing = arrival;
       // It holds for the change that made it, which lands focus in the same
       // task, and not for a later rebuild on the same page.
@@ -989,10 +1014,7 @@ export function mountBench(options: BenchOptions): Bench {
         if (landing === arrival) landing = undefined;
       });
       turned = true;
-      const open = [undefined, ...nav.stack].map((_, height) =>
-        JSON.stringify([nav.tab, nav.stack.slice(0, height)]),
-      );
-      returning = left.turn(leftAs(pageNow, layer.screen), open);
+      pendingScroll = undefined;
     }
     pageNow = key;
   }
@@ -1140,6 +1162,7 @@ export function mountBench(options: BenchOptions): Bench {
     read,
     write: commit,
     now,
+    clock: clockTime,
     offer: offerUndo,
     drop: dropUndo,
     live: () => undo?.undo,
@@ -1289,13 +1312,15 @@ export function mountBench(options: BenchOptions): Bench {
     // Moving between lists clears the rows ticked in them. The half drawer
     // and the open one show the same day's list, so a tick there keeps its
     // disc across Hide or a pull between them: with "Done today" off, the disc
-    // is the only way back once the drawer is no longer open (SPEC 9.7).
-    const page = view.kind === 'page' ? JSON.stringify(view.page) : undefined;
-    const sameList = (a: DrawerPosition, b: DrawerPosition) =>
-      a === b || ((a === 'half' || a === 'open') && (b === 'half' || b === 'open'));
+    // is the only way back once the drawer is no longer open (SPEC 9.7). At its
+    // lip and folded it shows none, and the list is the page's own, which is the
+    // same one while the notice of a tick comes and goes under it: a row that left
+    // then would put the next one under the finger.
+    const page = JSON.stringify(topPage());
+    const listed = (at: DrawerPosition) => at === 'half' || at === 'open';
     if (
       shown &&
-      (!sameList(shown.position, position) ||
+      (listed(shown.position) !== listed(position) ||
         shown.tab !== nav.tab ||
         shown.page !== page ||
         shown.list !== nav.list)
@@ -1321,7 +1346,8 @@ export function mountBench(options: BenchOptions): Bench {
     // The Focus timer, a practice or a routine has the slot everywhere but on its own
     // page, where the slot holds a task's own buttons, on the idle day, which says it in
     // its own place, and where nothing that runs is shown. A paused task gives way to it.
-    const pin = pinned(state, t);
+    const pin = pinHere(state);
+    const facts = pin?.kind === 'clock' ? pin.facts : undefined;
     const onPin = pin !== undefined && where !== undefined && isPinPage(where, pin);
     const pinShown =
       pin !== undefined && !onPin && !onDock && where?.kind !== 'crisis' && today?.kind !== 'idle';
@@ -1424,8 +1450,9 @@ export function mountBench(options: BenchOptions): Bench {
     if (showFocus && presentNow && live) {
       stopLeaving();
       const back = placeName(0);
-      paint(layer.focus, JSON.stringify(['focus', ...focusKey(presentNow, back)]), () =>
-        focusScreen(presentNow, live, back, focusActions(presentNow)),
+      const ends = resumeEnds(presentNow, facts);
+      paint(layer.focus, JSON.stringify(['focus', ...focusKey(presentNow, back, ends)]), () =>
+        focusScreen(presentNow, live, back, focusActions(presentNow), ends),
       );
       paint(layer.focusFoot, footKey(state, t), () => footOf(state, t));
       // A long step gives way to the pinned clock (answer 27).
@@ -1452,7 +1479,6 @@ export function mountBench(options: BenchOptions): Bench {
             onOpen: tapCapsule,
           }
         : undefined;
-    const facts = pin?.kind === 'clock' ? pin.facts : undefined;
     clockUp = facts?.over === true;
     const clock =
       pin && pinShown
@@ -1688,6 +1714,7 @@ export function mountBench(options: BenchOptions): Bench {
       (today?.kind === 'lit' || capsule !== undefined || showFocus || rides || ownPage);
     if (facts && !facts.over && (clock || onPin)) barRunning = true;
     patchAll(live);
+    keepSheetLines();
     if (!travel) {
       layout();
       // The lantern's foot is known only once it is drawn, and it sets the
@@ -1725,10 +1752,7 @@ export function mountBench(options: BenchOptions): Bench {
       (showFocus && current.kind === 'running') ||
         (onPin && !showFocus && facts?.over === false && facts.clock.rest !== true),
     );
-    if (pendingScroll && !(where && isBookPage(where) && !logs())) {
-      scrollTo(container, pendingScroll);
-      pendingScroll = undefined;
-    }
+    if (pendingScroll) scrollTo(container, pendingScroll);
     // Last, once everything on the page has the height it had.
     if (returning) scrollTo(layer.screen, returning.scroll);
     returning = undefined;
@@ -2217,16 +2241,20 @@ export function mountBench(options: BenchOptions): Bench {
 
   // ---------------------------------------------------------------- Focus
 
+  /** What Resume would stop, where a clock runs beside a paused task. */
+  const resumeEnds = (view: PresentView, clock: ClockFacts | undefined): string | undefined =>
+    clock && !clock.over && view.kind === 'paused' ? startEnds(clock.clock) : undefined;
+
   /** Step done, Pause and Resume on the dock line: Today's, and Focus's the same. */
   function presentButtons(
     view: PresentView,
     clock: ClockFacts | undefined,
   ): NonNullable<DockProps['present']> {
     const id = view.task.id;
-    // What Resume would stop is said on the page: today's, or the task's own.
-    const ends = clock && !clock.over && view.kind === 'paused';
+    // It is said on the page: in Focus, on today's, or on the task's own.
+    const said = focusShown ? 'f-ends' : topPage()?.kind === 'task' ? 'p-instead' : 'b-ends';
     return {
-      ...(ends ? { ends: topPage()?.kind === 'task' ? 'p-instead' : 'b-ends' } : {}),
+      ...(resumeEnds(view, clock) === undefined ? {} : { ends: said }),
       taskId: id,
       paused: view.kind === 'paused',
       step: view.step,
@@ -2685,8 +2713,12 @@ export function mountBench(options: BenchOptions): Bench {
     const after = oneThing(before, slot.undo.inverse(before, t), t);
     commit(reopen ? withDraft(after, reopen) : after);
     if (read() === before) render();
+    // In the bar's own order: a clock or a routine, and then a task that is paused.
     const view = presentView(read(), t);
-    announce(ANNOUNCE.undoneThen(view ? `${view.lead}: ${view.step}` : T.nothingRunning));
+    const runs = pinNow()?.label ?? (view && `${view.lead}: ${view.step}`);
+    // That nothing runs is news in Tasks, and to somebody in another tool it is not.
+    const left = runs ?? (isTasksPage(topPage()) ? T.nothingRunning : undefined);
+    announce(left === undefined ? ANNOUNCE.undone : ANNOUNCE.undoneThen(left));
     // After Save: the item is gone and the sheet is back, the text in it.
     if (reopen) return openCapture();
     // Where the pill was: Focus's foot, or the handle, or the page there is no handle under.
@@ -2873,7 +2905,7 @@ export function mountBench(options: BenchOptions): Bench {
   /**
    * Today, on a row with no date. In the list the row goes and the next one takes its
    * place, so the button under a finger is then another task's: a repeat tap does
-   * nothing, and focus goes on to that button.
+   * nothing, and focus goes on to that button, wherever it was left when the row went.
    */
   function planRow(id: string): void {
     if (monotonic() - plannedAt < TAP_GUARD.other) return;
@@ -2882,10 +2914,9 @@ export function mountBench(options: BenchOptions): Bench {
     const at = rows.findIndex((row) => row.id === `d-${id}`);
     const next = (rows[at + 1] ?? rows[at - 1])?.id;
     run(act.planToday, id);
-    if (!focusLost()) return;
     const spot = next === undefined ? null : document.getElementById(next);
     if (spot) focusOn(spot, true);
-    else landFocus(true);
+    else if (focusLost()) landFocus(true);
   }
 
   /** The capsule, unless the list under it was moving: that tap only stops it (SPEC 4). */
@@ -2955,7 +2986,7 @@ export function mountBench(options: BenchOptions): Bench {
 
   const pinNow = (): PinLook | undefined => {
     const state = read();
-    const pin = pinned(state, now());
+    const pin = pinHere(state);
     return pin && pinLook(pin, motion(state) === 'reduced');
   };
 
@@ -2968,7 +2999,7 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** What is pinned as the day's own page has it, where nothing in Tasks runs. */
   function todayClock(): TodayClock | undefined {
-    const pin = pinned(read(), now());
+    const pin = pinHere(read());
     const look = pinNow();
     if (!pin || !look) return undefined;
     const ends = pin.kind === 'clock' && !pin.facts.over ? startEnds(pin.facts.clock) : undefined;
@@ -3409,6 +3440,7 @@ export function mountBench(options: BenchOptions): Bench {
         go({ ...HOME });
       });
     });
+    deps.onTitle();
     return gone;
   }
 
@@ -3792,8 +3824,14 @@ export function mountBench(options: BenchOptions): Bench {
     if (on) container.dataset['typing'] = '';
     else if (!roomSpent) delete container.dataset['typing'];
   }
-  const onPress = (): void => {
+  const onPress = (event: Event): void => {
     pressing = true;
+    // Back tapped twice: the second tap can come down beside the pills, on the header of a
+    // page that has only just arrived. There is nothing there to take focus from the row
+    // it landed on. A field does let go of it, which is how its keyboard is put away.
+    const at = event.target as Element;
+    const typing = document.activeElement?.matches('input, textarea');
+    if (!typing && at.closest('.hdr') && !at.closest('button')) event.preventDefault();
   };
   /** A click follows its release at once, so the wait is for that and no longer. */
   const onRelease = (): void => {
@@ -3891,20 +3929,57 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   /**
-   * The same in a sheet whose content scrolls: the field and its label stand clear of
-   * the button at its foot, which stays above the keys (bench.css, .ts-take).
+   * The same in a sheet whose content scrolls: the field, its label and the lines straight
+   * under it stand clear of the button at its foot, which stays above the keys (bench.css,
+   * .ts-take). Where there is not the room for all of them the last lines wait, then the
+   * label: the field itself is always there.
    */
   function keepInSheet(field: HTMLElement): void {
     const scroller = field.closest<HTMLElement>('.ts-scroll');
     if (!scroller) return;
     const box = scroller.getBoundingClientRect();
     const button = scroller.querySelector(':scope > .pill:last-child');
-    const foot = (button?.getBoundingClientRect().top ?? box.bottom) - SHEET_LINE;
-    const label = scroller.querySelector(`label[for="${field.id}"]`) ?? field;
-    const { bottom } = field.getBoundingClientRect();
+    const edge = button ? button.getBoundingClientRect().top - SHEET_EDGE : box.bottom;
+    const foot = Math.min(edge, box.bottom);
+    const label = scroller.querySelector(`label[for="${field.id}"], [id="${field.id}-l"]`) ?? field;
+    const own = field.getBoundingClientRect();
     const { top } = label.getBoundingClientRect();
-    if (bottom > foot) scroller.scrollTop += Math.min(bottom - foot, top - box.top);
+    const under = (sheetLines(field)?.bottom ?? own.bottom) - foot;
+    const least = Math.min(own.bottom - foot, own.top - box.top);
+    if (under > 0) scroller.scrollTop += Math.min(under, Math.max(top - box.top, least));
     else if (top < box.top) scroller.scrollTop -= box.top - top;
+  }
+
+  /** The lines straight under a field, as they are read, and where the last of them ends. */
+  function sheetLines(field: HTMLElement): { words: string; bottom: number } | undefined {
+    let words = '';
+    let bottom: number | undefined;
+    let line = (field.closest('.amount') ?? field).nextElementSibling;
+    for (; line?.matches('.hint13, .ts-line'); line = line.nextElementSibling) {
+      const box = line.getBoundingClientRect();
+      if (box.height === 0) continue;
+      words += `${line.textContent}\n`;
+      bottom = box.bottom;
+    }
+    return bottom === undefined ? undefined : { words, bottom };
+  }
+
+  /** What the field being typed in had under it, so that a line which comes up is seen. */
+  let linesSeen = '';
+
+  /**
+   * A line that comes up under the field while it is typed in ("One number here.") is
+   * brought into view with it. Only as the lines change: a sheet the person has scrolled
+   * stays where they put it.
+   */
+  function keepSheetLines(): void {
+    const field = document.activeElement;
+    if (!tsheet || !(field instanceof HTMLElement) || !layer.tsheet.contains(field)) return;
+    if (!field.matches(TYPED_IN)) return;
+    const { words = '' } = sheetLines(field) ?? {};
+    if (words === linesSeen) return;
+    linesSeen = words;
+    if (words !== '') keepInSheet(field);
   }
 
   /**
@@ -3918,6 +3993,7 @@ export function mountBench(options: BenchOptions): Bench {
     const top = panel?.getBoundingClientRect().top ?? 0;
     keyboard.expect();
     if (panel) riseFrom(panel, top - panel.getBoundingClientRect().top);
+    linesSeen = sheetLines(target)?.words ?? '';
     keepInSheet(target);
   }
 
@@ -4479,7 +4555,7 @@ export function mountBench(options: BenchOptions): Bench {
    */
   function sessionMinute(): number | undefined {
     const t = now();
-    const turns = clockTurns(read(), t);
+    const turns = clockTurns(read(), clockTime());
     const current = present(read(), t);
     if (current.kind !== 'running') return turns;
     const worked = Math.round(timeFacts(current.task, t).worked * MINUTE_MS);
@@ -4525,6 +4601,7 @@ export function mountBench(options: BenchOptions): Bench {
   window.addEventListener('popstate', onPopState);
   container.addEventListener('focusout', onFocusOut);
   layer.tsheet.addEventListener('focusin', onSheetFocus);
+  layer.tsheet.addEventListener('input', keepSheetLines);
   container.addEventListener('keydown', onKeyDown);
   // WebKit on iOS applies :active at touch-down only below a touch listener,
   // and the pressed fills are the only answer a tap gets until it acts.
@@ -4532,8 +4609,11 @@ export function mountBench(options: BenchOptions): Bench {
   // The person's own next key or tap spends a page's arrival, before what it
   // does: focus they kept, on a tab say, is theirs, and later rebuilds land
   // as they always do.
-  const spendArrival = () => {
+  const spendArrival = (event: Event) => {
     landing = undefined;
+    pendingScroll = undefined;
+    if (event.type !== 'click') return;
+    lastTapped = (event.target as Element).closest('button, a')?.id;
   };
   container.addEventListener('keydown', spendArrival, true);
   container.addEventListener('click', spendArrival, true);
@@ -4588,13 +4668,14 @@ export function mountBench(options: BenchOptions): Bench {
   }
   ticker = createTicker({
     onTick: ({ minute: turned }) => {
-      // Reading the clock first holds a day that has turned (answer 4).
-      now();
-      if (heldDay) return;
-      // The Focus timer's or a practice's time is up: said once, and drawn.
-      const facts = clockFacts(read(), now());
+      // Reading the clock holds a day that has turned, and then nothing moves but the
+      // Focus timer's or a practice's own minutes (answer 4).
+      const facts = clockFacts(read(), clockTime());
+      if (heldDay && !facts) return;
+      // Its time is up: said once, and drawn.
       const up = facts?.over === true && !clockUp;
-      if (turned || up) minute();
+      if (!heldDay && (turned || up)) minute();
+      else if (up) render();
       else patchLive();
       if (up) announce(pinNow()?.label ?? '');
     },

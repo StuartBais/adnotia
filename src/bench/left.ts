@@ -1,6 +1,7 @@
 // How a page was left, so that going back finds it like that (ADR-064): how far down it
-// was scrolled, and which of its rows with a down arrow were open. It is held in memory
-// and by nothing else, so a page opened after a restart opens as it always has.
+// was scrolled, which of its rows with a down arrow were open, and what was tapped on it
+// to leave. It is held in memory and by nothing else, so a page opened after a restart
+// opens as it always has.
 
 export interface LeftPage {
   /** Which page it was, and everything under it: the same page elsewhere is another. */
@@ -9,6 +10,8 @@ export interface LeftPage {
   scroll: Record<string, number>;
   /** Its rows with a down arrow, by id, and whether each was open. */
   rows: Record<string, boolean>;
+  /** The control that opened the page after it, by id. */
+  opener?: string | undefined;
 }
 
 /** How far down each scrolling part of `root` is. */
@@ -20,10 +23,18 @@ export function scrollOf(root: ParentNode): Record<string, number> {
   return out;
 }
 
+/**
+ * Each scrolling part of `root` put where `scroll` has it, which is then crossed off. A
+ * page whose own code is still on its way has no height to scroll in, so its place stays
+ * in `scroll` for when it has.
+ */
 export function scrollTo(root: ParentNode, scroll: Record<string, number>): void {
   for (const node of root.querySelectorAll<HTMLElement>('[data-scroll-key]')) {
-    const top = scroll[node.dataset['scrollKey'] ?? ''];
-    if (top !== undefined) node.scrollTop = top;
+    const key = node.dataset['scrollKey'] ?? '';
+    const top = scroll[key];
+    if (top === undefined) continue;
+    node.scrollTop = top;
+    if (node.scrollTop > 0) delete scroll[key];
   }
 }
 
