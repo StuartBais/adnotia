@@ -69,7 +69,7 @@ as the first build did. What a parent reads about handing the phone over is in
 
 ## Sentences of the first build that are corrected
 
-An independent review of this part read what it says beside `docs/04-family-space.md`.
+An AI agent that had not built this part read what it says beside `docs/04-family-space.md`.
 These said more than that document does, or something it does not. They are changed in
 both builds, and a second reader has not seen the new ones either.
 

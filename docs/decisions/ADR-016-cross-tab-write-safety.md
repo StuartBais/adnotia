@@ -92,7 +92,7 @@ with `{ lock: false }`, and the app is unchanged.
   copy without a word. Under the guard, storage can only have moved on from
   that tab's last save, so nothing of the tab's is lost, and the screen is
   left for the case it is for: two tabs changed at once.
-- **Known limits.** Found by the independent check of this change, in
+- **Known limits.** Found by an AI agent's check of this change, in
   Chromium, and not measured on a phone:
   - The screen can show when nothing was lost. If a tab is shown again
     before the tab being left has finished its last write, the returning
