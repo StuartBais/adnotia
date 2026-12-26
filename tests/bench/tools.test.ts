@@ -134,9 +134,107 @@ describe('Home', () => {
     tap(m, 'n-full');
     type(m, 'Ring the surgery');
     press(m.container, 'Save');
+    press(m.container, 'Done');
+    settle(m);
     expect(title(m)).toBe('What would help right now?');
+    expect(document.activeElement?.id).toBe('n-full');
     expect(domains(m).tasks.map((task) => task.title)).toEqual(['Ring the surgery']);
     expect(idsOf(m, '.toolcard')).toEqual(['tl-tasks']);
+    // It was shown as it was written, so nothing is said of it again.
+    expect(m.container.querySelector('.said')).toBeNull();
+  });
+
+  /** What the sheet shows of what was just written, the newest first. */
+  const wrote = (m: Mounted) =>
+    [...m.container.querySelectorAll('.c-wrote li')].map((row) => row.textContent);
+  const put = (m: Mounted, text: string) => {
+    type(m, text);
+    press(m.container, 'Save');
+  };
+
+  it('keeps going from a full head: Save empties the field and leaves it up for the next', async () => {
+    const m = await fresh();
+    tap(m, 'n-full');
+    const field = $(m, 'c-field') as HTMLTextAreaElement;
+    expect(m.container.querySelector('.csheet')?.textContent).not.toContain('Close');
+    expect(wrote(m)).toEqual([]);
+    put(m, 'Ring the surgery');
+    // The same field, with the keyboard still up for it.
+    expect($(m, 'c-field')).toBe(field);
+    expect(document.activeElement).toBe(field);
+    expect(field.value).toBe('');
+    expect($(m, 'c-save').getAttribute('aria-disabled')).toBe('true');
+    expect(said(m)).toBe('Saved in Tasks');
+    // Return does the same.
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    type(m, 'Post the form').dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(field);
+    put(m, 'Batteries');
+    put(m, 'Bins');
+    // The last three, the newest first, with Undo on it alone, and no count of them.
+    expect(wrote(m)).toEqual(['BinsUndo', 'Batteries', 'Post the form']);
+    expect(m.container.querySelector('.csheet')?.textContent).not.toMatch(/\d/);
+    expect(domains(m).tasks.map((task) => task.title)).toEqual([
+      'Ring the surgery',
+      'Post the form',
+      'Batteries',
+      'Bins',
+    ]);
+    // The field, No date or Today, Save, Undo and Done.
+    expect(choices(m.container)).toBeLessThanOrEqual(5);
+  });
+
+  it('takes back the newest, then the one before it, and leaves alone what is being typed', async () => {
+    const m = await fresh();
+    tap(m, 'n-full');
+    for (const text of ['Ring the surgery', 'Post the form', 'Batteries', 'Bins']) put(m, text);
+    const undo = $(m, 'c-undo');
+    expect(nameOf(undo)).toBe('Undo: remove Bins from Tasks');
+    undo.click();
+    expect(said(m)).toBe('Undone');
+    expect(domains(m).tasks.map((task) => task.title)).not.toContain('Bins');
+    // Its words are back in the field, to put right or let go.
+    const field = $(m, 'c-field') as HTMLTextAreaElement;
+    expect(field.value).toBe('Bins');
+    expect(document.activeElement).toBe(field);
+    expect(wrote(m)).toEqual(['BatteriesUndo', 'Post the form', 'Ring the surgery']);
+    type(m, 'Bins and boxes');
+    $(m, 'c-undo').click();
+    expect(field.value).toBe('Bins and boxes');
+    expect(wrote(m)).toEqual(['Post the formUndo', 'Ring the surgery']);
+    press(m.container, 'Save');
+    expect(domains(m).tasks.map((task) => task.title)).toEqual([
+      'Ring the surgery',
+      'Post the form',
+      'Bins and boxes',
+    ]);
+  });
+
+  it('closes after one from the plus in Tasks, as it did', async () => {
+    const m = await open('tasks');
+    tap(m, 'tl-look', 'b-capture');
+    expect(m.container.querySelector('.csheet')?.textContent).toContain('Close');
+    put(m, 'Ring the surgery');
+    outlastSheet();
+    settle(m);
+    expect(m.container.querySelector('[role="dialog"]')).toBeNull();
+    expect(m.container.querySelector('.c-wrote')).toBeNull();
+    expect(nameOf($(m, 'b-undo'))).toBe('Undo: remove Ring the surgery from Tasks');
+  });
+
+  it('keeps what was half written when Done is tapped, and shows it next time', async () => {
+    const m = await fresh();
+    tap(m, 'n-full');
+    put(m, 'Ring the surgery');
+    type(m, 'And something about');
+    press(m.container, 'Done');
+    settle(m);
+    outlastSheet();
+    tap(m, 'n-full');
+    expect(($(m, 'c-field') as HTMLTextAreaElement).value).toBe('And something about');
+    // What was written before is in Tasks, and this list is of this sitting only.
+    expect(wrote(m)).toEqual([]);
   });
 
   it('holds the tools somebody uses, in one order, with nothing said of when', async () => {
@@ -320,15 +418,63 @@ describe('Tools', () => {
     expect(m.container.querySelector('.drawer .none')?.textContent).toBe('Nothing else planned.');
   });
 
-  it('offers the inbox as soon as something is in it', async () => {
+  it('opens on what was written down as soon as something is, one tap from today', async () => {
     const m = await open('tasks');
     tap(m, 'tl-look', 'b-write', 'c-to-inbox');
     type(m, 'Ring the bank');
     press(m.container, 'Save');
     settle(m);
     expect(maybe(m, 'b-write')).toBeUndefined();
-    tap(m, 'b-open-inbox');
-    expect(shown(m)).toContain('Ring the bank');
+    expect(m.container.querySelector('.written h1')?.textContent).toBe('What you wrote down');
+    press(m.container, 'Today: Ring the bank');
+    settle(m);
+    expect(shown(m)).toContain("First on today's list");
+    press(m.container, 'Start');
+    expect(shown(m)).toContain('Now');
+  });
+
+  it('has the same "⋯" as the others, on its lists: off Home and back, with Undo', async () => {
+    const m = await open('tasks');
+    tap(m, 'tl-look', 'b-write');
+    type(m, 'Ring the bank');
+    press(m.container, 'Save');
+    outlastSheet();
+    tap(m, 'm-lists', 'b-more');
+    const sheet = () => m.container.querySelector('[role="dialog"]')?.textContent ?? '';
+    expect(sheet()).toContain('Take it off Home');
+    expect(sheet()).toContain('Everything you wrote in it stays, in Tools.');
+    expect(sheet()).toContain('Delete data');
+    tap(m, 'l-off');
+    outlastSheet();
+    expect(domains(m).bench.tools).toEqual([]);
+    expect(domains(m).tasks).toHaveLength(1);
+    press(m.container, /^Undo/);
+    settle(m);
+    expect(domains(m).bench.tools).toEqual(['tasks']);
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it('offers to delete what is in Tasks only where something is, and asks first', async () => {
+    const m = await open('tasks');
+    tap(m, 'tl-look', 'm-lists', 'b-more');
+    expect(maybe(m, 'l-delete')).toBeUndefined();
+    press(m.container, 'Close');
+    outlastSheet();
+    tap(m, 'b-capture');
+    type(m, 'Ring the bank');
+    press(m.container, 'Save');
+    outlastSheet();
+    tap(m, 'b-more', 'l-delete');
+    expect(m.container.querySelector('[role="dialog"]')?.textContent).toContain(
+      'Delete all Tasks data? This cannot be undone here.',
+    );
+    expect(domains(m).tasks).toHaveLength(1);
+    tap(m, 'l-delete-yes');
+    outlastSheet();
+    expect(domains(m).tasks).toEqual([]);
+    expect(maybe(m, 'b-undo')).toBeUndefined();
+    expect(title(m)).toBe('Tasks');
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it('opens Tasks on its day for somebody who wants to look first', async () => {
@@ -336,8 +482,8 @@ describe('Tools', () => {
     tap(m, 'tl-look');
     expect(m.container.querySelector('[role="dialog"]')).toBeNull();
     expect(m.container.querySelector('.screen.today')).not.toBeNull();
-    // Nothing is in the inbox either, so there is something to write and no inbox to open.
-    expect(maybe(m, 'b-open-inbox')).toBeUndefined();
+    // Nothing is written down either, so there is something to write and no list of it.
+    expect(m.container.querySelector('.written')).toBeNull();
     tap(m, 'b-write');
     expect(m.container.querySelector('[role="dialog"]')?.textContent).toContain('Write it down');
   });

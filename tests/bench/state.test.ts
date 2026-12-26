@@ -378,7 +378,7 @@ describe('timeFacts', () => {
     expect(timeFacts(byTitle(tasks, EMAIL), TUE_1320).endsAt).toEqual(at('2026-11-24T13:38:00'));
   });
 
-  it('counts up an hour across the bar when there is no estimate', () => {
+  it('fills nothing when there is no estimate: there is nothing for a bar to show', () => {
     const state = scene('example', TUE_1005);
     const task = model.setEstimate(state.tasks, idOf(state, EMAIL), undefined);
     const facts = timeFacts(byTitle(task, EMAIL), TUE_1005);
@@ -388,8 +388,8 @@ describe('timeFacts', () => {
       left: undefined,
       endsAt: undefined,
     });
-    expect(facts.fill).toBeCloseTo(7 / 60);
-    expect(timeFacts(byTitle(task, EMAIL), at('2026-11-24T11:30:00')).fill).toBe(1);
+    expect(facts.fill).toBe(0);
+    expect(timeFacts(byTitle(task, EMAIL), at('2026-11-24T11:30:00')).fill).toBe(0);
   });
 
   it("falls back to a booked item's slot length (gap G6)", () => {
@@ -402,30 +402,30 @@ describe("the bar and the minutes, by SPEC 4's state table", () => {
   const running = scene('example', TUE_1005);
   const task = byTitle(running.tasks, EMAIL);
 
-  it('running: burning, "18 min left" in terracotta, then "of 25 · ends 10:23"', () => {
+  it('running: burning, "18 min left" in terracotta, then "of 25 min · ends 10:23"', () => {
     const facts = timeFacts(task, TUE_1005);
     expect(barState(false, facts)).toMatchObject({ state: 'burn', frozen: false });
     expect(minutesWords(false, facts)).toEqual({
       main: '18 min left',
-      rest: 'of 25 · ends 10:23',
+      rest: 'of 25 min · ends 10:23',
       tone: 'time',
     });
   });
 
-  it('estimate used up: the outline, "27 min so far", "estimate 25"', () => {
+  it('estimate used up: the outline, "27 min so far", "estimate 25 min"', () => {
     const facts = timeFacts(task, at('2026-11-24T10:25:00'));
-    expect(barState(false, facts).state).toBe('over');
+    expect(barState(false, facts)?.state).toBe('over');
     expect(minutesWords(false, facts)).toEqual({
       main: '27 min so far',
-      rest: 'estimate 25',
+      rest: 'estimate 25 min',
       tone: 'time',
     });
   });
 
-  it('no estimate: a growing length and "7 min so far"', () => {
+  it('no estimate: no bar, and "7 min so far"', () => {
     const tasks = model.setEstimate(running.tasks, task.id, undefined);
     const facts = timeFacts(byTitle(tasks, EMAIL), TUE_1005);
-    expect(barState(false, facts).state).toBe('countUp');
+    expect(barState(false, facts)).toBeUndefined();
     expect(minutesWords(false, facts)).toEqual({
       main: '7 min so far',
       rest: undefined,
@@ -433,24 +433,24 @@ describe("the bar and the minutes, by SPEC 4's state table", () => {
     });
   });
 
-  it('paused: frozen in ash, "18 min left" in white and "of 25", no end time', () => {
+  it('paused: frozen in ash, "18 min left" in white and "of 25 min", no end time', () => {
     const paused = scene('pauseLeft', TUE_1320);
     const facts = timeFacts(byTitle(paused.tasks, EMAIL), TUE_1320);
     expect(barState(true, facts)).toMatchObject({ state: 'paused', frozen: true });
-    expect(barState(true, facts).p).toBeCloseTo(0.72);
+    expect(barState(true, facts)?.p).toBeCloseTo(0.72);
     expect(minutesWords(true, facts)).toEqual({
       main: '18 min left',
-      rest: 'of 25',
+      rest: 'of 25 min',
       tone: 'still',
     });
   });
 
-  it('paused with the estimate used up: the outline and "estimate 25" alone', () => {
+  it('paused with the estimate used up: the outline and "estimate 25 min" alone', () => {
     const closed = scene('clockLeftRunning', TUE_1005);
     const facts = timeFacts(byTitle(closed.tasks, EMAIL), TUE_1005);
-    expect(barState(true, facts).state).toBe('over');
+    expect(barState(true, facts)?.state).toBe('over');
     expect(minutesWords(true, facts)).toEqual({
-      main: 'estimate 25',
+      main: 'estimate 25 min',
       rest: undefined,
       tone: 'still',
     });
@@ -664,10 +664,10 @@ describe("Focus's foot follows the same rows (SPEC 5.4)", () => {
       'Rest of today · Nothing else planned',
     );
     const saved = nextLine(state, TUE_1005, {
-      line1: 'Saved to the inbox',
+      line1: 'Saved in Tasks',
       line2: 'Ask Ana about Friday',
     });
-    expect(focusFoot(line(saved)).text).toBe('Saved to the inbox · Ask Ana about Friday');
+    expect(focusFoot(line(saved)).text).toBe('Saved in Tasks · Ask Ana about Friday');
   });
 });
 
@@ -901,7 +901,7 @@ describe('a forgotten clock (SPEC 4)', () => {
     expect(closed).toBe(email.id);
     expect(email.sessions.at(-1)?.stop).toBe(at('2026-11-24T10:23:00').toISOString());
     expect(present(state, later)).toMatchObject({ kind: 'paused', closedByApp: true });
-    expect(minutesWords(true, timeFacts(email, later)).main).toBe('estimate 25');
+    expect(minutesWords(true, timeFacts(email, later)).main).toBe('estimate 25 min');
   });
 
   it('closes at the estimate even when the person watched it run past before leaving', () => {
@@ -1079,7 +1079,15 @@ describe('the 04:00 boundary (SPEC 5.7)', () => {
       drafts: { fields: { step: 'half a thought' } },
       settings: { places: 'white', motion: 'reduced' },
       tools: ['tasks', 'routines'],
+      // What had a day and lost it, which is all that is kept about it.
+      dated: before.tasks
+        .filter((task) => {
+          const now = after.tasks.find((one) => one.id === task.id)!;
+          return task.when.kind !== 'none' && now.when.kind === 'none';
+        })
+        .map((task) => task.id),
     });
+    expect(after.bench.dated).toContain(email.id);
     expect(present(after, WED_0900).kind).toBe('none');
   });
 

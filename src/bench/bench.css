@@ -496,7 +496,7 @@ svg.i28 {
 .fade[hidden] {
   display: none;
 }
-/* Under "⌃ Focus" on the running task's own page it arrives with the page's
+/* Under Step done and Pause on the running task's own page it arrives with the page's
    own charcoal, not ahead of it. */
 .fade.lighting {
   animation: bench-fade-in 150ms ease-out both;
@@ -536,6 +536,14 @@ svg.i28 {
 .hdr > .place-title {
   flex: 1;
   min-width: 0;
+}
+/* A place's name between the way back, "⋯" and Me: smaller on a narrow screen. */
+@media (max-width: 359px) {
+  .hdr > .place-title:has(+ #b-more) {
+    font-size: calc(22 * var(--pt));
+    line-height: calc(28 * var(--pt));
+    letter-spacing: -0.01em;
+  }
 }
 .date {
   color: var(--ash);
@@ -652,7 +660,7 @@ svg.i28 {
   font-weight: 650;
   color: var(--white);
 }
-/* "Focus ›" labels the block, which is the target: words and a chevron, no fill. */
+/* "Full screen ›" labels the block, which is the target: words and a chevron, no fill. */
 .flabel {
   position: absolute;
   right: -4px;
@@ -687,8 +695,12 @@ svg.i28 {
   margin-top: 14px;
 }
 /* Under 360 pt wide the end time goes under the minutes where the row has
-   no room for both, and is never cut at the block's edge. */
+   no room for both, and is never cut at the block's edge. "Timer stopped · step 2
+   of 3" leaves no room for "Full screen ›", which the block's own label says. */
 @media (max-width: 359px) {
+  .nowline.stopped .flabel {
+    display: none;
+  }
   .mins {
     flex-wrap: wrap;
     row-gap: 0;
@@ -743,7 +755,7 @@ svg.i28 {
    a lantern that does not fit: the note line is on Focus and the task's page
    only, the gaps close up, and past that the block scrolls, so the step is
    never cut and never stands on the date. The 4 pt around it is room for
-   "Focus ›" and the focus ring inside the scrolling box, and the 12 at its
+   "Full screen ›" and the focus ring inside the scrolling box, and the 12 at its
    foot for Set aside, which hangs 8 below the minutes. */
 @media (max-height: 599px) {
   .lantern {
@@ -765,11 +777,31 @@ svg.i28 {
   .lantern .lit-block .bar {
     margin-top: 20px;
   }
+  .overlit {
+    margin-bottom: 8px;
+  }
+  /* A paused task under a clock that is running gives it some of its room. */
+  .lantern .overlit ~ .lit-block .step {
+    font-size: calc(28 * var(--pt));
+    line-height: calc(34 * var(--pt));
+    letter-spacing: -0.02em;
+  }
+  .lantern.paused .overlit ~ .lit-block .mins {
+    margin-top: 14px;
+  }
   /* Set aside beside the minutes, as where there is no note: 8 below the
-     block's foot, inside the box's 12. */
+     block's foot, inside the box's 12. It is in the box's own flow, so where the
+     block scrolls it goes with the minutes and never stands on the title. */
+  .lantern.paused {
+    padding-bottom: 4px;
+  }
   .lantern .aside {
-    right: 4px;
-    bottom: 4px;
+    position: relative;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    width: max-content;
+    margin: -36px 0 0 auto;
   }
 }
 
@@ -868,6 +900,90 @@ svg.i28 {
   margin-top: 18px;
 }
 
+/* The Focus timer or a practice, on the day's page: "Now  Make tea · 8 min left". */
+.clockline,
+.cl-shown {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  color: var(--ash);
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 500;
+}
+button.clockline {
+  align-items: center;
+  min-height: 44px;
+  margin: -11px 0;
+}
+.clockline .nowtag {
+  flex: none;
+  margin-right: 10px;
+}
+.clockline .cl-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+  color: var(--white);
+}
+.clockline :is(.cl-left, .sep, svg) {
+  flex: none;
+}
+/* What starting a task does to it: under Start, and over a paused task. */
+.idle .ends,
+.overlit .ends {
+  margin-top: 10px;
+  color: var(--ash);
+}
+.overlit {
+  margin-bottom: 20px;
+}
+.overlit .ends {
+  margin-top: 2px;
+}
+
+/* What was written down, with nothing on today: the first three, then See all. */
+.written {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--content-t);
+  bottom: calc(var(--dock-b) + var(--cap) + 8px);
+  padding: 16px 24px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.written h1 {
+  color: var(--white);
+  text-wrap: balance;
+}
+.written .tlist {
+  margin-top: 14px;
+}
+.written > .pill {
+  margin-top: 14px;
+}
+/* On a very short screen the three rows come first, and what is past them scrolls up
+   from a drawn edge. */
+@media (max-height: 599px) {
+  .written {
+    padding-top: 4px;
+    box-shadow: 0 1px 0 var(--hair-dark);
+  }
+  .written h1 {
+    font-size: calc(22 * var(--pt));
+    line-height: calc(28 * var(--pt));
+    letter-spacing: -0.01em;
+  }
+  .written .tlist,
+  .written > .pill {
+    margin-top: 8px;
+  }
+}
+
 /* ═════════════ The bar (SPEC 9.2) ═════════════ */
 
 .bar {
@@ -954,17 +1070,6 @@ svg.i28 {
 }
 .bar.is-over .fill,
 .bar.is-over .end {
-  display: none;
-}
-/* No estimate: one terracotta length from the leading edge, no track, tick or cap. */
-.bar.is-countUp {
-  background: transparent;
-}
-.bar.is-countUp .fill {
-  border-radius: calc(var(--h) / 2);
-}
-.bar.is-countUp .fill::after,
-.bar.is-countUp .end {
   display: none;
 }
 
@@ -1116,7 +1221,7 @@ svg.i28 {
    Step done at all: it had none, and could not be tapped. It stands above
    the row, across the whole width, 48 tall, with Pause's circle and capture
    under it; the lantern and Focus end above it (--stack) and scroll from
-   their top. "Focus ›" would lie over "step 2 of 3", so it is put away: the
+   their top. "Full screen ›" would lie over "step 2 of 3", so it is put away: the
    block is still the way into Focus, and says so in its label (answer 23). */
 @media (max-width: 239px) {
   .dock .pill.dock-pill.stepdone {
@@ -1274,6 +1379,13 @@ svg.i28 {
 }
 .capsule .c2 b.still {
   color: var(--white);
+}
+/* No estimate, so no bar: the two lines close up and stay in the middle. */
+.capsule.nobar .c1 {
+  top: 10px;
+}
+.capsule.nobar .c2 {
+  top: calc(12px + 22 * var(--pt));
 }
 /* The name at width 95, so "18 min left · Write the school email" fits 238 whole. */
 .capsule .c2 .tn > span:last-child {
@@ -2870,6 +2982,32 @@ svg.i28 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Today at the row's right. The title has two lines before it is cut. */
+.rrow.plan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+.rrow.plan .rowbtn {
+  flex: 1;
+  min-width: 0;
+}
+.rrow.plan :is(.ring, .disc) {
+  top: calc(50% - 22px);
+}
+.rrow.plan .rt {
+  white-space: normal;
+}
+.rrow.plan .rt > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.rrow.plan .today {
+  padding: 0 16px;
+}
 /* The ring is centred on the title line, as Reminders does. */
 .rrow.two .ring,
 .rrow.two .disc {
@@ -3264,19 +3402,15 @@ svg.i28 {
 .page .timerow .e {
   color: var(--ash);
 }
-/* A length that grows from nothing: the minutes hold the left edge. */
-.page .timerow:has(.is-countUp) .tmins {
-  order: -1;
-}
 .page.lit .rail {
   margin-top: 22px;
 }
 /* "+ Add a step" on the running task's page, at the rail's foot; with no
    steps it stands where the rail would be (answer 10). */
-.page.lit .timerow + .addstep-wrap {
+.page.lit .full + .addstep-wrap {
   margin-top: 22px;
 }
-/* An unlit task's note, under its steps, as text (answer 22). */
+/* A task's note, under its steps, as text (answer 22). */
 .page .pnote {
   margin-top: 16px;
   color: var(--ash);
@@ -3298,29 +3432,6 @@ svg.i28 {
 }
 .app[data-places='white'][data-ground='place'] .screen .page .pnote b {
   color: var(--charcoal);
-}
-.notecard {
-  display: block;
-  width: 100%;
-  margin-top: 20px;
-  padding: 14px 18px 16px;
-  border-radius: 20px;
-  background: var(--ash-8);
-  color: var(--white);
-  text-align: left;
-}
-.notecard .nl {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--ash);
-}
-.notecard .nt {
-  display: block;
-  margin-top: 5px;
-  font-size: calc(17 * var(--pt));
-  line-height: calc(23 * var(--pt));
-  font-weight: 500;
 }
 
 /* A done task's page: a sage Done line, and a quiet way back. */
@@ -3348,10 +3459,10 @@ svg.i28 {
   }
 }
 
-/* "⌃ Focus" on the dock line, x 24–292, where the capsule sits elsewhere. */
-.dock .focuspill {
-  left: 0;
-  width: calc(100% - 74px);
+/* Full screen, under the bar row of the running task's own page. */
+.page .full {
+  margin-top: 14px;
+  padding: 0 18px 0 14px;
 }
 
 /* ═════════════ A tool's lists (SPEC 12) ═════════════ */
@@ -3626,6 +3737,88 @@ svg.i28 {
   color: var(--muted);
   opacity: 1;
 }
+/* The capture sheet's field: one line, growing with what is typed to four, then
+   scrolling. A copy of the words, unseen in the same cell, sets the height. */
+.c-write {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - var(--sa-top) - 8px);
+}
+.c-write > * {
+  flex: none;
+}
+.c-grow {
+  display: grid;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.c-grow > .c-field,
+.c-grow::after {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 56px;
+  max-height: calc(28px + 4 * 28 * var(--pt));
+  margin: 0;
+  padding: 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.c-grow > .c-field {
+  resize: none;
+  overflow-y: auto;
+}
+.c-grow::after {
+  content: attr(data-text) ' ';
+  visibility: hidden;
+}
+/* What was just written, the newest first: it gives way where the screen is short. */
+.c-wrote {
+  flex: 0 1 auto;
+  min-height: 44px;
+  margin-top: 6px;
+  overflow-y: auto;
+}
+.c-wrote:empty {
+  display: none;
+}
+.c-wrote li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: calc(26 * var(--pt));
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 500;
+  color: var(--muted);
+}
+.c-wrote li:first-child {
+  color: var(--charcoal);
+}
+.cw-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.c-wrote .textbtn {
+  flex: none;
+  padding-left: 8px;
+  font-size: calc(15 * var(--pt));
+  color: var(--charcoal);
+}
+/* A short screen has room for the last of them, for three lines, and not for the
+   helper line as well. */
+@media (max-height: 599px) {
+  .c-grow > .c-field,
+  .c-grow::after {
+    max-height: calc(28px + 3 * 28 * var(--pt));
+  }
+  .c-wrote:not(:empty) + .c-help {
+    display: none;
+  }
+}
 .c-help {
   margin-top: 12px;
   font-size: calc(13 * var(--pt));
@@ -3643,7 +3836,7 @@ svg.i28 {
   justify-content: space-between;
   gap: 12px;
 }
-/* Inbox or Today on stone: a tint-stone track, a white thumb with iOS's own
+/* No date or Today on stone: a tint-stone track, a white thumb with iOS's own
    shadow, charcoal at 700 and muted at 600; two equal parts, x 24–200. */
 .c-row .seg {
   width: 176px;
@@ -3661,6 +3854,11 @@ svg.i28 {
   box-shadow:
     0 3px 8px rgba(0, 0, 0, 0.12),
     0 3px 1px rgba(0, 0, 0, 0.04);
+}
+@media (max-width: 359px) {
+  .c-row .seg {
+    width: 160px;
+  }
 }
 /* Save, x 270–366: the one terracotta control apart from the disc. */
 .c-save {
@@ -3737,7 +3935,7 @@ svg.i28 {
 }
 
 /* From Today: the lantern moved up into the top third, without the note or
-   "Focus ›", the task's title joining the Now line, the lamp following it to
+   "Full screen ›", the task's title joining the Now line, the lamp following it to
    (170, 190). The Now line 112–132, the step 144–190, the bar 206–216, the
    minutes 228–256. */
 .nowline .nowtitle {
@@ -3748,6 +3946,7 @@ svg.i28 {
   bottom: auto;
 }
 .app[data-sheet='today'] .lantern :is(.ttl, .note, .flabel),
+.app[data-sheet='today'] .lantern > .overlit,
 .app[data-sheet='today'] .lantern > .aside {
   display: none;
 }
@@ -3930,9 +4129,6 @@ svg.i28 {
 }
 .app:not([data-travel]) .capsule.lift:active {
   background: var(--ash-8);
-}
-.app:not([data-travel]) .notecard:active {
-  background: var(--ash-15);
 }
 .app:not([data-travel])[data-places='white'][data-ground='place']
   :is(.page .start.first, .screen .pill.white):active {
@@ -4293,49 +4489,7 @@ svg.i28 {
 .log.sleep-day .soft {
   margin-bottom: 8px;
 }
-.picks {
-  margin: 12px 0 4px;
-}
-.pick {
-  display: flex;
-  gap: 14px;
-  width: 100%;
-  padding: 12px 0;
-  text-align: left;
-}
-.pick .rt {
-  flex: 1;
-  min-width: 0;
-  font-size: calc(17 * var(--pt));
-  line-height: calc(22 * var(--pt));
-  font-weight: 600;
-}
-/* A box, filled and ticked once it is pressed: never told by colour alone. */
-.tickbox {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-top: -1px;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1.75px var(--ash);
-}
-.tickbox svg {
-  visibility: hidden;
-}
-.pick[aria-pressed='true'] .tickbox {
-  background: var(--white);
-  box-shadow: none;
-  color: var(--charcoal);
-}
-.pick[aria-pressed='true'] .tickbox svg {
-  visibility: visible;
-}
-
-.app[data-places='white'][data-ground='place']
-  .screen
-  :is(.tickbox, .home .soft, .need small, .helprow svg) {
+.app[data-places='white'][data-ground='place'] .screen :is(.home .soft, .need small, .helprow svg) {
   color: var(--muted);
 }
 .app[data-places='white'][data-ground='place']
@@ -4344,15 +4498,6 @@ svg.i28 {
   background: var(--stone);
   color: var(--charcoal);
 }
-.app[data-places='white'][data-ground='place'] .screen .tickbox {
-  box-shadow: inset 0 0 0 1.75px var(--muted);
-}
-.app[data-places='white'][data-ground='place'] .screen .pick[aria-pressed='true'] .tickbox {
-  background: var(--charcoal);
-  box-shadow: none;
-  color: var(--white);
-}
-
 /* ═════════════ The medication log (design/lantern/app/medication-sleep.md) ═════════════
    Behind Medication in Tools, and Sleep's pages too. Built from what is above: rows, pills, the switch,
    the rail and the sheets. The one new control is the choice chip. */
@@ -4409,15 +4554,6 @@ svg.i28 {
 }
 .yesno .pill {
   min-width: 96px;
-}
-.how {
-  display: grid;
-  gap: 10px;
-  margin: 20px 0 8px;
-  padding: 0 0 0 1.5em;
-  list-style: decimal;
-  font-size: calc(17 * var(--pt));
-  line-height: calc(22 * var(--pt));
 }
 .log-off .llist {
   margin-top: 20px;
@@ -5050,7 +5186,7 @@ svg.i28 {
   position: static;
   display: flex;
   width: max-content;
-  margin-top: 12px;
+  margin: 12px 0 0;
 }
 .app[data-large] .idle {
   bottom: var(--fold-b);
@@ -5125,6 +5261,10 @@ svg.i28 {
 .app[data-large]
   :is(.rrow .rt, .rrow .rt > span, .trow .ti, .rail .s, .rail li.current .st, .tagged .tt) {
   white-space: normal;
+}
+.app[data-large] .rrow.plan .rt > span {
+  -webkit-line-clamp: none;
+  line-clamp: none;
 }
 .app[data-large] .rrow .rt small:not(:has(.nt)) {
   flex-wrap: wrap;

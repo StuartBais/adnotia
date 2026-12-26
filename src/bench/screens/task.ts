@@ -7,8 +7,9 @@
 //   steps as plain text on the rail and "+ Add a step". The capsule is on the
 //   dock line when something else runs or is paused.
 // - The running task's own page (8): lit charcoal on either places, with the
-//   meta line, the bar row, the steps on the rail with the current one marked
-//   Now, and the note in a dark field. The dock line holds "⌃ Focus".
+//   meta line, the bar row, Full screen, the steps on the rail with the current
+//   one marked Now, and the note as text. The dock line holds Step done and
+//   Pause, as Today's does.
 // - Paused: page 8 with the bar frozen in ash, the minutes in white and no
 //   end time, and Paused where Now was.
 // - Done: a sage Done line and "Not done after all".
@@ -16,8 +17,8 @@
 // What it is made of is fixed when it is built. The bar, the minutes, "7 min
 // so far" and the when pill's "in 25 min" follow the clock and move in place.
 
-import { T, say, startInsteadSentence } from '../../app/strings';
-import { backPill, meButton, type Built } from '../frame';
+import { T, say } from '../../app/strings';
+import { HINT_IDS, backPill, meButton, type Built } from '../frame';
 import { bar, composing, h, icon, patchBar, sep, spoken } from '../ui';
 import { inDuration, clock24, duration } from '../../app/format';
 import { meter } from './focus';
@@ -45,7 +46,8 @@ export interface TaskPageActions {
   /** The field lost focus: it closes, and what it held is kept as a draft. */
   onStepLeave: (text: string) => void;
   onReopenStep: (stepId: string) => void;
-  onNote: () => void;
+  /** Full screen: the same task with nothing else on the screen. */
+  onFull: () => void;
   onNotDone: () => void;
 }
 
@@ -146,22 +148,7 @@ function unlitBody(props: TaskPageProps): Built {
         instead ? T.startInstead : T.start,
       ),
     );
-    if (instead) {
-      // Its hint, in SPEC 11's words, then the sentence under it, which is
-      // read in its place too (SPEC 11, list 3). The hint is hidden, so it is
-      // read only as the button's hint, not again as text where it stands.
-      nodes.push(
-        h('span', {
-          hidden: true,
-          id: 'p-instead',
-          text: say.startInsteadHint(instead.title, instead.step),
-        }),
-        h('p', {
-          class: 'sentence t-meta',
-          text: startInsteadSentence(instead.title, instead.step),
-        }),
-      );
-    }
+    if (instead) nodes.push(...insteadNodes(instead));
   }
   // Steps heads what is under it: the steps, or Add a step. A done task
   // with none has nothing to head, so it has no heading.
@@ -171,26 +158,37 @@ function unlitBody(props: TaskPageProps): Built {
   }
   if (view.steps.length > 0) nodes.push(plainRail(view.steps));
   if (offer) nodes.push(addStep(props));
-  // Its note, under its steps, as plain text (answer 22): a note reached only
-  // from ⋯ is out of sight. Text and not a control, so it adds no choice;
-  // editing it stays under ⋯.
-  if (view.note) {
-    nodes.push(
-      h(
-        'p',
-        { class: 'pnote t-meta', id: 'p-notetext', 'data-geo': 'p-notetext' },
-        h(
-          'span',
-          { class: 'note-shown', 'aria-hidden': 'true' },
-          icon('note', 18),
-          h('span', {}, h('b', { text: T.note }), ' ', view.note),
-        ),
-        spoken(`${T.note}: ${view.note}`),
-      ),
-    );
-  }
+  if (view.note) nodes.push(noteText(view.note));
   return { nodes, ...(patch ? { patch } : {}) };
 }
+
+/**
+ * What Start, or Resume, would stop. Its hint, in SPEC 11's words, then the sentence,
+ * which is read in its place too (SPEC 11, list 3). The hint is hidden, so it is read
+ * only as the button's hint, not again as text where it stands.
+ */
+const insteadNodes = ({ hint, sentence }: NonNullable<TaskPageView['instead']>): Node[] => [
+  h('span', { hidden: true, id: 'p-instead', text: hint }),
+  h('p', { class: 'sentence t-meta', text: sentence }),
+];
+
+/**
+ * A task's note, under its steps, as plain text (answer 22): a note reached only from ⋯
+ * is out of sight. Text and not a control, so it adds no choice; editing it stays
+ * under ⋯. It is the same before Start and after it.
+ */
+const noteText = (note: string): HTMLElement =>
+  h(
+    'p',
+    { class: 'pnote t-meta', id: 'p-notetext', 'data-geo': 'p-notetext' },
+    h(
+      'span',
+      { class: 'note-shown', 'aria-hidden': 'true' },
+      icon('note', 18),
+      h('span', {}, h('b', { text: T.note }), ' ', note),
+    ),
+    spoken(`${T.note}: ${note}`),
+  );
 
 /**
  * The when pill (SPEC 5.3), drawn as a field: the day and time, then how long
@@ -350,8 +348,8 @@ function addStep(props: TaskPageProps): HTMLElement {
 
 /**
  * The running task's own page (SPEC 5.8), and paused, the same with the bar
- * still (plan G12). Its meta line, its bar row, the steps on the rail with the
- * current one marked, and the note in a dark field that opens the note sheet.
+ * still (plan G12). Its meta line, its bar row, Full screen, the steps on the rail
+ * with the current one marked, and the note.
  */
 function litBody(props: TaskPageProps, live: PresentLive): Built {
   const { view, actions } = props;
@@ -374,9 +372,11 @@ function litBody(props: TaskPageProps, live: PresentLive): Built {
   const metaSaid = spoken(say.pageMeta(dayPart, estimate, live.facts.soFar));
   const meta = h('p', { class: 'tmeta', 'data-geo': 'p-meta' }, metaShown, metaSaid);
 
-  const theBar = bar('page', live.bar);
-  theBar.removeAttribute('aria-hidden');
-  meter(theBar, live.spoken.minutes);
+  const theBar = live.bar ? bar('page', live.bar) : null;
+  if (theBar) {
+    theBar.removeAttribute('aria-hidden');
+    meter(theBar, live.spoken.minutes);
+  }
   const main = h('strong', {});
   const ends = h('span', { class: 'e' });
   const setMinutes = (next: PresentLive) => {
@@ -396,32 +396,42 @@ function litBody(props: TaskPageProps, live: PresentLive): Built {
   );
 
   const rail = litRail(view, paused, actions);
-  const note = view.note
-    ? h(
-        'button',
-        {
-          class: 'notecard',
-          type: 'button',
-          id: 'p-note',
-          'data-geo': 'p-note',
-          'aria-label': say.noteField(view.note),
-          onclick: actions.onNote,
-        },
-        h('span', { class: 'nl t-label', 'aria-hidden': 'true' }, icon('note', 16), T.note),
-        ' ',
-        h('span', { class: 'nt', 'aria-hidden': 'true', text: view.note }),
-      )
-    : null;
+  const full = h(
+    'button',
+    {
+      class: 'pill ash p44 full',
+      type: 'button',
+      id: 'b-focus',
+      'data-geo': 'p-full',
+      'aria-describedby': HINT_IDS.opensFocus,
+      onclick: actions.onFull,
+    },
+    icon('up', 20),
+    T.focus,
+  );
 
   // "+ Add a step" at the foot of the steps' rail, above the note; with no
   // steps, where the rail would be (answer 10). A task is most often found
-  // to need another step while it is being done.
+  // to need another step while it is being done. The steps and it are one list:
+  // it is where the next one goes.
+  const steps = rail
+    ? h('div', { 'data-list': true, 'data-geo': 'p-steps' }, rail, addStep(props))
+    : addStep(props);
   return {
-    nodes: [meta, timeRow, ...(rail ? [rail] : []), addStep(props), ...(note ? [note] : [])],
+    nodes: [
+      meta,
+      timeRow,
+      ...(paused && view.instead ? insteadNodes(view.instead) : []),
+      full,
+      steps,
+      ...(view.note ? [noteText(view.note)] : []),
+    ],
     patch(next) {
       if (!next) return;
-      patchBar(theBar, 'page', next.bar);
-      meter(theBar, next.spoken.minutes);
+      if (theBar && next.bar) {
+        patchBar(theBar, 'page', next.bar);
+        meter(theBar, next.spoken.minutes);
+      }
       setMinutes(next);
       const words = `${duration(next.facts.soFar)} ${T.soFar}`;
       if (soFar.textContent !== words) soFar.textContent = words;
@@ -448,7 +458,7 @@ function litRail(
   const lead = !paused ? T.now : view.present?.lead === T.timerStopped ? T.stopped : T.paused;
   return h(
     'ol',
-    { class: 'rail', 'data-list': true, 'data-geo': 'p-rail' },
+    { class: 'rail', 'data-geo': 'p-rail' },
     ...view.steps.map((step) => {
       if (step.done) {
         return h(

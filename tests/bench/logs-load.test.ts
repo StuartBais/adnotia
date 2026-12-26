@@ -49,7 +49,8 @@ const heading = (m: Mounted) => nameOf(m.container.querySelector('#p-head')!);
 
 /** Opened, then left and come back to with the tools' pages still on their way. */
 async function comeBackTo(...ids: string[]): Promise<Mounted> {
-  const m = await mount('2026-11-24T10:05:00', 'empty');
+  // By somebody new, for whom Tasks opens on how it goes.
+  const m = await mount('2026-11-24T10:05:00', ids[0] === 'tl-tasks' ? 'nothing' : 'empty');
   tap(m, 't-tools', ...ids);
   load.hold = true;
   return reload(m, 2);
@@ -68,6 +69,8 @@ const PAGES = [
   ],
   ['Exercise', ['tl-exercise'], 'What was it?'],
   ['a new routine', ['tl-routines', 'r-new'], 'What is it called?'],
+  ['How Tasks goes', ['tl-tasks'], 'Write down one thing for today.'],
+  ['which tools are on Home', ['t-home', 'm-kept'], 'Mindfulness'],
 ] as const;
 
 describe('come back to before the tools’ pages have arrived', () => {

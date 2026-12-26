@@ -3,12 +3,11 @@
 // under that are the tools this person uses. Nothing here says whether a tool has
 // been used, how long ago, or how well founded it is beside another.
 
-import { HOME, LEARN, LOG_NAMES, T, TOOLS } from '../../app/strings';
-import { GROUPS, NEEDS, TIER_OF, TOOLS as TOOL_IDS, type Need } from '../../app/tools';
+import { HOME, LEARN, T, TOOLS } from '../../app/strings';
+import { GROUPS, NEEDS, TOOLS as TOOL_IDS, type Need } from '../../app/tools';
 import type { Page, ToolId } from '../../app/state';
-import { tierWording } from '../../kernel/library/tiers';
 import type { IconName } from '../icons';
-import { TITLE, backPill, meButton, type Built } from '../frame';
+import { TITLE, meButton, type Built } from '../frame';
 import { h, icon, spoken } from '../ui';
 
 export interface HomeActions {
@@ -208,114 +207,5 @@ export function learnScreen(actions: { onMe: () => void; onPush: (page: Page) =>
         ),
       ),
     ],
-  };
-}
-
-// ---------------------------------------------------------------- how sure we are
-
-/** A tool's tier in the rubric's words, or that nobody has looked, before it is used. */
-export function sureness(
-  id: Exclude<ToolId, 'family'>,
-  notice: string = LOG_NAMES.tierProposed,
-): HTMLElement[] {
-  const tier = TIER_OF[id];
-  if (tier === undefined) return [h('p', { class: 't-meta soft tier', text: TOOLS.noTier })];
-  const [first = '', ...rest] = tierWording(tier, 'adult').split(' ');
-  return [
-    h('p', { class: 't-meta soft tier' }, h('b', { text: first }), ` ${rest.join(' ')}`),
-    h('p', { class: 't-meta soft proposed', text: notice }),
-  ];
-}
-
-/** How Tasks goes, before it is first used: its own page has no room to say it. */
-export function aboutTasks(
-  back: string,
-  actions: { onBack: () => void; onMe: () => void; onUse: (writing: boolean) => void },
-): Built {
-  return {
-    nodes: [
-      h(
-        'header',
-        { class: 'hdr' },
-        backPill(back, actions.onBack),
-        h('span', { class: 'grow' }),
-        meButton(actions.onMe),
-      ),
-      h(
-        'div',
-        { class: 'body page log', 'data-scroll-key': 'about-tasks' },
-        h('h1', { class: 'page-title t-idle', ...TITLE, text: TOOLS.names.tasks }),
-        h('p', { class: 't-meta soft', text: `${TOOLS.lines.tasks}.` }),
-        h('ol', { class: 'how' }, ...TOOLS.tasksHow.map((text) => h('li', { text }))),
-        h(
-          'div',
-          { class: 'yesno' },
-          h('button', {
-            class: 'pill white add',
-            type: 'button',
-            id: 'tl-use',
-            text: TOOLS.tasksWrite,
-            onclick: () => actions.onUse(true),
-          }),
-          h('button', {
-            class: 'textbtn',
-            type: 'button',
-            id: 'tl-look',
-            text: TOOLS.tasksOpen,
-            onclick: () => actions.onUse(false),
-          }),
-        ),
-        ...sureness('tasks'),
-      ),
-    ],
-  };
-}
-
-// ---------------------------------------------------------------- what is on Home
-
-/** Every tool, pressed where it is on Home. Each is taken as it is made. */
-export function keptScreen(
-  back: string,
-  kept: () => readonly ToolId[],
-  actions: { onBack: () => void; onMe: () => void; onToggle: (id: ToolId) => void },
-): Built {
-  const buttons = TOOL_IDS.map((id) => ({
-    id,
-    button: h(
-      'button',
-      { class: 'pick', type: 'button', id: `ch-${id}`, onclick: () => actions.onToggle(id) },
-      h('span', { class: 'tickbox', 'aria-hidden': 'true' }, icon('check-s', 16)),
-      h('span', { class: 'rt', text: TOOLS.names[id] }),
-    ),
-  }));
-  const show = (): void => {
-    const now = kept();
-    for (const { id, button } of buttons) {
-      button.setAttribute('aria-pressed', String(now.includes(id)));
-    }
-  };
-  show();
-  return {
-    nodes: [
-      h(
-        'header',
-        { class: 'hdr' },
-        backPill(back, actions.onBack),
-        h('span', { class: 'grow' }),
-        meButton(actions.onMe),
-      ),
-      h(
-        'div',
-        { class: 'body page log', 'data-scroll-key': 'kept' },
-        h('h1', { class: 'page-title t-idle', ...TITLE, text: HOME.kept }),
-        h('p', { class: 't-meta soft', text: HOME.keptHelp }),
-        h(
-          'ul',
-          { class: 'picks', 'data-list': true },
-          ...buttons.map(({ button }) => h('li', {}, button)),
-        ),
-      ),
-    ],
-    patch: show,
   };
 }

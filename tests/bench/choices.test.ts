@@ -10,6 +10,7 @@ import {
   outlastSheet,
   pressTab,
   settle,
+  type,
   unmount,
   type Mounted,
   toTasks,
@@ -138,7 +139,7 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
         count('tasks');
         visit('b-capture', 'tasks: capture');
         visit('b-handle', 'tasks: drawer');
-        for (const list of ['Inbox', 'Today', 'Coming up', 'Done']) {
+        for (const list of ['No date', 'Today', 'Coming up', 'Done']) {
           pressTab(m.container, list);
           count(`tasks: ${list}`);
           for (const row of ids(m, '.screen .rowbtn[id^="r-"]')) {
@@ -146,12 +147,23 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
             taskPage(row);
           }
         }
+        more('tasks');
 
         for (const tab of ['home', 'tools', 'learn']) {
           byId(m, `t-${tab}`)!.click();
           count(tab);
           me(tab);
         }
+        // The sheet that keeps going, empty and with what was just written on it.
+        byId(m, 't-home')!.click();
+        rest(m);
+        visit('n-full', 'home: a full head', () => {
+          type(m, 'Ring the surgery');
+          byId(m, 'c-save')!.click();
+          count('home: a full head, one written');
+        });
+        byId(m, 't-learn')!.click();
+        rest(m);
         // Learn, and every page it opens, and every page they open.
         for (const row of ids(m, '.screen .rowbtn')) {
           visit(row, `learn ${row}`, () => {
@@ -184,6 +196,16 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
         visit('tl-timer', 'timer', () => {
           byId(m, 'k-start')!.click();
           count('timer, running');
+          // Tasks, whatever it holds, with the clock's line and what Start does to it.
+          toTasks(m.container);
+          count('tasks: lists, the timer running');
+          goBack();
+          count('tasks: the day, the timer running');
+          visit('b-idle', 'tasks: a task, the timer running');
+          byId(m, 't-tools')!.click();
+          rest(m);
+          byId(m, 'tl-timer')!.click();
+          rest(m);
           advance(m, 10);
           count('timer, up');
           byId(m, 'k-stop')!.click();

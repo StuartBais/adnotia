@@ -20,10 +20,16 @@ const rows = (m: Mounted, within: string): string[][] =>
     .filter((row) => !row.closest('[inert], [hidden]'))
     .map((row) => controls(row).map((control) => control.className));
 
-function expectRowFirst(found: string[][], tick: 'ring' | 'disc' | 'either' = 'ring'): void {
+/** A row, its ring or its disc, and, where it has no date, what gives it today's. */
+function expectRowFirst(
+  found: string[][],
+  tick: 'ring' | 'disc' | 'either' = 'ring',
+  then: string[] = [],
+): void {
   expect(found.length).toBeGreaterThan(0);
   for (const row of found) {
-    expect(row).toHaveLength(2);
+    expect(row).toHaveLength(2 + then.length);
+    expect(row.slice(2)).toEqual(then);
     expect(row[0]).toBe('rowbtn');
     if (tick === 'either') expect(['ring', 'disc']).toContain(row[1]);
     else expect(row[1]).toBe(tick);
@@ -63,9 +69,10 @@ describe('a row is read before its ring', () => {
       };
     });
     toTasks(m.container);
-    for (const list of ['Inbox', 'Today', 'Coming up']) {
+    for (const list of ['No date', 'Today', 'Coming up']) {
       pressTab(m.container, list);
-      expectRowFirst(rows(m, '.screen'));
+      const then = list === 'No date' ? ['pill ash p44 today'] : [];
+      expectRowFirst(rows(m, '.screen'), 'ring', then);
     }
     pressTab(m.container, 'Done');
     expectRowFirst(rows(m, '.screen'), 'disc');

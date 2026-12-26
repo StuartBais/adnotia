@@ -9,7 +9,7 @@
 import { loggingDay } from '../kernel/dates';
 import * as model from '../domains/tasks';
 import { pause } from './actions';
-import { putEntry, type Entry } from './entries';
+import { dropEntry, putEntry, type Entry } from './entries';
 import type { AppDomains, Clock } from './state';
 
 const MINUTE = 60_000;
@@ -105,4 +105,19 @@ export const oneThing = (before: AppDomains, after: AppDomains, now: Date): AppD
 export function settleClock(state: AppDomains, now: Date): AppDomains {
   const facts = clockFacts(state, now);
   return facts && now.getTime() - facts.ends.getTime() >= LINGER ? stopClock(state, now) : state;
+}
+
+/**
+ * What oneThing did, taken back: Undo after a Start that stopped the clock leaves it
+ * running from when it began, with nothing written down about it. `before` is the state
+ * it was running in.
+ */
+export function clockAgain(state: AppDomains, before: AppDomains): AppDomains {
+  const { clock } = before.bench;
+  if (clock === undefined || state.bench.clock !== undefined || model.running(state.tasks)) {
+    return state;
+  }
+  const date = loggingDay(new Date(clock.startedAt));
+  const rest = clock.tool === 'timer' ? dropEntry(state, 'timer', date, clock.startedAt) : state;
+  return { ...rest, bench: { ...rest.bench, clock } };
 }
