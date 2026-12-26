@@ -393,11 +393,11 @@ describe('routines', () => {
 describe('a whole tool', () => {
   it('comes off Home and back, with what is in it kept', () => {
     const { state } = kit.addPlan(fresh(), 'I wake', 'I drink water', NOW);
-    const off = kit.homeSwitch(state, 'plans', NOW);
+    const off = kit.homeSwitch(state, 'plans');
     expect(kept(off.state)).toEqual([]);
     expect(off.state.plans).toEqual(state.plans);
     expect(kept(undone(off))).toEqual(['plans']);
-    expect(kept(kit.homeSwitch(off.state, 'plans', NOW).state)).toEqual(['plans']);
+    expect(kept(kit.homeSwitch(off.state, 'plans').state)).toEqual(['plans']);
   });
 
   it('is emptied of what was written, what was being typed and its clock, and stays on Home', () => {

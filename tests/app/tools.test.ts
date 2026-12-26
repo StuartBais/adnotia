@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { OPEN_TOOLS, migrateApp, present, type AppDomains } from '../../src/app/state';
 import { TOOLS } from '../../src/app/strings';
 import { PLANS_ENTRY, ROUTINES_ENTRY, TASKS_ENTRY, TIMER_ENTRY } from '../../src/app/tool-library';
+import { startClock } from '../../src/app/clocks';
 import * as sleep from '../../src/app/sleep';
 import * as tools from '../../src/app/tools';
 import { emptyDomains } from '../../src/kernel/store';
@@ -58,18 +59,21 @@ describe('the tools (ADR-058)', () => {
   it('come off Home with everything in them kept', () => {
     const state = sleep.answer(fresh(), '2026-11-24', { bed: '23:40' }, 'Lights out', NOW).state;
     expect(tools.kept(state)).toEqual(['sleep']);
-    const away = tools.remove(state, 'sleep', NOW);
+    const away = tools.remove(state, 'sleep');
     expect(tools.kept(away)).toEqual([]);
     expect(away.sleep).toEqual(state.sleep);
     expect(tools.keep(away, 'sleep')).toEqual(state);
   });
 
-  it('leave no task running when Tasks is put away', () => {
-    const state = loadScenario(fresh(), 'example', NOW);
-    expect(present(state, NOW).kind).toBe('running');
-    const away = tools.remove(state, 'tasks', NOW);
-    expect(present(away, NOW).kind).toBe('none');
-    expect(away.tasks).toHaveLength(state.tasks.length);
+  it('go on with what they were doing when they come off Home, Tasks as the others do', () => {
+    const task = loadScenario(fresh(), 'example', NOW);
+    expect(present(task, NOW).kind).toBe('running');
+    const away = tools.remove(task, 'tasks');
+    expect(tools.has(away, 'tasks')).toBe(false);
+    expect(present(away, NOW)).toEqual(present(task, NOW));
+    expect(away.tasks).toBe(task.tasks);
+    const clock = startClock(fresh(), { tool: 'timer', minutes: 10 }, NOW);
+    expect(tools.remove(clock, 'timer').bench.clock).toEqual(clock.bench.clock);
   });
 
   it('say the tier each one’s own entry has, and none where nobody has given one', () => {

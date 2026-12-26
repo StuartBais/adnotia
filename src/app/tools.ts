@@ -3,8 +3,7 @@
 // taken off Home keeps everything written in it.
 
 import type { Tier } from '../kernel/registry/types';
-import { pause, setAside } from './actions';
-import { OPEN_TOOLS, present, type AppDomains, type OpenTool, type ToolId } from './state';
+import { OPEN_TOOLS, type AppDomains, type OpenTool, type ToolId } from './state';
 
 /** Every tool under what it is for, in the one order they are ever listed in. */
 export const GROUPS: readonly {
@@ -86,18 +85,11 @@ export function use(state: AppDomains, id: OpenTool): AppDomains {
 }
 
 /**
- * Takes a tool off Home and leaves what is in it. A clock should not run on for a
- * tool that was just put away, so what is running or paused in Tasks is set aside.
+ * Takes a tool off Home and leaves everything in it. What is running in it runs on, and
+ * keeps its bar at the foot of the screen, which opens it.
  */
-export function remove(state: AppDomains, id: ToolId, now: Date): AppDomains {
-  if (id === 'medication') return withMedication(state, false);
-  const current = id === 'tasks' ? present(state, now) : undefined;
-  const still =
-    current && current.kind !== 'none'
-      ? setAside(pause(state, current.task.id, now).state, current.task.id, now).state
-      : state;
-  return placed(still, id, false);
-}
+export const remove = (state: AppDomains, id: ToolId): AppDomains =>
+  id === 'medication' ? withMedication(state, false) : placed(state, id, false);
 
 /**
  * How well founded each is, in the rubric's tiers. Where a tool has an entry of

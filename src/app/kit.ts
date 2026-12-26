@@ -609,13 +609,13 @@ export function homeWords(state: AppDomains, id: OpenTool): { off: string; line:
     : { off: TOOLS.putOn, line: held ? TOOLS.putOnLine : '' };
 }
 
-export function homeSwitch(state: AppDomains, id: OpenTool, now: Date): Changed {
+export function homeSwitch(state: AppDomains, id: OpenTool): Changed {
   const on = !has(state, id);
   const said = on ? TOOLS.isOn : TOOLS.takenOff;
   const line = on || !holds(state, id) ? '' : ` ${TOOLS.takeOffLine}`;
   const { tools, off } = state.bench;
   return {
-    state: on ? keep(state, id) : remove(state, id, now),
+    state: on ? keep(state, id) : remove(state, id),
     announce: `${said}.${line}`,
     undo: {
       lines: { line1: said, line2: TOOLS.names[id] },

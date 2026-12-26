@@ -389,16 +389,41 @@ describe('the running task, from its own page (SPEC 5.8)', () => {
 });
 
 describe('Tasks off Home, and back (ADR-058)', () => {
-  it('sets aside what runs, and Undo has it running from when it began', async () => {
+  it('leaves a running task running, with its bar over Home, and Undo puts Tasks back', async () => {
     const m = await mount(AT);
-    const before = titled(stateOf(m), EMAIL);
+    const before = stateOf(m);
     toTasks(m.container);
     press(m.container, 'More');
     press(m.container, 'Take it off Home');
     outlastSheet();
-    expect(model.running(stateOf(m).tasks)).toBeUndefined();
-    press(m.container, /^Undo/);
-    expect(titled(stateOf(m), EMAIL)).toEqual(before);
+    settle(m);
+    expect(stateOf(m).bench.tools).not.toContain('tasks');
+    expect(stateOf(m).tasks).toEqual(before.tasks);
     expect(stateOf(m).bench.setAside).toBeUndefined();
+    press(m.container, /^Undo/);
+    expect(stateOf(m).bench.tools).toEqual(before.bench.tools);
+    expect(stateOf(m).tasks).toEqual(before.tasks);
+
+    press(m.container, 'More');
+    press(m.container, 'Take it off Home');
+    outlastSheet();
+    press(m.container, 'Home');
+    settle(m);
+    expect(id(m, 'tl-tasks')).toBeNull();
+    // What is running is about now, not about what is on Home (ADR-058).
+    press(m.container, /^Now: .*Write the school email/);
+    settle(m);
+    expect(m.container.dataset['focus']).toBe('open');
+    expect(stateOf(m).bench.tools).not.toContain('tasks');
+  });
+
+  it('leaves it running when it is taken off under What is on Home as well', async () => {
+    const m = await mount(AT);
+    const { tasks } = stateOf(m);
+    press(m.container, 'Home');
+    press(m.container, 'Choose your tools');
+    id(m, 'ch-tasks')!.click();
+    expect(stateOf(m).bench.tools).not.toContain('tasks');
+    expect(stateOf(m).tasks).toEqual(tasks);
   });
 });
