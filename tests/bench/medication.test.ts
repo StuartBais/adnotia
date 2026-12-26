@@ -390,6 +390,21 @@ describe('the entry', () => {
   });
 });
 
+describe('the first question', () => {
+  it('is set larger once something is being taken, and not before', async () => {
+    const m = await on();
+    const larger = () => [...m.container.querySelectorAll('.opener > .qlabel')].map(nameOf);
+    expect(larger()).toEqual([]);
+    tap(m, 'l-take');
+    write(m, 'lt-med', 'Elvanse');
+    tap(m, 'lt-done');
+    outlastSheet();
+    expect(larger()).toEqual(['Did you take it?']);
+    tap(m, 'l-yesterday');
+    expect(larger()).toEqual(['Did you take it?']);
+  });
+});
+
 describe('what you take', () => {
   it('is asked first of all, over the page it is for, and can be left', async () => {
     const m = await door();

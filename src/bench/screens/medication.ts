@@ -479,6 +479,8 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       taken.line.textContent = named === '' ? LOG.takeLine : ask ? LOG.whichUnit : (carried ?? '');
       taken.line.hidden = taken.pause.hidden = taken.line.textContent === '';
       taken.go.textContent = named === '' ? LOG.add : LOG.change;
+      // What is taken is the first thing asked here, and once it is said this is.
+      took.el.classList.toggle('opener', named !== '');
       for (const part of [took, ...went, ...groups.map((one) => one.part)]) part.show(day);
     };
     const built = pageOf(
