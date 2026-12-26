@@ -85,6 +85,19 @@ function add(m: Mounted, time: string): void {
   set(m, 'lt-add', time);
   input.blur();
 }
+/** A picker opened with a tap, taken past each of these, and left. '' is its own Clear. */
+function pick(m: Mounted, id: string, ...stops: string[]): void {
+  const input = $<HTMLInputElement>(m, id);
+  input.focus();
+  input.click();
+  for (const stop of stops) {
+    input.value = stop;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  input.blur();
+}
+/** The notice, as it reads. */
+const notice = (m: Mounted) => m.container.querySelector('.said')?.textContent ?? '';
 /** On, taking one thing at these times. */
 async function taking(...times: string[]): Promise<Mounted> {
   const m = await on();
@@ -567,6 +580,90 @@ describe('the day it was taken late', () => {
     press(m.container, /^Undo/);
     expect(day(m)?.['times']).toEqual(['08:00', '15:10']);
     expect(more.hidden).toBe(false);
+  });
+});
+
+describe('a time that is cleared', () => {
+  const night = (m: Mounted) => domains(m).sleep?.days?.[TODAY];
+  async function asleep(): Promise<Mounted> {
+    const m = await mount(AT, 'empty');
+    tap(m, 't-tools');
+    vi.advanceTimersByTime(1);
+    tap(m, 'tl-sleep');
+    return m;
+  }
+
+  it('is named as it stood, and Undo puts it back', async () => {
+    const m = await asleep();
+    pick(m, 'l-bed', '23:40');
+    // Opened again before the notice has gone.
+    pick(m, 'l-bed', '');
+    expect(night(m)?.['bed']).toBeUndefined();
+    expect(notice(m)).toContain('Taken back Lights out 11:40pm');
+    press(m.container, /^Undo/);
+    expect(night(m)?.['bed']).toBe('23:40');
+  });
+
+  it('is so on a picker that never let go of the field, as Android leaves it', async () => {
+    const m = await asleep();
+    const input = $<HTMLInputElement>(m, 'l-bed');
+    input.focus();
+    input.click();
+    set(m, 'l-bed', '23:40');
+    input.click();
+    set(m, 'l-bed', '');
+    press(m.container, /^Undo/);
+    expect(night(m)?.['bed']).toBe('23:40');
+  });
+
+  it('is named as it stood before the picker was opened, not as it was passed', async () => {
+    const m = await asleep();
+    pick(m, 'l-bed', '23:40');
+    outlastUndo();
+    pick(m, 'l-bed', '23:00', '22:00', '');
+    expect(notice(m)).toContain('Taken back Lights out 11:40pm');
+    press(m.container, /^Undo/);
+    expect(night(m)?.['bed']).toBe('23:40');
+  });
+
+  it('is nothing done where the picker ends as it began', async () => {
+    const m = await asleep();
+    pick(m, 'l-bed', '23:00', '');
+    expect(has(m, 'b-undo')).toBe(false);
+    expect(night(m)).toBeUndefined();
+    pick(m, 'l-bed', '23:40');
+    outlastUndo();
+    const before = structuredClone(night(m));
+    pick(m, 'l-bed', '23:00', '23:40');
+    expect(has(m, 'b-undo')).toBe(false);
+    expect(night(m)).toEqual(before);
+    // The stops of one opening are still one act.
+    pick(m, 'l-bed', '23:00', '22:30');
+    press(m.container, 'Undo: Lights out 10:30pm');
+    expect(night(m)).toEqual(before);
+  });
+
+  it('is the same for a late dose, and for one of the times in what is taken', async () => {
+    const m = await taking('08:00');
+    tap(m, 'l-adherence-late');
+    pick(m, 'l-late-0', '15:30');
+    pick(m, 'l-late-0', '');
+    expect(day(m)?.['times']).toEqual(['08:00']);
+    expect(notice(m)).toContain('3:30pm');
+    press(m.container, /^Undo/);
+    expect(day(m)?.['times']).toEqual(['15:30']);
+    pick(m, 'l-late-0', '16:00', '15:30');
+    expect(day(m)?.['times']).toEqual(['15:30']);
+    expect(has(m, 'b-undo')).toBe(false);
+    tap(m, 'l-adherence-ontime', 'l-take');
+    pick(m, 'lt-time-0', '09:00');
+    pick(m, 'lt-time-0', '');
+    expect(day(m)?.['times']).toBeUndefined();
+    tap(m, 'lt-done');
+    outlastSheet();
+    expect(notice(m)).toContain('Taken back 9am');
+    press(m.container, /^Undo/);
+    expect(day(m)?.['times']).toEqual(['09:00']);
   });
 });
 

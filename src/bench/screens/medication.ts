@@ -55,7 +55,6 @@ import { NOT_LOADED } from '../words';
 import {
   dated,
   partNodes,
-  saidTime,
   tierLines,
   type DayKit,
   type LogDeps,
@@ -117,7 +116,7 @@ const words = (id: string): string =>
 
 export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
   const { today, header, titleOf, pageOf, row, dayLine, bringUp, change, later, watchTyping } = kit;
-  const { answer, typed, timePart, hoursPart } = kit.questions<log.LogDay>(log);
+  const { answer, typed, atStop, timePart, hoursPart } = kit.questions<log.LogDay>(log);
 
   // ------------------------------------------------------------ pages
 
@@ -250,12 +249,11 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         doses.forEach(({ usual }, which) => {
           const name = one ? LOG.tookWhen : LOG.insteadOf(formatClockTime(usual));
           const pill = timePill(`l-late-${which}`, name, (time) => {
-            const state = deps.read();
-            const was = log.lateDoses(state, date)[which]?.at;
-            answer(date, log.tookAt(state, date, which, time), saidTime(time, was, A.late), {
-              key: `${date} late ${which}`,
-            });
+            const stop = { was: log.lateDoses(deps.read(), date)[which]?.at, time };
+            const what = () => log.tookAt(deps.read(), date, which, time);
+            atStop(date, `${date} late ${which} ${run()}`, stop, what, A.late);
           });
+          const run = kit.runOf(pill.el);
           rows.push({ usual, pill, el: valueRow(`l-late-${which}`, name, pill.el) });
         });
         more.replaceChildren(
@@ -749,19 +747,21 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     const read = () => log.takenOn(deps.read(), date).values.times ?? [];
     /** One time moved, added or taken away; `run` names the picker, whose stops are one act. */
     const move = (was: string | undefined, time: string, run: number): void =>
-      answer(date, log.moveTime(deps.read(), date, was, time), saidTime(time, was, String), {
-        key: `${date} times ${run}`,
-      });
+      atStop(
+        date,
+        `${date} times ${run}`,
+        { was, time },
+        () => log.moveTime(deps.read(), date, was, time),
+        String,
+      );
 
     interface Held {
       time: string;
       pill: ReturnType<typeof timePill>;
     }
     let pills: Held[] = [];
-    let runs = 0;
 
     function held(time: string): Held {
-      const run = ++runs;
       const one: Held = {
         time,
         pill: timePill('', LOG.takeTimes, (next) => {
@@ -769,14 +769,15 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
           // Taken away: its pill goes, so its picker lets go first, for the sheet's title.
           if (next === '') document.getElementById('ts-title')?.focus({ preventScroll: true });
           one.time = next;
-          move(was, next, run);
+          move(was, next, run());
         }),
       };
+      const run = kit.runOf(one.pill.el);
       return one;
     }
 
     /** The time the open "Add a time" picker has set so far: each tap on it starts another. */
-    let adding: { time: string | undefined; run: number } | undefined;
+    let adding: string | undefined;
     const fresh = (): void => {
       adding = undefined;
       add.value = '';
@@ -791,12 +792,11 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       },
       onchange: () => {
         if (add.value === '') return;
-        adding ??= { time: undefined, run: ++runs };
-        const was = adding.time;
+        const was = adding;
         const already = pills.find((one) => one.time === was);
         if (was !== undefined && already) already.time = add.value;
-        adding.time = add.value;
-        move(was, add.value, adding.run);
+        adding = add.value;
+        move(was, add.value, adds());
       },
       onblur: fresh,
     }) as HTMLInputElement;
@@ -806,6 +806,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       h('span', { 'aria-hidden': 'true' }, icon('plus', 16), LOG.addTime),
       add,
     );
+    const adds = kit.runOf(adder);
     const el = h('div', { class: 'chips', role: 'group', 'aria-labelledby': 'lt-times-l' }, adder);
 
     return {

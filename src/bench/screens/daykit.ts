@@ -120,11 +120,8 @@ export function sureLines(sentence: string, notice: string): HTMLElement[] {
 }
 
 /** A time set, or taken away, in the words the notice has for it. */
-export const saidTime = (
-  time: string,
-  was: string | undefined,
-  words: (time: string) => string,
-): Said => (time === '' ? { gone: words(formatClockTime(was)) } : words(formatClockTime(time)));
+const saidTime = (time: string, was: string | undefined, words: (time: string) => string): Said =>
+  time === '' ? { gone: words(formatClockTime(was)) } : words(formatClockTime(time));
 
 /** One question on a page: what is drawn, and how it takes the day as it is. */
 export interface Part<D> {
@@ -135,6 +132,8 @@ export interface Part<D> {
 export interface ChangeOptions {
   /** Names a run of stops on one picker, which is one thing to undo. */
   key?: string;
+  /** What the picker held before the first of them. */
+  was?: string;
   also?: string | undefined;
 }
 
@@ -160,7 +159,11 @@ export function dayKit(deps: LogDeps) {
   }
 
   /** The last answer, so that the stops of one picker are one thing to undo. */
-  let last: { key: string; undo: Undo; since: AppDomains } | undefined;
+  let last: { key: string; undo: Undo; since: AppDomains; was: string | undefined } | undefined;
+
+  /** The run of this name, while the notice that is up is still its own. */
+  const under = (key: string | undefined) =>
+    key !== undefined && last?.key === key && last.undo === deps.live() ? last : undefined;
 
   function change(
     make: (state: AppDomains, since: AppDomains) => Changed,
@@ -169,18 +172,33 @@ export function dayKit(deps: LogDeps) {
     flush();
     const live = deps.live();
     const before = deps.read();
-    const same = options.key !== undefined && last?.key === options.key && last.undo === live;
-    const since = same && last ? last.since : before;
+    const since = under(options.key)?.since ?? before;
     const result = make(before, since);
     if (result.undo) {
       deps.offer(result.undo);
-      last = { key: options.key ?? '', undo: result.undo, since };
+      last = { key: options.key ?? '', undo: result.undo, since, was: options.was };
     }
     deps.write(result.state);
     // "Saved." is said once for a run of answers, not after each of them.
     const said = result.announce === LOG.saved && live?.log === true ? undefined : result.announce;
     const text = [said, options.also].filter(Boolean).join(' ');
     if (text !== '') deps.announce(text);
+  }
+
+  let runs = 0;
+
+  /**
+   * Which run of stops a picker is on: another each time it is opened, by its field taking
+   * focus, or by a tap where the field never let go of it, as Android leaves it.
+   */
+  function runOf(pill: HTMLElement): () => number {
+    let run = ++runs;
+    const opened = (): void => {
+      run = ++runs;
+    };
+    const input = pill.querySelector('input');
+    for (const event of ['focus', 'click']) input?.addEventListener(event, opened);
+    return () => run;
   }
 
   const today = (): IsoDate => loggingDay(deps.now());
@@ -351,6 +369,29 @@ export function dayKit(deps: LogDeps) {
     const typed = (date: IsoDate, id: string, what: (day: D) => Partial<D>): void =>
       later(id, (state) => rules.type(state, date, what(rules.dayOf(state, date)), deps.now()));
 
+    /**
+     * A time, as its picker stops at it. The stops of one opening are one act, named by what
+     * was held before the first of them, which is what Undo puts back. Where it ends as it
+     * began nothing was done, so nothing is kept of it and nothing is offered.
+     */
+    function atStop(
+      date: IsoDate,
+      key: string,
+      stop: { was: string | undefined; time: string },
+      what: () => Partial<D>,
+      words: (time: string) => string,
+    ): void {
+      flush();
+      const run = under(key);
+      const was = run?.was ?? stop.was ?? '';
+      if (stop.time !== was) {
+        answer(date, what(), saidTime(stop.time, was, words), { key, was });
+      } else if (run) {
+        deps.drop();
+        deps.write(run.undo.inverse(deps.read(), deps.now()));
+      }
+    }
+
     /** A time beside its question, saved at each stop and undone as one. */
     function timePart(
       date: IsoDate,
@@ -361,11 +402,11 @@ export function dayKit(deps: LogDeps) {
       words: (time: string) => string,
     ): Part<D> {
       const pill = timePill(`l-${id}`, text, (time) => {
-        const day = rules.dayOf(deps.read(), date);
-        answer(date, write(day, time), saidTime(time, read(day), words), {
-          key: `${date} ${id}`,
-        });
+        const day = () => rules.dayOf(deps.read(), date);
+        const stop = { was: read(day()), time };
+        atStop(date, `${date} ${id} ${run()}`, stop, () => write(day(), time), words);
       });
+      const run = runOf(pill.el);
       return { el: valueRow(`l-${id}`, text, pill.el), show: (day) => pill.set(read(day)) };
     }
 
@@ -390,7 +431,7 @@ export function dayKit(deps: LogDeps) {
       };
     }
 
-    return { answer, typed, timePart, hoursPart };
+    return { answer, typed, atStop, timePart, hoursPart };
   }
 
   /**
@@ -567,6 +608,7 @@ export function dayKit(deps: LogDeps) {
     bringUp,
     aboutRow,
     change,
+    runOf,
     later,
     flush,
     holds: (id: string) => pending.has(id),
