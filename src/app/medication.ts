@@ -230,6 +230,56 @@ export const { dayOf, writtenDays, answer, type } = dayRules<LogDay>(
     keys.every((key) => NOT_ABOUT_THE_DOSE.has(key)) ? {} : takenOn(state, date).values,
 );
 
+/** The other days at what this one shows: the same name, amount and unit, or none as it has none. */
+export function sameDose(state: AppDomains, date: IsoDate): IsoDate[] {
+  const { med = '', dose = '', unit = '' } = takenOn(state, date).values;
+  if (dose === '') return [];
+  return Object.entries(daysOf(state))
+    .filter(([on, day]) => on !== date && day.dose === dose)
+    .filter(([, day]) => (day.med ?? '') === med && (day.unit ?? '') === unit)
+    .map(([on]) => on);
+}
+
+function withUnits(
+  state: AppDomains,
+  units: readonly (readonly [IsoDate, string | undefined])[],
+): AppDomains {
+  const days: Record<IsoDate, LogDay> = { ...daysOf(state) };
+  for (const [date, unit] of units) {
+    const held = days[date];
+    if (held === undefined) continue;
+    const { unit: _was, ...day } = held;
+    days[date] = unit ? { ...day, unit } : day;
+  }
+  return { ...state, medication: { ...state.medication, days } };
+}
+
+/**
+ * The unit of a day's dose, and of these other days at the same one. The sheet tells one
+ * dose from another by all three, so a unit given to one day alone would make it two. It
+ * is one act: Undo takes it back from every day it was put on.
+ */
+export function chooseUnit(
+  state: AppDomains,
+  date: IsoDate,
+  unit: string | undefined,
+  others: readonly IsoDate[],
+  said: Said,
+  now: Date,
+): Changed {
+  const chosen = answer(state, date, { unit: unit ?? '' }, said, now);
+  const was = others.map((on) => [on, dayOf(state, on).unit] as const);
+  const undo = chosen.undo && {
+    ...chosen.undo,
+    inverse: (later: AppDomains, at: Date) => withUnits(chosen.undo!.inverse(later, at), was),
+  };
+  const next = withUnits(
+    chosen.state,
+    others.map((on) => [on, unit]),
+  );
+  return { ...chosen, state: next, ...(undo && { undo }) };
+}
+
 /** The detail about one side effect, with this in it. */
 export function withDetail(
   day: LogDay,

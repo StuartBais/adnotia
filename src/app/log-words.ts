@@ -73,6 +73,8 @@ export const LOG = {
   doseWholeLine:
     'All your times added together. This is the figure on the sheet for your prescriber.',
   whichUnit: 'mg or ml?',
+  /** Under the unit, where it was put on more days than this one. */
+  unitAlso: 'Also added to the other days with this dose.',
   oneNumber: 'One number here.',
   add: 'Add',
   change: 'Change',
