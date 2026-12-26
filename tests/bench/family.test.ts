@@ -97,6 +97,21 @@ const note = (m: Mounted, what: string) => {
   tap(m, 'k-add');
 };
 
+type Days = Record<string, { entries: Record<string, string>[] }>;
+const days = (m: Mounted) => (only(m).observations as { days: Days }).days;
+/** What the form for a note holds, and where and when it says that was. */
+const form = (m: Mounted) => ({
+  ...Object.fromEntries(
+    ['what', 'before', 'helped'].map((field) => [
+      field,
+      ($(m, `k-note-${field}`) as HTMLTextAreaElement).value,
+    ]),
+  ),
+  where: m.container.querySelector('[id^="k-where-"][aria-checked="true"]')!.id.slice(8),
+  when: ($(m, 'k-when') as HTMLInputElement).value,
+});
+const EMPTY = { what: '', before: '', helped: '', where: 'home' };
+
 describe('Family, opened for the first time', () => {
   it('asks what the child is called and how old they are, and opens their page', async () => {
     const m = await open();
@@ -238,6 +253,24 @@ describe('Family, opened for the first time', () => {
     expect($(m, 'l-more-child').getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('leaves the age open under the finger where the page was gone back to', async () => {
+    const m = await withSam();
+    const open = (row: string) => $(m, `l-more-${row}`).getAttribute('aria-expanded');
+    tap(m, 'l-more-child', 'm-familyNotes');
+    back(m);
+    expect(open('child')).toBe('true');
+    tap(m, 'k-family-age-12-17');
+    expect(open('child')).toBe('true');
+    expect(document.activeElement?.id).toBe('k-family-age-12-17');
+    // The same for the row an older child's page has.
+    tap(m, 'l-more-younger', 'm-familyNotes');
+    back(m);
+    tap(m, 'l-more-younger', 'k-family-age-4-11', 'k-family-age-12-17');
+    expect(open('younger')).toBe('false');
+    tap(m, 'l-more-younger', 'k-family-age-4-11', 'k-family-age-12-17');
+    expect(open('younger')).toBe('true');
+  });
+
   it('gives over what the parent set up for this child, after the name is kept', async () => {
     const given: unknown[] = [];
     const handOver = async (ready: () => unknown) => {
@@ -290,20 +323,101 @@ describe('what was noticed', () => {
     expect(($(m, 'k-note-what') as HTMLTextAreaElement).value).toBe('');
     expect($(m, 'k-where-home').getAttribute('aria-checked')).toBe('true');
     press(m.container, /^Undo/);
-    expect(shown(m)).not.toContain('Threw both shoes');
+    expect(m.container.querySelector('.notes')).toBeNull();
+    expect(days(m)).toEqual({});
   });
 
-  it('is kept from straight under when it happened, with what is optional after', async () => {
+  it('is kept with what helped, which is asked over Save and is empty for the next', async () => {
     const m = await withSam();
     tap(m, 'm-familyNotes');
     const at = (id: string) => offered(m).indexOf(id);
-    expect(at('k-add')).toBe(at('k-when') + 1);
-    expect(at('l-more-more')).toBe(at('k-add') + 1);
+    expect(at('l-more-more')).toBe(at('k-when') + 1);
+    expect(at('k-add')).toBe(at('l-more-more') + 1);
     tap(m, 'l-more-more');
+    expect(at('k-add')).toBe(at('k-note-helped') + 1);
     write(m, 'k-note-before', 'Tablet had just gone off');
+    write(m, 'k-note-helped', 'A snack');
     note(m, 'Threw both shoes');
     expect(shown(m)).toContain('Beforehand: Tablet had just gone off');
     expect($(m, 'l-more-more').getAttribute('aria-expanded')).toBe('false');
+    expect(form(m)).toEqual({ ...EMPTY, when: DAY });
+  });
+
+  it('shows words left in the part that folds, open and over Save', async () => {
+    const m = await withSam();
+    tap(m, 'm-familyNotes');
+    note(m, 'Ran into the road');
+    tap(m, 'l-more-more');
+    write(m, 'k-note-helped', 'Holding hands');
+    back(m);
+    tap(m, 'm-familyNotes');
+    expect($(m, 'l-more-more').getAttribute('aria-expanded')).toBe('true');
+    expect(form(m)).toEqual({ ...EMPTY, helped: 'Holding hands', when: DAY });
+    expect(offered(m).indexOf('k-add')).toBe(offered(m).indexOf('k-note-helped') + 1);
+  });
+
+  it('starts each on the first place and today, whatever was tapped once the last was saved', async () => {
+    const m = await withSam();
+    tap(m, 'm-familyNotes');
+    note(m, 'Ran into the road');
+    // To put that one right, perhaps. It is not in the form any more.
+    tap(m, 'k-where-school');
+    write(m, 'k-when', '2026-11-20');
+    back(m);
+    tap(m, 'm-familyNotes');
+    expect(form(m)).toEqual({ ...EMPTY, when: DAY });
+    // Nor do they come back once there are words for them to be kept with.
+    write(m, 'k-note-what', 'Threw his plate');
+    back(m);
+    tap(m, 'm-familyNotes');
+    expect(form(m)).toEqual({ ...EMPTY, what: 'Threw his plate', when: DAY });
+    tap(m, 'k-add');
+    expect(Object.keys(days(m))).toEqual([DAY]);
+    expect(days(m)[DAY]!.entries).toMatchObject([
+      { what: 'Ran into the road', where: 'home' },
+      { what: 'Threw his plate', where: 'home' },
+    ]);
+  });
+
+  it('is about the day it was begun on, when it is finished on another', async () => {
+    let m = await withSam();
+    tap(m, 'm-familyNotes');
+    write(m, 'k-note-what', 'Threw both');
+    m = await reload(m, 60 * 24 * 2);
+    tap(m, 't-tools', 'tl-family', `c-${Object.keys(kids(m))[0]}`, 'm-familyNotes');
+    expect(form(m)).toEqual({ ...EMPTY, what: 'Threw both', when: DAY });
+    write(m, 'k-note-what', 'Threw both shoes');
+    tap(m, 'k-add');
+    expect(Object.keys(days(m))).toEqual([DAY]);
+    expect(form(m)).toEqual({ ...EMPTY, when: '2026-11-26' });
+  });
+
+  it('goes back in the form with Undo, all of it, and over nothing newer', async () => {
+    const m = await withSam();
+    tap(m, 'm-familyNotes', 'l-more-more', 'k-where-school');
+    write(m, 'k-when', '2026-11-21');
+    write(m, 'k-note-helped', 'A snack');
+    note(m, 'Threw both shoes');
+    const whole = { what: 'Threw both shoes', before: '', helped: 'A snack', where: 'school' };
+    press(m.container, /^Undo/);
+    expect(days(m)).toEqual({});
+    expect(form(m)).toEqual({ ...whole, when: '2026-11-21' });
+    expect($(m, 'l-more-more').getAttribute('aria-expanded')).toBe('true');
+    // As it was, so it is saved again as it was, from another page too.
+    tap(m, 'k-add');
+    expect(days(m)['2026-11-21']!.entries).toMatchObject([
+      { what: 'Threw both shoes', helped: 'A snack', where: 'school' },
+    ]);
+    back(m);
+    press(m.container, /^Undo/);
+    tap(m, 'm-familyNotes');
+    expect(form(m)).toEqual({ ...whole, when: '2026-11-21' });
+    // Where another has been begun, no part of the first is put in with it.
+    tap(m, 'k-add');
+    write(m, 'k-note-what', 'Slept late');
+    press(m.container, /^Undo/);
+    expect(days(m)).toEqual({});
+    expect(form(m)).toEqual({ ...EMPTY, what: 'Slept late', when: DAY });
   });
 
   it('is changed or taken out on its own page, and going back lands on it', async () => {
