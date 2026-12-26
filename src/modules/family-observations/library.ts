@@ -26,9 +26,8 @@ export const library: LibraryEntry = {
     'one adult — which is why clinicians ask for examples and why guidelines describe the ' +
     'process as taking time rather than an appointment. Parents arrive with impressions ' +
     'because impressions are what a month leaves behind. A dated record of specific things ' +
-    'is what turns that into something a clinician can work with, and it is the same idea as ' +
-    'the daily log this app offers adults. Writing one down has not been trialled as an ' +
-    'intervention and is not claimed as one.',
+    'is what turns that into something a clinician can work with. Writing one down has not ' +
+    'been trialled as an intervention and is not claimed as one.',
 
   whatItWontDo:
     'It cannot tell you whether your child has ADHD, whether to seek an assessment, or ' +
@@ -36,8 +35,8 @@ export const library: LibraryEntry = {
     'means anything — fifteen entries does not indicate more than three, and the app has no ' +
     'view on which you should have. It does not label anything: nothing you write becomes a ' +
     'category, a subscale or a suspected condition. It will not shorten a waiting list, and ' +
-    'it is not a screening questionnaire — those exist, they are filled in with a clinician, ' +
-    'and the Library says which one is usually used.',
+    'it is not a screening questionnaire — those exist, and they are filled in with a ' +
+    'clinician.',
 
   citations: [
     {

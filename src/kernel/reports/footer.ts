@@ -59,6 +59,6 @@ export function questionsText(questions: readonly Question[]): string[] {
 }
 
 /** The last line of the text export. The printed version carries the same words. */
-export function generatedLine(generatedOn: string): string {
-  return `Generated ${formatLongDate(generatedOn)} from a self-kept daily log.`;
+export function generatedLine(generatedOn: string, daily = true): string {
+  return `Generated ${formatLongDate(generatedOn)} from a self-kept ${daily ? 'daily ' : ''}log.`;
 }

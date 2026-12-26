@@ -53,8 +53,8 @@ export const REPORT_STRINGS = {
   title: 'What we have noticed',
   coverage: (entries: number, weeks: number, settings: string) =>
     `${entries} ${entries === 1 ? 'entry' : 'entries'} across ${weeks} ` +
-    `${weeks === 1 ? 'week' : 'weeks'}${settings === '' ? '' : `, from ${settings}`}.`,
+    `${weeks === 1 ? 'week' : 'weeks'}${settings === '' ? '' : `: ${settings}`}.`,
   legend:
-    'Written by a parent at the time or shortly after. Nothing here is scored or rated, and ' +
-    'the entries are chosen by the parent rather than prompted by the app.',
+    'Nothing here is scored or rated, and the entries are chosen by the parent rather than ' +
+    'prompted by the app.',
 } as const;

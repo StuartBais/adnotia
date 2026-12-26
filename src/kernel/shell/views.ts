@@ -7,7 +7,7 @@
 import { renderLibrary } from '../library/index';
 import { AREA_STRINGS, renderAreaIndex } from './areaIndex';
 import { ABOUT_STRINGS, aboutPage } from './about';
-import { GUIDANCE } from '../family/index';
+import { GUIDANCE, GUIDANCE_STRINGS } from '../family/index';
 import { SCREENER_STRINGS, isUsable, screenerPage } from '../screeners/index';
 import { parseIsoDate, type IsoDate } from '../dates/index';
 import { backupNag, loggedDates } from '../reports/index';
@@ -47,10 +47,6 @@ export interface ViewContext {
 }
 
 /** Shown on every Family tab until a child exists to attach anything to. */
-const GUIDANCE_TITLE = 'Before a form, or instead of one';
-const GUIDANCE_SUB =
-  'What an assessment actually involves, and what to do at the ages no validated form covers.';
-
 const NO_CHILD = {
   title: 'Add a child first',
   sub: 'Everything in this space belongs to one child, so there is nowhere to put anything yet. Children is in the bar at the top.',
@@ -95,7 +91,7 @@ export function renderTab(tab: TabId, context: ViewContext): HTMLElement {
     // 6 and 13, and asking for a finer age would collect more about a child than
     // the tools need. See src/kernel/family/guidance.ts.
     if (context.space === 'family' && context.onOpenPage !== undefined) {
-      section.append(card({ title: GUIDANCE_TITLE, sub: GUIDANCE_SUB }));
+      section.append(card({ title: GUIDANCE_STRINGS.title, sub: GUIDANCE_STRINGS.sub }));
       for (const entry of GUIDANCE) {
         section.append(
           linkRow({

@@ -74,7 +74,8 @@ describe('every citation in the build', () => {
   it('names authors and a venue rather than leaving either blank', () => {
     for (const entry of ALL) {
       expect(entry.citation.authors.length, entry.where).toBeGreaterThan(4);
-      expect(entry.citation.venue.length, entry.where).toBeGreaterThan(3);
+      // The BMJ is three letters long.
+      expect(entry.citation.venue.length, entry.where).toBeGreaterThan(2);
       expect(entry.citation.title.length, entry.where).toBeGreaterThan(15);
     }
   });

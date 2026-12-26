@@ -152,7 +152,7 @@ describe('family observations: the printed page', () => {
     const cover = coverage(allEntries(threeDays));
     expect(cover.entries).toBe(3);
     expect(settingsPhrase(['At home', 'At school'])).toBe('at home and at school');
-    expect(section().render(context)).toMatch(/entries across \d+ weeks, from /);
+    expect(section().render(context)).toMatch(/entries across \d+ weeks: /);
   });
 
   it('groups by setting, because assessment asks across settings', () => {

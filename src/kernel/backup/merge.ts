@@ -8,6 +8,9 @@
 // The rules, from that document:
 //   - day records and entries from the backup overwrite same-key records;
 //   - everything else is unioned;
+//   - the lists of things a day holds are unioned by id, the backup winning, and one
+//     that is under another date here stays there and is not added twice;
+//   - what is set for a child on this device stands, the backup filling gaps;
 //   - questions are deduplicated by text;
 //   - lastBackup, lastAppointment and baseline take the more recent value.
 //
@@ -47,17 +50,88 @@ function emptyCounts(): RestoreCounts {
   };
 }
 
-/** Merge two `days` maps. Same date: the backup wins. */
+/** A list of records that each carry an `id`. */
+const isListed = (value: unknown): value is { id: string }[] =>
+  Array.isArray(value) && value.every((item) => isObject(item) && typeof item['id'] === 'string');
+
+/**
+ * One day that both have. The backup's answers stand, but where a day keeps a list of
+ * things (the sits, the stretches, what a parent noticed) the two lists are one, by id:
+ * something written here since the backup is not taken away by restoring it (ADR-061).
+ */
+function mergeDay(current: unknown, backup: unknown): unknown {
+  if (!isObject(current) || !isObject(backup)) return backup;
+  const merged: Record<string, unknown> = { ...backup };
+  for (const [key, list] of Object.entries(current)) {
+    const theirs = backup[key];
+    if (!isListed(list) || !isListed(theirs)) continue;
+    const incoming = new Map(theirs.map((item) => [item.id, item]));
+    const here = new Set(list.map((item) => item.id));
+    merged[key] = [
+      ...list.map((item) => incoming.get(item.id) ?? item),
+      ...theirs.filter((item) => !here.has(item.id)),
+    ];
+  }
+  return merged;
+}
+
+/** The dates each thing a day's lists hold is under, by the list's name and its id. */
+function datesOf(days: Record<string, unknown> | undefined): Map<string, string[]> {
+  const at = new Map<string, string[]>();
+  for (const [date, day] of Object.entries(days ?? {})) {
+    for (const [key, list] of isObject(day) ? Object.entries(day) : []) {
+      for (const { id } of isListed(list) ? list : []) {
+        at.set(`${key} ${id}`, [...(at.get(`${key} ${id}`) ?? []), date]);
+      }
+    }
+  }
+  return at;
+}
+
+/**
+ * A day of the backup's without what has been moved to another day here since. Nothing
+ * at all where that was all it held.
+ */
+function withoutMoved(
+  date: string,
+  day: unknown,
+  movedOff: (thing: string, date: string) => boolean,
+): unknown {
+  if (!isObject(day)) return day;
+  const left: Record<string, unknown> = { ...day };
+  let moved = false;
+  let holds = false;
+  for (const [key, value] of Object.entries(day)) {
+    if (!isListed(value)) {
+      holds ||= key !== 'createdAt';
+      continue;
+    }
+    const stay = value.filter((item) => !movedOff(`${key} ${item.id}`, date));
+    moved ||= stay.length < value.length;
+    holds ||= stay.length > 0;
+    left[key] = stay;
+  }
+  return !moved ? day : holds ? left : undefined;
+}
+
+/** Merge two `days` maps. Same date: the backup wins, but for the lists a day holds. */
 function mergeDays(
   current: Record<string, unknown> | undefined,
   backup: Record<string, unknown> | undefined,
   counts: RestoreCounts,
 ): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...(current ?? {}) };
-  for (const [date, record] of Object.entries(backup ?? {})) {
+  const here = datesOf(current);
+  const there = datesOf(backup);
+  // An id on two of the backup's own days is not one thing that was moved.
+  const movedOff = (thing: string, date: string): boolean =>
+    there.get(thing)?.length === 1 && here.has(thing) && !here.get(thing)!.includes(date);
+  for (const [date, whole] of Object.entries(backup ?? {})) {
+    const record = withoutMoved(date, whole, movedOff);
+    if (record === undefined) continue;
     if (date in merged) counts.entriesUpdated++;
     else counts.entriesAdded++;
-    merged[date] = record;
+    merged[date] = date in merged ? mergeDay(merged[date], record) : record;
   }
   return merged;
 }
@@ -289,8 +363,10 @@ function mergeProfiles(
     }
     const routines = mergeShelves(held.routines, profile.routines, counts);
     merged[id] = {
-      ...held,
+      // What a parent set for a child here stands: their name and age, the pair and the
+      // chart. An older backup would otherwise take stars off it (ADR-061).
       ...profile,
+      ...held,
       modules: mergeSlices(held.modules ?? {}, profile.modules ?? {}, counts),
       ...(routines === undefined ? {} : { routines }),
       ...(profile.observations === undefined

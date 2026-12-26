@@ -353,7 +353,7 @@ export function buildReport(options: BuildReportOptions): Report {
   // The same reviewed sentence the footer used to end with, moved to sit under
   // the title. A clinician reading top to bottom now meets "this is a self-kept
   // log" before the first figure rather than after the last. See headerHtml.
-  header.provenance = generatedLine(base.generatedOn);
+  header.provenance = generatedLine(base.generatedOn, definition.notDaily !== true);
 
   const data: ReportData = {
     report: name,
@@ -364,7 +364,7 @@ export function buildReport(options: BuildReportOptions): Report {
       title: section.title(context),
       data: section.data(context),
     })),
-    about: aboutParts(base, qualityExtras),
+    about: definition.notDaily ? [] : aboutParts(base, qualityExtras),
     questions: base.questions,
   };
 
@@ -373,7 +373,8 @@ export function buildReport(options: BuildReportOptions): Report {
     context: base,
     empty: false,
     included,
-    mirror: buildMirror(base, modules, contextFor),
+    // What it says back is about a daily record: how many days, how level the ratings.
+    mirror: definition.notDaily ? [] : buildMirror(base, modules, contextFor),
     data,
     html: drawHtml(data, included),
     text: drawText(data, included),

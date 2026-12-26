@@ -37,6 +37,13 @@ export function headerParts(
 ): HeaderParts {
   const { range, coverage } = context;
 
+  if (definition.notDaily) {
+    return {
+      title: definition.title,
+      line: `${formatLongDate(range.from)} to ${formatLongDate(range.to)}`,
+    };
+  }
+
   const since =
     range.sinceAppointment !== undefined
       ? ` (since the appointment on ${formatShortDate(range.sinceAppointment)})`

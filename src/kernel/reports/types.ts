@@ -117,6 +117,11 @@ export interface ReportDefinition {
   /** The heading when there is nothing in range, and the line under it. */
   emptyTitle: string;
   emptyBody: string;
+  /**
+   * Not a daily record: no count of days, no caveat about empty ones and no
+   * record-quality footer (ADR-052).
+   */
+  notDaily?: true;
 }
 
 export const REPORTS: Readonly<Record<string, ReportDefinition>> = {
@@ -151,6 +156,7 @@ export const REPORTS: Readonly<Record<string, ReportDefinition>> = {
     emptyBody:
       'Write down the next thing that happens, while it is fresh. Clinicians ask for ' +
       'examples, and a dated one from a fortnight ago is worth more than an impression.',
+    notDaily: true,
   },
 
   clinical: {
