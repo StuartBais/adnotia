@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { loadScenario } from '../../src/bench/scenario';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CRISIS_STRINGS, crisisPage } from '../../src/kernel/shell/crisis';
+import { CRISIS_LINES, CRISIS_STRINGS, crisisPage } from '../../src/kernel/shell/crisis';
 import { fitStep } from '../../src/bench/screens/focus';
 import * as model from '../../src/domains/tasks';
 import * as act from '../../src/app/actions';
@@ -75,6 +75,28 @@ describe('the crisis page (answers 15, 108 and 109)', () => {
       CRISIS_STRINGS.unchecked,
     ]);
     expect(paragraphs(m.container)).toContain(CRISIS_STRINGS.cannotHelp);
+  });
+
+  it('makes each line with a number one row that rings it, and says all of it', async () => {
+    const m = await opened();
+    const rows = [...m.container.querySelectorAll('ul.lines > li')];
+    expect(rows).toHaveLength(CRISIS_LINES.length);
+    rows.forEach((row, index) => {
+      const { where, who, contact, dial, note } = CRISIS_LINES[index]!;
+      // Nothing of the line stands outside what is pressed.
+      const [link, ...others] = [...row.children];
+      expect(others).toEqual([]);
+      expect(link!.getAttribute('href')).toBe(dial === undefined ? null : `tel:${dial}`);
+      expect(nameOf(link!)).toBe(
+        `${where}, ${who}, ${contact}${note === undefined ? '' : `. ${note}`}`,
+      );
+      expect(drawnText(link!)).toBe([where, who, contact, note].filter(Boolean).join(' '));
+    });
+    // Wide enough for a thumb that shakes, and lit under it.
+    const rule = (selector: RegExp) => SHEET.match(selector)?.[1] ?? '';
+    const height = /min-height:\s*(\d+)px/.exec(rule(/\.prose \.dial \{([^}]*)\}/));
+    expect(Number(height?.[1])).toBeGreaterThanOrEqual(56);
+    expect(SHEET).toMatch(/a\.dial\):active/);
   });
 
   it('sets the emergency numbers and the disclaimer in the reading role, not as a footnote', async () => {
