@@ -23,7 +23,6 @@ export const HINT_IDS = {
   rest: 'hint-rest',
   me: 'hint-me',
   meDraft: 'hint-me-draft',
-  inbox: 'hint-inbox',
   timer: 'hint-timer',
 } as const;
 
@@ -36,7 +35,6 @@ export function hints(): HTMLElement {
     h('span', { id: HINT_IDS.rest, text: HINT.showsRestOfToday }),
     h('span', { id: HINT_IDS.me, text: HINT.me }),
     h('span', { id: HINT_IDS.meDraft, text: HINT.meKeepsDraft }),
-    h('span', { id: HINT_IDS.inbox, text: HINT.opensNewest }),
     h('span', { id: HINT_IDS.timer, text: HINT.timerKeepsRunning }),
   );
 }
@@ -104,6 +102,8 @@ export interface DockProps {
     onStepDone: () => void;
     onPause: () => void;
     onResume: () => void;
+    /** The id of what says which clock Resume would stop, where one runs. */
+    ends?: string;
   };
   /** The capsule, on a place or a page. */
   capsule?: {
@@ -113,18 +113,13 @@ export interface DockProps {
     mode: 'button' | 'picture';
     onOpen: () => void;
   };
-  /**
-   * The present's own page: "⌃ Focus" in the capsule's slot, a white pill
-   * as long as the capsule (SPEC 5.8). Focus opens upward out of the page.
-   */
-  focusPill?: { onOpen: () => void };
   /** The Focus timer or a practice, in the capsule's slot (ADR-058). */
   clock?: ClockPillProps;
   /** Capture sits on light: the half drawer under it, or a white place. */
   captureOnLight: boolean;
   /** A draft is kept: a white dot at the disc's top right, and its name says so. */
   draftKept: boolean;
-  /** Only in Tasks and Focus: capture writes to its inbox (ADR-058). */
+  /** Only in Tasks and Focus: capture writes to it (ADR-058). */
   onCapture?: () => void;
 }
 
@@ -157,6 +152,7 @@ export function dock(props: DockProps): Built {
               // One spot that changes its word (SPEC 5.7c), so one id: a
               // rebuild after Pause or Resume gives focus back to it.
               id: 'b-pause',
+              'aria-describedby': props.present.ends,
               onclick: props.present.onResume,
             },
             icon('play', 20),
@@ -175,22 +171,6 @@ export function dock(props: DockProps): Built {
             icon('pause', 20),
             h('span', { class: 'pw', text: T.pause }),
           ),
-    );
-  } else if (props.focusPill) {
-    nodes.push(
-      h(
-        'button',
-        {
-          class: 'pill white dock-pill focuspill',
-          type: 'button',
-          id: 'b-focus',
-          'data-geo': 'focuspill',
-          'aria-describedby': HINT_IDS.opensFocus,
-          onclick: props.focusPill.onOpen,
-        },
-        icon('up', 20),
-        T.focus,
-      ),
     );
   } else if (props.capsule) {
     const built = capsule({
@@ -481,7 +461,7 @@ export interface HideUndo {
  * one spot. The left of the band is plain stone.
  *
  * For six seconds after Save, the band holds what the folded Next line would:
- * "Saved to the inbox" over the words at the left, and Undo at the right in
+ * "Saved in Tasks" over the words at the left, and Undo at the right in
  * place of "⌄ Hide", as Undo takes the place of "Rest of today ⌃" when
  * folded. The open drawer has no Next line, and Save has no row disc to fall
  * back on (undrawn: a proposal). The band is still Hide, by name and by tap.

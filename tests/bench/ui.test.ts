@@ -91,8 +91,8 @@ describe('the bar (SPEC 9.2)', () => {
     expect(node.className).toBe('bar bar-capsule is-paused is-frozen');
     patchBar(node, 'capsule', { state: 'over', p: 0, frozen: false });
     expect(node.className).toBe('bar bar-capsule is-over');
-    patchBar(node, 'capsule', { state: 'countUp', p: 7 / 60, frozen: false });
-    expect(node.className).toBe('bar bar-capsule is-countUp');
+    patchBar(node, 'capsule', { state: 'burn', p: 7 / 60, frozen: false });
+    expect(node.className).toBe('bar bar-capsule is-burn');
     expect(node.style.getPropertyValue('--p')).toBe('0.1167');
     expect(node.firstElementChild).toBe(fill);
   });

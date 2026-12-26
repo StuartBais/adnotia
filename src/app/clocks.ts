@@ -12,7 +12,7 @@ import type { Routine } from '../domains/routines';
 import { currentRun, nextStep } from '../domains/routines/place';
 import * as model from '../domains/tasks';
 import { pause } from './actions';
-import { putEntry, type Entry } from './entries';
+import { dropEntry, putEntry, type Entry } from './entries';
 import type { AppDomains, Clock } from './state';
 
 const MINUTE = 60_000;
@@ -142,4 +142,19 @@ export function pinned(state: AppDomains, now: Date): Pinned | undefined {
     at: steps.indexOf(step) + 1,
     of: steps.length,
   };
+}
+
+/**
+ * What oneThing did, taken back: Undo after a Start that stopped the clock leaves it
+ * running from when it began, with nothing written down about it. `before` is the state
+ * it was running in.
+ */
+export function clockAgain(state: AppDomains, before: AppDomains): AppDomains {
+  const { clock } = before.bench;
+  if (clock === undefined || state.bench.clock !== undefined || model.running(state.tasks)) {
+    return state;
+  }
+  const date = loggingDay(new Date(clock.startedAt));
+  const rest = clock.tool === 'timer' ? dropEntry(state, 'timer', date, clock.startedAt) : state;
+  return { ...rest, bench: { ...rest.bench, clock } };
 }

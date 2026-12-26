@@ -129,7 +129,7 @@ export interface WhenProps extends ShellProps {
 }
 
 const WHEN_ROWS: readonly { choice: WhenChoice; text: string }[] = [
-  { choice: 'none', text: T.whenNone },
+  { choice: 'none', text: T.noDate },
   { choice: 'today', text: T.whenToday },
   { choice: 'at', text: T.whenAt },
   { choice: 'tomorrow', text: T.whenTomorrow },

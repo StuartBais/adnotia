@@ -12,7 +12,7 @@
 // Like Today, what it is made of is fixed when it is built, and the ticker
 // moves the bar, the minutes and the spoken figures in place.
 
-import { focusFootParts, type NextLine } from '../../app/state';
+import { estimateOf, focusFootParts, type NextLine } from '../../app/state';
 import {
   SAY,
   T,
@@ -52,6 +52,8 @@ export const focusKey = (view: PresentView, back: string): unknown[] => [
   view.position?.number,
   view.position?.count,
   view.note,
+  // With one there is a bar.
+  estimateOf(view.task) !== undefined,
   view.steps.previousDone?.id,
   view.steps.previousDone?.title,
   view.steps.after?.title,
@@ -60,9 +62,8 @@ export const focusKey = (view: PresentView, back: string): unknown[] => [
 
 /**
  * The bar read alone (SPEC 11): a meter named "Time left", its value in the
- * minutes' own words. Used up, it is empty and says so; with no estimate it
- * counts up against an hour, as it is drawn. Counting up either way, nothing
- * is left, so it is named "Time", as its words say "so far".
+ * minutes' own words. Used up, it is empty and says so: nothing is left, so it
+ * is named "Time", as its words say "so far". With no estimate there is no bar.
  */
 export function meter(node: HTMLElement, minutes: SpokenMinutes): void {
   const set = (name: string, value: string) => {
@@ -83,9 +84,6 @@ export function meter(node: HTMLElement, minutes: SpokenMinutes): void {
       set('aria-valuetext', minutesSpoken(minutes));
       break;
     case 'countUp':
-      set('aria-valuemax', '60');
-      set('aria-valuenow', String(Math.min(minutes.soFar, 60)));
-      set('aria-valuetext', minutesSpoken(minutes));
       break;
   }
 }
@@ -145,10 +143,10 @@ export function focusScreen(
     meButton(actions.onMe, 'f-me'),
   );
 
-  // The context line, a heading: "Focus · Write the school email · step 2 of 3".
-  // Paused, "Paused" takes Focus's place, as it takes Now's on paused Today,
-  // so the task's name fits whole: "Paused · Write the school email · step 2
-  // of 3" (answer 17), or "Timer stopped" for a session the app closed. A row
+  // The context line, a heading: "Now · Write the school email · step 2 of 3".
+  // Paused, "Paused" takes Now's place, as it does on paused Today: "Paused ·
+  // Write the school email · step 2 of 3" (answer 17), or "Timer stopped" for a
+  // session the app closed. A row
   // whose title gives way: a longer one is still cut, and "step 2 of 3" keeps
   // its place, as the foot keeps its "in" part.
   const lead = paused ? view.lead : undefined;
@@ -158,7 +156,7 @@ export function focusScreen(
     h(
       'span',
       { class: 'fctx-shown', 'aria-hidden': 'true' },
-      lead === undefined ? h('b', { text: T.focus }) : h('b', { class: 'fctx-lead', text: lead }),
+      lead === undefined ? h('b', { text: T.now }) : h('b', { class: 'fctx-lead', text: lead }),
       rowSep(),
       h('span', { class: 'fctx-title', text: view.task.title }),
       ...(view.position
@@ -208,10 +206,12 @@ export function focusScreen(
     ? h('p', { class: 'fafter t-row' }, h('b', { text: T.afterThis }), ' ', after.title)
     : h('div', { class: 'fafter', 'aria-hidden': 'true' });
 
-  const theBar = bar('focus', live.bar);
-  theBar.removeAttribute('aria-hidden');
-  theBar.setAttribute('data-geo', 'f-bar');
-  meter(theBar, live.spoken.minutes);
+  const theBar = live.bar ? bar('focus', live.bar) : null;
+  if (theBar) {
+    theBar.removeAttribute('aria-hidden');
+    theBar.setAttribute('data-geo', 'f-bar');
+    meter(theBar, live.spoken.minutes);
+  }
 
   const minutes = minutesBlock(live);
   const side = paused
@@ -264,8 +264,10 @@ export function focusScreen(
     nodes: [header, body],
     patch(nextLive) {
       if (!nextLive) return;
-      patchBar(theBar, 'focus', nextLive.bar);
-      meter(theBar, nextLive.spoken.minutes);
+      if (theBar && nextLive.bar) {
+        patchBar(theBar, 'focus', nextLive.bar);
+        meter(theBar, nextLive.spoken.minutes);
+      }
       minutes.set(nextLive);
     },
   };

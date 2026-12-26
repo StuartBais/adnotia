@@ -280,6 +280,47 @@ describe('never', () => {
     holdsNothing(m, 'capture over a place, the capsule riding');
   });
 
+  it('says none of it as a full head is put down, or as one thing is taken back', async () => {
+    const m = await mount('2026-12-14T09:12:00', 'weeksAway');
+    press(m.container, 'Home');
+    press(m.container, /^My head is full/);
+    for (const title of ['Ring the surgery', 'Post the form', 'Batteries', 'Bins']) {
+      type(m, title);
+      press(m.container, 'Save');
+      said(m);
+      holdsNothing(m, `the sheet that keeps going, after ${title}`);
+    }
+    press(m.container, /^Undo: remove /);
+    said(m);
+    holdsNothing(m, 'the sheet that keeps going, one taken back');
+  });
+
+  it('says none of it of what was written down, or as one of it goes on today’s list', async () => {
+    const m = await mount('2026-12-14T09:12:00', 'weeksAway');
+    press(m.container, /^Today: /);
+    said(m);
+    holdsNothing(m, 'the day, after Today on a row');
+    press(m.container, /^Undo: remove /);
+    said(m);
+    holdsNothing(m, 'what was written down, after its Undo');
+  });
+
+  it('says none of it in Tasks while the Focus timer runs, or after Start stops it', async () => {
+    const m = await mount('2026-11-24T09:58:00', 'notStarted');
+    press(m.container, 'Tools');
+    press(m.container, /^Focus timer/);
+    press(m.container, 'Start');
+    settle(m);
+    toDay(m.container);
+    holdsNothing(m, 'the day, the timer running');
+    press(m.container, 'Start');
+    said(m);
+    holdsNothing(m, 'the day, after Start stopped the timer');
+    press(m.container, /^Undo start: /);
+    said(m);
+    holdsNothing(m, 'the day, the timer running again');
+  });
+
   it('says none of it after going back by Safari’s edge swipe', async () => {
     const m = await mount('2026-11-24T10:05:00', 'example');
     press(m.container, 'Me');
@@ -367,7 +408,7 @@ describe('never', () => {
     it(`says none of it in "${scenario}", in Tasks and on every task's page`, async () => {
       const m = await mount(at, scenario);
       toTasks(m.container);
-      for (const list of ['Inbox', 'Today', 'Coming up', 'Done']) {
+      for (const list of ['No date', 'Today', 'Coming up', 'Done']) {
         pressTab(m.container, list);
         holdsNothing(m, `Tasks › ${list}`);
         const rows = controls(m.container).filter(
@@ -478,7 +519,7 @@ describe('never', () => {
     m.clock.now = new Date('2026-11-24T10:40:00');
     vi.advanceTimersByTime(60_000);
     holdsNothing(m, 'the running task’s own page, its estimate used up');
-    press(m.container, 'Focus');
+    press(m.container, 'Full screen');
     press(m.container, 'Pause');
     press(m.container, 'Back to Tasks');
     holdsNothing(m, 'the paused task’s own page');

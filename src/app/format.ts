@@ -91,13 +91,11 @@ export const minutesLeft = (minutes: number): string => `${duration(minutes)} le
 /** "27 min so far". */
 export const minutesSoFar = (minutes: number): string => `${duration(minutes)} so far`;
 
-/** "of 25", the whole estimate beside the minutes left. */
-export const ofEstimate = (minutes: number): string =>
-  minutes < 60 ? `of ${whole(minutes)}` : `of ${duration(minutes)}`;
+/** "of 25 min", the whole estimate beside the minutes left. */
+export const ofEstimate = (minutes: number): string => `of ${duration(minutes)}`;
 
-/** "estimate 25", once the estimate is used up. */
-export const estimateWords = (minutes: number): string =>
-  minutes < 60 ? `estimate ${whole(minutes)}` : `estimate ${duration(minutes)}`;
+/** "estimate 25 min", once the estimate is used up. */
+export const estimateWords = (minutes: number): string => `estimate ${duration(minutes)}`;
 
 /** "3 steps", "1 step". */
 export const stepCount = (count: number): string => (count === 1 ? '1 step' : `${count} steps`);

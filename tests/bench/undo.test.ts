@@ -84,7 +84,9 @@ describe('each inverse puts back what its tap changed', () => {
     const done = act.stepDone(two, email.id, now);
     expect(top(done.state, EMAIL).doneAt).toBeDefined();
     expect(model.running(done.state.tasks)).toBeUndefined();
-    expect(done.undo?.lines).toEqual({ line1: 'Step done', line2: 'Read it once and send' });
+    // It is the task that is done, whatever its last step was called.
+    expect(done.undo?.lines).toEqual({ line1: 'Done', line2: EMAIL });
+    expect(done.undo?.name).toBe(`Undo done: ${EMAIL}`);
     const back = done.undo!.inverse(done.state, later(now, 4));
     expect(top(back, EMAIL).doneAt).toBeUndefined();
     expect(stepOf(back, 'Read it once and send').doneAt).toBeUndefined();
@@ -214,13 +216,13 @@ describe('each inverse puts back what its tap changed', () => {
     expect(saved.undo!.inverse(back, now)).toEqual(back);
   });
 
-  it('Save to the inbox: no date, said in SPEC 5.5’s words; nothing from an empty field', () => {
+  it('Save with no date, said in SPEC 5.5’s words; nothing from an empty field', () => {
     const { state, now } = scene('example', TUE_1005);
     const saved = act.save(state, 'Ask Ana about Friday', 'inbox', now);
     expect(top(saved.state, 'Ask Ana about Friday').when).toEqual({ kind: 'none' });
-    expect(saved.announce).toBe('Saved to inbox');
-    expect(saved.undo?.lines.line1).toBe('Saved to the inbox');
-    expect(saved.undo?.name).toBe('Undo: remove Ask Ana about Friday from the inbox');
+    expect(saved.announce).toBe('Saved in Tasks');
+    expect(saved.undo?.lines.line1).toBe('Saved in Tasks');
+    expect(saved.undo?.name).toBe('Undo: remove Ask Ana about Friday from Tasks');
     expect(act.save(state, '   ', 'inbox', now)).toEqual({ state });
   });
 
@@ -421,11 +423,11 @@ describe('the Next line for six seconds (SPEC 9.8)', () => {
     expect(visibleText(m.container)).toContain('Nothing running');
     expect(m.container.dataset['drawer']).toBe('half');
     expect(handle(m).classList.contains('half')).toBe(true);
-    expect(handle(m).querySelector('.h-words')?.textContent).toBe('Step done');
+    expect(handle(m).querySelector('.h-words')?.textContent).toBe('Done');
     expect(handle(m).querySelector('svg')).toBeNull();
     // The second part is spoken, not drawn (answer 63's rule for one line).
-    expect(nameOf(handle(m))).toBe('Step done: Read it once and send. Rest of today');
-    press(m.container, 'Undo step done: Read it once and send');
+    expect(nameOf(handle(m))).toBe(`Done: ${EMAIL}. Rest of today`);
+    press(m.container, `Undo done: ${EMAIL}`);
     expect(said(m)).toBe('Undone. Now: Read it once and send');
     expect(model.running(stateOf(m).tasks)?.title).toBe(EMAIL);
     expect(m.container.dataset['drawer']).toBe('folded');
@@ -450,9 +452,9 @@ describe('the Next line for six seconds (SPEC 9.8)', () => {
     type(m, 'Ask Ana about Friday');
     press(m.container, 'Save');
     expect(m.container.dataset['drawer']).toBe('half');
-    expect(handle(m).querySelector('.h-words')?.textContent).toBe('Saved to the inbox');
-    expect(nameOf(handle(m))).toBe('Saved to the inbox: Ask Ana about Friday. Rest of today');
-    expect(nameOf(id(m, 'b-undo')!)).toBe('Undo: remove Ask Ana about Friday from the inbox');
+    expect(handle(m).querySelector('.h-words')?.textContent).toBe('Saved in Tasks');
+    expect(nameOf(handle(m))).toBe('Saved in Tasks: Ask Ana about Friday. Rest of today');
+    expect(nameOf(id(m, 'b-undo')!)).toBe('Undo: remove Ask Ana about Friday from Tasks');
     // The pill is the handle's sibling: a button holds no button.
     expect(id(m, 'b-undo')!.parentElement).toBe(handle(m).parentElement);
     outlastUndo();

@@ -1,11 +1,12 @@
 // Tasks (design/lantern/SPEC.md section 5.6): one place, four lists.
 //
 // From the top: "Tasks" and Me in the header row; the switcher, sized to its
-// words, held still above the list so a long inbox never scrolls it away;
+// words, held still above the list so a long one never scrolls it away;
 // then the chosen list under its helper line.
 //
-// - Inbox: anything with no date, in the order it came in. It opens at its
-//   newest end (the app scrolls it there), and Save leaves it where it was.
+// - No date: anything with no date, in the order Tasks opens on it: what was
+//   planned or started on an earlier day, then the newest first. Each row has
+//   Today, which puts it on today's list in one tap.
 // - Today: the drawer's own list, the present in it carrying its Now tag, and
 //   what got done today under Done.
 // - Coming up and Done, which the board does not draw (plan G11): Coming up
@@ -33,11 +34,20 @@ export interface TasksActions {
   onRow: (id: string) => void;
   onTick: (id: string) => void;
   onUntick: (id: string) => void;
+  /** "Today", on a row with no date. */
+  onToday: (id: string) => void;
+  /** "⋯": on Home or off it, and Delete data. */
+  onMore: () => void;
 }
+
+/** What a row does, and "Today" where the list has it. */
+export type RowActions = Pick<TasksActions, 'onRow' | 'onTick' | 'onUntick'> & {
+  onToday?: (id: string) => void;
+};
 
 /** The four lists, in the switcher's order. */
 export const LISTS: readonly { list: TaskList; text: string }[] = [
-  { list: 'inbox', text: T.inbox },
+  { list: 'inbox', text: T.noDate },
   { list: 'today', text: T.today },
   { list: 'coming', text: T.comingUp },
   { list: 'done', text: T.done },
@@ -61,6 +71,17 @@ export function tasksScreen(
     { class: 'hdr' },
     backPill(actions.back, actions.onBack),
     h('h1', { class: 'place-title t-place', ...TITLE, text: T.tasks }),
+    h(
+      'button',
+      {
+        class: 'circ',
+        type: 'button',
+        id: 'b-more',
+        'aria-label': T.more,
+        onclick: actions.onMore,
+      },
+      icon('more', 24),
+    ),
     meButton(actions.onMe),
   );
   const body = h(
@@ -94,7 +115,7 @@ export function tasksScreen(
 }
 
 /**
- * The switcher (SPEC 9.6): a tab list, so it reads "Inbox, selected, 1 of 4".
+ * The switcher (SPEC 9.6): a tab list, so it reads "No date, selected, 1 of 4".
  * Each part is its word at 700 with the same room either side, which the
  * stylesheet gives by sharing what is left of the track equally; the thumb
  * and the weight say which is chosen, never the fill alone. The arrow keys
@@ -144,7 +165,7 @@ function switcher(current: TaskList, onList: (list: TaskList) => void): HTMLElem
 }
 
 const HELP: Record<TaskList, string> = {
-  inbox: T.inboxWaits,
+  inbox: T.noDateWaits,
   today: '',
   coming: T.comingUpHelp,
   done: T.doneHelp,
@@ -153,8 +174,11 @@ const HELP: Record<TaskList, string> = {
 function listNodes(view: TasksView, actions: TasksActions): Node[] {
   const help = view.list === 'today' ? (view.empty ? `${T.nothingPlanned}.` : '') : HELP[view.list];
   const nodes: Node[] = help ? [h('p', { class: 'helper t-meta', text: help })] : [];
+  // Only what has no date can be given today's.
+  const { onToday, ...plain } = actions;
+  const each: RowActions = view.list === 'inbox' ? { ...plain, onToday } : plain;
   const rows = (items: readonly TaskRow[]) =>
-    h('ul', {}, ...items.map((row) => taskRow(row, actions)));
+    h('ul', {}, ...items.map((row) => taskRow(row, each)));
   switch (view.list) {
     case 'inbox':
     case 'done':
@@ -223,9 +247,10 @@ function rowLabel(row: TaskRow): string {
  * title line. The second line, in muted (ash on charcoal): the time in
  * Coming up, the steps still to do, the minutes with their track, or with
  * none of those the start of the note after its glyph. Never when it was
- * added, never how long it has waited.
+ * added, never how long it has waited. With Today at its right, a title takes
+ * two lines before it is cut.
  */
-function taskRow(row: TaskRow, actions: TasksActions): HTMLElement {
+export function taskRow(row: TaskRow, actions: RowActions): HTMLElement {
   const parts: (Node | string)[] = [];
   // Word spaces either side of each "·" for whatever reads the text; the row
   // is a flex line, which draws none of them.
@@ -240,9 +265,13 @@ function taskRow(row: TaskRow, actions: TasksActions): HTMLElement {
     parts.push(icon('note', 12), ' ', h('span', { class: 'nt', text: row.note }));
   }
   const second = parts.length > 0 ? h('small', { 'aria-hidden': 'true' }, ...parts) : null;
+  const { onToday } = actions;
   return h(
     'li',
-    { class: `row rrow${second ? ' two' : ''}${row.done ? ' done' : ''}`, 'data-row': true },
+    {
+      class: `row rrow${second ? ' two' : ''}${row.done ? ' done' : ''}${onToday ? ' plan' : ''}`,
+      'data-row': true,
+    },
     // The row first, then its ring: the order they are read and reached in
     // (SPEC 11). The ring is drawn at the left whatever its place here.
     h(
@@ -279,5 +308,15 @@ function taskRow(row: TaskRow, actions: TasksActions): HTMLElement {
           },
           icon('ring', 24),
         ),
+    onToday && !row.done
+      ? h('button', {
+          class: 'pill ash p44 today',
+          type: 'button',
+          id: `d-${row.id}`,
+          'aria-label': say.planToday(row.title),
+          text: T.today,
+          onclick: () => onToday(row.id),
+        })
+      : null,
   );
 }

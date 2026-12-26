@@ -85,11 +85,11 @@ describe('1 · Today, running (SPEC 5.1)', () => {
       'Tuesday 24 November',
       'Now',
       'step 2 of 3',
-      'Focus',
+      'Full screen',
       'Write the school email',
       'Write the question',
       '18 min left',
-      'of 25',
+      'of 25 min',
       'ends 10:23',
       'Note',
       'When is the permission slip due?',
@@ -105,7 +105,7 @@ describe('1 · Today, running (SPEC 5.1)', () => {
   it('is one button that opens focus, named in SPEC 11’s words', async () => {
     const m = await mount(TUE_1005);
     const block = button(m.container, LIT);
-    expect(hintOf(block)).toBe('Opens focus.');
+    expect(hintOf(block)).toBe('Opens full screen.');
   });
 
   it('holds Step done, Pause and capture on the dock line, and no capsule', async () => {
@@ -114,7 +114,7 @@ describe('1 · Today, running (SPEC 5.1)', () => {
     expect(id(m, 'b-stepdone')?.textContent).toBe('Step done');
     expect(nameOf(id(m, 'b-pause')!)).toBe('Pause');
     expect(nameOf(id(m, 'b-capture')!)).toBe('Write it down');
-    expect(hintOf(id(m, 'b-capture')!)).toBe('Goes to the inbox.');
+    expect(hintOf(id(m, 'b-capture')!)).toBe('Kept in Tasks.');
     expect(m.container.querySelector('.capsule')).toBeNull();
   });
 
@@ -193,22 +193,22 @@ describe('1 · Today, running (SPEC 5.1)', () => {
     advance(m, 20); // 27 minutes worked of 25
     const text = visibleText(m.container);
     expect(text).toContain('27 min so far');
-    expect(text).toContain('estimate 25');
+    expect(text).toContain('estimate 25 min');
     expect(text).not.toContain('ends');
     expect(text).not.toMatch(/\b0 min left/);
     expect(m.container.querySelector('.lit-block .bar')?.className).toBe('bar bar-today is-over');
-    expect(nameOf(id(m, 'b-lit')!)).toContain('27 minutes so far, estimate 25.');
+    expect(nameOf(id(m, 'b-lit')!)).toContain('27 minutes so far, estimate 25 minutes.');
   });
 
-  it('with no estimate: a length that grows, and the minutes so far', async () => {
+  it('with no estimate: no bar, and the minutes so far', async () => {
     const m = await mount(TUE_1005, 'example', (state) => ({
       ...state,
       tasks: model.setEstimate(state.tasks, emailOf(state).id, undefined),
     }));
     expect(visibleText(m.container)).toContain('7 min so far');
-    const bar = m.container.querySelector<HTMLElement>('.lit-block .bar')!;
-    expect(bar.className).toBe('bar bar-today is-countUp');
-    expect(Number(bar.style.getPropertyValue('--p'))).toBeCloseTo(7 / 60, 2);
+    // A bar is a share of an estimate, so with none there is nothing for it to show.
+    expect(m.container.querySelector('.lit-block .bar')).toBeNull();
+    expect(nameOf(id(m, 'b-lit')!)).toContain('7 minutes so far.');
   });
 
   it('says Done on the last step, and for a task with no steps', async () => {
@@ -363,7 +363,7 @@ describe('7c · Paused (SPEC 5.7c)', () => {
     const m = await mount(TUE_1005, 'clockLeftRunning');
     const text = visibleText(m.container);
     expect(text).toContain('Timer stopped');
-    expect(text).toContain('estimate 25');
+    expect(text).toContain('estimate 25 min');
     expect(text).not.toMatch(/\b0 min left/);
     expect(m.container.querySelector('.lit-block .bar')?.className).toBe(
       'bar bar-today is-over is-frozen',
@@ -378,7 +378,7 @@ describe('7c · Paused (SPEC 5.7c)', () => {
         scenario === 'clockLeftRunning' ? 'Timer stopped' : 'Paused',
       );
       expect(text, scenario).not.toContain('Nothing planned for today');
-      if (scenario === 'clockLeftRunning') expect(text).toContain('estimate 25');
+      if (scenario === 'clockLeftRunning') expect(text).toContain('estimate 25 min');
       else expect(text).toContain('18 min left');
       unmount();
     }
@@ -727,15 +727,68 @@ describe('7 · Nothing running (SPEC 5.7)', () => {
 });
 
 describe('7b · Nothing planned (SPEC 5.7b)', () => {
-  it('says only what is true now, and offers the inbox', async () => {
+  it('opens on what was written down, and says only what is true now', async () => {
     const m = await mount(MON_0912, 'weeksAway');
     const text = visibleText(m.container);
     expect(text).toContain('Monday 14 December');
-    expect(text).toContain('Nothing planned for today');
-    expect(text).toContain('Anything without a date is in the inbox.');
+    expect(m.container.querySelector('.screen h1')?.textContent).toBe('What you wrote down');
+    expect(text).not.toContain('Nothing planned for today');
     expect(text).not.toContain('Nothing running');
-    expect(hintOf(button(m.container, 'Open the inbox'))).toBe('Opens at the newest items.');
-    expect(m.container.querySelector('.screen')?.getAttribute('data-lamp')).toBe('planned');
+    // The lamp is behind the first of them, as it is behind the first of today's.
+    expect(m.container.querySelector('.screen')?.getAttribute('data-lamp')).toBe('idle');
+  });
+
+  it('lists the first three, and what had a day or was started before the rest', async () => {
+    const m = await mount(MON_0912, 'weeksAway');
+    const had = stateOf(m).bench.dated!;
+    const shown = [...m.container.querySelectorAll('.written .rowbtn')].map((row) =>
+      row.id.replace(/^r-/, ''),
+    );
+    expect(shown).toHaveLength(3);
+    for (const one of shown) expect(had).toContain(one);
+    // Nothing on the page says why they are first.
+    expect(visibleText(m.container)).not.toMatch(/planned|moved|missed|late|ago|yesterday/i);
+    unmount();
+
+    // One that was started and never had a day, among others written after it.
+    const again = await mount(MON_0912, 'empty', (state, now) => {
+      let tasks: AppDomains['tasks'] = [];
+      for (const title of ['One', 'Two', 'Three', 'Four']) {
+        tasks = model.capture(tasks, title, new Date(now.getTime() - 86_400_000 + tasks.length));
+      }
+      const one = tasks.find((task) => task.title === 'One')!;
+      tasks = tasks.map((task) =>
+        task === one
+          ? {
+              ...task,
+              sessions: [{ start: '2026-12-13T09:00:00.000Z', stop: '2026-12-13T09:05:00.000Z' }],
+            }
+          : task,
+      );
+      return { ...state, tasks };
+    });
+    expect(
+      [...again.container.querySelectorAll('.written .rt')].map((row) => row.textContent),
+    ).toEqual(['One', 'Four', 'Three']);
+  });
+
+  it('Today on a row plans it: the page is then the first on today’s list, with Start', async () => {
+    const m = await mount(MON_0912, 'weeksAway');
+    const row = m.container.querySelector<HTMLElement>('.written .today')!;
+    const task = stateOf(m).tasks.find((one) => `d-${one.id}` === row.id)!;
+    expect(row.textContent).toBe('Today');
+    expect(nameOf(row)).toBe(`Today: ${task.title}`);
+    row.focus();
+    row.click();
+    expect(titled(stateOf(m), task.title).when).toEqual({ kind: 'anytime', date: '2026-12-14' });
+    expect(said(m)).toBe(`On today's list: ${task.title}`);
+    expect(visibleText(m.container)).toContain("First on today's list");
+    expect(id(m, 'b-start')).not.toBeNull();
+    expect(document.activeElement).toBe(id(m, 'b-idle'));
+    // Undo puts back what was there: no date, and first in the list as it was.
+    press(m.container, `Undo: remove ${task.title} from today's list`);
+    expect(titled(stateOf(m), task.title)).toEqual(task);
+    expect(m.container.querySelector('.written .today')?.id).toBe(row.id);
   });
 
   it('rests the drawer at its lip: no grabber, no words, not read', async () => {
@@ -747,40 +800,54 @@ describe('7b · Nothing planned (SPEC 5.7b)', () => {
     expect(id(m, 'b-handle')).toBeNull();
   });
 
-  it('offers two choices, and reads them in SPEC 11’s order', async () => {
+  it('offers three choices, the list being one, and reads them in order', async () => {
     const m = await mount(MON_0912, 'weeksAway');
-    expect(choices(m.container)).toBe(2);
+    expect(choices(m.container)).toBe(3);
     expect(readingOrder(m.container)).toEqual([
       HEADER[0]!,
       'Monday 14 December',
       ...HEADER.slice(1),
-      'Nothing planned for today',
-      'Anything without a date is in the inbox.',
-      'Open the inbox',
+      'What you wrote down',
+      ...['Sort the recycling', 'Post the birthday card', 'Back up the photos'].flatMap((title) => [
+        title,
+        `Mark done: ${title}`,
+        `Today: ${title}`,
+      ]),
+      'See all',
       'Write it down',
       ...TABS,
     ]);
   });
 
-  it('opens the inbox on Tasks', async () => {
+  it('See all opens Tasks on what has no date, and only where there is more to see', async () => {
     const m = await mount(MON_0912, 'weeksAway');
-    press(m.container, 'Open the inbox');
+    press(m.container, 'See all');
     expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     expect(m.container.querySelector('h1')?.textContent).toBe('Tasks');
+    expect(id(m, 'l-inbox')?.getAttribute('aria-selected')).toBe('true');
+    unmount();
+    const few = await mount(MON_0912, 'empty', (state, now) => ({
+      ...state,
+      tasks: model.capture([], 'Ring the dentist', now),
+    }));
+    expect(few.container.querySelector('.written h1')).not.toBeNull();
+    expect(id(few, 'b-seeall')).toBeNull();
   });
 
-  it('lands focus on the Tasks title, never on the page, when the inbox opens from the keyboard', async () => {
+  it('lands focus on the Tasks title, never on the page, when the list opens from the keyboard', async () => {
     const m = await mount(MON_0912, 'weeksAway');
-    button(m.container, 'Open the inbox').focus();
-    press(m.container, 'Open the inbox');
+    button(m.container, 'See all').focus();
+    press(m.container, 'See all');
     expect(document.activeElement).not.toBe(document.body);
     expect(document.activeElement).toBe(m.container.querySelector('.screen h1'));
   });
 
-  it('is the same with nothing at all', async () => {
+  it('says so with nothing at all, and offers to write one thing', async () => {
     const m = await mount(TUE_1005, 'empty');
     expect(visibleText(m.container)).toContain('Nothing planned for today');
     expect(m.container.dataset['drawer']).toBe('lip');
+    expect(id(m, 'b-write')).not.toBeNull();
+    expect(visibleText(m.container)).not.toMatch(/inbox/i);
   });
 });
 
@@ -828,7 +895,7 @@ describe('2 · The rest of today, the drawer open (SPEC 5.2)', () => {
     const m = await opened();
     const capsule = button(m.container, CAPSULE);
     expect(capsule.classList.contains('lift')).toBe(false);
-    expect(hintOf(capsule)).toBe('Opens focus.');
+    expect(hintOf(capsule)).toBe('Opens full screen.');
     expect(id(m, 'b-capture')?.classList.contains('on-light')).toBe(true);
     expect(id(m, 'b-stepdone')).toBeNull();
     expect(() => button(m.container, 'Pause')).toThrow();
@@ -1198,7 +1265,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
       hintOf(group),
     ]);
     expect(hints).toEqual([
-      ['Background', 'The day in Tasks, and Focus, stay charcoal.'],
+      ['Background', 'The day in Tasks, and its full screen, stay charcoal.'],
       ['List what got done today', 'In Tasks, under what is left of today.'],
       ['Motion', 'Reduced keeps things from sliding and growing, whatever the phone is set to.'],
     ]);
@@ -1308,7 +1375,7 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     expect(ABOUT.leftOut).toMatch(/type and layout follow the phone’s text size/);
     expect(ABOUT.leftOut).toMatch(/needs a connection to open/);
     // And Safari's page zoom past 150% on every screen but three (answer 23).
-    expect(ABOUT.zoom).toMatch(/Today, Focus and capture can be used up to 200%/);
+    expect(ABOUT.zoom).toMatch(/Today, its full screen and capture can be used up to 200%/);
     expect(ABOUT.zoom).toMatch(/Past 150% the other screens crowd/);
     // Every scenario, "Start empty" among them, last.
     const names = readingOrder(m.container);
@@ -1658,7 +1725,7 @@ describe('the Now capsule (SPEC 4)', () => {
     expect(nameOf(capsule)).toBe(
       'Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23.',
     );
-    expect(hintOf(capsule)).toBe('Opens focus.');
+    expect(hintOf(capsule)).toBe('Opens full screen.');
     expect(capsule.querySelector('.c1')?.textContent).toBe('NowWrite the question');
     expect(capsule.querySelector('.c2')?.textContent).toBe('18 min left·Write the school email');
     expect(capsule.querySelector('.bar')?.className).toBe('bar bar-capsule is-burn');
@@ -1684,10 +1751,10 @@ describe('the Now capsule (SPEC 4)', () => {
     const capsule = capsuleOf(m)!;
     expect(capsule.querySelector('.c2 b')?.textContent).toBe('27 min so far');
     expect(capsule.querySelector('.bar')?.className).toBe('bar bar-capsule is-over');
-    expect(nameOf(capsule).endsWith('27 minutes so far, estimate 25.')).toBe(true);
+    expect(nameOf(capsule).endsWith('27 minutes so far, estimate 25 minutes.')).toBe(true);
   });
 
-  it('with no estimate, grows as one length', async () => {
+  it('with no estimate, has no bar', async () => {
     const m = await mount(TUE_1005, 'example', (state) => ({
       ...state,
       tasks: model.setEstimate(state.tasks, emailOf(state).id, undefined),
@@ -1695,7 +1762,7 @@ describe('the Now capsule (SPEC 4)', () => {
     press(m.container, 'Tools');
     const capsule = capsuleOf(m)!;
     expect(capsule.querySelector('.c2 b')?.textContent).toBe('7 min so far');
-    expect(capsule.querySelector('.bar')?.className).toBe('bar bar-capsule is-countUp');
+    expect(capsule.querySelector('.bar')).toBeNull();
   });
 
   it('paused: the word where Now was, the minutes in white', async () => {
@@ -1710,11 +1777,11 @@ describe('the Now capsule (SPEC 4)', () => {
     expect(nameOf(capsule).startsWith('Paused: Write the question')).toBe(true);
   });
 
-  it('paused with the estimate used up: "estimate 25" alone', async () => {
+  it('paused with the estimate used up: "estimate 25 min" alone', async () => {
     const m = await mount(TUE_1005, 'clockLeftRunning');
     toTasks(m.container);
     const capsule = capsuleOf(m)!;
-    expect(capsule.querySelector('.c2')?.textContent).toBe('estimate 25');
+    expect(capsule.querySelector('.c2')?.textContent).toBe('estimate 25 min');
     expect(capsule.querySelector('.tn')).toBeNull();
     expect(capsule.querySelector('.bar')?.className).toBe('bar bar-capsule is-over is-frozen');
   });
@@ -1908,7 +1975,7 @@ describe('the frame (SPEC 3)', () => {
     const text = visibleText(m.container);
     expect(m.container.querySelector('.screen h1')?.textContent).toBe(HOME.question);
     expect(text).toContain('Stopped');
-    expect(text).toContain('estimate 25');
+    expect(text).toContain('estimate 25 min');
     expect(text).not.toMatch(/45|away|ago/);
   });
 
@@ -2020,9 +2087,9 @@ describe('4 · Focus (SPEC 5.4)', () => {
   it('says what it is in ash above the step, the bar edge to edge, +5 min beside the minutes', async () => {
     const m = await focused();
     const layer = layerOf(m);
-    expect(layer.querySelector('.fctx')?.textContent).toContain('Focus');
+    expect(layer.querySelector('.fctx')?.textContent).toContain('Now');
     expect(readText(layer.querySelector('.fctx')!)).toBe(
-      'Focus, Write the school email, step 2 of 3',
+      'Now, Write the school email, step 2 of 3',
     );
     expect(layer.querySelector('.fdone-t')?.textContent).toBe('Find the school address');
     expect(id(m, 'f-step')?.textContent).toContain('Write the question');
@@ -2036,7 +2103,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(bar.getAttribute('aria-valuemax')).toBe('25');
     const minutes = layer.querySelector('.fmins')!;
     expect(minutes.querySelector('strong')?.textContent).toBe('18 min left');
-    expect(minutes.querySelector('.rest')?.textContent).toBe('of 25 · ends 10:23');
+    expect(minutes.querySelector('.rest')?.textContent).toBe('of 25 min · ends 10:23');
     expect(id(m, 'f-five')?.textContent).toBe('+5 min');
     expect(nameOf(id(m, 'f-five')!)).toBe('Add 5 minutes');
     expect(layer.querySelector('.fnote')?.textContent).toContain(
@@ -2058,9 +2125,9 @@ describe('4 · Focus (SPEC 5.4)', () => {
     const shown = layerOf(m).querySelector('.fctx-shown')!;
     // A row: the title is the part that gives way, and the count stands after it.
     const parts = [...shown.children].filter((part) => !part.classList.contains('sep'));
-    expect(parts.map((part) => part.textContent)).toEqual(['Focus', LONG, 'step 2 of 3']);
+    expect(parts.map((part) => part.textContent)).toEqual(['Now', LONG, 'step 2 of 3']);
     expect(parts[1]?.className).toBe('fctx-title');
-    expect(readText(layerOf(m).querySelector('.fctx')!)).toBe(`Focus, ${LONG}, step 2 of 3`);
+    expect(readText(layerOf(m).querySelector('.fctx')!)).toBe(`Now, ${LONG}, step 2 of 3`);
   });
 
   it('keeps Today’s three on the dock line, in Today’s places', async () => {
@@ -2091,7 +2158,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(readingOrder(m.container)).toEqual([
       'Back to Today',
       'Me',
-      'Focus, Write the school email, step 2 of 3',
+      'Now, Write the school email, step 2 of 3',
       'Undo step done: Find the school address',
       'Now: Write the question',
       'After this: Read it once and send',
@@ -2122,15 +2189,15 @@ describe('4 · Focus (SPEC 5.4)', () => {
     );
   });
 
-  it('turns into the used-up form in place: "27 min so far" over "estimate 25", the outline', async () => {
+  it('turns into the used-up form in place: "27 min so far" over "estimate 25 min", the outline', async () => {
     const m = await focused();
     advance(m, 20);
     const layer = layerOf(m);
     expect(layer.querySelector('.fmins strong')?.textContent).toBe('27 min so far');
-    expect(layer.querySelector('.fmins .rest')?.textContent).toBe('estimate 25');
+    expect(layer.querySelector('.fmins .rest')?.textContent).toBe('estimate 25 min');
     expect(layer.querySelector('.bar')?.className).toBe('bar bar-focus is-over');
     expect(layer.querySelector('.bar')?.getAttribute('aria-valuetext')).toBe(
-      '27 minutes so far, estimate 25',
+      '27 minutes so far, estimate 25 minutes',
     );
     // Nothing is left to name: the meter is the time, as its words are.
     expect(nameOf(layer.querySelector('.bar')!)).toBe('Time');
@@ -2143,7 +2210,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(emailOf(stateOf(m)).estimateMinutes).toBe(30);
     expect(said(m)).toBe('23 of 30 minutes left, ends 10:28');
     expect(layerOf(m).querySelector('.fmins strong')?.textContent).toBe('23 min left');
-    expect(layerOf(m).querySelector('.fmins .rest')?.textContent).toBe('of 30 · ends 10:28');
+    expect(layerOf(m).querySelector('.fmins .rest')?.textContent).toBe('of 30 min · ends 10:28');
   });
 
   it('+5 min over a used-up estimate starts from the minutes so far, so five are left', async () => {
@@ -2162,8 +2229,9 @@ describe('4 · Focus (SPEC 5.4)', () => {
     });
     press(m.container, /^Now: Write the question\. Step 2 of 3/);
     expect(layerOf(m).querySelector('.fmins strong')?.textContent).toBe('7 min so far');
-    expect(layerOf(m).querySelector('.bar')?.className).toBe('bar bar-focus is-countUp');
-    expect(nameOf(layerOf(m).querySelector('.bar')!)).toBe('Time');
+    expect(layerOf(m).querySelector('.bar')).toBeNull();
+    // With no meter to say it, the minutes are read as they stand.
+    expect(readingOrder(m.container)).toContain('7 minutes so far');
     press(m.container, 'Add 5 minutes');
     expect(nameOf(layerOf(m).querySelector('.bar')!)).toBe('Time left');
     expect(emailOf(stateOf(m)).estimateMinutes).toBe(12);
@@ -2218,12 +2286,12 @@ describe('4 · Focus (SPEC 5.4)', () => {
     const context = layer.querySelector('.fctx')!;
     expect(drawnText(context)).toBe('Paused · Write the school email · step 2 of 3');
     expect(context.querySelector('.fctx-lead')?.textContent).toBe('Paused');
-    expect(drawnText(context)).not.toContain('Focus');
+    expect(drawnText(context)).not.toContain('Now');
     expect(readText(context)).toBe('Paused, Write the school email, step 2 of 3');
     expect(readText(id(m, 'f-step')!)).toBe('Paused: Write the question');
     expect(layer.querySelector('.bar')?.className).toBe('bar bar-focus is-paused is-frozen');
     expect(layer.querySelector('.fmins strong')?.className).toContain('still');
-    expect(layer.querySelector('.fmins .rest')?.textContent).toBe('of 25');
+    expect(layer.querySelector('.fmins .rest')?.textContent).toBe('of 25 min');
     expect(visibleText(layer)).not.toContain('ends');
     expect(id(m, 'f-five')).toBeNull();
     expect(nameOf(id(m, 'f-aside')!)).toBe(ASIDE);
@@ -2265,11 +2333,11 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(readText(id(m, 'f-step')!)).toBe('Timer stopped: Write the question');
   });
 
-  it('opens paused with the estimate used up on the outline and "estimate 25"', async () => {
+  it('opens paused with the estimate used up on the outline and "estimate 25 min"', async () => {
     const m = await mount(TUE_1005, 'clockLeftRunning');
     press(m.container, /^Timer stopped: Write the question\./);
     const layer = layerOf(m);
-    expect(layer.querySelector('.fmins strong')?.textContent).toBe('estimate 25');
+    expect(layer.querySelector('.fmins strong')?.textContent).toBe('estimate 25 min');
     expect(layer.querySelector<HTMLElement>('.fmins .rest')?.hidden).toBe(true);
     expect(layer.querySelector('.bar')?.className).toBe('bar bar-focus is-over is-frozen');
     expect(visibleText(m.container)).not.toMatch(/\b0 min left/);
@@ -2309,7 +2377,7 @@ describe('4 · Focus (SPEC 5.4)', () => {
     settle(m);
     expect(said(m)).toBe(`Done: ${EMAIL}`);
     expect(m.container.dataset['focus']).toBeUndefined();
-    expect(button(m.container, 'Undo step done: Read it once and send')).toBeTruthy();
+    expect(button(m.container, `Undo done: ${EMAIL}`)).toBeTruthy();
     expect(m.container.dataset['drawer']).toBe('half');
   });
 
@@ -2333,8 +2401,8 @@ describe('4 · Focus (SPEC 5.4)', () => {
     expect(id(m, 'b-capsule')).toBeNull();
     const handle = id(m, 'b-handle')!;
     expect(document.activeElement).toBe(handle);
-    expect(handle.querySelector('.h-l1')?.textContent).toBe('Step done');
-    expect(button(m.container, 'Undo step done: Read it once and send')).toBeTruthy();
+    expect(handle.querySelector('.h-l1')?.textContent).toBe('Done');
+    expect(button(m.container, `Undo done: ${EMAIL}`)).toBeTruthy();
   });
 
   it('Escape closes it as "⌄ Today" does, unless the capture sheet over it takes the key', async () => {
@@ -2618,7 +2686,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
   const LIT = /^Now: Write the question\. Step 2 of 3/;
   const ASK = 'Ask Ana about Friday';
   const sheetOf = (m: Mounted) => m.container.querySelector<HTMLElement>('.sheet-layer')!;
-  const field = (m: Mounted) => id(m, 'c-field') as HTMLInputElement;
+  const field = (m: Mounted) => id(m, 'c-field') as HTMLTextAreaElement;
   const disc = (m: Mounted) => id(m, 'b-capture')!;
   /** History as it stands once the moves made by a close have landed (jsdom moves on its timers). */
   const depth = () => {
@@ -2676,14 +2744,14 @@ describe('5 · Capture (SPEC 5.5)', () => {
     for (const words of [
       'Write it down',
       'Close',
-      'Goes to the inbox with no date. Plan it later if you like.',
-      'Inbox',
+      'Kept in Tasks. It can wait there.',
+      'No date',
       'Today',
       'Save',
     ]) {
       expect(sheet).toContain(words);
     }
-    expect(nameOf(id(m, 'c-to-inbox')!)).toBe('Inbox');
+    expect(nameOf(id(m, 'c-to-inbox')!)).toBe('No date');
     expect(id(m, 'c-to-inbox')?.getAttribute('aria-checked')).toBe('true');
     expect(id(m, 'c-to-today')?.getAttribute('aria-checked')).toBe('false');
     expect(nameOf(m.container.querySelector('[role="radiogroup"]')!)).toBe('Where it goes');
@@ -2696,8 +2764,8 @@ describe('5 · Capture (SPEC 5.5)', () => {
       'Write it down',
       'Close',
       'Write it down',
-      'Goes to the inbox with no date. Plan it later if you like.',
-      'Inbox',
+      'Kept in Tasks. It can wait there.',
+      'No date',
       'Today',
       'Save',
       'Me',
@@ -2716,7 +2784,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     expect(document.activeElement).toBe(id(m, 'b-lit'));
   });
 
-  it('Save files the words in the inbox, drops the sheet, says so and goes back to the step', async () => {
+  it('Save files the words with no date, drops the sheet, says so and goes back to the step', async () => {
     const m = await captured();
     type(m, ASK);
     press(m.container, 'Save');
@@ -2724,13 +2792,13 @@ describe('5 · Capture (SPEC 5.5)', () => {
     const saved = titled(stateOf(m), ASK);
     expect(saved.when).toEqual({ kind: 'none' });
     expect(m.container.dataset['sheet']).toBeUndefined();
-    expect(said(m)).toBe('Saved to inbox');
+    expect(said(m)).toBe('Saved in Tasks');
     expect(document.activeElement).toBe(id(m, 'b-lit'));
-    // The Next line: "Saved to the inbox" over the words, with Undo at its right.
+    // The Next line: "Saved in Tasks" over the words, with Undo at its right.
     const handle = id(m, 'b-handle')!;
-    expect(drawnText(handle)).toContain('Saved to the inbox');
+    expect(drawnText(handle)).toContain('Saved in Tasks');
     expect(drawnText(handle)).toContain(ASK);
-    expect(nameOf(id(m, 'b-undo')!)).toBe(`Undo: remove ${ASK} from the inbox`);
+    expect(nameOf(id(m, 'b-undo')!)).toBe(`Undo: remove ${ASK} from Tasks`);
     // Nothing is kept: the words went where they were going.
     expect(stateOf(m).bench.drafts.capture).toBeUndefined();
     expect(nameOf(disc(m))).toBe('Write it down');
@@ -2826,7 +2894,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     expect(document.activeElement).toBe(field(m));
     expect(id(m, 'c-to-today')?.getAttribute('aria-checked')).toBe('true');
     expect(drawnText(sheetOf(m))).toContain("Goes on today's list, anytime.");
-    expect(drawnText(sheetOf(m))).not.toContain('Goes to the inbox');
+    expect(drawnText(sheetOf(m))).not.toContain('Kept in Tasks');
     // The choice is kept with the words.
     expect(stateOf(m).bench.drafts.capture).toEqual({ text: ASK, to: 'today' });
     press(m.container, 'Save');
@@ -2835,7 +2903,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     expect(drawnText(id(m, 'b-handle')!)).toContain("Saved to today's list");
   });
 
-  it('moves between Inbox and Today with the arrow keys, keeping focus on the switch', async () => {
+  it('moves between No date and Today with the arrow keys, keeping focus on the switch', async () => {
     const m = await captured();
     id(m, 'c-to-inbox')!.focus();
     id(m, 'c-to-inbox')!.dispatchEvent(
@@ -2859,7 +2927,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
     const m = await captured();
     type(m, ASK);
     press(m.container, 'Save');
-    press(m.container, `Undo: remove ${ASK} from the inbox`);
+    press(m.container, `Undo: remove ${ASK} from Tasks`);
     expect(inboxTitles(m)).not.toContain(ASK);
     expect(m.container.dataset['sheet']).toBe('today');
     expect(document.activeElement).toBe(field(m));
@@ -3042,8 +3110,8 @@ describe('5 · Capture (SPEC 5.5)', () => {
       expect(m.container.dataset['focus']).toBe('open');
       expect(document.activeElement).toBe(id(m, 'f-step'));
       expect(id(m, 'f-step')?.textContent).toContain('Write the question');
-      expect(drawnText(id(m, 'f-foot')!)).toBe(`Saved to the inbox · ${ASK}`);
-      expect(nameOf(id(m, 'b-undo')!)).toBe(`Undo: remove ${ASK} from the inbox`);
+      expect(drawnText(id(m, 'f-foot')!)).toBe(`Saved in Tasks · ${ASK}`);
+      expect(nameOf(id(m, 'b-undo')!)).toBe(`Undo: remove ${ASK} from Tasks`);
       // Back on the step with no ring round it.
       expect(id(m, 'f-step')?.dataset['quiet']).toBe('');
     });
@@ -3103,7 +3171,7 @@ describe('5 · Capture (SPEC 5.5)', () => {
       press(m.container, 'Save');
       expect(document.activeElement).toBe(id(m, 'b-capture'));
       expect(id(m, 'b-capture')?.dataset['quiet']).toBe('');
-      expect(drawnText(id(m, 'b-handle')!)).toContain('Saved to the inbox');
+      expect(drawnText(id(m, 'b-handle')!)).toContain('Saved in Tasks');
     });
 
     it('over the open drawer: Me above the sheet is the drawer’s, and closing keeps the drawer open', async () => {
@@ -3128,21 +3196,21 @@ describe('5 · Capture (SPEC 5.5)', () => {
       // Exactly where the person was: the drawer open, focus on the disc.
       expect(m.container.dataset['drawer']).toBe('open');
       expect(document.activeElement).toBe(id(m, 'b-capture'));
-      expect(said(m)).toBe('Saved to inbox');
+      expect(said(m)).toBe('Saved in Tasks');
       // The open drawer has no Next line: its Hide band holds the six seconds,
-      // "Saved to the inbox" over the words, Undo where "⌄ Hide" was.
+      // "Saved in Tasks" over the words, Undo where "⌄ Hide" was.
       const hide = id(m, 'b-hide')!;
       expect(nameOf(hide)).toBe('Hide the rest of today');
-      expect(hide.querySelector('.h-l1')?.textContent).toBe('Saved to the inbox');
+      expect(hide.querySelector('.h-l1')?.textContent).toBe('Saved in Tasks');
       expect(hide.querySelector('.h-title')?.textContent).toBe(ASK);
       expect(drawnText(hide)).not.toContain('Hide');
       const undo = id(m, 'b-undo')!;
       expect(undo.closest('.foot')).not.toBeNull();
-      expect(nameOf(undo)).toBe(`Undo: remove ${ASK} from the inbox`);
+      expect(nameOf(undo)).toBe(`Undo: remove ${ASK} from Tasks`);
       expect(m.container.querySelectorAll('#b-undo')).toHaveLength(1);
       // Read after Hide, as the folded handle's Undo is read after the handle.
       const order = readingOrder(m.container);
-      expect(order.indexOf(`Undo: remove ${ASK} from the inbox`)).toBe(
+      expect(order.indexOf(`Undo: remove ${ASK} from Tasks`)).toBe(
         order.indexOf('Hide the rest of today') + 1,
       );
       // The band is still Hide.
@@ -3219,20 +3287,20 @@ const page = (m: Mounted) => m.container.querySelector<HTMLElement>('.screen')!;
 
 describe('6a and 6b · Tasks (SPEC 5.6)', () => {
   const INBOX = [
-    'Birthday present for Mum',
-    'Cancel the gym trial',
-    'Ask about the boiler quote',
-    'Look into swimming lessons',
-    'Return the library books',
     'Fix the bike light',
+    'Return the library books',
+    'Look into swimming lessons',
+    'Ask about the boiler quote',
+    'Cancel the gym trial',
+    'Birthday present for Mum',
   ];
 
-  it('opens on the inbox: the switcher, its helper line, and what has no date in the order it came', async () => {
+  it('opens on what has no date: the switcher, its helper line, and the newest first', async () => {
     const m = await mount(TUE_1005);
     toTasks(m.container);
     expect(m.container.querySelector('h1')?.textContent).toBe('Tasks');
     expect(switcherOf(m)).toEqual([
-      ['Inbox', 'true'],
+      ['No date', 'true'],
       ['Today', 'false'],
       ['Coming up', 'false'],
       ['Done', 'false'],
@@ -3250,14 +3318,14 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
     });
     expect(second).toEqual([
       '',
-      '2 steps',
-      'Thursday or Friday morning',
-      '3 steps · 30 min',
       '15 min',
+      '3 steps · 30 min',
+      'Thursday or Friday morning',
+      '2 steps',
       '',
     ]);
     const tracks = [...m.container.querySelectorAll<HTMLElement>('.screen .dur .m')];
-    expect(tracks.map((track) => track.style.width)).toEqual(['45px', '22.5px']);
+    expect(tracks.map((track) => track.style.width)).toEqual(['22.5px', '45px']);
     expect(nameOf(id(m, 'r-' + titled(stateOf(m), 'Look into swimming lessons').id)!)).toBe(
       'Look into swimming lessons, 3 steps, 30 minutes',
     );
@@ -3271,22 +3339,25 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
     toTasks(m.container);
     expect(choices(m.container)).toBe(4);
     const order = readingOrder(m.container);
-    expect(order.slice(0, 8)).toEqual([
+    expect(order.slice(0, 9)).toEqual([
       'Back to Today',
       'Tasks',
+      'More',
       'Me',
-      'Inbox',
+      'No date',
       'Today',
       'Coming up',
       'Done',
       'Anything with no date waits here.',
     ]);
-    expect(order.slice(8, 12)).toEqual([
-      // "Each a row button and a ring": the name first, then its tick.
-      'Birthday present for Mum',
-      'Mark done: Birthday present for Mum',
-      'Cancel the gym trial, 2 steps',
-      'Mark done: Cancel the gym trial',
+    expect(order.slice(9, 15)).toEqual([
+      // "Each a row button and a ring": the name first, then its tick, then Today.
+      'Fix the bike light',
+      'Mark done: Fix the bike light',
+      'Today: Fix the bike light',
+      'Return the library books, 15 minutes',
+      'Mark done: Return the library books',
+      'Today: Return the library books',
     ]);
     expect(order.slice(-6)).toEqual([
       'Now: Write the question, step 2 of 3 of Write the school email. 18 of 25 minutes left, ends 10:23.',
@@ -3307,34 +3378,34 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
     id(m, 'l-today')!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
     );
-    expect(switcherOf(m)[0]).toEqual(['Inbox', 'true']);
+    expect(switcherOf(m)[0]).toEqual(['No date', 'true']);
   });
 
-  it('opens the inbox at its newest end, every time, and Save leaves it where it was', async () => {
+  it('opens what has no date at its top, every time, and Save leaves it where it was', async () => {
     const tall = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(900);
     try {
       const m = await mount(TUE_1005);
       const list = () => m.container.querySelector<HTMLElement>('[data-scroll-key="tasks-inbox"]')!;
       toTasks(m.container);
-      expect(list().scrollTop).toBe(900);
+      expect(list().scrollTop).toBe(0);
       list().scrollTop = 300;
       press(m.container, 'Write it down');
       type(m, 'Ask Ana about Friday');
       press(m.container, 'Save');
-      expect(rowTitles(m).at(-1)).toBe('Ask Ana about Friday');
+      expect(rowTitles(m)[0]).toBe('Ask Ana about Friday');
       expect(list().scrollTop).toBe(300);
       // A row opened and back: the list where it was.
       press(m.container, 'Fix the bike light');
       press(m.container, 'Back to Tasks');
       expect(list().scrollTop).toBe(300);
-      // Opened again: the newest end.
+      // Opened again: the top, where the newest is.
       toDay(m.container);
       toTasks(m.container);
-      expect(list().scrollTop).toBe(900);
+      expect(list().scrollTop).toBe(0);
+      list().scrollTop = 300;
       pressTab(m.container, 'Done');
-      list;
-      pressTab(m.container, 'Inbox');
-      expect(list().scrollTop).toBe(900);
+      pressTab(m.container, 'No date');
+      expect(list().scrollTop).toBe(0);
     } finally {
       tall.mockRestore();
     }
@@ -3355,8 +3426,8 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
     press(m.container, 'Mark done: Fix the bike light');
     // Opened again, the list holds only what is not done.
     pressTab(m.container, 'Today');
-    pressTab(m.container, 'Inbox');
-    expect(rowTitles(m)).toEqual(INBOX.slice(0, 5));
+    pressTab(m.container, 'No date');
+    expect(rowTitles(m)).toEqual(INBOX.slice(1));
   });
 
   it('opens a row’s page pushed on Tasks, which stays current', async () => {
@@ -3367,7 +3438,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
     expect(id(m, 't-home')?.getAttribute('aria-current')).toBe('page');
     expect(nameOf(id(m, 'b-back')!)).toBe('Back to Tasks');
     press(m.container, 'Back to Tasks');
-    expect(switcherOf(m)[0]).toEqual(['Inbox', 'true']);
+    expect(switcherOf(m)[0]).toEqual(['No date', 'true']);
   });
 
   it('Today: the drawer’s list, the present in it with its Now tag, and what got done under Done', async () => {
@@ -3492,7 +3563,7 @@ describe('6a and 6b · Tasks (SPEC 5.6)', () => {
     // Ticked again, it keeps its place rather than jumping to the top.
     expect(rowTitles(m)).toEqual(['Fix the bike light', 'Bins out']);
     press(m.container, 'Undo done: Fix the bike light');
-    pressTab(m.container, 'Inbox');
+    pressTab(m.container, 'No date');
     pressTab(m.container, 'Done');
     expect(rowTitles(m)).toEqual(['Bins out']);
   });
@@ -3668,7 +3739,7 @@ describe('8 · The running task’s own page (SPEC 5.8)', () => {
     return m;
   }
 
-  it('is lit: the meta line, the bar row, the steps on the rail, the note, and Focus on the dock line', async () => {
+  it('is lit: the meta line, the bar row, Full screen, the steps on the rail, the note, and Step done and Pause', async () => {
     const m = await own();
     expect(m.container.dataset['ground']).toBe('present');
     expect(id(m, 'p-title')?.textContent).toBe(EMAIL);
@@ -3683,22 +3754,25 @@ describe('8 · The running task’s own page (SPEC 5.8)', () => {
     expect(drawnText(m.container.querySelector('.rail li.current .s')!)).toBe(
       'Write the question Now',
     );
-    expect(drawnText(id(m, 'p-note')!)).toBe('Note When is the permission slip due?');
+    expect(drawnText(id(m, 'p-notetext')!)).toBe('Note When is the permission slip due?');
     expect(m.container.querySelector('.capsule')).toBeNull();
-    expect(drawnText(id(m, 'b-focus')!)).toBe('Focus');
-    expect(hintOf(id(m, 'b-focus')!)).toBe('Opens focus.');
+    expect(drawnText(id(m, 'b-focus')!)).toBe('Full screen');
+    expect(hintOf(id(m, 'b-focus')!)).toBe('Opens full screen.');
+    // The two it needs are where Today has them, so it is done from here.
+    expect(nameOf(id(m, 'b-stepdone')!)).toBe('Step done: Write the question');
+    expect(nameOf(id(m, 'b-pause')!)).toBe('Pause');
   });
 
-  it('keeps the band behind "Focus", so a long page greys out above the pill and is not sliced by it', async () => {
+  it('keeps the band behind Step done and Pause, so a long page greys out above them and is not sliced', async () => {
     const m = await own();
     const band = m.container.querySelector('.fade')!;
     expect(band.hasAttribute('hidden')).toBe(false);
-    // Not under the open drawer, which covers the page, nor in Focus, which has no pill.
+    // Not under the open drawer, which covers the page, nor in Focus, which has none.
     press(m.container, /^Next/);
     expect(band.hasAttribute('hidden')).toBe(true);
     press(m.container, 'Hide the rest of today');
     expect(band.hasAttribute('hidden')).toBe(false);
-    press(m.container, 'Focus');
+    press(m.container, 'Full screen');
     expect(band.hasAttribute('hidden')).toBe(true);
   });
 
@@ -3712,12 +3786,14 @@ describe('8 · The running task’s own page (SPEC 5.8)', () => {
       EMAIL,
       'Today, 25 minute estimate, 7 minutes so far',
       'Time left',
+      'Full screen',
       'Undo step done: Find the school address',
       'Now, step 2: Write the question',
       'Step 3: Read it once and send',
       'Add a step',
       'Note: When is the permission slip due?',
-      'Focus',
+      'Step done: Write the question',
+      'Pause',
       'Write it down',
       'Next, in 25 minutes: 10:30, Call the dentist. Rest of today',
       ...TABS,
@@ -3735,9 +3811,9 @@ describe('8 · The running task’s own page (SPEC 5.8)', () => {
     );
   });
 
-  it('opens Focus from "⌃ Focus", and focus comes back to it', async () => {
+  it('opens Focus from Full screen, and focus comes back to it', async () => {
     const m = await own();
-    press(m.container, 'Focus');
+    press(m.container, 'Full screen');
     expect(m.container.dataset['focus']).toBe('open');
     expect(nameOf(id(m, 'f-back')!)).toBe('Back to Tasks');
     press(m.container, 'Back to Tasks');
@@ -3928,7 +4004,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     expect(document.activeElement?.id).toBe('ts-title');
     expect(nameOf(m.container.querySelector('[role="dialog"]')!)).toBe('When');
     expect(radios(m)).toEqual([
-      ['No date (inbox)', 'false'],
+      ['No date', 'false'],
       ['Today, anytime', 'false'],
       ['Today at a time', 'true'],
       ['Tomorrow', 'false'],
@@ -4065,7 +4141,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     expect(radios(m)[1]).toEqual(['Today, anytime', 'true']);
     expect(id(m, 'w-date')).toBeNull();
     press(m.container, 'Pick a day');
-    press(m.container, 'No date (inbox)');
+    press(m.container, 'No date');
     expect(dentist(m).when).toEqual({ kind: 'none' });
     press(m.container, 'Today at a time');
     expect(dentist(m).when).toMatchObject({ kind: 'timed', date: '2026-11-24', time: '10:30' });
@@ -4184,7 +4260,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
   it('How long sets an estimate on anything not booked, and can unset it', async () => {
     const m = await opened();
     press(m.container, /^When: /);
-    press(m.container, 'No date (inbox)');
+    press(m.container, 'No date');
     // Its slot's length goes with it, as its estimate.
     expect(id(m, 'w-length')?.textContent).toBe('10 min');
     expect(dentist(m).estimateMinutes).toBe(10);
@@ -4290,7 +4366,7 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     const gym = titled(stateOf(m), 'Cancel the gym trial').id;
     press(m.container, 'Delete');
     expect(stateOf(m).tasks.some((task) => task.id === gym || task.parentId === gym)).toBe(false);
-    expect(switcherOf(m)[0]).toEqual(['Inbox', 'true']);
+    expect(switcherOf(m)[0]).toEqual(['No date', 'true']);
     expect(depth()).toBe(base);
     expect(rowTitles(m)).not.toContain('Cancel the gym trial');
   });
@@ -4363,7 +4439,8 @@ describe('the sheets a task’s page raises (SPEC 9.9 and 12)', () => {
     toTasks(m.container);
     pressTab(m.container, 'Today');
     press(m.container, 'Now: Write the school email');
-    press(m.container, 'Note: When is the permission slip due?');
+    press(m.container, 'More');
+    press(m.container, 'Edit the note');
     expect(document.activeElement?.id).toBe('ts-field');
     expect((id(m, 'ts-field') as HTMLTextAreaElement).value).toBe(
       'When is the permission slip due?',

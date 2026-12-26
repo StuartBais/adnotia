@@ -54,14 +54,17 @@ describe('the Now capsule (SPEC 4 "States")', () => {
     const { built } = draw(scene('example', TUE_1005), later);
     expect(barOf(built.el)).toBe('bar bar-capsule is-over');
     expect(built.el.querySelector('.c2 b')?.textContent).toBe('27 min so far');
-    expect(built.el.getAttribute('aria-label')).toMatch(/27 minutes so far, estimate 25\.$/);
+    expect(built.el.getAttribute('aria-label')).toMatch(
+      /27 minutes so far, estimate 25 minutes\.$/,
+    );
   });
 
-  it('no estimate: a length that grows, and the minutes so far', () => {
+  it('no estimate: no bar at all, and the minutes so far', () => {
     const base = scene('example', TUE_1005);
     const state = { ...base, tasks: model.setEstimate(base.tasks, emailOf(base).id, undefined) };
     const { built } = draw(state, TUE_1005);
-    expect(barOf(built.el)).toBe('bar bar-capsule is-countUp');
+    expect(built.el.querySelector('.bar')).toBeNull();
+    expect(built.el.classList.contains('nobar')).toBe(true);
     expect(line2(built.el)).toBe('7 min so far·Write the school email');
   });
 
@@ -75,10 +78,10 @@ describe('the Now capsule (SPEC 4 "States")', () => {
     expect(built.el.getAttribute('aria-label')).toMatch(/^Paused: Write the question,/);
   });
 
-  it('paused with the estimate used up: "estimate 25" in white, and the name gives way', () => {
+  it('paused with the estimate used up: "estimate 25 min" in white, and the name gives way', () => {
     const { view, live, built } = draw(scene('clockLeftRunning', TUE_1005), TUE_1005);
     expect(offersName(view, live)).toBe(false);
-    expect(line2(built.el)).toBe('estimate 25');
+    expect(line2(built.el)).toBe('estimate 25 min');
     expect(built.el.querySelector('.c2 b')?.className).toBe('still');
     expect(barOf(built.el)).toBe('bar bar-capsule is-over is-frozen');
   });

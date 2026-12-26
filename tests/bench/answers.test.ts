@@ -151,7 +151,12 @@ describe('a task’s page (answers 10 and 22)', () => {
     press(m.container, /^Now: Write the school email/);
     const body = m.container.querySelector('.screen .body.page.lit')!;
     const parts = [...body.children].map((node) => node.className.split(' ')[0]);
-    expect(parts.slice(-3)).toEqual(['rail', 'addstep-wrap', 'notecard']);
+    expect(parts.slice(-3)).toEqual(['pill', '', 'pnote']);
+    const steps = body.querySelector('[data-list]')!;
+    expect([...steps.children].map((node) => node.className.split(' ')[0])).toEqual([
+      'rail',
+      'addstep-wrap',
+    ]);
     expect(id(m, 'p-addstep')).not.toBeNull();
   });
 
@@ -160,7 +165,7 @@ describe('a task’s page (answers 10 and 22)', () => {
     press(m.container, 'Start this instead');
     const body = m.container.querySelector('.screen .body.page.lit')!;
     expect(body.querySelector('.rail')).toBeNull();
-    expect(body.querySelector('.timerow + .addstep-wrap')).not.toBeNull();
+    expect(body.querySelector('#b-focus + .addstep-wrap')).not.toBeNull();
     // The page holds five choices at most (SPEC 3).
     expect(choices(m.container)).toBeLessThanOrEqual(5);
     id(m, 'p-addstep')!.click();
@@ -365,7 +370,7 @@ describe('booking a time late at night (answer 12)', () => {
     const rows = [...m.container.querySelectorAll<HTMLElement>('.ts-panel [role="radio"]')].map(
       (row) => nameOf(row),
     );
-    expect(rows).toEqual(['No date (inbox)', 'Today, anytime', 'Tomorrow', 'Pick a day']);
+    expect(rows).toEqual(['No date', 'Today, anytime', 'Tomorrow', 'Pick a day']);
   });
 });
 
