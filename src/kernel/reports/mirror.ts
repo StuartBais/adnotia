@@ -39,11 +39,11 @@ export function kernelObservations(context: ReportContext): MirrorObservation[] 
   const out: MirrorObservation[] = [];
   const { coverage } = context;
 
-  // Weight 5: what the report is for, before anything about how well it was kept.
+  // Weight 5: what the sheet is for, before anything about how well it was kept.
   // This is where docs/decisions/ADR-017 said the person would be told what the
   // four rows are for, having decided the printed page must not tell a clinician.
   out.push({
-    tag: 'What the report is for',
+    tag: 'What the sheet is for',
     text:
       'It puts efficacy, duration, tolerability and adherence side by side, because those ' +
       'are the four a prescriber weighs together. It does not weigh them, for you or for them.',
@@ -53,7 +53,7 @@ export function kernelObservations(context: ReportContext): MirrorObservation[] 
     out.push({
       tag: 'The record is patchy',
       text:
-        `You logged ${coverage.logged} of ${coverage.ofDays} days. The report says so on its ` +
+        `You logged ${coverage.logged} of ${coverage.ofDays} days. The sheet says so on its ` +
         'face, and thin stretches usually skew toward the days that stood out.',
     });
   }

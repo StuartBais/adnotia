@@ -620,29 +620,62 @@ describe('medication: what it notices about the person’s own record', () => {
     expect(heavy.text).not.toMatch(/\b(should|reduce|lower|stop)\b/i);
   });
 
+  const MORE = 'More examples than the ratings show';
+  const FEW = 'Few examples written down';
+  const wrote = (on: readonly string[]) =>
+    Object.fromEntries(on.map((d) => [d, { win: 'Got the thing done' }]));
+
   it('notices when the notes are brighter than the ratings', () => {
-    const kernelDays = Object.fromEntries(dates.map((d) => [d, { win: 'Got the thing done' }]));
-    const out = mirrorObservations({ dates, days: withFocus([2]), kernelDays });
-    const clash = out.find((o) => o.tag === 'Your ratings and your notes disagree')!;
-    expect(clash.text).toContain('12 of 12 days');
-    expect(clash.text).toContain('2.0');
+    const out = mirrorObservations({ dates, days: withFocus([2]), kernelDays: wrote(dates) });
+    expect(out.find((o) => o.tag === MORE)?.text).toBe(
+      'Of the 12 days at Elvanse 50mg with a focus rating, 12 have something written down ' +
+        'that went better. Focus averages 2.0 over the same days. The sheet has both.',
+    );
   });
 
   it('notices when the ratings are brighter than the notes', () => {
     const out = mirrorObservations({ dates, days: withFocus([5]), kernelDays: {} });
-    const clash = out.find((o) => o.tag === 'Your ratings and your notes disagree')!;
-    expect(clash.text).toContain('only 0 of 12 days');
-    expect(clash.text).toContain('Concrete examples');
+    expect(out.find((o) => o.tag === FEW)?.text).toBe(
+      'Of the 12 days at Elvanse 50mg with a focus rating, none has anything written down ' +
+        'that went better. Focus averages 5.0 over the same days.',
+    );
+    const one = mirrorObservations({
+      dates,
+      days: withFocus([5]),
+      kernelDays: wrote(dates.slice(0, 1)),
+    });
+    expect(one.find((o) => o.tag === FEW)?.text).toContain('1 has something written down');
+  });
+
+  it('counts both over the same days: at this dose, and with a rating', () => {
+    // Six days at 30mg with an example on each, then six at 50mg with none, one unrated.
+    const days = Object.fromEntries(
+      dates.map((d, i) => [
+        d,
+        i < 6 ? { ...base, dose: '30', focus: 2 } : { ...base, focus: i === 6 ? null : 5 },
+      ]),
+    );
+    const out = mirrorObservations({ dates, days, kernelDays: wrote(dates.slice(0, 7)) });
+    expect(out.map((o) => o.tag)).not.toContain(MORE);
+    expect(out.find((o) => o.tag === FEW)?.text).toContain('Of the 5 days at Elvanse 50mg');
+  });
+
+  it('says nothing of the two from fewer than five such days', () => {
+    const days = Object.fromEntries(dates.map((d, i) => [d, { ...base, focus: i < 4 ? 5 : null }]));
+    const tags = mirrorObservations({ dates, days, kernelDays: {} }).map((o) => o.tag);
+    expect(tags).not.toContain(FEW);
+    expect(tags).not.toContain(MORE);
   });
 
   it('treats neither the ratings nor the notes as the true one', () => {
-    const kernelDays = Object.fromEntries(dates.map((d) => [d, { win: 'x' }]));
     for (const out of [
-      mirrorObservations({ dates, days: withFocus([2]), kernelDays }),
+      mirrorObservations({ dates, days: withFocus([2]), kernelDays: wrote(dates) }),
       mirrorObservations({ dates, days: withFocus([5]), kernelDays: {} }),
     ]) {
-      const clash = out.find((o) => o.tag === 'Your ratings and your notes disagree')!;
-      expect(clash.text).not.toMatch(/\b(wrong|inaccurate|exaggerat|honest)/i);
+      const note = out.find((o) => o.tag === MORE || o.tag === FEW)!;
+      expect(`${note.tag} ${note.text}`).not.toMatch(
+        /\b(disagree|truth|wrong|inaccurate|exaggerat|honest|only|re-read)/i,
+      );
     }
   });
 

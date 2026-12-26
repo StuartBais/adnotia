@@ -4105,7 +4105,7 @@ svg.i28 {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: var(--said);
+  min-height: var(--said);
   padding: 10px 12px 10px 20px;
 }
 .said .sw {
@@ -4117,6 +4117,17 @@ svg.i28 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* It names the answer that was given, so a long one takes a second line. */
+.said .sw > .s2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+/* What is running stands straight over it, and leaves it the one. */
+.app:has(.dock > :not([hidden])) .said .sw > .s2 {
+  -webkit-line-clamp: 1;
 }
 .said .s1 {
   color: var(--muted);
@@ -4465,8 +4476,35 @@ svg.i28 {
   margin-top: 4px;
 }
 
+/* Which day this is, and the way to the one before it. */
+.dayline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 6px;
+}
+.log .dayline .soft {
+  flex: 1 1 9em;
+  margin-top: 0;
+}
+.dayline .pill.p44 {
+  padding: 0 16px;
+}
+/* A past day is three lines of what was written: the rest is on its page. */
+:is(.log-records, .sleep-records) .lrow .rt small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
 /* A row whose whole width is the phone's own time or date field, unseen. */
 .addstep.over {
+  height: auto;
+  min-height: 44px;
+  padding-block: 6px;
   position: relative;
 }
 .addstep.over input,
@@ -4548,6 +4586,15 @@ svg.i28 {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* What follows from a chip has a line of its own, under the one the chip is on. */
+.chips > .follow {
+  flex: 0 0 calc(100% - 14px);
+  margin-block: 6px 10px;
+}
+/* The question over more than one time, close to them. */
+.follow > .qlabel {
+  margin-bottom: -8px;
+}
 .chip {
   display: inline-flex;
   align-items: center;
@@ -4563,6 +4610,9 @@ svg.i28 {
   font-weight: 600;
   text-align: left;
   color: var(--white);
+}
+.chip[hidden] {
+  display: none;
 }
 /* Chosen: a check before the words, a light edge and a step lighter. The words move 6
    to make room for it inside the same width, so no other chip moves. */
@@ -4680,6 +4730,11 @@ svg.i28 {
   line-height: calc(18 * var(--pt));
   font-weight: 500;
   color: var(--ash);
+}
+
+/* There with nothing in it, so that a screen reader hears it filled. */
+.hint13.one:empty {
+  display: contents;
 }
 
 /* The person's own words, on ash-20, growing with them. */
@@ -4887,6 +4942,18 @@ svg.i28 {
 .amount .c-field {
   flex: 1;
   min-width: 0;
+}
+.ts-take .hint13 {
+  color: var(--muted);
+}
+.ts-take .hint13[hidden] {
+  display: none;
+}
+.ts-take .which {
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 600;
+  color: var(--charcoal);
 }
 .ts-take .pill {
   width: 100%;

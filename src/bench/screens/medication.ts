@@ -10,10 +10,11 @@
 // it, counts days, or marks one that is missing.
 
 import { longDate } from '../../app/format';
+import { nightName, type Said } from '../../app/daylog';
 import * as log from '../../app/medication';
 import type { AppDomains, MedicationPage } from '../../app/state';
 import { LOG } from '../../app/log-words';
-import type { IsoDate } from '../../kernel/dates';
+import { formatClockTime, previousDay, type IsoDate } from '../../kernel/dates';
 import {
   BASELINE_STRINGS,
   FOCUS_ANCHORS,
@@ -41,6 +42,7 @@ import {
   label,
   numberField,
   openPicker,
+  opensUnder,
   scale,
   timePill,
   unitSwitch,
@@ -53,6 +55,7 @@ import { NOT_LOADED } from '../words';
 import {
   dated,
   partNodes,
+  saidTime,
   tierLines,
   type DayKit,
   type LogDeps,
@@ -84,11 +87,36 @@ export interface MedicationBook {
 
 const LIFE = KERNEL_TODAY[0]!;
 const NOTES = KERNEL_TODAY[1]!;
+const A = LOG.answers;
+
+/** An answer in its option's own words, or the one it takes away. */
+const saidOf = (
+  options: readonly { v: string; l: string }[],
+  value: string | undefined,
+  was: string | undefined,
+  words: (label: string, value: string) => string = (named) => named,
+): Said => {
+  const of = (v: string | undefined) =>
+    words(options.find((option) => option.v === v)?.l ?? '', v ?? '');
+  return value === undefined ? { gone: of(was) } : of(value);
+};
+
+/** The same for a rating, with what it is on the scale in words. */
+const saidRating = (
+  what: string,
+  anchors: readonly string[],
+  value: number | null,
+  was: number | null | undefined,
+): Said => {
+  const of = (n: number) => A.rated(what, n, anchors[n] ?? '');
+  return value === null ? { gone: of(was ?? 1) } : of(value);
+};
+
 const words = (id: string): string =>
   [...LIFE.fields, ...NOTES.fields].find((field) => field.id === id)?.label ?? '';
 
 export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
-  const { today, header, titleOf, pageOf, row, change, later, watchTyping } = kit;
+  const { today, header, titleOf, pageOf, row, dayLine, bringUp, change, later, watchTyping } = kit;
   const { answer, typed, timePart, hoursPart } = kit.questions<log.LogDay>(log);
 
   // ------------------------------------------------------------ pages
@@ -136,7 +164,9 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       'log-index',
       header(deps.from(), 'logMore'),
       titleOf(LOG.medication),
-      helper(LOG.dayLine(longDate(date))),
+      dayLine(LOG.dayLine(longDate(date)), 'l-yesterday', LOG.yesterday, () =>
+        deps.onPush({ kind: 'logDay', date: previousDay(today()) }),
+      ),
       h('h2', { class: 't-control part', id: 'g-record', text: LOG.record }),
       h(
         'ul',
@@ -165,6 +195,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       M[id],
       (day) => day[id],
       (_day, time) => ({ [id]: time }),
+      A[id],
     );
 
   function dayWords(date: IsoDate, id: 'win' | 'miss' | 'notes'): Part {
@@ -176,19 +207,84 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
 
   function dayChips(
     date: IsoDate,
-    id: 'adherence' | 'appetite' | 'heart',
+    id: 'appetite' | 'heart',
     options: readonly { v: string; l: string }[],
-    asked: string = M[id],
+    said?: (label: string, value: string) => string,
   ): Part {
-    const built = chips({ id: `l-${id}`, label: asked, options }, (value) =>
-      answer(date, { [id]: value ?? '' }, asked),
+    const built = chips({ id: `l-${id}`, label: M[id], options }, (value) =>
+      answer(
+        date,
+        { [id]: value ?? '' },
+        saidOf(options, value, log.dayOf(deps.read(), date)[id], said),
+      ),
     );
     return { el: built.el, show: (day) => built.set(day[id]) };
   }
 
+  /**
+   * Whether it was taken. "Took it late" asks when, of each time there is, and that is
+   * written on this day alone. "Missed a dose" is not there where a day has only one.
+   */
+  function tookPart(date: IsoDate): Part {
+    const more = followUps();
+    const built = chips({ id: 'l-adherence', label: LOG.took, options: ADHERENCE }, (value) => {
+      const state = deps.read();
+      const was = log.dayOf(state, date).adherence;
+      answer(date, log.tookIt(state, date, value ?? ''), saidOf(ADHERENCE, value, was), {
+        also: value === 'late' ? LOG.tookWhenAsked : undefined,
+      });
+      if (value === 'late') bringUp(built.part('late'), more);
+    });
+    const place = opensUnder(built.el, [{ chip: () => built.part('late'), more }]);
+    const missed = built.part('partial');
+    // One that was here when the page opened stays, so that it can be chosen again.
+    const held = log.dayOf(deps.read(), date).adherence === 'partial';
+
+    const rows: { usual: string; pill: ReturnType<typeof timePill>; el: HTMLElement }[] = [];
+    const asks = (doses: readonly log.LateDose[]): void => {
+      const one = doses.length === 1;
+      const same =
+        rows.length === doses.length && rows.every((it, at) => it.usual === doses[at]?.usual);
+      if (!same) {
+        rows.splice(0);
+        doses.forEach(({ usual }, which) => {
+          const name = one ? LOG.tookWhen : LOG.insteadOf(formatClockTime(usual));
+          const pill = timePill(`l-late-${which}`, name, (time) => {
+            const state = deps.read();
+            const was = log.lateDoses(state, date)[which]?.at;
+            answer(date, log.tookAt(state, date, which, time), saidTime(time, was, A.late), {
+              key: `${date} late ${which}`,
+            });
+          });
+          rows.push({ usual, pill, el: valueRow(`l-late-${which}`, name, pill.el) });
+        });
+        more.replaceChildren(
+          ...(one ? [] : [h('p', { class: 'qlabel t-label', text: LOG.tookWhen })]),
+          ...rows.map((it) => it.el),
+        );
+      }
+      rows.forEach(({ pill }, at) => pill.set(doses[at]?.at));
+    };
+    return {
+      el: built.el,
+      show(day) {
+        const state = deps.read();
+        if (missed) missed.hidden = !held && !log.mayMissOne(state, date);
+        built.set(day.adherence);
+        asks(log.lateDoses(state, date));
+        more.hidden = day.adherence !== 'late';
+        place();
+      },
+    };
+  }
+
   function dayScale(date: IsoDate, id: 'focus' | 'mood'): Part {
     const built = scale({ id: `l-${id}`, label: M[id], anchors: ANCHORS[id] }, (value) =>
-      answer(date, { [id]: value }, M[id]),
+      answer(
+        date,
+        { [id]: value },
+        saidRating(A[id], ANCHORS[id], value, log.dayOf(deps.read(), date)[id]),
+      ),
     );
     return { el: built.el, show: (day) => built.set(day[id]) };
   }
@@ -199,17 +295,23 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     const more = followUps(when.el);
     const built = chips({ id: 'l-rebound', label: M.rebound, options: REBOUND }, (value) => {
       const day = log.dayOf(deps.read(), date);
-      const appears = follows(value) && !follows(day.rebound) && !day.reboundTime;
-      answer(date, { rebound: value ?? '' }, M.rebound, {
-        also: appears ? LOG.followUp(M.reboundTime) : undefined,
+      const appears = follows(value) && !follows(day.rebound);
+      const said = saidOf(REBOUND, value, day.rebound, (_label, v) => A.rebound[v as 'none']);
+      answer(date, { rebound: value ?? '' }, said, {
+        also: appears && !day.reboundTime ? LOG.followUp(M.reboundTime) : undefined,
       });
+      if (appears) bringUp(built.part(value ?? ''), more);
     });
+    let chosen = '';
+    const place = opensUnder(built.el, [{ chip: () => built.part(chosen), more }]);
     return {
-      el: h('div', { class: 'qgroup' }, built.el, more),
+      el: built.el,
       show(day) {
         built.set(day.rebound);
+        chosen = day.rebound ?? '';
         more.hidden = !follows(day.rebound);
         when.show(day);
+        place();
       },
     };
   }
@@ -220,12 +322,15 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     const named = (what: string) => `${effect.l}: ${what}`;
     const severity = chips(
       { id: `l-${id}.sev`, label: named(M.severity), options: SEVERITY },
-      (sev) =>
+      (sev) => {
+        const day = log.dayOf(deps.read(), date);
+        const was = day.detail?.[effect.v]?.sev;
         answer(
           date,
-          log.withDetail(log.dayOf(deps.read(), date), effect.v, { sev }),
-          named(M.severity),
-        ),
+          log.withDetail(day, effect.v, { sev }),
+          saidOf(SEVERITY, sev, was, (bad) => A.effect(effect.l, bad)),
+        );
+      },
     );
     const time = timePart(
       date,
@@ -233,6 +338,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       named(M.detailTime),
       (day) => day.detail?.[effect.v]?.time,
       (day, at) => log.withDetail(day, effect.v, { time: at }),
+      (at) => A.effect(effect.l, A.reboundTime(at)),
     );
     const note = wordsField({ id: `l-${id}.note`, label: named(M.detailNote) }, (text) =>
       typed(date, `${id}.note`, (day) => log.withDetail(day, effect.v, { note: text })),
@@ -250,18 +356,27 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
   }
 
   function sidePart(date: IsoDate): Part {
-    const effects = SIDE.map((effect) => effectPart(date, effect));
+    const effects = SIDE.map((effect) => ({ v: effect.v, ...effectPart(date, effect) }));
     const built = chipsMany({ id: 'l-side', label: M.side, options: SIDE }, (value, on) => {
       const side = log.dayOf(deps.read(), date).side ?? [];
       const next = on ? [...side, value] : side.filter((held) => held !== value);
       const name = SIDE.find((effect) => effect.v === value)?.l ?? value;
-      answer(date, { side: next }, M.side, { also: on ? `${name}: ${M.severity}.` : undefined });
+      answer(date, { side: next }, on ? name : { gone: name }, {
+        also: on ? `${name}: ${M.severity}.` : undefined,
+      });
+      const opened = effects.find((effect) => effect.v === value);
+      if (on && opened) bringUp(built.part(value), opened.el);
     });
+    const place = opensUnder(
+      built.el,
+      effects.map(({ v, el }) => ({ chip: () => built.part(v), more: el })),
+    );
     return {
-      el: h('div', { class: 'qgroup' }, built.el, ...effects.map((effect) => effect.el)),
+      el: built.el,
       show(day) {
         built.set(day.side ?? []);
         for (const effect of effects) effect.show(day);
+        place();
       },
     };
   }
@@ -293,16 +408,17 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         return together(
           undefined,
           dayChips(date, 'appetite', APPETITE),
-          dayChips(date, 'heart', HEART),
+          dayChips(date, 'heart', HEART, (label, v) => (v === 'fine' ? A.heartFine : label)),
           sidePart(date),
         );
       // The log's own night. It is not Sleep's, in either direction (ADR-044).
       case 'night':
         return together(
-          LOG.nightSub,
+          LOG.nightSub(nightName(date)),
           dayTime(date, 'bed'),
           dayTime(date, 'wake'),
-          hoursPart(date, M.hours, M.hoursHint),
+          // Filled in where the person can see it: the figure goes on the sheet.
+          hoursPart(date, M.hours, (day) => ({ hours: day.hours ?? '', line: M.hoursHint })),
         );
       case 'life':
         return together(
@@ -327,7 +443,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     ...after: Node[]
   ): Built {
     const isToday = date === today();
-    const took = dayChips(date, 'adherence', ADHERENCE, LOG.took);
+    const took = tookPart(date);
     const went = [dayScale(date, 'focus'), dayScale(date, 'mood')];
     // Which rows are open is as the page opened: the ones with something in them.
     const held = log.dayOf(deps.read(), date);
@@ -358,9 +474,11 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       const state = deps.read();
       drawn = state.medication;
       const day = log.dayOf(state, date);
-      const { words: named, carried } = log.takenOn(state, date);
+      const held = log.takenOn(state, date);
+      const { words: named, carried } = held;
+      const ask = log.lacksUnit(held);
       taken.words.textContent = named === '' ? LOG.takeTitle : named;
-      taken.line.textContent = named === '' ? LOG.takeLine : (carried ?? '');
+      taken.line.textContent = named === '' ? LOG.takeLine : ask ? LOG.whichUnit : (carried ?? '');
       taken.line.hidden = taken.pause.hidden = taken.line.textContent === '';
       taken.go.textContent = named === '' ? LOG.add : LOG.change;
       for (const part of [took, ...went, ...groups.map((one) => one.part)]) part.show(day);
@@ -387,6 +505,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
           kit.fold({
             id: group.id,
             ...LOG.groups[group.id],
+            ...(group.id === 'night' && !isToday ? { title: nightName(date) } : {}),
             parts: [part.el],
             open: log.anyIn(held, group),
             onTurn: show,
@@ -478,7 +597,13 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     const B = BASELINE_STRINGS;
     const rate = (id: 'focus' | 'mood', anchors: readonly string[]) =>
       scale({ id: `l-b-${id}`, label: B[id], anchors, ends: true }, (value) =>
-        change((state) => log.answerBaseline(state, { [id]: value }, B[id])),
+        change((state) =>
+          log.answerBaseline(
+            state,
+            { [id]: value },
+            saidRating(A[id], [], value, log.baselineOf(state)[id]),
+          ),
+        ),
       );
     const focus = rate('focus', FOCUS_ANCHORS);
     const mood = rate('mood', MOOD_ANCHORS);
@@ -508,7 +633,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         { class: 'questions', 'data-list': 'questions' },
         focus.el,
         mood.el,
-        valueRow('l-b-sleep', B.sleep, sleep.el),
+        h('div', {}, valueRow('l-b-sleep', B.sleep, sleep.el), sleep.note),
         note.el,
       ),
       h('p', { class: 't-meta soft', text: B.caveat }),
@@ -545,7 +670,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     };
   }
 
-  /** What is taken: the name, the amount and the times, all on one sheet (3.5). */
+  /** What is taken: the name, the times and the amount, all on one sheet (3.5). */
   function takeSheet(date: IsoDate, props: ShellProps): Built {
     const name = h('input', {
       class: 'c-field',
@@ -564,11 +689,16 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     const dose = numberField({ id: 'lt-dose', class: 'c-field', labelledBy: 'lt-dose-l' }, (text) =>
       typed(date, 'dose', () => ({ dose: text })),
     );
-    const units = unitSwitch({ id: 'lt-unit', label: M.unit, options: UNITS }, (unit) =>
-      answer(date, { unit: unit ?? '' }, M.unit),
-    );
+    const doseLabel = label('lt-dose', M.dose);
+    const whole = h('p', { class: 'hint13', id: 'lt-dose-h', text: LOG.doseWholeLine });
+    const units = unitSwitch({ id: 'lt-unit', label: M.unit, options: UNITS }, (unit) => {
+      const held = log.takenOn(deps.read(), date).values;
+      const said = (value: string) => `${held.dose ?? ''}${value}`;
+      answer(date, { unit: unit ?? '' }, unit ? said(unit) : { gone: said(held.unit ?? '') });
+    });
     units.el.removeAttribute('aria-labelledby');
     units.el.setAttribute('aria-label', M.unit);
+    const which = h('p', { class: 'hint13 which', text: LOG.whichUnit });
     const times = timesPart(date);
     const line = h('p', { class: 'ts-line t-meta' });
     return sheetOf(
@@ -580,10 +710,13 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
           { 'data-list': 'questions' },
           label('lt-med', LOG.takeName),
           name,
-          label('lt-dose', M.dose),
-          h('div', { class: 'amount' }, dose.el, units.el),
           label('lt-times', LOG.takeTimes),
           times.el,
+          doseLabel,
+          h('div', { class: 'amount' }, dose.el, units.el),
+          dose.note,
+          which,
+          whole,
         ),
         line,
         h('button', {
@@ -600,36 +733,72 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         if (!kit.holds('dose')) dose.set(held.values.dose);
         units.set(held.values.unit);
         times.show();
+        // One figure for the day is all the sheet has room for, and it is the person's to add up.
+        const several = (held.values.times?.length ?? 0) > 1;
+        doseLabel.textContent = several ? LOG.doseWhole : M.dose;
+        whole.hidden = !several;
+        dose.el.setAttribute('aria-describedby', `${dose.note.id}${several ? ` ${whole.id}` : ''}`);
+        which.hidden = !log.lacksUnit(held);
         line.textContent = held.carried ?? LOG.takeOnce;
       },
     );
   }
 
-  /** The times, each opening the phone's own picker; cleared there, one goes. */
+  /** The times, in order, each opening the phone's own picker; cleared there, one goes. */
   function timesPart(date: IsoDate): { el: HTMLElement; show: () => void } {
-    const read = () => [...(log.takenOn(deps.read(), date).values.times ?? [])];
-    const write = (times: string[], key: string) =>
-      answer(date, { times: times.filter((time) => time !== '') }, LOG.takeTimes, { key });
-    const pills: ReturnType<typeof timePill>[] = [];
+    const read = () => log.takenOn(deps.read(), date).values.times ?? [];
+    /** One time moved, added or taken away; `run` names the picker, whose stops are one act. */
+    const move = (was: string | undefined, time: string, run: number): void =>
+      answer(date, log.moveTime(deps.read(), date, was, time), saidTime(time, was, String), {
+        key: `${date} times ${run}`,
+      });
 
-    /** Which time the open "Add a time" picker is setting, once it has set one. */
-    let adding: number | undefined;
+    interface Held {
+      time: string;
+      pill: ReturnType<typeof timePill>;
+    }
+    let pills: Held[] = [];
+    let runs = 0;
+
+    function held(time: string): Held {
+      const run = ++runs;
+      const one: Held = {
+        time,
+        pill: timePill('', LOG.takeTimes, (next) => {
+          const was = one.time;
+          // Taken away: its pill goes, so its picker lets go first, for the sheet's title.
+          if (next === '') document.getElementById('ts-title')?.focus({ preventScroll: true });
+          one.time = next;
+          move(was, next, run);
+        }),
+      };
+      return one;
+    }
+
+    /** The time the open "Add a time" picker has set so far: each tap on it starts another. */
+    let adding: { time: string | undefined; run: number } | undefined;
+    const fresh = (): void => {
+      adding = undefined;
+      add.value = '';
+    };
     const add = h('input', {
       type: 'time',
       id: 'lt-add',
       'aria-label': LOG.addTime,
-      onclick: openPicker,
+      onclick: (event: Event) => {
+        fresh();
+        openPicker(event);
+      },
       onchange: () => {
-        const times = read();
         if (add.value === '') return;
-        adding ??= times.length;
-        times[adding] = add.value;
-        write(times, `${date} times ${adding}`);
+        adding ??= { time: undefined, run: ++runs };
+        const was = adding.time;
+        const already = pills.find((one) => one.time === was);
+        if (was !== undefined && already) already.time = add.value;
+        adding.time = add.value;
+        move(was, add.value, adding.run);
       },
-      onblur: () => {
-        adding = undefined;
-        add.value = '';
-      },
+      onblur: fresh,
     }) as HTMLInputElement;
     const adder = h(
       'span',
@@ -642,21 +811,27 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     return {
       el,
       show() {
-        const times = read();
-        while (pills.length < times.length) {
-          const at = pills.length;
-          const pill = timePill(`lt-time-${at}`, LOG.takeTimes, (time) => {
-            const next = read();
-            next[at] = time;
-            // Taken away: the ones after it move up, so its picker lets go first.
-            if (time === '') (document.activeElement as HTMLElement | null)?.blur();
-            write(next, `${date} times ${at}`);
-          });
-          pills.push(pill);
-          adder.before(pill.el);
+        // Each pill stays with its own time, so that one being set is never swapped for another.
+        const spare = [...pills];
+        pills = read().map((time) => {
+          const at = spare.findIndex((one) => one.time === time);
+          return at === -1 ? held(time) : spare.splice(at, 1)[0]!;
+        });
+        for (const one of spare) one.pill.el.remove();
+        const wanted = [...pills.map((one) => one.pill.el), adder];
+        // The one whose picker is open is not lifted: the others are put round it.
+        const open = wanted.findIndex((node) => node.contains(document.activeElement));
+        const still = wanted[open === -1 ? wanted.length - 1 : open]!;
+        let past = false;
+        for (const node of wanted) {
+          if (node === still) past = true;
+          else if (past) el.append(node);
+          else still.before(node);
         }
-        while (pills.length > times.length) pills.pop()?.el.remove();
-        pills.forEach((pill, at) => pill.set(times[at]));
+        pills.forEach(({ time, pill }, at) => {
+          pill.set(time);
+          pill.el.querySelector('input')!.id = `lt-time-${at}`;
+        });
       },
     };
   }

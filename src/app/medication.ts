@@ -18,7 +18,7 @@ import {
 } from '../modules/medication/records';
 import { today as FIELDS } from '../modules/medication/today';
 import type { Changed } from './actions';
-import { dayRules, filled, type DayRecord } from './daylog';
+import { dayRules, filled, nightNotes, noticeOf, type DayRecord, type Said } from './daylog';
 import { longDate } from './format';
 import type { AppDomains } from './state';
 import { LOG } from './log-words';
@@ -29,6 +29,14 @@ export interface LogDay extends MedicationDay, DayRecord {
   win?: string;
   miss?: string;
   notes?: string;
+  /** On a day marked late: when each dose is usually taken, and when it was (ADR-064). */
+  late?: LateDose[];
+}
+
+/** `usual` is the time carried from day to day. `at` is empty until the person says. */
+export interface LateDose {
+  usual: string;
+  at: string;
 }
 
 type Days = Readonly<Record<IsoDate, LogDay>>;
@@ -48,7 +56,27 @@ const daysOf = (state: AppDomains): Days => (state.medication?.days ?? {}) as Da
 
 // ---------------------------------------------------------------- carrying
 
+const inOrder = (times: readonly unknown[] | undefined): string[] =>
+  (times ?? []).filter((time): time is string => typeof time === 'string' && time !== '').sort();
+
+const isLate = (day: LogDay): boolean => day.adherence === 'late';
+
+/** What a late day keeps beside its times. One marked before the app asked when has none. */
+const lateOf = (day: LogDay): LateDose[] | undefined =>
+  Array.isArray(day.late) ? day.late.map(({ usual = '', at = '' }) => ({ usual, at })) : undefined;
+
+const usualTimes = (doses: readonly LateDose[] | undefined): string[] =>
+  inOrder(doses?.map((dose) => dose.usual));
+
+/**
+ * The times a day hands to another. One marked late hands on when its doses are usually
+ * taken, never when they were: the time given for a late one is that day's alone.
+ */
+const handedOn = (day: LogDay): LogDay =>
+  isLate(day) ? { ...day, times: usualTimes(lateOf(day)) } : day;
+
 export interface Taken {
+  /** The times are the usual ones, in order, on a day marked late too. */
   values: Pick<MedicationDay, (typeof PRESCRIPTION)[number]>;
   /** "Elvanse 50mg at 8am", or an empty string. */
   words: string;
@@ -63,16 +91,25 @@ export interface Taken {
  */
 export function takenOn(state: AppDomains, date: IsoDate): Taken {
   const days = daysOf(state);
+  // Only the times are read past a late day: what was taken is the same whenever it was.
+  const times = Object.fromEntries(Object.entries(days).map(([on, day]) => [on, handedOn(day)]));
+  const own = inOrder(days[date]?.times);
   const values: Record<string, unknown> = {};
   let from: { date: IsoDate; backwards: boolean } | undefined;
   for (const id of PRESCRIPTION) {
     const field = FIELDS.find((item) => item.id === id);
-    const held = field && carriedValue(field, date, days);
+    const held = field && carriedValue(field, date, id === 'times' ? times : days);
     if (!held) continue;
-    values[id] = held.value;
+    values[id] = id === 'times' ? inOrder(held.value as string[]) : held.value;
     if (held.from !== undefined && from === undefined) {
       from = { date: held.from, backwards: held.backwards === true };
     }
+  }
+  // A late day from before the app asked when, with no other day to say what is usual. Or
+  // with more than one time, which are taken as the usual ones: which was late is not known.
+  const here = days[date];
+  if (here && isLate(here) && !lateOf(here) && (own.length > 1 || values['times'] === undefined)) {
+    if (own.length > 0) values['times'] = own;
   }
   const taken = values as Taken['values'];
   return {
@@ -86,6 +123,80 @@ export function takenOn(state: AppDomains, date: IsoDate): Taken {
       ),
   };
 }
+
+/** Whether the amount is a bare number, which on the sheet would be a dose of nothing in particular. */
+export const lacksUnit = ({ values }: Taken): boolean =>
+  filled(values.dose) && !filled(values.unit);
+
+/**
+ * A late day's doses, in the order they are usually taken, for "What time?" to be asked
+ * of each. One is there even where no usual time is written down.
+ */
+export function lateDoses(state: AppDomains, date: IsoDate): LateDose[] {
+  const day = dayOf(state, date);
+  const held = isLate(day) ? lateOf(day) : undefined;
+  if (held && held.length > 0) return held;
+  const usual = takenOn(state, date).values.times ?? [];
+  const own = inOrder(day.times);
+  // Marked late before the app asked when, and holding another time than the usual one.
+  const moved = isLate(day) && usual.length === 1 && own.length === 1 && own[0] !== usual[0];
+  return usual.length === 0
+    ? [{ usual: '', at: '' }]
+    : usual.map((time) => ({ usual: time, at: moved ? (own[0] ?? '') : '' }));
+}
+
+/** The day's own times follow from its doses: when each was taken, or is usually. */
+const asLate = (doses: LateDose[]): Partial<LogDay> => ({
+  late: doses,
+  times: inOrder(doses.map((dose) => dose.at || dose.usual)),
+});
+
+/** What an answer to "Did you take it?" changes. Late no more, a day has its usual times again. */
+export function tookIt(state: AppDomains, date: IsoDate, value: string): Partial<LogDay> {
+  const day = dayOf(state, date);
+  if (value === 'late') return { adherence: value, ...asLate(lateDoses(state, date)) };
+  const was = isLate(day) ? lateOf(day) : undefined;
+  return was ? { adherence: value, times: usualTimes(was), late: [] } : { adherence: value };
+}
+
+/** When one of a late day's doses was taken. Written on that day and nowhere else. */
+export const tookAt = (
+  state: AppDomains,
+  date: IsoDate,
+  which: number,
+  at: string,
+): Partial<LogDay> =>
+  asLate(lateDoses(state, date).map((dose, index) => (index === which ? { ...dose, at } : dose)));
+
+/** One of the usual times moved, added where there was none, or taken away. */
+export function moveTime(
+  state: AppDomains,
+  date: IsoDate,
+  was: string | undefined,
+  time: string,
+): Partial<LogDay> {
+  const day = dayOf(state, date);
+  if (!isLate(day)) {
+    const times = [...(takenOn(state, date).values.times ?? [])];
+    const at = was === undefined ? -1 : times.indexOf(was);
+    if (at === -1) times.push(time);
+    else times[at] = time;
+    return { times: inOrder(times) };
+  }
+  const doses = lateDoses(state, date);
+  const at = doses.findIndex((dose) => dose.usual === (was ?? ''));
+  const next =
+    at === -1
+      ? [...doses, { usual: time, at: '' }]
+      : doses.map((dose, index) => (index === at ? { ...dose, usual: time } : dose));
+  // The only one keeps when it was taken, though nothing says any more when it usually is.
+  const kept = next.length === 1 ? next : next.filter((dose) => dose.usual !== '');
+  return asLate(kept.sort((a, b) => (a.usual < b.usual ? -1 : a.usual > b.usual ? 1 : 0)));
+}
+
+/** Whether "Missed a dose" can be true of a day: not of one where a single dose is all there is. */
+export const mayMissOne = (state: AppDomains, date: IsoDate): boolean =>
+  takenOn(state, date).values.times?.length !== 1 || dayOf(state, date).adherence === 'partial';
 
 // ---------------------------------------------------------------- writing a day
 
@@ -141,7 +252,10 @@ export function recordRow(state: AppDomains, date: IsoDate): RecordRow {
   const day = dayOf(state, date);
   return {
     date,
-    parts: recordParts(day),
+    parts: [
+      ...recordParts({ ...day, times: inOrder(day.times), hours: '' }),
+      ...nightNotes(day).map((text) => ({ text, typed: false })),
+    ],
     words: [
       day.win?.trim() ? LOG.better(day.win.trim()) : '',
       day.miss?.trim() ? LOG.fellApart(day.miss.trim()) : '',
@@ -169,11 +283,7 @@ export function setBaseline(state: AppDomains, change: Partial<Baseline>): AppDo
   return withBaseline(state, { ...baselineOf(state), ...change });
 }
 
-export function answerBaseline(
-  state: AppDomains,
-  change: Partial<Baseline>,
-  label: string,
-): Changed {
+export function answerBaseline(state: AppDomains, change: Partial<Baseline>, said: Said): Changed {
   const was = baselineOf(state);
   const back = Object.fromEntries(
     Object.keys(change).map((key) => [key, was[key as keyof Baseline]]),
@@ -182,8 +292,7 @@ export function answerBaseline(
     state: setBaseline(state, change),
     announce: LOG.saved,
     undo: {
-      lines: { line1: LOG.savedLine, line2: label },
-      name: LOG.undo(label),
+      ...noticeOf(said),
       inverse: (now) => setBaseline(now, back),
       about: [],
       log: true,

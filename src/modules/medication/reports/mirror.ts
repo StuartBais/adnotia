@@ -11,7 +11,7 @@
 import type { IsoDate } from '../../../kernel/dates/index';
 import type { MirrorContribution, MirrorObservation } from '../../../kernel/registry/types';
 import { SEVERITY_RANK } from '../strings';
-import { hasDoseDay, type MedicationDay } from '../records';
+import type { MedicationDay } from '../records';
 import { doseLabel, groupByDose } from './doses';
 
 export interface MirrorContext {
@@ -24,6 +24,8 @@ export interface MirrorContext {
 const MIN_FOR_HALVES = 8;
 /** Below this difference the two halves are the same number to a reader. */
 const FLAT_WITHIN = 0.35;
+/** Fewer days than this with a focus rating, and the examples beside them say nothing. */
+const MIN_FOR_EXAMPLES = 5;
 /** Above this share of days carrying something moderate or worse. */
 const HEAVY_ABOVE = 0.4;
 
@@ -92,33 +94,20 @@ export function observations(context: MirrorContext): MirrorObservation[] {
     });
   }
 
-  // The record disagreeing with itself is worth seeing before the appointment,
-  // not after. Neither half is treated as the true one.
-  const wins = context.dates.filter(
-    (date) => (context.kernelDays?.[date]?.win ?? '') !== '' && hasDoseDay(context.days[date]),
-  ).length;
-  const logged = context.dates.filter((date) => hasDoseDay(context.days[date])).length;
+  // Ratings and examples, both counted over the same days: the ones at this dose that
+  // have a rating. Said as what is there, with neither taken as the true one (ADR-064).
+  const rated = current.dates.filter((date) => typeof context.days[date]?.focus === 'number');
   const focus = focusOf(days);
-
-  if (logged > 0 && focus !== null) {
-    if (wins / logged > 0.5 && focus <= 3) {
-      out.push({
-        tag: 'Your ratings and your notes disagree',
-        text:
-          `You listed something that went better on ${wins} of ${logged} days, but focus ` +
-          `averages ${oneDecimal(focus)}. One of the two is closer to the truth. Worth a ` +
-          're-read before you rate today.',
-      });
-    }
-    if (wins / logged < 0.2 && focus >= 4) {
-      out.push({
-        tag: 'Your ratings and your notes disagree',
-        text:
-          `Focus averages ${oneDecimal(focus)}, but only ${wins} of ${logged} days have ` +
-          'anything in the went-better column. Concrete examples carry more weight in the ' +
-          'room than the numbers do.',
-      });
-    }
+  if (rated.length >= MIN_FOR_EXAMPLES && focus !== null) {
+    const better = rated.filter((date) => (context.kernelDays?.[date]?.win ?? '') !== '').length;
+    const share = better / rated.length;
+    const text =
+      `Of the ${rated.length} days at ${label} with a focus rating, ` +
+      `${better === 0 ? 'none has anything' : `${better} ${better === 1 ? 'has' : 'have'} something`} ` +
+      `written down that went better. Focus averages ${oneDecimal(focus)} over the same days.` +
+      (better === 0 ? '' : ' The sheet has both.');
+    if (share > 0.5 && focus <= 3) out.push({ tag: 'More examples than the ratings show', text });
+    if (share < 0.2 && focus >= 4) out.push({ tag: 'Few examples written down', text });
   }
 
   return out;

@@ -114,11 +114,20 @@ describe('a night (ADR-044, ADR-051)', () => {
     expect(row.parts.map((part) => part.text)).toEqual([
       '11:40pm to 7am',
       '7h 20m between those',
-      '7.25h asleep',
       'about 45 minutes to drop off',
       'Took ages to drop off',
     ]);
     expect(row.note).toBe('Hot.');
     expect(sleep.writtenDays(state)).toEqual(['2026-11-24']);
+  });
+
+  it('says the hours asleep where the person gave them, and one time on its own by name', () => {
+    const texts = (state: AppDomains) =>
+      sleep.nightRow(state, '2026-11-24').parts.map((part) => part.text);
+    const state = answer(answer(fresh(), { bed: '23:40' }), { wake: '07:00' });
+    expect(texts(sleep.type(state, '2026-11-24', { hours: '6.5' }, NOW)).at(-1)).toBe(
+      '6h 30m asleep',
+    );
+    expect(texts(answer(fresh(), { bed: '23:40' }))).toEqual(['Lights out 11:40pm']);
   });
 });

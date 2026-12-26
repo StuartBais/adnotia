@@ -13,7 +13,9 @@ import { RANGE_OPTIONS } from '../kernel/reports/strings';
 import type { Range, RangeChoice } from '../kernel/reports/types';
 import { createDocument, type Question } from '../kernel/store/document';
 import medication from '../modules/medication/manifest';
+import { standingSection } from '../modules/medication/reports/standing';
 import type { Changed } from './actions';
+import { noticeOf } from './daylog';
 import { longDate, shortDate } from './format';
 import { QUESTION_DRAFT, dayOf, writtenDays } from './medication';
 import { REPORT } from './report-strings';
@@ -89,13 +91,19 @@ export const hasNotes = (range: Range): boolean => range.dates.length >= NOTES_F
 /** The code the log keeps, or an empty string when it is left out. */
 export const overallOf = (state: AppDomains): string => state.medication?.overall ?? '';
 
-export const overallWords = (state: AppDomains): string | undefined =>
-  REPORT.overallOptions.find((option) => option.v === overallOf(state))?.l;
+const wordsFor = (code: string): string | undefined =>
+  REPORT.overallOptions.find((option) => option.v === code)?.l;
+
+export const overallWords = (state: AppDomains): string | undefined => wordsFor(overallOf(state));
 
 function withOverall(state: AppDomains, code: string): AppDomains {
   const { overall: _was, ...log } = state.medication ?? {};
   return { ...state, medication: code === '' ? log : { ...log, overall: code } };
 }
+
+/** Whether the sheet for these days has the answer on it: it stands with the figures at one dose. */
+export const overallShows = (state: AppDomains, now: Date): boolean =>
+  reportOf(state, now).included.some((section) => section.id === standingSection.id);
 
 /** The person's own answer. An empty code takes it back, and the sheet leaves the row out. */
 export function setOverall(state: AppDomains, code: string): Changed {
@@ -105,8 +113,7 @@ export function setOverall(state: AppDomains, code: string): Changed {
     state: withOverall(state, code),
     announce: LOG.saved,
     undo: {
-      lines: { line1: LOG.savedLine, line2: REPORT.overall },
-      name: LOG.undo(REPORT.overall),
+      ...noticeOf(wordsFor(code) ?? REPORT.leftOut),
       inverse: (now) => withOverall(now, was),
       about: [],
       log: true,

@@ -503,7 +503,9 @@ describe('Sleep', () => {
     const m = await open('sleep');
     write(m, 'l-bed', '23:40');
     write(m, 'l-wake', '07:00');
-    expect(($(m, 'l-hours') as HTMLInputElement).value).toBe('7.25');
+    // The hours are the person's own to give. What is between the two times is said beside it.
+    expect(($(m, 'l-hours') as HTMLInputElement).value).toBe('');
+    expect(shown(m)).toContain('7h 20m between those two times.');
     tap(m, 'l-more-how', 'l-quality-latency');
     expect($(m, 'l-latency').closest('[hidden]')).toBeNull();
     write(m, 'l-latency', '45');
@@ -514,6 +516,63 @@ describe('Sleep', () => {
     expect(domains(m).medication).toBeUndefined();
     tap(m, 't-home');
     expect(idsOf(m, '.toolcard')).toEqual(['tl-sleep']);
+  });
+
+  it('shows the hours asleep only once they are given, in hours and minutes', async () => {
+    const m = await open('sleep');
+    write(m, 'l-bed', '23:40');
+    write(m, 'l-wake', '07:00');
+    tap(m, 'm-sleepRecords');
+    expect(shown(m)).toContain('11:40pm to 7am');
+    expect(shown(m)).not.toContain('asleep');
+    back(m);
+    write(m, 'l-hours', '6.5');
+    tap(m, 'm-sleepRecords');
+    expect(shown(m)).toContain('6h 30m asleep');
+    back(m);
+    expect(($(m, 'l-hours') as HTMLInputElement).value).toBe('6.5');
+  });
+
+  it('names the night, and the one before it is a tap away', async () => {
+    const m = await open('sleep');
+    expect(shown(m)).toContain('Monday night into Tuesday.');
+    expect(nameOf($(m, 'l-yesterday'))).toBe('The night before');
+    tap(m, 'l-yesterday');
+    expect(title(m)).toBe('Monday 23 November');
+    expect(shown(m)).toContain('Sunday night into Monday.');
+    write(m, 'l-bed', '23:00');
+    expect(domains(m).sleep?.days).toHaveProperty('2026-11-23');
+    expect(domains(m).sleep?.days).not.toHaveProperty(DAY);
+  });
+
+  it('is still last night at ten past one, for somebody not yet asleep', async () => {
+    const m = await mount('2026-11-24T01:10:00', 'empty');
+    tap(m, 't-tools', 'tl-sleep');
+    expect(shown(m)).toContain('Sunday night into Monday.');
+  });
+
+  it('says where its night goes only where Medication keeps one too, and copies neither', async () => {
+    const m = await open('sleep');
+    expect(shown(m)).not.toMatch(/stays in Sleep|prescriber|Medication/);
+    back(m);
+    tap(m, 'tl-medication', 'l-yes', 'lt-done');
+    outlastSheet();
+    back(m);
+    tap(m, 'tl-sleep');
+    expect(shown(m)).toContain('This night stays in Sleep.');
+    write(m, 'l-bed', '23:40');
+    expect(domains(m).medication).toBeUndefined();
+  });
+
+  it('ends with two things that are there, and says nothing about what they do for sleep', async () => {
+    const m = await open('sleep');
+    expect(idsOf(m, '[id^="m-also-"]')).toEqual(['m-also-mindfulness', 'm-also-routines']);
+    const links = $(m, 'm-also-mindfulness').closest('[data-list]')!;
+    expect(links.textContent).not.toMatch(/sleep|night|help|evidence/i);
+    tap(m, 'm-also-mindfulness');
+    expect(title(m)).toBe('Mindfulness');
+    back(m);
+    expect(title(m)).toBe('Sleep');
   });
 
   it('gives an answer six seconds to be taken back', async () => {

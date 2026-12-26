@@ -109,6 +109,7 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
         header(deps.from()),
         titleOf(REPORT.overall),
         helper(REPORT.overallSub),
+        ...(report.overallShows(deps.read(), deps.now()) ? [] : [helper(REPORT.overallFrom)]),
         list.el,
       ),
       patch: show,
@@ -288,7 +289,7 @@ export function reportBook(deps: LogDeps, kit: DayKit): ReportBook {
     const sheet = current();
     // The range can only have emptied since the page was opened.
     if (sheet.empty) return dailyPage();
-    return paper.page('log-paper', LOG.sheet, REPORT.paper, sheet);
+    return paper.page('log-paper', LOG.sheet, REPORT.paper, sheet, undefined, REPORT.slides);
   }
 
   const onPaper = (open: boolean): void => paper.hold(open ? current() : undefined, REPORT.title);

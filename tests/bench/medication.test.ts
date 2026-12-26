@@ -27,7 +27,10 @@ import type { AppDomains } from '../../src/app/state';
 const AT = '2026-11-24T10:05:00';
 const TODAY = '2026-11-24';
 
-afterEach(unmount);
+afterEach(() => {
+  unmount();
+  vi.restoreAllMocks();
+});
 
 /** What is on the screen: not what is folded away, nor the words only a reader hears. */
 function shown(m: Mounted): string {
@@ -68,6 +71,49 @@ const door = async (scenario: 'example' | 'empty' = 'empty'): Promise<Mounted> =
   tap(m, 'tl-medication');
   return m;
 };
+/** Typed, and stopped at for as long as it is kept after. */
+function typed(m: Mounted, id: string, value: string): HTMLInputElement {
+  const field = write(m, id, value);
+  vi.advanceTimersByTime(400);
+  return field;
+}
+/** One more time, as a picker opened with a tap gives it, and is left. */
+function add(m: Mounted, time: string): void {
+  const input = $<HTMLInputElement>(m, 'lt-add');
+  input.focus();
+  input.click();
+  set(m, 'lt-add', time);
+  input.blur();
+}
+/** On, taking one thing at these times. */
+async function taking(...times: string[]): Promise<Mounted> {
+  const m = await on();
+  tap(m, 'l-take');
+  write(m, 'lt-med', 'Elvanse');
+  write(m, 'lt-dose', '50');
+  tap(m, 'lt-unit-mg');
+  for (const time of times) add(m, time);
+  tap(m, 'lt-done');
+  outlastSheet();
+  outlastUndo();
+  return m;
+}
+const chips = (m: Mounted, start: string) =>
+  [...m.container.querySelectorAll<HTMLElement>(`[id^="${start}"]:is(button)`)]
+    .filter((chip) => !chip.hidden)
+    .map(nameOf);
+/** Chips two to a line, since nothing here is laid out to say where a line ends. */
+function twoToALine(): void {
+  const at = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get');
+  at.mockImplementation(function (this: HTMLElement) {
+    const row = [...(this.closest('.chips')?.children ?? [])] as HTMLElement[];
+    const on = row.filter((node) => !node.hidden && !node.classList.contains('follow'));
+    return Math.floor(on.indexOf(this) / 2) * 52;
+  });
+}
+/** What stands straight after a chip, on the page as it is read. */
+const under = (m: Mounted, id: string) => $(m, id).nextElementSibling as HTMLElement;
+
 /** On, with what is taken left for another time. */
 const on = async (scenario: 'example' | 'empty' = 'empty'): Promise<Mounted> => {
   const m = await door(scenario);
@@ -177,19 +223,47 @@ describe('the entry', () => {
 
   it('keeps an answer as it is made, says so once, and takes it back', async () => {
     const m = await on();
+    settle(m);
     tap(m, 'l-focus-4');
     expect(day(m)?.['focus']).toBe(4);
     expect(said(m)).toBe('Saved.');
     expect(shown(m)).toContain('Mostly on task');
-    press(m.container, 'Undo: Focus and follow-through');
+    press(m.container, 'Undo: Focus 4, mostly on task');
     expect(day(m)).toBeUndefined();
     expect($(m, 'l-focus-4').getAttribute('aria-checked')).toBe('false');
+    // The handle in the drawer is put away here, and the title is what can take it.
+    expect(document.activeElement).toBe($(m, 'p-head'));
   });
 
-  it('takes an answer back when it is tapped again', async () => {
+  it('takes an answer back when it is tapped again, and says which', async () => {
     const m = await on();
     tap(m, 'l-adherence-ontime', 'l-adherence-ontime');
     expect(day(m)?.['adherence']).toBeUndefined();
+    expect(m.container.querySelector('.said')?.textContent).toContain('Taken back All on time');
+  });
+
+  it('names the answer that was given, and not the question', async () => {
+    const m = await on();
+    const names = (...ids: string[]) => {
+      tap(m, ...ids);
+      return nameOf($(m, 'b-undo'));
+    };
+    const times = (id: string, time: string) => {
+      set(m, id, time);
+      return nameOf($(m, 'b-undo'));
+    };
+    expect(names('l-adherence-late')).toBe('Undo: Took it late');
+    expect(names('l-mood-2')).toBe('Undo: Mood 2, short-fused most of the day');
+    expect(names('l-focus-5')).toBe('Undo: Focus 5, locked in');
+    tap(m, 'l-more-worked', 'l-more-effects', 'l-more-night');
+    expect(times('l-onset', '09:30')).toBe('Undo: Started working 9:30am');
+    expect(times('l-woreOff', '16:30')).toBe('Undo: Wore off 4:30pm');
+    expect(names('l-rebound-rough')).toBe('Undo: Rough as it wore off');
+    expect(names('l-heart-fine')).toBe('Undo: Heart fine');
+    expect(names('l-side-headache')).toBe('Undo: Headache');
+    expect(names('l-detail.headache.sev-mild')).toBe('Undo: Headache, mild');
+    expect(times('l-bed', '23:40')).toBe('Undo: Lights out 11:40pm');
+    expect(times('l-wake', '07:00')).toBe('Undo: Awake 7am');
   });
 
   it('never rebuilds the page in use', async () => {
@@ -234,6 +308,28 @@ describe('the entry', () => {
     expect(said(m)).toBe('Saved. Roughly when, time, not set.');
   });
 
+  it('opens a follow-up under the line its chip is on, and not under them all', async () => {
+    twoToALine();
+    const m = await on();
+    tap(m, 'l-more-effects', 'l-side-headache');
+    // Headache and Dry mouth are one line.
+    const more = under(m, 'l-side-dry');
+    expect(more.className).toContain('follow');
+    expect(more.textContent).toContain('Headache: How bad');
+    const rest = [...more.parentElement!.children].slice(
+      [...more.parentElement!.children].indexOf(more) + 1,
+    );
+    expect((rest.find((node) => !(node as HTMLElement).hidden) as HTMLElement).id).toBe(
+      'l-side-jitters',
+    );
+    tap(m, 'l-side-dry');
+    expect(under(m, 'l-side-dry')).toBe(more);
+    expect(more.nextElementSibling?.textContent).toContain('Dry mouth: How bad');
+    // Put away again, and the chips are as they were.
+    tap(m, 'l-side-headache', 'l-side-dry');
+    expect(m.container.querySelectorAll('.chips > .follow:not([hidden])')).toHaveLength(0);
+  });
+
   it('fills in the hours, and undoes a picker’s stops as one', async () => {
     const m = await on();
     tap(m, 'l-more-night');
@@ -241,7 +337,7 @@ describe('the entry', () => {
     set(m, 'l-wake', '06:00');
     set(m, 'l-wake', '07:00');
     expect($<HTMLInputElement>(m, 'l-hours').value).toBe('7.25');
-    press(m.container, 'Undo: Awake for the day');
+    press(m.container, 'Undo: Awake 7am');
     expect(day(m)).toMatchObject({ bed: '23:40' });
     expect(day(m)?.['wake']).toBeUndefined();
     expect($<HTMLInputElement>(m, 'l-hours').value).toBe('');
@@ -315,12 +411,10 @@ describe('what you take', () => {
     tap(m, 'l-take');
     write(m, 'lt-med', 'Elvanse');
     write(m, 'lt-dose', '50 mg');
-    expect($<HTMLInputElement>(m, 'lt-dose').value).toBe('50');
     tap(m, 'lt-unit-mg');
-    set(m, 'lt-add', '08:00');
-    $(m, 'lt-add').dispatchEvent(new Event('blur'));
-    set(m, 'lt-add', '13:00');
-    $(m, 'lt-add').dispatchEvent(new Event('blur'));
+    expect(day(m)?.['dose']).toBe('50');
+    add(m, '08:00');
+    add(m, '13:00');
     expect(day(m)?.['times']).toEqual(['08:00', '13:00']);
     set(m, 'lt-time-0', '');
     expect(day(m)?.['times']).toEqual(['13:00']);
@@ -328,6 +422,99 @@ describe('what you take', () => {
     tap(m, 'lt-done');
     outlastSheet();
     expect(nameOf($(m, 'l-take'))).toBe('Elvanse 50mg at 1pm, Change');
+  });
+
+  it('starts a new time with each tap, and never moves the one before', async () => {
+    const m = await on();
+    tap(m, 'l-take');
+    // The picker is still where the last tap left it, as Android leaves it.
+    const input = $<HTMLInputElement>(m, 'lt-add');
+    for (const time of ['13:00', '08:00', '20:00']) {
+      input.focus();
+      input.click();
+      set(m, 'lt-add', time);
+    }
+    expect(day(m)?.['times']).toEqual(['08:00', '13:00', '20:00']);
+    const pills = [...m.container.querySelectorAll('[id^="lt-time-"]:is(input)')];
+    expect(pills.map((pill) => (pill as HTMLInputElement).value)).toEqual([
+      '08:00',
+      '13:00',
+      '20:00',
+    ]);
+  });
+
+  it('follows one picker through its stops as one time', async () => {
+    const m = await on();
+    tap(m, 'l-take');
+    $(m, 'lt-add').click();
+    set(m, 'lt-add', '09:00');
+    set(m, 'lt-add', '14:00');
+    expect(day(m)?.['times']).toEqual(['14:00']);
+  });
+
+  it('keeps focus on the sheet when a time is taken away', async () => {
+    const m = await on();
+    tap(m, 'l-take');
+    add(m, '08:00');
+    $(m, 'lt-time-0').focus();
+    set(m, 'lt-time-0', '');
+    expect(day(m)?.['times']).toBeUndefined();
+    expect(document.activeElement).toBe($(m, 'ts-title'));
+  });
+
+  it('keeps the last good number, and says there is one here', async () => {
+    const m = await on();
+    tap(m, 'l-take');
+    typed(m, 'lt-dose', '10');
+    const field = typed(m, 'lt-dose', '10 and 5');
+    expect(day(m)?.['dose']).toBe('10');
+    expect(shown(m)).toContain('One number here.');
+    expect($(m, 'lt-dose').getAttribute('aria-describedby')).toContain('lt-dose-n');
+    // What was typed stands while it is being typed, and the number comes back on leaving.
+    expect(field.value).toBe('10 and 5');
+    field.blur();
+    expect(field.value).toBe('10');
+    typed(m, 'lt-dose', '15');
+    expect(shown(m)).not.toContain('One number here.');
+    expect(day(m)?.['dose']).toBe('15');
+    typed(m, 'lt-dose', '');
+    expect(day(m)?.['dose']).toBeUndefined();
+  });
+
+  it('asks for the dose last, and for the whole day once there are two times', async () => {
+    const m = await on();
+    tap(m, 'l-take');
+    const sheet = m.container.querySelector<HTMLElement>('[role="dialog"]')!;
+    const fields = [...sheet.querySelectorAll('input')].map((field) => field.id);
+    expect(fields).toEqual(['lt-med', 'lt-add', 'lt-dose']);
+    typed(m, 'lt-dose', '15');
+    add(m, '08:00');
+    expect(shown(m)).not.toContain('Dose for the whole day');
+    add(m, '13:00');
+    expect(sheet.textContent).toContain('Dose for the whole day');
+    expect(shown(m)).toContain(
+      'All your times added together. This is the figure on the sheet for your prescriber.',
+    );
+    expect(nameOf($(m, 'lt-dose'))).toBe('Dose for the whole day');
+    // It is the person's own sum: nothing here is worked out.
+    expect(day(m)?.['dose']).toBe('15');
+  });
+
+  it('asks mg or ml while a dose has neither, and picks neither', async () => {
+    const m = await on();
+    tap(m, 'l-take');
+    expect(shown(m)).not.toContain('mg or ml?');
+    typed(m, 'lt-dose', '15');
+    expect(shown(m)).toContain('mg or ml?');
+    for (const unit of ['mg', 'ml']) {
+      expect($(m, `lt-unit-${unit}`).getAttribute('aria-checked')).toBe('false');
+    }
+    tap(m, 'lt-done');
+    outlastSheet();
+    expect(nameOf($(m, 'l-take'))).toContain('mg or ml?');
+    tap(m, 'l-take', 'lt-unit-ml');
+    expect(shown(m)).not.toContain('mg or ml?');
+    expect(day(m)).toMatchObject({ dose: '15', unit: 'ml' });
   });
 
   it('is carried to the next day, and says from when', async () => {
@@ -341,6 +528,105 @@ describe('what you take', () => {
     expect(shown(m)).toContain('Wednesday 25 November. Saved as you go.');
     expect(shown(m)).toContain('The same as Tuesday 24 November.');
     expect(day(m, '2026-11-25')).toBeUndefined();
+  });
+});
+
+describe('the day it was taken late', () => {
+  it('asks what time, writes that day only, and hands on the usual one', async () => {
+    twoToALine();
+    const m = await taking('08:00');
+    expect(shown(m)).not.toContain('What time?');
+    tap(m, 'l-adherence-late');
+    const more = under(m, 'l-adherence-late');
+    expect(more.textContent).toContain('What time?');
+    expect(said(m)).toContain('Saved. What time?');
+    set(m, 'l-late-0', '10:45');
+    expect(day(m)).toMatchObject({ adherence: 'late', times: ['10:45'] });
+    expect(nameOf($(m, 'b-undo'))).toBe('Undo: Took it at 10:45am');
+    expect(nameOf($(m, 'l-take'))).toBe('Elvanse 50mg at 8am, Change');
+    advance(m, 24 * 60);
+    m.container.dispatchEvent(new Event('pointerdown'));
+    expect(nameOf($(m, 'l-take'))).toContain('Elvanse 50mg at 8am');
+    tap(m, 'l-focus-3');
+    expect(day(m, '2026-11-25')?.['times']).toEqual(['08:00']);
+    expect(day(m)?.['times']).toEqual(['10:45']);
+  });
+
+  it('asks it of each of two times, and takes it all back with another answer', async () => {
+    twoToALine();
+    const m = await taking('08:00', '13:00');
+    tap(m, 'l-adherence-late');
+    const more = under(m, 'l-adherence-late');
+    expect(more.textContent).toContain('Instead of 8am');
+    expect(more.textContent).toContain('Instead of 1pm');
+    set(m, 'l-late-1', '15:10');
+    expect(day(m)?.['times']).toEqual(['08:00', '15:10']);
+    tap(m, 'l-adherence-ontime');
+    expect(more.hidden).toBe(true);
+    expect(day(m)?.['times']).toEqual(['08:00', '13:00']);
+    press(m.container, /^Undo/);
+    expect(day(m)?.['times']).toEqual(['08:00', '15:10']);
+    expect(more.hidden).toBe(false);
+  });
+});
+
+describe('Missed a dose', () => {
+  it('is not offered where there is one time a day, and is where there are two', async () => {
+    let m = await taking('08:00');
+    expect(chips(m, 'l-adherence-')).toEqual(['All on time', 'Took it late', 'Skipped the day']);
+    // The arrow keys go past it.
+    tap(m, 'l-adherence-late');
+    $(m, 'l-adherence-late').focus();
+    $(m, 'l-adherence-late').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    expect(document.activeElement?.id).toBe('l-adherence-none');
+    expect(day(m)?.['adherence']).toBe('none');
+    unmount();
+    m = await taking('08:00', '13:00');
+    expect(chips(m, 'l-adherence-')).toEqual([
+      'All on time',
+      'Took it late',
+      'Missed a dose',
+      'Skipped the day',
+    ]);
+  });
+
+  it('stays where a day says it already', async () => {
+    const m = await taking('08:00', '13:00');
+    tap(m, 'l-adherence-partial', 'l-take');
+    set(m, 'lt-time-1', '');
+    tap(m, 'lt-done');
+    outlastSheet();
+    expect(chips(m, 'l-adherence-')).toContain('Missed a dose');
+    expect($(m, 'l-adherence-partial').getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+describe('Yesterday', () => {
+  it('is one tap from the date, and says nothing of whether it was filled in', async () => {
+    const m = await taking('08:00');
+    expect(nameOf($(m, 'l-yesterday'))).toBe('Yesterday');
+    tap(m, 'l-yesterday');
+    expect(nameOf($(m, 'p-head'))).toBe('Monday 23 November');
+    expect(has(m, 'l-yesterday')).toBe(false);
+    expect(shown(m)).not.toMatch(/missing|not filled|no entry/i);
+    tap(m, 'l-focus-2');
+    expect(day(m, '2026-11-23')?.['focus']).toBe(2);
+    goBack();
+    expect(nameOf($(m, 'p-head'))).toBe('Medication');
+    expect(nameOf($(m, 'l-yesterday'))).toBe('Yesterday');
+  });
+});
+
+describe('the night the log keeps', () => {
+  it('is named by its two days, and says that it goes on the sheet', async () => {
+    const m = await on();
+    tap(m, 'l-more-night');
+    expect(shown(m)).toContain('Monday night into Tuesday.');
+    expect(shown(m)).toContain('goes on the sheet');
+    tap(m, 'l-yesterday');
+    expect(nameOf($(m, 'l-more-night'))).toContain('Sunday night into Monday');
   });
 });
 
@@ -361,6 +647,13 @@ describe('Past days and Before medication', () => {
     expect($(m, 'l-focus-2').getAttribute('aria-checked')).toBe('true');
   });
 
+  it('has the way to add one under its title, before the days', async () => {
+    const m = await on();
+    tap(m, 'l-focus-2', 'm-logRecords');
+    const order = [...m.container.querySelectorAll('.screen :is(h1, #l-addday, [id^="ld-"])')];
+    expect(order.map((node) => node.id)).toEqual(['p-head', 'l-addday', `ld-${TODAY}`]);
+  });
+
   it('takes no day still to come, nor half a year', async () => {
     const m = await on();
     tap(m, 'm-logRecords');
@@ -373,6 +666,7 @@ describe('Past days and Before medication', () => {
   it('keeps the four answers, shows them on their row, and clears them', async () => {
     const m = await on();
     tap(m, 'm-logBefore', 'l-b-focus-2');
+    expect(nameOf($(m, 'b-undo'))).toBe('Undo: Focus 2');
     write(m, 'l-b-sleep', '6');
     write(m, 'l-b-note', 'Slow');
     goBack();
