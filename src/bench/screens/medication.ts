@@ -670,6 +670,12 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     };
   }
 
+  /**
+   * The days last given a unit together. A wrong one is seen when the sheet is closed and
+   * put right by opening it again, on any of them, so it outlives the sheet.
+   */
+  let unitGiven: ReadonlySet<IsoDate> = new Set();
+
   /** What is taken: the name, the times and the amount, all on one sheet (3.5). */
   function takeSheet(date: IsoDate, props: ShellProps): Built {
     const name = h('input', {
@@ -691,19 +697,21 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     );
     const doseLabel = label('lt-dose', M.dose);
     const whole = h('p', { class: 'hint13', id: 'lt-dose-h', text: LOG.doseWholeLine });
-    /** The other days given their unit with this one, on this sheet. */
-    let given: readonly IsoDate[] = [];
+    /** Said on this opening of the sheet, and not again when it is opened later. */
+    let chosen = false;
     const units = unitSwitch({ id: 'lt-unit', label: M.unit, options: UNITS }, (unit) => {
       kit.flush();
       const state = deps.read();
       const held = log.takenOn(state, date);
       const same = log.sameDose(state, date);
-      // Chosen again, or taken away, it moves on the days it was given to here and no others.
-      given = log.lacksUnit(held) ? same : same.filter((on) => given.includes(on));
+      // Chosen again, or taken away, it moves on the days it was given to and no others.
+      const others = log.lacksUnit(held) ? same : same.filter((on) => unitGiven.has(on));
+      if (log.lacksUnit(held)) unitGiven = new Set([date, ...same]);
+      chosen = true;
       const said = (value: string) => `${held.values.dose ?? ''}${value}`;
       const named = unit ? said(unit) : { gone: said(held.values.unit ?? '') };
-      change((now) => log.chooseUnit(now, date, unit, given, named, deps.now()), {
-        also: unit && given.length > 0 ? LOG.unitAlso : undefined,
+      change((now) => log.chooseUnit(now, date, unit, others, named, deps.now()), {
+        also: unit && others.length > 0 ? LOG.unitAlso : undefined,
       });
     });
     units.el.removeAttribute('aria-labelledby');
@@ -753,8 +761,8 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
         dose.el.setAttribute('aria-describedby', `${dose.note.id}${several ? ` ${whole.id}` : ''}`);
         which.hidden = !log.lacksUnit(held);
         // Said while it is so: not once it is taken back, nor once this is another dose.
-        const same = given.length > 0 && !log.lacksUnit(held) ? log.sameDose(state, date) : [];
-        also.hidden = !same.some((on) => given.includes(on));
+        const same = chosen && !log.lacksUnit(held) ? log.sameDose(state, date) : [];
+        also.hidden = !same.some((on) => unitGiven.has(on));
         line.textContent = held.carried ?? LOG.takeOnce;
       },
     );

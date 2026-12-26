@@ -34,7 +34,7 @@ export function scrollTo(root: ParentNode, scroll: Record<string, number>): void
     const top = scroll[key];
     if (top === undefined) continue;
     node.scrollTop = top;
-    if (node.scrollTop > 0) delete scroll[key];
+    if (top === 0 || node.scrollTop > 0) delete scroll[key];
   }
 }
 

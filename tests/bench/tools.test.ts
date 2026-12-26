@@ -649,6 +649,17 @@ describe('the Focus timer', () => {
     expect(domains(m).bench.drafts.fields).toEqual({});
   });
 
+  it('takes back out of the box only the words that Stop put in it', async () => {
+    const m = await open('timer');
+    write(m, 'k-timer-what', 'Leter');
+    tap(m, 'k-start', 'k-stop');
+    write(m, 'k-timer-what', 'Letter to the bank');
+    vi.advanceTimersByTime(400);
+    press(m.container, /^Undo/);
+    expect($(m, 'k-what').textContent).toBe('Leter');
+    expect(Object.values(domains(m).bench.drafts.fields)).toEqual(['Letter to the bank']);
+  });
+
   it('has 5 minutes chosen for somebody who cannot get started, and 10 for anybody else', async () => {
     const m = await fresh();
     const chosen = () => idsOf(m, '[id^="k-length-"][aria-checked="true"]');
@@ -838,6 +849,27 @@ describe('If-then plans', () => {
     tap(m, `pl-${id}`);
     expect(($(m, `k-plan:${id}:cue`) as HTMLInputElement).value).toBe('I put the kettle on');
   });
+
+  it.each(['k-leave', 'k-save'])(
+    'are put down again by %s after the page was left half way and come back to',
+    async (id) => {
+      const m = await open('plans');
+      add(m, 'I sit down', 'I open the list');
+      const [plan] = domains(m).plans!;
+      const cue = `k-plan:${plan!.id}:cue`;
+      tap(m, `pl-${plan!.id}`);
+      write(m, cue, 'I sit down and more');
+      tap(m, 't-home', 'tl-plans');
+      // Still open, with what was typed.
+      expect(($(m, cue) as HTMLInputElement).value).toBe('I sit down and more');
+      if (id === 'k-save') write(m, cue, 'I sit down');
+      tap(m, id);
+      expect(maybe(m, cue)).toBeUndefined();
+      expect(cards(m)).toEqual(['Change: If I sit down, then I open the list']);
+      expect(domains(m).plans).toEqual([plan]);
+      expect(domains(m).bench.drafts.fields).toEqual({});
+    },
+  );
 
   it('are removed from inside, and six seconds bring one back where it was', async () => {
     const m = await open('plans');

@@ -87,10 +87,13 @@ first.
 
 Keys that are not recognised are kept, at every level.
 
-Two optional keys have been added since version 3 without a new version, because a file
-without them is whole: `late` on a day in `domains.medication.days`, and `place` on a run in
-`domains.routines.runs`. A build that does not know them keeps them and reads the day or the
-run as it always did. `06-data-model.md` says what each holds.
+Optional keys have been added since version 3 without a new version, because a file
+without them is whole: `domains.timer` and `domains.plans`, `late` on a day in
+`domains.medication.days`, and `place` on a run in `domains.routines.runs`. A build that
+does not know one keeps it and reads the rest as it always did. `06-data-model.md` says what
+each holds. The phone app also keeps its own settings in `domains.bench`, and two lists of
+tools there are read by a restore: `used`, those that have been used, and `off`, those taken
+off Home.
 
 ## Restoring
 

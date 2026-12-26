@@ -335,13 +335,26 @@ svg.i28 {
 .fstep {
   --pt: var(--pt-big);
 }
-/* A web address somebody pasted in breaks where the line ends, and is not sliced there. */
+/* A web address somebody pasted in breaks where the line ends, and is not sliced there.
+   In a row, or beside something, it has to be let narrower than it is long as well. */
+.screen,
+.focus {
+  overflow-wrap: break-word;
+}
+/* The header has only the app's own words, which are never broken. */
+.hdr {
+  overflow-wrap: normal;
+}
 .t-step-focus,
 .t-step,
 .t-idle,
 .rrow .rt,
 .trow .ti,
-.rail .s {
+.rail .s,
+.note-shown > span,
+.page-title > span,
+.rowbtn > span,
+.ends {
   overflow-wrap: anywhere;
 }
 .hpill,
@@ -747,6 +760,58 @@ svg.i28 {
   position: absolute;
   right: 0;
   bottom: var(--aside-b, 34px);
+}
+/* Beside Set aside there is not always room for what the minutes are out of. It goes
+   whole then, and is on Focus: "of 25 min" was sliced under the button. */
+.app:not([data-large]) .lantern.paused .lit-block .mins {
+  flex-wrap: wrap;
+  height: calc(28 * var(--pt));
+  margin-right: calc(80 * var(--pt) + 20px);
+  overflow: hidden;
+}
+/* One too tall for the room under the header (app.ts, fitLantern): it stands on its foot
+   and grew up behind the header, where nothing could bring it back. It gives way as one
+   on a very short screen does (below), in the same order, and scrolls in what is left. */
+.app:not([data-sheet]) .lantern[data-tall] {
+  left: 20px;
+  right: 20px;
+  bottom: calc(var(--lit-b) - 12px);
+  max-height: calc(100% - var(--lit-b) - var(--content-t) + 16px);
+  padding: 4px 4px 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.app:not([data-sheet]) .lantern[data-tall].paused {
+  padding-bottom: 4px;
+}
+.app:not([data-sheet]) .lantern[data-tall] .lit-block .note {
+  display: none;
+}
+.app:not([data-sheet]) .lantern[data-tall] .lit-block .step {
+  margin-top: 10px;
+}
+.app:not([data-sheet]) .lantern[data-tall] .lit-block .bar {
+  margin-top: 20px;
+}
+.app:not([data-sheet]) .lantern[data-tall] .overlit {
+  margin-bottom: 8px;
+}
+.app:not([data-sheet]) .lantern[data-tall] .overlit ~ .lit-block .step {
+  font-size: calc(28 * var(--pt));
+  line-height: calc(34 * var(--pt));
+  letter-spacing: -0.02em;
+}
+.app:not([data-sheet]) .lantern[data-tall] .overlit ~ .lit-block .mins {
+  margin-top: 14px;
+}
+.app:not([data-sheet]) .lantern[data-tall] .aside {
+  position: relative;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: max-content;
+  margin: -36px 0 0 auto;
 }
 /* Very short screens, under 600 pt high (568 with Display Zoom on a small
    phone): the block would grow up into the header row. SPEC 11's order for
@@ -1590,6 +1655,10 @@ button.clockline {
 @media (max-height: 739px) {
   .fbody:has(> .ends) > .note {
     display: none;
+  }
+  /* Its second line, which the step gives up (below). */
+  .fbody:has(> .ends) {
+    --around: calc(56px + 136 * var(--pt));
   }
 }
 @media (max-height: 599px) {

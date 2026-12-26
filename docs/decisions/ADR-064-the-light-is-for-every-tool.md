@@ -75,8 +75,11 @@ and none is chosen for anybody. The one a person chooses is also written on the 
 with the same name and dose and no unit, and the page says so. On one day alone it would
 make one dose into two on the sheet. The times are kept in order. "Took it late" opens "What
 time?", which writes that day only, and the time carried to a new day is the usual one,
-never a late one. A day marked late before the app asked what time hands on its own only
-where no other day says what is usual. "Missed a dose" is not offered where there is one
+never a late one. A day marked late before the app asked what time goes by the nearest day
+with as many doses of the same medication, and hands on its own time where there is none.
+A dose is shown with no unit but the one it was given: one is never carried to it from a
+day at another dose. A unit chosen wrongly is put right on every day it was given to, while
+the app stays open. "Missed a dose" is not offered where there is one
 time a day, since "Skipped the day" says the same; a day that already holds it still shows
 it.
 
@@ -112,7 +115,9 @@ too. A child's routines are as they were.
 **An ending is an ending.** A timer, a practice and a routine all finish on one kind of
 page: a title, one line on what was kept, the way back to Home, and a quiet "Again". The
 title is "Stopped" where the person stopped it before its end and "That is all of it."
-otherwise, with nothing about what was left. It has no praise in it and no count.
+otherwise, with nothing about what was left. It has no praise in it and no count. A
+practice stopped before its end goes back to its own page instead, since nothing of it is
+kept unless the person says that they did it.
 
 **The timer starts from what is already written:** up to three of the person's tasks, and
 the last five things they timed, with no total. These are under Start and not over it, so

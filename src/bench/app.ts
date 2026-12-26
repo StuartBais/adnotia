@@ -1214,6 +1214,9 @@ export function mountBench(options: BenchOptions): Bench {
     void loadLogs().then(came(false), came(true));
   }
 
+  /** Me is the current place on every page opened over it, and no tab is (answer 72). */
+  const underMe = (): boolean => nav.stack.some((page) => page.kind === 'me');
+
   /** A page that comes with the tools' code, which is not there for the first moments. */
   const comesLater = (page: Page): boolean =>
     isBookPage(page) || page.kind === 'kept' || page.kind === 'tasks';
@@ -1228,7 +1231,7 @@ export function mountBench(options: BenchOptions): Bench {
             { class: 'hdr' },
             backPill(placeName(1), back),
             h('span', { class: 'grow' }),
-            meButton(openMe),
+            meButton(openMe, 'b-me', underMe()),
           ),
       h(
         'div',
@@ -1563,7 +1566,7 @@ export function mountBench(options: BenchOptions): Bench {
 
     // The tabs.
     // On Me and the pages under it no tab is current (answer 72).
-    const tabNow = nav.stack.some((page) => page.kind === 'me') ? undefined : nav.tab;
+    const tabNow = underMe() ? undefined : nav.tab;
     paint(layer.tabs, JSON.stringify([tabNow]), () => ({ nodes: tabs(tabNow, chooseTab) }));
 
     // Capture's sheet (SPEC 5.5). Over Today or Focus, what is lit stays lit
@@ -1715,6 +1718,7 @@ export function mountBench(options: BenchOptions): Bench {
     if (facts && !facts.over && (clock || onPin)) barRunning = true;
     patchAll(live);
     keepSheetLines();
+    fitLantern();
     if (!travel) {
       layout();
       // The lantern's foot is known only once it is drawn, and it sets the
@@ -1845,7 +1849,7 @@ export function mountBench(options: BenchOptions): Bench {
       return JSON.stringify(['page', view.page, meFrom(), backupLine()]);
     }
     if (view.kind === 'page' && view.page.kind === 'crisis') {
-      return JSON.stringify(['page', view.page, placeName(1)]);
+      return JSON.stringify(['page', view.page, placeName(1), safe.aboutChild()]);
     }
     if (view.kind === 'page' && view.page.kind === 'task') {
       return JSON.stringify([
@@ -1970,7 +1974,7 @@ export function mountBench(options: BenchOptions): Bench {
             safe.able === 'keepsNothing' ? 'never' : unsaved ? 'unsaved' : 'backup',
           );
         case 'crisis':
-          return crisisScreen(placeName(1), actions, safe.aboutChild());
+          return crisisScreen(placeName(1), actions, safe.aboutChild(), underMe());
         case 'kept':
           return (
             logs()?.keptScreen(placeName(1), () => kept(read()), {
@@ -2505,7 +2509,10 @@ export function mountBench(options: BenchOptions): Bench {
     const saTop = header ? header.getBoundingClientRect().top - box.top - 4 : 20;
     const least = saTop + HALF_LEAST;
     const anchor = layer.screen.querySelector('[data-half-anchor]');
-    const foot = anchor ? anchor.getBoundingClientRect().bottom - box.top + 16 : least;
+    // Where the lantern scrolls, its foot is where it is scrolled to the end.
+    const lit = anchor?.closest('.lantern[data-tall]');
+    const under = lit ? lit.scrollHeight - lit.clientHeight - lit.scrollTop : 0;
+    const foot = anchor ? anchor.getBoundingClientRect().bottom - under - box.top + 16 : least;
     halfTop = Math.max(foot, least);
     container.style.setProperty('--half-t', `${halfTop}px`);
     const viewport = layer.drawer.querySelector<HTMLElement>(':scope > .viewport');
@@ -3676,6 +3683,23 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   /**
+   * Whether the lantern would stand up behind the header: a long title, or a timer's line
+   * over it on a short screen. One that would scrolls in the room there is (bench.css),
+   * and one that would not is left alone, so nothing is clipped on its way to or from it.
+   * Measured where it is laid out, not where a move has it; nothing is laid out in a test.
+   */
+  function fitLantern(): void {
+    const lit = layer.screen.querySelector<HTMLElement>('.lantern');
+    const header = layer.screen.querySelector<HTMLElement>('.hdr');
+    if (!lit || !header || container.dataset['sheet'] !== undefined) return;
+    const { scrollTop } = lit;
+    delete lit.dataset['tall'];
+    if (lit.offsetTop >= header.offsetTop + header.offsetHeight) return;
+    lit.dataset['tall'] = '';
+    lit.scrollTop = scrollTop;
+  }
+
+  /**
    * Whether what stays lit above the sheet, the lantern on Today or the step
    * in Focus, clears the sheet's top. Where it does not (an SE's height, a
    * long step), it is put away and the capsule rides the sheet's edge as a
@@ -4617,6 +4641,12 @@ export function mountBench(options: BenchOptions): Bench {
     if (event.type !== 'click') return;
     lastTapped = (event.target as Element).closest('button, a')?.id;
   };
+  // A page moved by hand is where the person wants it, and is not put back.
+  const spendScroll = () => {
+    pendingScroll = undefined;
+  };
+  container.addEventListener('touchmove', spendScroll, { passive: true });
+  container.addEventListener('wheel', spendScroll, { passive: true });
   container.addEventListener('keydown', spendArrival, true);
   container.addEventListener('click', spendArrival, true);
   // A tap elsewhere while the drawer springs lands it first, where it was
@@ -4724,6 +4754,8 @@ export function mountBench(options: BenchOptions): Bench {
     container.removeEventListener('focusout', onFocusOut);
     container.removeEventListener('keydown', onKeyDown);
     container.removeEventListener('touchstart', onTouchStart);
+    container.removeEventListener('touchmove', spendScroll);
+    container.removeEventListener('wheel', spendScroll);
     container.removeEventListener('keydown', spendArrival, true);
     container.removeEventListener('click', spendArrival, true);
     container.removeEventListener('pointerdown', turnHeldDay, true);

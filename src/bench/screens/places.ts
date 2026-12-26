@@ -224,10 +224,17 @@ export function meScreen(
  * takes the person to another site when they tap it; the prototype itself
  * still fetches nothing. No capsule and no timer of any kind; capture stays.
  */
-export function crisisScreen(from: string, actions: PlaceActions, withChild: boolean): Built {
-  const underMe = from === T.me;
+export function crisisScreen(
+  from: string,
+  actions: PlaceActions,
+  withChild: boolean,
+  underMe: boolean,
+): Built {
   return {
-    nodes: [pageHeader(from, actions, underMe ? T.back : from, underMe), crisisBody(withChild)],
+    nodes: [
+      pageHeader(from, actions, from === T.me ? T.back : from, underMe),
+      crisisBody(withChild),
+    ],
   };
 }
 

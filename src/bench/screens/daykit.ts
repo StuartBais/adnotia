@@ -224,7 +224,12 @@ export function dayKit(deps: LogDeps) {
             },
             icon('more', 24),
           ),
-      meButton(deps.onMe),
+      // Me is the current place on every page opened over it: no tab is, there (answer 72).
+      meButton(
+        deps.onMe,
+        'b-me',
+        deps.pages().some((page) => page.kind === 'me'),
+      ),
     );
   }
 

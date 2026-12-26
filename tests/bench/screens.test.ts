@@ -321,6 +321,35 @@ describe('7c · Paused (SPEC 5.7c)', () => {
     expect(m.container.querySelector('.lantern')?.classList.contains('paused')).toBe(true);
   });
 
+  it('scrolls in the room under the header where it is too tall for it, and only then', async () => {
+    // Laid out as a phone would: the header to 68, and the lantern standing on its foot.
+    let top = 104;
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('lantern') ? top : this.classList.contains('hdr') ? 24 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('hdr') ? 44 : 0;
+    });
+    const m = await mount(TUE_1320, 'pauseLeft');
+    const lantern = () => m.container.querySelector<HTMLElement>('.lantern')!;
+    const tall = () => lantern().dataset['tall'] !== undefined;
+    expect(tall()).toBe(false);
+    top = 22;
+    window.dispatchEvent(new Event('resize'));
+    expect(tall()).toBe(true);
+    // Drawn again, it stays where it was scrolled to.
+    lantern().scrollTop = 30;
+    window.dispatchEvent(new Event('resize'));
+    expect([tall(), lantern().scrollTop]).toEqual([true, 30]);
+    top = 104;
+    window.dispatchEvent(new Event('resize'));
+    expect(tall()).toBe(false);
+  });
+
   it('has Set aside beside the minutes, Resume in Pause’s place, and Step done kept', async () => {
     const m = await mount(TUE_1320, 'pauseLeft');
     expect(nameOf(id(m, 'b-aside')!)).toBe(ASIDE);

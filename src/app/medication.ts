@@ -7,9 +7,8 @@
 // another domain. Nothing here works anything out from the answers but the hours
 // between two times, which the page shows as filled in.
 
-import type { IsoDate } from '../kernel/dates';
+import { nearestPrior, type IsoDate } from '../kernel/dates';
 import type { Baseline } from '../kernel/store/document';
-import type { TodayField } from '../kernel/registry/types';
 import { carriedValue, type CarriedValue } from '../kernel/today/carry';
 import {
   describePrescription,
@@ -79,29 +78,42 @@ const isUntold = (day: LogDay): boolean => isLate(day) && lateOf(day) === undefi
 const usualTimes = (doses: readonly LateDose[] | undefined): string[] =>
   inOrder(doses?.map((dose) => dose.usual));
 
-/**
- * The times a day hands to another. One marked late hands on when its doses are usually
- * taken, never when they were: the time given for a late one is that day's alone.
- */
-const handedOn = (day: LogDay): LogDay =>
-  isLate(day) ? { ...day, times: usualTimes(lateOf(day)) } : day;
+/** What a day says is usual: its times, or for one marked late, those kept beside them. */
+const saysUsual = (day: LogDay): string[] =>
+  isLate(day) ? usualTimes(lateOf(day)) : inOrder(day.times);
 
 /**
- * When it is taken, as a day has it or the nearest other day hands it on. Where none says
- * what is usual, the times of an untold day are all there is to go by. And on such a day
- * itself, more than one are shown as they are: which of them was late is not known.
+ * When a day's doses are usually taken, which is what it hands to another: the time given
+ * for a late one is that day's alone. A day marked late before the app asked when holds
+ * only when they were taken, so it goes by the nearest day with as many doses of the same
+ * medication that says what is usual, and by its own times where there is none.
  */
-function carriedTimes(field: TodayField, date: IsoDate, days: Days): CarriedValue | undefined {
-  const from = (read: (day: LogDay, on: IsoDate) => LogDay) =>
-    carriedValue(
-      field,
-      date,
-      Object.fromEntries(Object.entries(days).map(([on, day]) => [on, read(day, on)])),
-    );
-  const several = inOrder(days[date]?.times).length > 1;
+function usualOn(date: IsoDate, days: Days): string[] {
+  const day = days[date] ?? {};
+  if (!isUntold(day)) return saysUsual(day);
+  const own = inOrder(day.times);
+  const like = nearestPrior(
+    date,
+    days,
+    (other) =>
+      !isUntold(other) &&
+      (other.med ?? '') === (day.med ?? '') &&
+      saysUsual(other).length === own.length,
+  );
+  return own.length > 0 && like ? saysUsual(like.value) : own;
+}
+
+/** When it is taken, as a day has it or the nearest other day hands it on. */
+function carriedTimes(date: IsoDate, days: Days): CarriedValue | undefined {
+  const own = usualOn(date, days);
+  if (own.length > 0) return { value: own };
+  const found = nearestPrior(date, days, (_day, on) => usualOn(on, days).length > 0);
   return (
-    from((day, on) => (on === date && several && isUntold(day) ? day : handedOn(day))) ??
-    from((day) => (isUntold(day) ? day : handedOn(day)))
+    found && {
+      value: usualOn(found.date, days),
+      from: found.date,
+      backwards: found.direction === 'later',
+    }
   );
 }
 
@@ -123,12 +135,20 @@ export function takenOn(state: AppDomains, date: IsoDate): Taken {
   const days = daysOf(state);
   const values: Record<string, unknown> = {};
   let from: { date: IsoDate; backwards: boolean } | undefined;
+  let doseOn: IsoDate | undefined;
   for (const id of PRESCRIPTION) {
     const field = FIELDS.find((item) => item.id === id);
+    // An amount and its unit are one answer: a dose is given no unit but its own day's.
+    const source =
+      id === 'unit' && doseOn !== undefined
+        ? { [doseOn]: days[doseOn] ?? {}, [date]: days[date] ?? {} }
+        : days;
     // Only the times are read past a late day: what was taken is the same whenever it was.
-    const held = field && (id === 'times' ? carriedTimes : carriedValue)(field, date, days);
+    const held =
+      id === 'times' ? carriedTimes(date, days) : field && carriedValue(field, date, source);
     if (!held) continue;
-    values[id] = id === 'times' ? inOrder(held.value as string[]) : held.value;
+    if (id === 'dose') doseOn = held.from ?? date;
+    values[id] = held.value;
     if (held.from !== undefined && from === undefined) {
       from = { date: held.from, backwards: held.backwards === true };
     }
@@ -160,11 +180,14 @@ export function lateDoses(state: AppDomains, date: IsoDate): LateDose[] {
   if (held) return held;
   const usual = takenOn(state, date).values.times ?? [];
   const own = inOrder(day.times);
-  // Marked late before the app asked when, and holding another time than the usual one.
-  const moved = isLate(day) && usual.length === 1 && own.length === 1 && own[0] !== usual[0];
+  // Marked late before the app asked when: one at another time than its usual one was taken then.
+  const told = isLate(day) && own.length === usual.length;
   return usual.length === 0
     ? [{ usual: '', at: '' }]
-    : usual.map((time) => ({ usual: time, at: moved ? (own[0] ?? '') : '' }));
+    : usual.map((time, index) => ({
+        usual: time,
+        at: told && own[index] !== time ? (own[index] ?? '') : '',
+      }));
 }
 
 /** The day's own times follow from its doses: when each was taken, or is usually. */

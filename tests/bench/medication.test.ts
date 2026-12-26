@@ -612,6 +612,37 @@ describe('what you take', () => {
     expect(units(m)).toEqual(['22 36mg', '23 36mg', '24 54ml']);
   });
 
+  it('moves it on the same days when the sheet is opened again to put it right', async () => {
+    const m = await before(['2026-11-22', 'Concerta', '36'], ['2026-11-23', 'Concerta', '36']);
+    openTake(m);
+    tap(m, 'lt-unit-ml', 'lt-done');
+    outlastSheet();
+    outlastUndo();
+    tap(m, 'l-take');
+    // It was said as it was done, and is said again only with the next.
+    expect(shown(m)).not.toContain(ALSO);
+    tap(m, 'lt-unit-mg');
+    expect(units(m)).toEqual(['22 36mg', '23 36mg', '24 36mg']);
+    expect(shown(m)).toContain(ALSO);
+  });
+
+  it('is asked of a day at another dose, and given to the days at that one', async () => {
+    const m = await before(
+      ['2026-11-20', 'Concerta', '36'],
+      ['2026-11-21', 'Concerta', '36'],
+      ['2026-11-23', 'Concerta', '54'],
+    );
+    openTake(m);
+    tap(m, 'lt-unit-mg', 'lt-done');
+    outlastSheet();
+    outlastUndo();
+    expect(units(m)).toEqual(['20 36undefined', '21 36undefined', '23 54mg', '24 54mg']);
+    tap(m, 'm-logRecords', 'ld-2026-11-21', 'l-take');
+    expect(shown(m)).toContain('mg or ml?');
+    tap(m, 'lt-unit-mg');
+    expect(units(m)).toEqual(['20 36mg', '21 36mg', '23 54mg', '24 54mg']);
+  });
+
   it('changes this day alone where a unit was there already, or no other day has the dose', async () => {
     const m = await before(['2026-11-23', 'Concerta', '18']);
     openTake(m);

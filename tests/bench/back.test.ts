@@ -204,6 +204,15 @@ describe('Back names where it goes', () => {
     tap(m, 'b-back');
     expect(title(m)).toBe('Me');
   });
+
+  it('is under Me for a tool the bar opened from there, and Me says so', async () => {
+    const m = await mount(AT, 'empty');
+    tap(m, 't-tools', 'tl-timer', 'k-start', 't-tools', 'b-me', 'b-clock');
+    expect(title(m)).toBe('Focus timer');
+    expect(backName(m)).toBe('Back to Me');
+    const current = [...m.container.querySelectorAll('[aria-current="page"]')];
+    expect(current.map((node) => node.id)).toEqual(['b-me']);
+  });
 });
 
 describe('Back in Family', () => {
@@ -317,7 +326,29 @@ describe('the place the page was at when the app was last open', () => {
     top = 40;
     scrollTo(root, place);
     expect(top).toBe(40);
+    // At its top there is nothing to wait for.
+    const atTop = { log: 0 };
+    scrollTo(root, atTop);
+    expect(atTop).toEqual({});
   });
+
+  it.each([0, 200])(
+    'leaves it to the person from %i down, once they have moved it',
+    async (from) => {
+      const first = await mount(AT);
+      tap(first, 't-tools');
+      page(first).scrollTop = from;
+      const m = await reload(first, 1);
+      expect(title(m)).toBe('Tools');
+      expect(page(m).scrollTop).toBe(from);
+      // A finger, and nothing tapped.
+      page(m).dispatchEvent(new Event('touchmove', { bubbles: true }));
+      page(m).scrollTop = 385;
+      window.dispatchEvent(new Event('resize'));
+      settle(m);
+      expect(page(m).scrollTop).toBe(385);
+    },
+  );
 });
 
 describe('focus after a page is left', () => {

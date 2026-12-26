@@ -247,6 +247,8 @@ export async function startBench(options: StartOptions): Promise<Started> {
     // hidden or left (app.ts). A document that reads but has the wrong shape
     // inside throws here instead: mountBench takes down what it built, and
     // disposing the store drops the write it had waiting, so nothing changes.
+    // What the first drawing says of backups and of a child is asked of it through `safe`.
+    store = candidate;
     try {
       bench = mountBench({
         store: candidate,
@@ -257,10 +259,9 @@ export async function startBench(options: StartOptions): Promise<Started> {
       });
     } catch {
       candidate.dispose();
+      store = undefined;
       if (!destroyed) failed();
-      return;
     }
-    store = candidate;
   }
 
   /** A copy as the prototype leaves it by itself at this moment, with nothing done by a person. */

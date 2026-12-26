@@ -54,6 +54,25 @@ describe('what is carried', () => {
   });
 });
 
+describe('the unit', () => {
+  const at = (state: AppDomains, date: string, dose: string, unit?: string) =>
+    say(state, date, { med: 'Concerta', dose, ...(unit && { unit }) });
+
+  it('is the one its own dose was given, and never another day’s', () => {
+    let state = at(at(start(), '2026-11-21', '36'), MON, '54', 'mg');
+    const bare = log.takenOn(state, '2026-11-21');
+    expect(bare.words).toBe('Concerta 36');
+    expect(log.lacksUnit(bare)).toBe(true);
+    // Carried on, a dose and its unit come together.
+    expect(log.takenOn(state, TUE).words).toBe('Concerta 54mg');
+    state = at(at(start(), '2026-11-21', '54', 'mg'), MON, '36');
+    // The day before had one, and it was at another dose.
+    state.medication!.days![MON] = { ...day(state, MON), unit: '' };
+    expect(log.takenOn(state, TUE).words).toBe('Concerta 36');
+    expect(log.lacksUnit(log.takenOn(state, TUE))).toBe(true);
+  });
+});
+
 describe('a day it was taken late', () => {
   const late = (state: AppDomains, date: string) =>
     say(state, date, log.tookIt(state, date, 'late'));
@@ -189,6 +208,34 @@ describe('a day it was taken late', () => {
     // Its own, where nothing else says.
     const alone = oldLate([TUE, '11:20']);
     expect(day(say(alone, TUE, log.tookIt(alone, TUE, 'ontime')), TUE).times).toEqual(['11:20']);
+  });
+
+  /** A day as it was kept then: what was taken, when, and whether it was late. */
+  const kept = (state: AppDomains, date: string, med: string, times: string[], isLate: boolean) =>
+    say(state, date, { med, dose: '10', times, adherence: isLate ? 'late' : 'ontime' });
+
+  it('is put right only by a day with as many doses of the same medication', () => {
+    // Another medication's time says nothing about this one's.
+    let state = kept(start(), '2026-11-21', 'Elvanse', ['08:00'], false);
+    state = kept(state, '2026-11-22', 'Ritalin', ['12:30', '17:00'], true);
+    state = kept(state, MON, 'Ritalin', ['12:00', '17:00'], true);
+    expect(log.takenOn(state, TUE).words).toBe('Ritalin 10 at 12pm and 5pm');
+    expect(log.takenOn(state, TUE).carried).toBe('The same as Monday 23 November.');
+    // One dose a day says nothing about two, and neither is lost.
+    state = kept(start(), '2026-11-22', 'Ritalin', ['08:00'], false);
+    state = kept(state, MON, 'Ritalin', ['08:30', '13:00'], true);
+    expect(log.takenOn(state, TUE).words).toBe('Ritalin 10 at 8:30am and 1pm');
+    // A day with as many doses says which of them was late.
+    state = kept(state, '2026-11-20', 'Ritalin', ['08:00', '13:00'], false);
+    expect(log.takenOn(state, TUE).words).toBe('Ritalin 10 at 8am and 1pm');
+    expect(log.lateDoses(state, MON)).toEqual([
+      { usual: '08:00', at: '08:30' },
+      { usual: '13:00', at: '' },
+    ]);
+    // Put to another answer it has its usual times again, and hands those on.
+    state = say(state, MON, log.tookIt(state, MON, 'ontime'));
+    expect(day(state, MON).times).toEqual(['08:00', '13:00']);
+    expect(log.takenOn(state, TUE).words).toBe('Ritalin 10 at 8am and 1pm');
   });
 
   it('leaves out what cannot be read in a damaged one', () => {

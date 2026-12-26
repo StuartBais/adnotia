@@ -2,7 +2,8 @@
 // the Focus timer, If-then plans, Mindfulness, Exercise and Preparing for an
 // assessment. Each opens ready to use, with what is done first at the top (ADR-059).
 // Until it has been used it says how well founded it is, under that and on the same
-// page; after that it says so under About this tool. Nothing is counted, and no page says a day was missed.
+// page; after that it says so under "What the evidence says". Nothing is counted, and no
+// page says a day was missed.
 
 import type { Changed } from '../../app/actions';
 import {
@@ -333,7 +334,9 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
             const held = written ? (was === undefined ? others : { ...others, timer: was }) : later;
             const going = { ...held, bench: { ...later.bench, clock } } as typeof later;
             // Only the words that Stop put in the box come out of it again.
-            return back === undefined ? going : rules.typeIn(going, WHAT, '');
+            return back !== undefined && rules.typedIn(going, WHAT) === back
+              ? rules.typeIn(going, WHAT, '')
+              : going;
           },
           about: [],
         },
@@ -567,6 +570,8 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
   /** The plan being changed, if one is, and whether a new one is being written. */
   let changing: string | undefined;
   let adding = false;
+  /** Counted up as one is put down again: half changed and come back to, only its words say it is open. */
+  let left = 0;
 
   /** Both halves of a plan and Save, for a new one and for changing one where it stands. */
   function planForm(
@@ -647,6 +652,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
         'k-save',
         (cue, action) => {
           changing = undefined;
+          left += 1;
           kit.change((now) => rules.changePlan(now, plan.id, cue, action));
           deps.refresh();
           focusOn(`pl-${plan.id}`);
@@ -654,6 +660,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
         button('textbtn', 'k-leave', PLANS.leave, () => {
           kit.flush();
           changing = undefined;
+          left += 1;
           deps.write(rules.clearTyped(deps.read(), rules.planField(plan.id)));
           deps.refresh();
           focusOn(`pl-${plan.id}`);
@@ -1166,7 +1173,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
             rules.taskTitles(state, deps.now()),
           ];
         case 'plans':
-          return [used(state, 'plans'), state.plans, changing, adding];
+          return [used(state, 'plans'), state.plans, changing, adding, left];
         case 'mindfulness':
           return [used(state, 'mindfulness'), kit.today(), state.mindfulness];
         case 'practice':
