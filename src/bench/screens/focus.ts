@@ -3,7 +3,8 @@
 // A layer over everything but the dock line: no tabs and no drawer. From the
 // top: "⌄ Today" (or the tab it was opened on) and Me; the context line that
 // names it; the done step's disc; the step, the one white heading, at eye
-// height; "After this"; the bar run edge to edge; the minutes stacked, with
+// height; "After this", or what Resume would stop where a timer or a practice
+// runs beside a paused task; the bar run edge to edge; the minutes stacked, with
 // +5 min beside them, or Set aside when paused; and the note. The dock line
 // is Today's, in Today's places, so it is not drawn here. Below the hairline
 // at 754 the foot says what is later, in the Next line's rows, and for six
@@ -43,7 +44,7 @@ const rowSep = (): HTMLElement =>
   h('span', { class: 'sep', 'aria-hidden': 'true' }, '\u00a0·\u00a0');
 
 /** The static form of Focus, for a key: what it is made of, not its figures. */
-export const focusKey = (view: PresentView, back: string): unknown[] => [
+export const focusKey = (view: PresentView, back: string, ends?: string): unknown[] => [
   view.kind,
   view.lead,
   view.task.id,
@@ -58,6 +59,7 @@ export const focusKey = (view: PresentView, back: string): unknown[] => [
   view.steps.previousDone?.title,
   view.steps.after?.title,
   back,
+  ends,
 ];
 
 /**
@@ -117,6 +119,8 @@ export function focusScreen(
   live: PresentLive,
   back: string,
   actions: FocusActions,
+  /** What Resume would stop, said before it is tapped, as Today says it. */
+  ends?: string,
 ): Built {
   const paused = view.kind === 'paused';
   const { previousDone, after } = view.steps;
@@ -202,9 +206,14 @@ export function focusScreen(
     view.step,
   );
 
-  const next = after
-    ? h('p', { class: 'fafter t-row' }, h('b', { text: T.afterThis }), ' ', after.title)
-    : h('div', { class: 'fafter', 'aria-hidden': 'true' });
+  // What Resume would stop is said straight under the step it would start, and what
+  // comes after that waits, as it does on paused Today.
+  const next =
+    ends !== undefined
+      ? h('p', { class: 'ends t-meta', id: 'f-ends', text: ends })
+      : after
+        ? h('p', { class: 'fafter t-row' }, h('b', { text: T.afterThis }), ' ', after.title)
+        : h('div', { class: 'fafter', 'aria-hidden': 'true' });
 
   const theBar = live.bar ? bar('focus', live.bar) : null;
   if (theBar) {

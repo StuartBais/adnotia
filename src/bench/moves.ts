@@ -81,7 +81,7 @@ export interface Scene {
   position: DrawerPosition;
   focus: boolean;
   /** What the dock line's slot holds. */
-  slot: 'present' | 'capsule' | 'focus' | 'none';
+  slot: 'present' | 'capsule' | 'none';
   /** The lantern lit on Today, not under the open drawer, nor under Focus. */
   lit: boolean;
   /** The capture sheet, and what it was opened over. */
@@ -229,7 +229,7 @@ const FOCUS = {
   doneText: '.fdone-t',
   disc: '.fdisc',
   step: '.fstep',
-  after: '.fafter',
+  after: '.fafter, .fbody > .ends',
   bar: '.fbody > .bar',
   frow: '.frow',
   mins: '.fmins strong',
@@ -663,7 +663,7 @@ export function createMoves(host: MovesHost): Moves {
       present = pauseCrossfade(prev, next, snap);
     }
     if (present) plays.push(present);
-    // Focus with nothing to grow from or into (its own page's "⌃ Focus", Done
+    // Focus with nothing to grow from or into (its own page's "Full screen", Done
     // on the last step) fades in whole or out, as under Reduce Motion.
     if (prev.focus !== next.focus && !focusMoved) {
       const fade = fadeWhole('focus', [layers.focus, layers.focusFoot], next.focus);
@@ -768,6 +768,9 @@ export function createMoves(host: MovesHost): Moves {
    * the old words fade out in the first 50 ms over what it opened to.
    */
   function drawerFlight(snap: Snapshot): Plan | undefined {
+    // Outside Tasks what was just done is a card, placed from the foot of the screen, and
+    // the drawer is put away (bench.css, data-bare): there is no drawer there to travel.
+    if (container.hasAttribute('data-bare')) return undefined;
     const to = boxOf(layers.drawer, container).y;
     const from = snap.drawerY;
     if (!Number.isFinite(from) || !Number.isFinite(to) || Math.abs(from - to) < 0.5)
@@ -930,7 +933,7 @@ export function createMoves(host: MovesHost): Moves {
     });
 
     // What fades as it leaves: the title, the note, Set aside, and the rest
-    // of the Now line ("step 2 of 3", "Focus ›").
+    // of the Now line ("step 2 of 3", "Full screen ›").
     for (const key of ['ttl', 'note', 'aside'] as const) {
       const p = L[key];
       if (p) forward.push({ el: pic(p), fade: out, scrub: outScrub });
@@ -1467,7 +1470,7 @@ export function createMoves(host: MovesHost): Moves {
    * where it is raised (`up`), or back: the real parts carried by their
    * transforms, a part that only one end has fading in or out where it is,
    * and the title on Today travelling into the Now line. A part gone at the
-   * far end, "Focus ›" on Today, and from Focus the done step, "After this",
+   * far end, "Full screen ›" on Today, and from Focus the done step, "After this",
    * +5 min and the note, has nowhere to go, and the step, the bar and the
    * minutes come up through it within about two frames, so it is gone before
    * that (AWAY_MS) rather than drawn under what passes.

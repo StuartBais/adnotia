@@ -1550,6 +1550,23 @@ button.clockline {
 .fafter b {
   font-weight: 650;
 }
+/* What Resume would stop, in the same place, and never cut. It is two lines where a timer
+   is named, so on a low screen what can wait gives way, and the step and the minutes
+   stay whole. */
+.fbody > .ends {
+  margin-top: 10px;
+  color: var(--ash);
+}
+@media (max-height: 739px) {
+  .fbody:has(> .ends) > .note {
+    display: none;
+  }
+}
+@media (max-height: 599px) {
+  .fbody:has(> .ends) > .fdone {
+    display: none;
+  }
+}
 /* 420–432: the bar edge to edge, x 0–390, its ends square. */
 .fbody > .bar {
   margin: 32px -24px 0;
@@ -4010,7 +4027,7 @@ button.clockline {
   padding-top: 2px;
   overflow: hidden;
 }
-.app[data-sheet='focus'] .fbody > :is(.fdone, .fafter, .note),
+.app[data-sheet='focus'] .fbody > :is(.fdone, .fafter, .ends, .note),
 .app[data-sheet='focus'] .frow > .pill {
   display: none;
 }

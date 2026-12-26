@@ -456,6 +456,36 @@ describe('nothing is drawn twice', () => {
   });
 });
 
+describe('the notice outside Tasks is where it stays', () => {
+  it('comes and goes with nothing drawn on its way, the drawer being out of sight there', async () => {
+    let mounted: Mounted | undefined;
+    layDrawer(() => mounted);
+    const m = await mount(TUE_1005);
+    mounted = m;
+    settle(m);
+    press(m.container, 'Tools');
+    const tapId = (id: string) => m.container.querySelector<HTMLElement>(`#${id}`)!.click();
+    tapId('tl-exercise');
+    tapId('k-minutes-20');
+    await drawn();
+    over(m);
+    const notice = () => m.container.querySelector<HTMLElement>('.said #b-undo');
+    const mine = (before: number) =>
+      since(before).filter((one) => one.el.matches('.drawer, .foot, .mdrawer, .mdrawer *'));
+    for (const go of [() => tapId('k-add'), () => notice()!.click()]) {
+      const before = played.length;
+      const there = notice() !== null;
+      go();
+      await drawn();
+      expect(notice() !== null).toBe(!there);
+      expect(mine(before)).toEqual([]);
+      expect(m.container.querySelector('.mdrawer')).toBeNull();
+      over(m);
+      nothingLeft(m);
+    }
+  });
+});
+
 describe('the capsule is drawn once', () => {
   it('opening capture over a place, the capsule riding the sheet waits for its picture to rise', async () => {
     const m = await mount(TUE_1005);

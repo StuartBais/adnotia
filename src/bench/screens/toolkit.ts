@@ -255,7 +255,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
 
   // ------------------------------------------------------------ the clock
 
-  const facts = (): ClockFacts | undefined => clockFacts(deps.read(), deps.now());
+  const facts = (): ClockFacts | undefined => clockFacts(deps.read(), deps.clock());
 
   /** What starting a clock would stop, if there is something. */
   function instead(): HTMLElement | null {

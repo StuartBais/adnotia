@@ -17,11 +17,13 @@ import {
   mount,
   nameOf,
   outlastSheet,
+  outlastUndo,
   press,
   pressTab,
   said,
   settle,
   stateOf,
+  toDay,
   toTasks,
   type,
   unmount,
@@ -210,6 +212,52 @@ describe('what was written down, when today is empty (SPEC 5.7b)', () => {
     // Only what has no date has the button.
     pressTab(m.container, 'Today');
     expect(m.container.querySelector('.rrow .today')).toBeNull();
+  });
+});
+
+describe('what is ticked on What you wrote down', () => {
+  /** Tasks with nothing for today, which opens on what is written down. */
+  const opened = async () => {
+    const m = await mount(AT, 'empty', (state, now) =>
+      wroteBefore(state, now, 'One', 'Two', 'Three'),
+    );
+    toDay(m.container);
+    settle(m);
+    expect(titles(m)).toEqual(['Three', 'Two', 'One']);
+    return m;
+  };
+  const titles = (m: Mounted) => shown(m, '.screen .rrow .rt');
+  /** The ring of the row that stands first, or its disc once it is ticked. */
+  const first = (m: Mounted) =>
+    [...m.container.querySelectorAll<HTMLElement>('.screen .rrow:first-of-type button')].find(
+      (node) => /done: /.test(nameOf(node)),
+    )!;
+  const doneNow = (m: Mounted) =>
+    stateOf(m)
+      .tasks.filter((task) => task.doneAt)
+      .map((task) => task.title);
+
+  it('stays where it was, so a second tap there unticks it and marks no other done', async () => {
+    const m = await opened();
+    first(m).click();
+    expect(doneNow(m)).toEqual(['Three']);
+    expect(titles(m)).toEqual(['Three', 'Two', 'One']);
+    first(m).click();
+    expect(doneNow(m)).toEqual([]);
+    expect(titles(m)).toEqual(['Three', 'Two', 'One']);
+  });
+
+  it('is still there once the notice has gone, and leaves with the page', async () => {
+    const m = await opened();
+    first(m).click();
+    settle(m);
+    outlastUndo();
+    expect(titles(m)).toEqual(['Three', 'Two', 'One']);
+    expect(nameOf(first(m))).toBe('Undo done: Three');
+    id(m, 't-home')!.click();
+    settle(m);
+    toDay(m.container);
+    expect(titles(m)).toEqual(['Two', 'One']);
   });
 });
 
