@@ -91,7 +91,7 @@ describe('Home', () => {
       'Tools',
       'Learn',
     ]);
-    expect(shown(m)).toContain('Tools you use stand here.');
+    expect(shown(m)).toContain('Tools you use appear here.');
     // Where to turn is straight after what would help, and before any tool.
     expect(idsOf(m, '.body button')).toEqual([
       'n-start',
