@@ -10,16 +10,14 @@
 import * as model from '../../src/domains/tasks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FOCUS_FADE_MS, MORPH_MS, TAP_GUARD } from '../../src/bench/app';
-import { END_PAD, springAt, springCurve, springDuration } from '../../src/bench/motion';
 import {
-  CAPTURE_RESPONSE,
-  DROP_MS,
-  REWRAP,
-  LIGHT_MS,
-  START_OUT,
-  TAP_MS,
-  TAP_RATE,
-} from '../../src/bench/moves';
+  END_PAD,
+  SHEET_RESPONSE,
+  springAt,
+  springCurve,
+  springDuration,
+} from '../../src/bench/motion';
+import { DROP_MS, REWRAP, START_OUT, TAP_MS, TAP_RATE } from '../../src/bench/moves';
 import type { AppDomains } from '../../src/app/state';
 import {
   BOARD_STOPS,
@@ -296,10 +294,13 @@ describe('the animated path is gated on data-motion=full', () => {
       expect(lantern.classList.contains('lighting')).toBe(way === 'reduced');
       over(m);
       await drawn();
+      const before = played.length;
       press(m.container, 'Tools');
       await drawn();
-      // A tab switch fades either way.
-      expect(m.container.querySelector('.screen > .enter')).not.toBeNull();
+      // Another tab is there at once either way: nothing fades up, and nothing travels.
+      expect(m.container.querySelector('.screen .body.tools')).not.toBeNull();
+      expect(m.container.querySelector('.screen > .enter')).toBeNull();
+      expect(since(before)).toEqual([]);
       over(m);
       m.container.querySelector<HTMLElement>('.body.tools .rowbtn')!.click();
       // A page pushed on the tab fades, or slides.
@@ -476,40 +477,134 @@ describe('the capsule is drawn once', () => {
     nothingLeft(m);
     expect(ride!.hasAttribute('style')).toBe(false);
   });
+});
 
-  it('the sheet comes up inside the frame growing from the disc: one top edge, not two', async () => {
+describe('a sheet is one solid thing', () => {
+  const REST = 280;
+  /** The disc in its place, and a sheet where it rests over the keyboard. */
+  function sheetBoxes(): void {
     layOut();
     const laid = vi.mocked(Element.prototype.getBoundingClientRect);
     const board = laid.getMockImplementation()!;
     const box = (x: number, y: number, w: number, h: number) =>
       ({ x, y, left: x, top: y, width: w, height: h, right: x + w, bottom: y + h }) as DOMRect;
-    // The disc in its place, and the sheet where it rests over the keyboard.
     laid.mockImplementation(function (this: Element) {
+      if (this.classList.contains('app')) return box(0, 0, 390, 844);
       if (this.classList.contains('capture') && this.closest('.dock')) return box(302, 606, 64, 64);
-      if (this.classList.contains('c-panel')) return box(0, 280, 390, 260);
+      if (this.classList.contains('c-panel')) return box(0, REST, 390, 844 - REST);
       return board.call(this);
     });
-    const m = await mount(TUE_1005);
-    settle(m);
-    const before = played.length;
-    press(m.container, 'Write it down');
-    await drawn();
-    const mine = since(before);
-    const panel = m.container.querySelector('.sheet-layer[data-capture] .c-panel')!;
-    const cut = mine.find((p) => p.el === panel && p.frames.some((f) => 'clipPath' in f));
-    expect(cut).toBeDefined();
-    // From the disc's circle to the whole panel, on the frame's own spring.
-    const [first, last] = cut!.frames.map((f) => String(f['clipPath']));
-    expect(first).not.toBe(last);
-    expect(last).toMatch(/^inset\(0px 0px 0px 0px round 24px\)$/);
-    const frame = mine.find(
-      (p) => p.el.closest('.mframe') && p.frames.some((f) => 'transform' in f),
-    );
-    expect(cut!.options.easing).toBe(frame?.options.easing);
-    expect(cut!.options.duration).toBe(frame?.options.duration);
-    over(m);
-    nothingLeft(m);
-  });
+  }
+  const CAPTURE = '.sheet-layer[data-capture]';
+  const PAGES = '.sheet-layer:not([data-capture])';
+  const panelOf = (m: Mounted, layer: string) =>
+    m.container.querySelector<HTMLElement>(`${layer} .c-panel`)!;
+  /** How the panel itself goes: how far down it starts and ends, and nothing but that. */
+  function way(mine: Played[], panel: Element): [number, number] {
+    const own = mine.filter((p) => p.el === panel);
+    expect(own).toHaveLength(1);
+    const ys = own[0]!.frames.map((frame) => {
+      expect(Object.keys(frame).filter((key) => key !== 'offset')).toEqual(['transform']);
+      return Number(/translate\(0px, ([-\d.]+)px\)/.exec(String(frame['transform']))![1]);
+    });
+    // What it is in does not fade either.
+    for (const p of mine) {
+      if (p.frames.some((f) => 'opacity' in f)) expect(p.el.contains(panel)).toBe(false);
+    }
+    return [ys[0]!, ys[ys.length - 1]!];
+  }
+  /** A pull on the sheet's top band, let go `by` px down after `ms`. */
+  function pulled(panel: HTMLElement, by: number, ms: number): void {
+    const head = panel.querySelector('.c-head')!;
+    const event = (type: string, y: number, at: number) => {
+      const one = new MouseEvent(type, { bubbles: true, clientY: y });
+      Object.defineProperty(one, 'timeStamp', { value: at });
+      return one;
+    };
+    head.dispatchEvent(event('pointerdown', 300, 1000));
+    for (let i = 1; i <= 8; i++) {
+      panel.dispatchEvent(event('pointermove', 300 + (by * i) / 8, 1000 + (ms * i) / 8));
+    }
+    panel.dispatchEvent(event('pointerup', 300 + by, 1000 + ms));
+  }
+
+  for (const [what, layer, open] of [
+    ['capture', CAPTURE, (m: Mounted) => press(m.container, 'Write it down')],
+    ['a page’s sheet', PAGES, (m: Mounted) => press(m.container, 'More')],
+  ] as const) {
+    const opened = async (): Promise<Mounted> => {
+      sheetBoxes();
+      const m = await mount(TUE_1005);
+      settle(m);
+      if (layer === PAGES) {
+        toTasks(m.container);
+        await drawn();
+        over(m);
+        m.container
+          .querySelector<HTMLElement>('.screen .taskrow .rowbtn, .screen .rowbtn')!
+          .click();
+        await drawn();
+        over(m);
+      }
+      return m;
+    };
+
+    it(`${what} rises whole from under the screen, with its words on it`, async () => {
+      const m = await opened();
+      const before = played.length;
+      open(m);
+      await drawn();
+      const [from, to] = way(since(before), panelOf(m, layer));
+      expect(REST + from).toBeGreaterThanOrEqual(844);
+      expect(to).toBe(0);
+      over(m);
+      nothingLeft(m);
+    });
+
+    it(`${what} pulled down goes on from where the finger let it go, at the finger’s speed`, async () => {
+      const m = await opened();
+      const easings: string[] = [];
+      for (const [by, ms] of [
+        [120, 1200],
+        [120, 100],
+      ] as const) {
+        open(m);
+        await drawn();
+        over(m);
+        const panel = panelOf(m, layer);
+        const before = played.length;
+        pulled(panel, by, ms);
+        // Let go, it is where the finger left it until it is drawn from there.
+        expect(panel.style.transform).toBe(`translateY(${by}px)`);
+        await drawn();
+        const mine = since(before);
+        const [from, to] = way(mine, panel);
+        expect(from).toBe(by);
+        expect(REST + to).toBeGreaterThanOrEqual(844);
+        easings.push(String(mine.find((p) => p.el === panel)!.options.easing));
+        over(m);
+        nothingLeft(m);
+      }
+      // A flick leaves faster than a slow pull let go of at the same place.
+      expect(easings[0]).not.toBe(easings[1]);
+    });
+
+    it(`${what} pulled a little way goes back up from there`, async () => {
+      const m = await opened();
+      open(m);
+      await drawn();
+      over(m);
+      const panel = panelOf(m, layer);
+      const before = played.length;
+      pulled(panel, 40, 1200);
+      await drawn();
+      expect(panel.style.transform).toBe('');
+      expect(since(before).map((p) => [p.el, p.frames])).toEqual([
+        [panel, [{ transform: 'translateY(40px)' }, { transform: 'none' }]],
+      ]);
+      expect(panel.closest('[data-leaving]')).toBeNull();
+    });
+  }
 });
 
 /** What was played from `before` on. */
@@ -664,7 +759,7 @@ describe('capture over Focus keeps the step to one line and the margin', () => {
     });
   }
   const realStep = (m: Mounted) => m.container.querySelector('.focus .fstep')!;
-  const capture = springCurve(CAPTURE_RESPONSE);
+  const capture = springCurve(SHEET_RESPONSE);
   /** The first ms at which capture's spring is `p` of the way. */
   const msAt = (p: number) => {
     let ms = 0;
@@ -862,35 +957,18 @@ describe('a tap that moves the drawer is quicker than the drawer’s spring (ans
     }
   });
 
-  it('fades the light inside the closing canvas when Today is left by a tab', async () => {
+  it('changes tab at once from Today and back: the capsule is in its slot, and nothing is drawn', async () => {
     const m = await mount(TUE_1005);
     settle(m);
-    const before = played.length;
-    press(m.container, 'Tools');
-    await drawn();
-    // Over the canvas's frame and under everything that travels.
-    const light = m.container.querySelector<HTMLElement>('.morph > .mlight')!;
-    expect(light).not.toBeNull();
-    expect(light.dataset['lamp']).toBe('lit');
-    expect(light.previousElementSibling?.classList.contains('mframe')).toBe(true);
-    const mine = since(before).filter((p) => p.el === light);
-    // It goes over 150 ms, never at once, and it does not travel: no transform.
-    // The rest of today goes with it, so all of it takes a tap's time (answer 30).
-    const whole = LIGHT_MS * TAP_RATE;
-    const fade = mine.find((p) => p.frames.some((f) => 'opacity' in f))!;
-    expect(opacityAt(fade, 0)).toBe(1);
-    expect(opacityAt(fade, whole / 2)).toBeCloseTo(0.5, 1);
-    expect(opacityAt(fade, whole)).toBeCloseTo(0, 6);
-    expect(mine.some((p) => p.frames.some((f) => 'transform' in f))).toBe(false);
-    // Cut to the canvas as it closes on the capsule's slot.
-    expect(mine.some((p) => p.frames.some((f) => 'clipPath' in f))).toBe(true);
-    over(m);
-    nothingLeft(m);
-    // Coming back, Today's own light comes with Today: nothing is drawn for it.
-    toDay(m.container);
-    await drawn();
-    expect(m.container.querySelector('.morph > .mlight')).toBeNull();
-    over(m);
+    for (const go of [() => press(m.container, 'Tools'), () => press(m.container, 'Home')]) {
+      const before = played.length;
+      go();
+      await drawn();
+      expect(since(before)).toEqual([]);
+      nothingLeft(m);
+      expect(m.container.querySelector('.dock .capsule')?.getAttribute('style')).toBeNull();
+      over(m);
+    }
   });
 
   it('leaves a page pushed over Today, where no drawer moves, on the spring’s own time', async () => {

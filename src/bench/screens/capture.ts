@@ -18,6 +18,7 @@
 
 import { capsule } from '../capsule';
 import { HINT_IDS, type Built } from '../frame';
+import { pullToClose } from '../pull';
 import { SAY, T } from '../../app/strings';
 import { composing, h, segmented } from '../ui';
 import type { PresentLive, PresentView } from '../view';
@@ -47,9 +48,6 @@ export interface CaptureProps {
 export interface CaptureSheet extends Built {
   field: HTMLInputElement;
 }
-
-/** A swipe down this far, or a flick this fast (pt per ms), closes the sheet. */
-export const SWIPE = { distance: 64, speed: 0.5 } as const;
 
 export function captureSheet(props: CaptureProps): CaptureSheet {
   let to = props.to;
@@ -178,7 +176,7 @@ export function captureSheet(props: CaptureProps): CaptureSheet {
       save,
     ),
   );
-  swipeToClose(panel, [grip, head], () => props.onClose('swipe'));
+  pullToClose(panel, [grip, head], () => props.onClose('swipe'));
 
   const dialog = h(
     'div',
@@ -216,50 +214,4 @@ export function captureSheet(props: CaptureProps): CaptureSheet {
       if (live && ride) ride.patch(live);
     },
   };
-}
-
-/**
- * A swipe down on the sheet's grabber and title band closes it (SPEC 9.9).
- * The sheet follows the finger down, and springs back if it was not far or
- * fast enough. A drag in the field, the switch or a button is theirs.
- */
-export function swipeToClose(panel: HTMLElement, bands: HTMLElement[], onClose: () => void): void {
-  let start: { y: number; at: number } | undefined;
-  let last = { y: 0, at: 0 };
-  const reset = () => {
-    start = undefined;
-    panel.style.removeProperty('transform');
-  };
-  panel.addEventListener('pointerdown', (event) => {
-    const target = event.target as Element | null;
-    if (target?.closest('button, input, .seg')) return;
-    if (!(target === panel || bands.some((band) => band.contains(target)))) return;
-    const id = (event as PointerEvent).pointerId;
-    start = { y: event.clientY, at: event.timeStamp };
-    last = { y: event.clientY, at: event.timeStamp };
-    if (id !== undefined) {
-      try {
-        panel.setPointerCapture(id);
-      } catch {
-        // A pointer the browser no longer tracks: follow it without capture.
-      }
-    }
-  });
-  panel.addEventListener('pointermove', (event) => {
-    if (!start) return;
-    const dy = Math.max(0, event.clientY - start.y);
-    last = { y: event.clientY, at: event.timeStamp };
-    panel.style.transform = `translateY(${dy}px)`;
-  });
-  const end = (event: Event, cancelled: boolean) => {
-    if (!start) return;
-    const y = (event as MouseEvent).clientY ?? last.y;
-    const dy = y - start.y;
-    const time = Math.max(1, event.timeStamp - start.at);
-    const fast = dy > 16 && dy / time > SWIPE.speed;
-    reset();
-    if (!cancelled && (dy > SWIPE.distance || fast)) onClose();
-  };
-  panel.addEventListener('pointerup', (event) => end(event, false));
-  panel.addEventListener('pointercancel', (event) => end(event, true));
 }

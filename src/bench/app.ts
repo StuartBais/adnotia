@@ -121,6 +121,8 @@ import { dragDrawer, type DrawerDrag, type Stop } from './drawer';
 import { END_PAD, animateNative, canAnimate, springDuration } from './motion';
 import { DROP_MS, createMoves, type Scene } from './moves';
 import { KEYBOARD_GUESS, trackKeyboard } from './keyboard';
+import { riseFrom } from './pull';
+import { leftAs, openAsLeft, pagesLeft, scrollOf, scrollTo, type LeftPage } from './left';
 import { watchModality } from './modality';
 import {
   TITLE,
@@ -340,11 +342,16 @@ export const SCROLL_GUARD = 150;
 
 /** The line under a field outside a sheet, kept in view above the keys with it (SPEC 3). */
 const FIELD_LINE = 22;
+/** What stands between a field in a sheet and the button at the sheet's foot. */
+const SHEET_LINE = 22;
 
 /** The sheets a task's page raises (SPEC 12; plan section 11). */
 type TaskSheetKind = 'when' | 'more' | 'note' | 'rename' | 'delete' | LogSheetKind;
 
 const isLogSheet = (kind: TaskSheetKind): kind is LogSheetKind => kind.startsWith('log');
+
+/** What brings the keyboard up. A time, a day and a file are chosen in the phone's own way. */
+const TYPED_IN = 'textarea, input:not([type="time"], [type="date"], [type="file"])';
 
 /** The sheets that are a field, and open with the keyboard. */
 const TYPED_SHEETS: readonly TaskSheetKind[] = [
@@ -600,7 +607,6 @@ export function mountBench(options: BenchOptions): Bench {
       drawer: layer.drawer,
       focus: layer.focus,
       focusFoot: layer.focusFoot,
-      sheet: layer.sheet,
     },
     animate: animateNative,
     timers: {
@@ -726,6 +732,11 @@ export function mountBench(options: BenchOptions): Bench {
   const remembered: Record<string, number> = Object.fromEntries(
     Object.entries(pendingScroll ?? {}).filter(([name]) => name.startsWith('tasks-')),
   );
+  /** Every page under the one on screen as it was left, and the one just gone back to. */
+  const left = pagesLeft();
+  let returning: LeftPage | undefined;
+  /** The page has changed and is not drawn yet: nothing on the old one is carried over. */
+  let turned = false;
   /** The task whose "Add a step" field has the keyboard (SPEC 3, plan section 13). */
   let stepField: string | undefined;
   let stepTimer: ReturnType<typeof setTimeout> | undefined;
@@ -833,9 +844,14 @@ export function mountBench(options: BenchOptions): Bench {
     target.replaceChildren(...built.nodes);
     keys.set(target, key);
     patches.set(target, built.patch);
+    const fresh = target === layer.screen && turned;
+    // Before focus lands: the row that opened the page left may be inside one of these.
+    if (fresh && returning) openAsLeft(target, returning.rows);
     for (const node of target.querySelectorAll<HTMLElement>('[data-scroll-key]')) {
       const name = node.dataset['scrollKey'] ?? '';
-      const top = scroll[name] ?? (name.startsWith('tasks-') ? remembered[name] : undefined);
+      const top =
+        (fresh ? undefined : scroll[name]) ??
+        (name.startsWith('tasks-') ? remembered[name] : undefined);
       if (top !== undefined) node.scrollTop = top;
     }
     if (focusId) {
@@ -949,14 +965,19 @@ export function mountBench(options: BenchOptions): Bench {
         tab === nav.tab &&
         nav.stack.length < stack.length &&
         nav.stack.every((page, at) => JSON.stringify(page) === JSON.stringify(stack[at]));
-      const left = wentBack ? stack[nav.stack.length] : undefined;
-      const arrival = { page: key, ...(left ? { opener: openerOf(left) } : {}) };
+      const from = wentBack ? stack[nav.stack.length] : undefined;
+      const arrival = { page: key, ...(from ? { opener: openerOf(from) } : {}) };
       landing = arrival;
       // It holds for the change that made it, which lands focus in the same
       // task, and not for a later rebuild on the same page.
       queueMicrotask(() => {
         if (landing === arrival) landing = undefined;
       });
+      turned = true;
+      const open = [undefined, ...nav.stack].map((_, height) =>
+        JSON.stringify([nav.tab, nav.stack.slice(0, height)]),
+      );
+      returning = left.turn(leftAs(pageNow, layer.screen), open);
     }
     pageNow = key;
   }
@@ -1028,14 +1049,6 @@ export function mountBench(options: BenchOptions): Bench {
     }
   }
 
-  function scrollOf(root: ParentNode): Record<string, number> {
-    const out: Record<string, number> = {};
-    for (const node of root.querySelectorAll<HTMLElement>('[data-scroll-key]')) {
-      out[node.dataset['scrollKey'] ?? ''] = node.scrollTop;
-    }
-    return out;
-  }
-
   function viewOf(): View {
     const top = topPage();
     if (top === undefined || top.kind === 'lists') return { kind: 'place' };
@@ -1059,6 +1072,26 @@ export function mountBench(options: BenchOptions): Bench {
       if (name !== undefined) return name;
     }
     return PLACE[nav.tab];
+  }
+
+  /**
+   * What Me's own back pill calls the page under it. Me opens over anything, so where
+   * that is a page the person named, or one no pill has needed a name for until now, it
+   * is named for what it is rather than for the nearest place under it.
+   */
+  function meFrom(): string {
+    if (meOverFocus && present(read(), now()).kind !== 'none') return T.focus;
+    const under = nav.stack[nav.stack.length - 2];
+    const { tasks, routines } = read();
+    const named =
+      under?.kind === 'crisis'
+        ? T.crisis
+        : under?.kind === 'task'
+          ? tasks.find(({ id }) => id === under.id)?.title
+          : under?.kind === 'routine'
+            ? routines.routines.find(({ id }) => id === under.id)?.title
+            : undefined;
+    return named ?? placeName(1);
   }
 
   /**
@@ -1291,6 +1324,7 @@ export function mountBench(options: BenchOptions): Bench {
       slot: onDock ? 'present' : hasCapsule ? 'capsule' : hasFocusPill ? 'focus' : 'none',
       lit: lit && !showFocus,
       sheet: over,
+      raised: tsheet !== undefined,
     };
     const before = moves.last;
     moves.begin(scene);
@@ -1328,17 +1362,17 @@ export function mountBench(options: BenchOptions): Bench {
     const ground = view.kind === 'today' || ownPage || lamplit ? 'present' : 'place';
     container.dataset['ground'] = ground;
     themeColor(!showFocus && ground === 'place' && places === 'white' ? WHITE : CHARCOAL);
-    // A tab switch fades the new screen in over the canvas on either path;
-    // under Reduce Motion (SPEC 10; plan section 14, phase A) so does a page
-    // pushed or popped, and Today lighting on Start comes up as a 150 ms
-    // colour change. With motion on, moves.ts slides the page and grows the
-    // sentence instead. Only what this paint built fades: a rebuild on the
-    // same page, or a choice in the Tasks switcher, does not.
+    // Another tab is there at once on either path, with no frame that is empty
+    // (ADR-064). Under Reduce Motion (SPEC 10; plan section 14, phase A) a page
+    // pushed or popped fades in over the canvas, and Today lighting on Start
+    // comes up as a 150 ms colour change. With motion on, moves.ts slides the
+    // page and grows the sentence instead. Only what this paint built fades: a
+    // rebuild on the same page, or a choice in the Tasks switcher, does not.
     const place = JSON.stringify([nav.tab, nav.stack]);
     if (keys.get(layer.screen) !== built && lastPlace !== '') {
       if (place !== lastPlace) {
         // With motion on, a page pushed or popped on a tab slides (moves.ts).
-        if (!moves.slides(before, scene)) {
+        if (before?.tab === nav.tab && !moves.slides(before, scene)) {
           for (const child of layer.screen.children) fadeOnce(child, 'enter', PAGE_FADE_MS);
         }
       } else if (lastToday === 'idle' && today?.kind === 'lit' && !anim) {
@@ -1443,9 +1477,13 @@ export function mountBench(options: BenchOptions): Bench {
           : 'none';
     // The lantern and Focus fold into the capsule, and grow out of it, as a
     // 200 ms cross-fade, the capsule fading in already in its slot (SPEC 10,
-    // Reduce Motion). With motion on, moves.ts grows and folds them instead.
+    // Reduce Motion). With motion on, moves.ts grows and folds them instead. On another
+    // tab it is there with the page (ADR-064).
     const morph =
-      lastSlot !== undefined && lastSlot !== slot && (slot === 'capsule' || lastSlot === 'capsule');
+      before?.tab === nav.tab &&
+      lastSlot !== undefined &&
+      lastSlot !== slot &&
+      (slot === 'capsule' || lastSlot === 'capsule');
     guardArrival(props, view, open, showFocus);
     paint(layer.dock, dockKey(props), () => dock(props));
     if (modal) layer.dock.setAttribute('inert', '');
@@ -1577,8 +1615,8 @@ export function mountBench(options: BenchOptions): Bench {
       const panel = layer.tsheet.querySelector('.ts-panel');
       if (!carried && panel && rideKey !== tsheetRide) carry(panel, ride);
       tsheetRide = rideKey;
-      // It fades in once, as it opens (SPEC 10, Reduce Motion), not each
-      // time a choice in it rebuilds it.
+      // Under Reduce Motion it fades in once, as it opens (SPEC 10), not each
+      // time a choice in it rebuilds it. With motion on it rises (moves.ts).
       if (!tsheetShown) layer.tsheet.querySelector('.csheet')?.classList.add('enter');
     } else if (tsheetShown) {
       startTSheetLeaving();
@@ -1682,13 +1720,13 @@ export function mountBench(options: BenchOptions): Bench {
         (ownClock && !showFocus && !facts.over && facts.clock.rest !== true),
     );
     if (pendingScroll && !(where && isBookPage(where) && !logs())) {
-      const restore = pendingScroll;
+      scrollTo(container, pendingScroll);
       pendingScroll = undefined;
-      for (const node of container.querySelectorAll<HTMLElement>('[data-scroll-key]')) {
-        const top = restore[node.dataset['scrollKey'] ?? ''];
-        if (top !== undefined) node.scrollTop = top;
-      }
     }
+    // Last, once everything on the page has the height it had.
+    if (returning) scrollTo(layer.screen, returning.scroll);
+    returning = undefined;
+    turned = false;
     ticker?.refresh();
     syncHistory();
     // An Undo kept past its six seconds for its focus goes once the pill has
@@ -1770,7 +1808,10 @@ export function mountBench(options: BenchOptions): Bench {
       ]);
     }
     if (view.kind === 'page' && view.page.kind === 'me') {
-      return JSON.stringify(['page', view.page, backupLine()]);
+      return JSON.stringify(['page', view.page, meFrom(), backupLine()]);
+    }
+    if (view.kind === 'page' && view.page.kind === 'crisis') {
+      return JSON.stringify(['page', view.page, placeName(1)]);
     }
     if (view.kind === 'page' && view.page.kind === 'task') {
       return JSON.stringify([
@@ -1880,12 +1921,13 @@ export function mountBench(options: BenchOptions): Bench {
       switch (view.page.kind) {
         case 'me':
           return meScreen(
+            meFrom(),
             actions,
             backupLine(),
             safe.able === 'keepsNothing' ? 'never' : unsaved ? 'unsaved' : 'backup',
           );
         case 'crisis':
-          return crisisScreen(actions, safe.aboutChild());
+          return crisisScreen(placeName(1), actions, safe.aboutChild());
         case 'kept':
           return keptScreen(placeName(1), () => kept(read()), {
             onBack: back,
@@ -2169,8 +2211,7 @@ export function mountBench(options: BenchOptions): Bench {
         together(() => {
           const over = focusOverOpen;
           closeFocus();
-          openMe();
-          meOverFocus = { over };
+          goToMe({ over });
         }),
       onReopenStep: (stepId) => {
         // The disc takes back the Step done the foot offers to: one way back.
@@ -2289,7 +2330,7 @@ export function mountBench(options: BenchOptions): Bench {
    * would otherwise leave Focus or the sheet drawn whole again until its
    * timer. Nothing happens if it has already gone.
    */
-  function goneNow(what: 'focus' | 'sheet'): void {
+  function goneNow(what: 'focus' | 'sheet' | 'raised'): void {
     if (what === 'focus' && leaving !== undefined) {
       clearTimeout(leaving);
       leaving = undefined;
@@ -2299,6 +2340,11 @@ export function mountBench(options: BenchOptions): Bench {
       clearTimeout(sheetLeaving);
       sheetLeaving = undefined;
       sheetLeft();
+    }
+    if (what === 'raised' && tsheetLeaving !== undefined) {
+      clearTimeout(tsheetLeaving);
+      tsheetLeaving = undefined;
+      tsheetLeft();
     }
   }
 
@@ -2703,28 +2749,41 @@ export function mountBench(options: BenchOptions): Bench {
    * that the last was opened from Focus.
    */
   function openMe(): void {
+    goToMe(undefined);
+  }
+
+  function goToMe(over: typeof meOverFocus): void {
     const at = nav.stack.findIndex((page) => page.kind === 'me');
-    if (at === nav.stack.length - 1 && at !== -1) return;
-    if (at !== -1) return go({ ...nav, stack: nav.stack.slice(0, at + 1) });
-    meOverFocus = undefined;
-    push({ kind: 'me' });
+    if (at === -1 || over) meOverFocus = over;
+    if (at === -1) push({ kind: 'me' });
+    else if (at < nav.stack.length - 1) go({ ...nav, stack: nav.stack.slice(0, at + 1) });
+    else if (over) render();
   }
 
   /**
    * A tab clears the pages pushed on the current one. With the drawer open,
    * the current tab folds it and leaves the person exactly where they were
-   * (SPEC 5.2); another tab folds it and goes there.
+   * (SPEC 5.2); another tab folds it and goes there. The tab already showing goes
+   * to the top of its page, as a phone's own tabs do (ADR-064).
    */
   function chooseTab(tab: Tab): void {
     together(() => {
       arrival = 'morph';
       if (isOpen()) foldDrawer(false);
-      if (tab === nav.tab && nav.stack.length === 0) return;
+      if (tab === nav.tab && nav.stack.length === 0) return toTop();
       // The fold rendered the place it folded over, which used the arrival up;
       // Today, if that is where this goes, still grows out of the capsule.
       arrival = 'morph';
       go({ tab, stack: [], list: nav.list });
     });
+  }
+
+  function toTop(): void {
+    const page = layer.screen.querySelector<HTMLElement>('[data-scroll-key]');
+    if (!page) return;
+    if (motion(read()) === 'full' && typeof page.scrollTo === 'function') {
+      page.scrollTo({ top: 0, behavior: 'smooth' });
+    } else page.scrollTop = 0;
   }
 
   /** Every task, by list. The inbox opens at its newest end, every time (SPEC 5.6). */
@@ -3350,7 +3409,7 @@ export function mountBench(options: BenchOptions): Bench {
     const text = sheetField?.value;
     const to = sheet.to;
     sheet = undefined;
-    keyboard.release();
+    releaseKeys(layer.sheet);
     const before = read();
     if (text !== undefined) keepDraft(text, to);
     if (read() === before) render();
@@ -3363,7 +3422,7 @@ export function mountBench(options: BenchOptions): Bench {
    */
   function dropPageEdits(): void {
     flushSheetText();
-    if (tsheet && (tsheet.kind === 'note' || tsheet.kind === 'rename')) keyboard.release();
+    if (tsheet) releaseKeys(layer.tsheet);
     tsheet = undefined;
     tsheetField = undefined;
     const field = layer.screen.querySelector<HTMLInputElement>('#p-stepfield');
@@ -3377,7 +3436,7 @@ export function mountBench(options: BenchOptions): Bench {
     if (!sheet) return;
     if (sheetField) keepDraft(sheetField.value, sheet.to);
     sheet = undefined;
-    keyboard.release();
+    releaseKeys(layer.sheet);
   }
 
   /**
@@ -3396,7 +3455,7 @@ export function mountBench(options: BenchOptions): Bench {
     // Writing something down is using Tasks, wherever it was done.
     const result = { ...filed, state: use(filed.state, 'tasks') };
     sheet = undefined;
-    keyboard.release();
+    releaseKeys(layer.sheet);
     if (result.undo) offerUndo(result.undo);
     commit(result.state);
     if (result.announce) announce(result.announce);
@@ -3529,7 +3588,7 @@ export function mountBench(options: BenchOptions): Bench {
     else container.dataset['noride'] = '';
   }
 
-  /** The sheet fades out as a picture: its ids go, so nothing finds it, and it takes no taps. */
+  /** The sheet goes as a picture: its ids go, so nothing finds it, and it takes no taps. */
   function startSheetLeaving(): void {
     const part = layer.sheet;
     // The field lets go of the keyboard; whoever closed the sheet says where focus goes.
@@ -3542,13 +3601,25 @@ export function mountBench(options: BenchOptions): Bench {
     for (const node of part.querySelectorAll('[id]')) node.removeAttribute('id');
     sheetField = undefined;
     if (sheetLeaving !== undefined) clearTimeout(sheetLeaving);
-    // With motion on it drops rather than fades, and the drop's end takes it
-    // away (goneNow): this is kept a moment longer, in case none was drawn.
-    const ms = animated(read()) ? DROP_MS + 2 * END_PAD : SHEET_FADE_MS;
     sheetLeaving = setTimeout(() => {
       sheetLeaving = undefined;
       sheetLeft();
-    }, ms);
+    }, leavingFor());
+  }
+
+  /**
+   * How long a sheet has to go. With motion on it drops rather than fades, and the
+   * drop's end takes it away (goneNow): this is a moment longer, in case none was drawn.
+   */
+  const leavingFor = (): number => (animated(read()) ? DROP_MS + 2 * END_PAD : SHEET_FADE_MS);
+
+  /**
+   * The keyboard goes with the sheet that had it. The sheet on its way out keeps the
+   * height it had: shorter by a keyboard, it would jump down under the eye first.
+   */
+  function releaseKeys(part: HTMLElement): void {
+    part.style.setProperty('--kb', `${keyboard.inset()}px`);
+    keyboard.release();
   }
 
   /** The sheet that faded or dropped is emptied and put away. */
@@ -3557,6 +3628,7 @@ export function mountBench(options: BenchOptions): Bench {
     const part = layer.sheet;
     paint(part, '', () => ({ nodes: [] }));
     delete part.dataset['leaving'];
+    part.style.removeProperty('--kb');
     part.hidden = true;
   }
 
@@ -3565,6 +3637,7 @@ export function mountBench(options: BenchOptions): Bench {
     sheetLeaving = undefined;
     layer.sheet.removeAttribute('inert');
     delete layer.sheet.dataset['leaving'];
+    layer.sheet.style.removeProperty('--kb');
     layer.sheet.hidden = false;
   }
 
@@ -3690,7 +3763,9 @@ export function mountBench(options: BenchOptions): Bench {
    */
   function keepFieldInView(): void {
     const field = document.activeElement;
-    if (!(field instanceof HTMLElement) || !layer.screen.contains(field)) return;
+    if (!(field instanceof HTMLElement)) return;
+    if (layer.tsheet.contains(field)) return keepInSheet(field);
+    if (!layer.screen.contains(field)) return;
     if (!field.matches('#p-stepfield, [data-typed]')) return;
     const scroller = field.closest<HTMLElement>('.body');
     const box = container.getBoundingClientRect();
@@ -3699,6 +3774,37 @@ export function mountBench(options: BenchOptions): Bench {
     const limit = box.bottom - keys;
     const foot = field.getBoundingClientRect().bottom + FIELD_LINE;
     if (foot > limit) scroller.scrollTop += foot - limit;
+  }
+
+  /**
+   * The same in a sheet whose content scrolls: the field and its label stand clear of
+   * the button at its foot, which stays above the keys (bench.css, .ts-take).
+   */
+  function keepInSheet(field: HTMLElement): void {
+    const scroller = field.closest<HTMLElement>('.ts-scroll');
+    if (!scroller) return;
+    const box = scroller.getBoundingClientRect();
+    const button = scroller.querySelector(':scope > .pill:last-child');
+    const foot = (button?.getBoundingClientRect().top ?? box.bottom) - SHEET_LINE;
+    const label = scroller.querySelector(`label[for="${field.id}"]`) ?? field;
+    const { bottom } = field.getBoundingClientRect();
+    const { top } = label.getBoundingClientRect();
+    if (bottom > foot) scroller.scrollTop += Math.min(bottom - foot, top - box.top);
+    else if (top < box.top) scroller.scrollTop -= box.top - top;
+  }
+
+  /**
+   * A field in a sheet that opened without the keyboard, because there is more in it than
+   * the field: the sheet is lifted to where the keyboard will be as the field takes focus,
+   * as capture's is before it opens, and stays there until it closes.
+   */
+  function onSheetFocus({ target }: FocusEvent): void {
+    if (!tsheet || !(target instanceof HTMLElement) || !target.matches(TYPED_IN)) return;
+    const panel = layer.tsheet.querySelector<HTMLElement>('.c-panel');
+    const top = panel?.getBoundingClientRect().top ?? 0;
+    keyboard.expect();
+    if (panel) riseFrom(panel, top - panel.getBoundingClientRect().top);
+    keepInSheet(target);
   }
 
   // ---------------------------------------------------------------- a page's sheets
@@ -3716,7 +3822,7 @@ export function mountBench(options: BenchOptions): Bench {
     const typing = isTyped(kind);
     const was = tsheet;
     if (typing) keyboard.expect();
-    else if (was && isTyped(was.kind)) keyboard.release();
+    else if (was) keyboard.release();
     tsheet = { kind, taskId, opener: was?.opener ?? opener, serial: ++sheetSerial };
     tsheetField = undefined;
     together(() => render());
@@ -3749,7 +3855,7 @@ export function mountBench(options: BenchOptions): Bench {
     tsheet = undefined;
     tsheetField = undefined;
     books?.closed();
-    if (isTyped(closing.kind)) keyboard.release();
+    releaseKeys(layer.tsheet);
     render();
     const spot = document.getElementById(closing.opener);
     if (spot && spot.closest('[inert]') === null) focusOn(spot, way !== 'escape');
@@ -3997,7 +4103,7 @@ export function mountBench(options: BenchOptions): Bench {
     if (focusLost()) landFocus(true);
   }
 
-  /** The sheet fades out as a picture: its ids go, so nothing finds it, and it takes no taps. */
+  /** The sheet goes as a picture: its ids go, so nothing finds it, and it takes no taps. */
   function startTSheetLeaving(): void {
     const part = layer.tsheet;
     const active = document.activeElement;
@@ -4010,11 +4116,17 @@ export function mountBench(options: BenchOptions): Bench {
     if (tsheetLeaving !== undefined) clearTimeout(tsheetLeaving);
     tsheetLeaving = setTimeout(() => {
       tsheetLeaving = undefined;
-      if (tsheet || destroyed) return;
-      paint(part, '', () => ({ nodes: [] }));
-      delete part.dataset['leaving'];
-      part.hidden = true;
-    }, SHEET_FADE_MS);
+      tsheetLeft();
+    }, leavingFor());
+  }
+
+  function tsheetLeft(): void {
+    if (tsheet || destroyed) return;
+    const part = layer.tsheet;
+    paint(part, '', () => ({ nodes: [] }));
+    delete part.dataset['leaving'];
+    part.style.removeProperty('--kb');
+    part.hidden = true;
   }
 
   function stopTSheetLeaving(): void {
@@ -4022,6 +4134,7 @@ export function mountBench(options: BenchOptions): Bench {
     tsheetLeaving = undefined;
     layer.tsheet.removeAttribute('inert');
     delete layer.tsheet.dataset['leaving'];
+    layer.tsheet.style.removeProperty('--kb');
     layer.tsheet.hidden = false;
   }
 
@@ -4232,6 +4345,7 @@ export function mountBench(options: BenchOptions): Bench {
       // scrolled are restored only under 15 minutes (plan section 4).
       nav = { ...HOME };
       for (const name of Object.keys(remembered)) delete remembered[name];
+      left.forget();
       focusOpen = false;
       ticked.clear();
     }
@@ -4296,6 +4410,7 @@ export function mountBench(options: BenchOptions): Bench {
   history.replaceState({ bench: mark, depth: 0 }, '');
   window.addEventListener('popstate', onPopState);
   container.addEventListener('focusout', onFocusOut);
+  layer.tsheet.addEventListener('focusin', onSheetFocus);
   container.addEventListener('keydown', onKeyDown);
   // WebKit on iOS applies :active at touch-down only below a touch listener,
   // and the pressed fills are the only answer a tap gets until it acts.

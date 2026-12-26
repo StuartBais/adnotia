@@ -4700,7 +4700,7 @@ describe('Reduce Motion between pages, and lighting on Start (SPEC 10; plan sect
       node.classList.contains('enter'),
     );
 
-  it('fades a tab’s screen in once, as it arrives, and not as it moves after', async () => {
+  it('fades a page in once, as it arrives, and not as it moves after; another tab is there at once', async () => {
     const m = await mount(TUE_1005);
     // Nothing fades on launch: the page is simply there.
     expect(faded(m).some(Boolean)).toBe(false);
@@ -4713,6 +4713,10 @@ describe('Reduce Motion between pages, and lighting on Start (SPEC 10; plan sect
     expect(faded(m).some(Boolean)).toBe(false);
     toDay(m.container);
     expect(faded(m).every(Boolean)).toBe(true);
+    for (const tab of ['Tools', 'Learn', 'Home']) {
+      press(m.container, tab);
+      expect(faded(m).some(Boolean)).toBe(false);
+    }
   });
 
   it('fades a page pushed or popped, by the back pill or by back, but not a choice in the switcher', async () => {

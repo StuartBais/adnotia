@@ -123,18 +123,22 @@ export function pageName(page: Page, children?: Children): string | undefined {
   }
 }
 
-/** The header of a page under Me: "Back", spoken "Back to Me", and Me as current. */
+/**
+ * The header of a page under Me: "Back", spoken "Back to Me", and Me as current. A page
+ * that is opened from elsewhere too says where from, and Me is current only under Me.
+ */
 export function pageHeader(
   back: string,
   actions: Pick<PlaceActions, 'onBack' | 'onMe'>,
   shown: string = T.back,
+  underMe = true,
 ): HTMLElement {
   return h(
     'header',
     { class: 'hdr' },
     backPill(back, actions.onBack, shown),
     h('span', { class: 'grow' }),
-    meButton(actions.onMe, 'b-me', true),
+    meButton(actions.onMe, 'b-me', underMe),
   );
 }
 
@@ -153,28 +157,26 @@ function row(text: string, onOpen: () => void, id: string): HTMLElement {
 
 /**
  * Me: a place, pushed over the current tab. No tab is current on it; its own
- * pill is, drawn at the right as on every screen (answer 72). Its first row
+ * pill is, drawn at the right as on every screen (answer 72). Its back pill names
+ * what it was opened over, `from`, and its title is a page's, under it. Its first row
  * is the crisis page, so help is two taps from any screen; then Settings,
  * and About this prototype. Medication is with the other tools (ADR-057), and so
  * is Family (ADR-061). `line` is the one about backups, on the day it is due (answer 135).
  */
 export function meScreen(
+  from: string,
   actions: PlaceActions,
   line?: string,
   why: 'backup' | 'unsaved' | 'never' = 'backup',
 ): Built {
   return {
     nodes: [
-      h(
-        'header',
-        { class: 'hdr' },
-        h('h1', { class: 'place-title t-place', ...TITLE, text: T.me }),
-        // Me is the current place here, and no tab is (answer 72; SPEC 9.10).
-        meButton(actions.onMe, 'b-me', true),
-      ),
+      // Me is the current place here, and no tab is (answer 72; SPEC 9.10).
+      pageHeader(from, actions, from),
       h(
         'div',
         { class: 'body', 'data-scroll-key': 'me' },
+        h('h1', { class: 'page-title t-idle', ...TITLE, text: T.me }),
         h(
           'ul',
           { class: 'menu', 'data-list': true },
@@ -221,8 +223,11 @@ export function meScreen(
  * takes the person to another site when they tap it; the prototype itself
  * still fetches nothing. No capsule and no timer of any kind; capture stays.
  */
-export function crisisScreen(actions: PlaceActions, withChild: boolean): Built {
-  return { nodes: [pageHeader(T.me, actions), crisisBody(withChild)] };
+export function crisisScreen(from: string, actions: PlaceActions, withChild: boolean): Built {
+  const underMe = from === T.me;
+  return {
+    nodes: [pageHeader(from, actions, underMe ? T.back : from, underMe), crisisBody(withChild)],
+  };
 }
 
 /** The dial links are one list, so they count as one choice (SPEC 3). */

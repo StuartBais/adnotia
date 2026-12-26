@@ -310,6 +310,8 @@ export function wordsField(
     placeholder: props.placeholder,
     'data-typed': true,
     'aria-labelledby': `${props.id}-l`,
+    // Asked for when a page is put back as it was left (left.ts).
+    onfit: () => grow(),
     onblur: () => {
       dirty = false;
     },
