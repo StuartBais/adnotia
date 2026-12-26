@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Family, the parent's side (docs/decisions/ADR-061). Its rules are in
-// tests/app/family.test.ts, and what a child is handed is not in the prototype yet.
+// tests/app/family.test.ts, and what a child is handed in handed.test.ts.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAMILY } from '../../src/app/family-words';
@@ -115,18 +115,51 @@ describe('Family, opened for the first time', () => {
     expect(shown(m)).toContain('Sam');
   });
 
-  it('never offers to hand anything over, and says nowhere that it can', async () => {
+  it('hands the phone over from the child’s own page, and only with a passcode', async () => {
     const m = await withSam();
+    // The way to one stands where the way to hand it over will.
+    expect(controls(m.container).map(nameOf).slice(2, 4)).toEqual([
+      'Set a passcode',
+      expect.stringContaining('What we have noticed'),
+    ]);
+    expect(shown(m)).toContain(FAMILY.needCode);
     const seen = [visibleText(m.container)];
-    for (const id of ['m-familyRoutines', 'm-familyPair', 'm-familyChart']) {
+    for (const id of ['m-familyRoutines', 'm-familyChart']) {
       tap(m, id);
       seen.push(visibleText(m.container));
       back(m);
     }
+    expect(seen.join(' ')).not.toContain('Hand to');
+    // Coming back from the page it leads to lands on it.
+    tap(m, 'm-passcode');
+    expect(title(m)).toBe('Passcode');
     back(m);
-    tap(m, 'fr-about', 'fr-routines');
-    seen.push(visibleText(m.container));
-    expect(seen.join(' ')).not.toMatch(/\bhand(?:ed)?\b[^.]*\bover\b|hand to|child mode/i);
+    expect(document.activeElement?.id).toBe('m-passcode');
+  });
+
+  it('gives over what the parent set up for this child, after the name is kept', async () => {
+    const handOver = vi.fn(async () => 'done' as const);
+    const m = await mount(AT, 'nothing', undefined, { on: () => true, handOver });
+    tap(m, 't-tools', 'tl-family');
+    write(m, 'k-family-name', 'Sam');
+    tap(m, 'k-family-add', 'm-familyPair');
+    write(m, 'k-pair-first', 'Shoes');
+    write(m, 'k-pair-then', 'Tablet');
+    tap(m, 'k-pair');
+    back(m);
+    expect(shown(m)).toContain('Showing: first Shoes, then Tablet.');
+    const name = $(m, 'k-family-called') as HTMLInputElement;
+    name.value = 'Sammy';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(nameOf($(m, 'k-hand'))).toBe('Hand to Sammy');
+    tap(m, 'k-hand');
+    expect(handOver).toHaveBeenCalledExactlyOnceWith({
+      nickname: 'Sammy',
+      routines: [],
+      pair: { first: 'Shoes', then: 'Tablet' },
+      stars: 0,
+    });
+    expect(shown(m)).not.toContain(FAMILY.handPauses);
   });
 });
 

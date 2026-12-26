@@ -4,6 +4,7 @@
 // the whole reason the reward chart is permitted at all. See
 // docs/01-module-contract.md "Family space rules" and docs/04-family-space.md.
 
+import { GATE_STRINGS } from '../family/child-words';
 import { el } from './dom';
 
 export interface RewardChartOptions {
@@ -102,7 +103,7 @@ export function parentGate(options: ParentGateOptions): HTMLElement {
     inputmode: 'numeric',
     autocomplete: 'off',
     class: 'pin',
-    'aria-label': 'Parent code',
+    'aria-label': GATE_STRINGS.field,
   });
 
   const message = el('p', {
@@ -111,7 +112,7 @@ export function parentGate(options: ParentGateOptions): HTMLElement {
     text: options.message ?? 'Enter your code to leave.',
   });
 
-  const open = el('button', { type: 'button', class: 'btn primary wide', text: 'Continue' });
+  const open = el('button', { type: 'button', class: 'btn primary wide', text: GATE_STRINGS.go });
 
   const attempt = async (): Promise<void> => {
     const passed = await options.verify(input.value);
@@ -120,7 +121,7 @@ export function parentGate(options: ParentGateOptions): HTMLElement {
       options.onOpen();
       return;
     }
-    message.textContent = 'That code did not match. Try again.';
+    message.textContent = GATE_STRINGS.wrong;
     options.onWrong?.();
   };
 

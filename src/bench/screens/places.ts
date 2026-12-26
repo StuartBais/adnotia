@@ -255,15 +255,7 @@ const crisisLines = (title: string, sub: string, lines: readonly CrisisLine[]): 
 const FAMILY_LINES = [
   ['parent', FAMILY.parentTitle, FAMILY.parentSub],
   ['worried', FAMILY.worriedTitle, FAMILY.worriedSub],
-  // The first sentence there is about the screen a parent hands over, which is not here.
-  [
-    'child',
-    FAMILY.childTitle,
-    FAMILY.childSub
-      .split(/(?<=\.) /)
-      .slice(1)
-      .join(' '),
-  ],
+  ['child', FAMILY.childTitle, FAMILY.childSub],
 ] as const;
 
 /**

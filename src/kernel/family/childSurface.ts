@@ -21,19 +21,10 @@
 import type { ModuleManifest } from '../registry/types';
 import type { KernelStore } from '../store/store';
 import { card, el, parentGate } from '../ui/index';
+import { CHILD_STRINGS } from './child-words';
 import { getProfile } from './profiles';
 
-export const CHILD_STRINGS = {
-  handOver: (nickname: string) => `Hand to ${nickname}`,
-  leave: 'Give it back',
-  gateMessage: 'Enter your code to give the phone back.',
-  nothing: 'There is nothing here yet.',
-  nothingSub: 'The timer, the schedule and the chart arrive with the parent tools.',
-  needCode:
-    'Set a passcode first. Handing the phone over is only safe if getting back out needs ' +
-    'a code, and there is no code yet.',
-  needCodeAction: 'Set a passcode',
-} as const;
+export { CHILD_STRINGS };
 
 export interface ChildSurfaceOptions {
   store: KernelStore;

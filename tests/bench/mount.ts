@@ -86,6 +86,8 @@ function pretendSafe(store: KernelStore, clock: { now: Date }): Safe {
     change: async () => 'done',
     remove: async () => 'done',
     lock: async () => true,
+    handOver: async () => 'done',
+    readyToHand: () => {},
     lastBackup: () => store.document().kernel.lastBackup,
     putAway: () => store.document().kernel.lastBackupNagDismissed,
     notNow: () => date('lastBackupNagDismissed'),

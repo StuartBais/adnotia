@@ -4,6 +4,7 @@
 
 import { addDays, compareIsoDates, type IsoDate } from '../kernel/dates';
 import type { RestoreCounts } from '../kernel/backup/merge';
+import type { ForChild } from './for-child';
 import type { AppDomains } from './state';
 
 /** When it locks by itself (answer 137): after five minutes away unless chosen otherwise. */
@@ -39,6 +40,14 @@ export interface Safe {
   remove(current: string): Promise<'done' | 'wrong' | 'failed'>;
   /** Locks now. False when what is here could not be saved first, so it is still open. */
   lock(): Promise<boolean>;
+  /**
+   * Seals everything and puts what a child is handed in its place, until the passcode is
+   * typed. Only once it is all saved, and the app opens again where it was. Anything but
+   * `done` has left the app open.
+   */
+  handOver(child: ForChild): Promise<'done' | 'notSaved' | 'notLoaded'>;
+  /** The page that hands it over is open, so what that needs is fetched before it is pressed. */
+  readyToHand(): void;
   lastBackup(): IsoDate | undefined;
   /** The day the line about backups was put away, if it was. */
   putAway(): IsoDate | undefined;

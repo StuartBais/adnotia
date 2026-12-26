@@ -5,15 +5,18 @@
 // (src/app/family.ts), by the same kit as every other tool. Each tool opens on the
 // thing done there (ADR-059), and says how sure anybody is until it has been used.
 
+import { pause } from '../../app/actions';
 import * as rules from '../../app/family';
 import { FAMILY as F } from '../../app/family-words';
+import { forChild } from '../../app/for-child';
 import { dotted, stepCount } from '../../app/format';
 import { typeIn, typedIn } from '../../app/kit';
 import { LOG } from '../../app/log-words';
 import { isChildPage, type AppDomains, type FamilyPage } from '../../app/state';
-import { FAMILY_NAMES as NAMES, T, TOOLS } from '../../app/strings';
+import { FAMILY_NAMES as NAMES, T, TOOLS, UNSAVED } from '../../app/strings';
 import { KIT, ROUTINES as R } from '../../app/tool-words';
 import type { Routine } from '../../domains/routines';
+import { running } from '../../domains/tasks';
 import { formatClockTime } from '../../kernel/dates';
 import { AGE_BANDS, AGE_BAND_LABELS } from '../../kernel/family/profiles';
 import type { Tier } from '../../kernel/registry/types';
@@ -119,6 +122,55 @@ function childBook(all: LogDeps, id: string) {
     return built;
   }
 
+  // ------------------------------------------------------------ handing the phone over
+
+  let going = false;
+  /** Why it was not handed over the last time, until the page is left. */
+  let notHanded: string | undefined;
+
+  async function handOver(): Promise<void> {
+    if (going) return;
+    going = true;
+    notHanded = undefined;
+    kit.flush();
+    keepName();
+    const before = all.read();
+    const task = running(before.tasks);
+    if (task) all.write(pause(before, task.id, deps.now()).state);
+    const came = await deps.safe.handOver(forChild(view(), nickname()));
+    going = false;
+    if (came === 'done') return;
+    // Still here, so what was being done goes on as it was.
+    if (task) all.write({ ...all.read(), tasks: before.tasks });
+    notHanded = came === 'notLoaded' ? NOT_LOADED : UNSAVED.line;
+    deps.refresh();
+    deps.announce(notHanded);
+  }
+
+  /** At the top of the child's page. With no passcode there would be no way to stop them leaving. */
+  function handing(): HTMLElement {
+    const about = (id: string, text: string) => h('p', { class: 't-meta soft', id, text });
+    if (!deps.safe.on()) {
+      const set = button('pill white', 'm-passcode', F.setCode, () =>
+        deps.onPush({ kind: 'passcode' }),
+      );
+      set.setAttribute('aria-describedby', 'k-hand-line');
+      return h('div', { class: 'handing' }, set, about('k-hand-line', F.needCode));
+    }
+    // Here by the time it is pressed.
+    deps.safe.readyToHand();
+    const hand = button('pill white', 'k-hand', F.handOver(nickname()), () => void handOver());
+    hand.setAttribute('aria-describedby', 'k-hand-line');
+    return h(
+      'div',
+      { class: 'handing' },
+      hand,
+      notHanded === undefined ? null : about('k-hand-not', notHanded),
+      about('k-hand-line', F.handLine),
+      running(all.read().tasks) ? about('k-hand-task', F.handPauses) : null,
+    );
+  }
+
   // ------------------------------------------------------------ the child's page
 
   function childPage(): Built {
@@ -130,6 +182,8 @@ function childBook(all: LogDeps, id: string) {
     );
     const called = (text: string): void => {
       title.textContent = text;
+      const hand = (built.nodes[1] as HTMLElement).querySelector('#k-hand');
+      if (hand) hand.textContent = F.handOver(text);
       remove.textContent = F.remove(text);
     };
     const name = wordsField({ id: 'k-family-called', label: F.called }, (text) => {
@@ -155,6 +209,7 @@ function childBook(all: LogDeps, id: string) {
     const built = pageOf(
       'family-child',
       nickname(),
+      handing(),
       h(
         'ul',
         { class: 'llist under', 'data-list': true },
@@ -756,7 +811,14 @@ function childBook(all: LogDeps, id: string) {
         case 'familyChart':
           return [chart, nickname()];
         default:
-          return [routines, firstThen, chart];
+          return [
+            routines,
+            firstThen,
+            chart,
+            deps.safe.on(),
+            running(all.read().tasks)?.id,
+            notHanded,
+          ];
       }
     },
 
@@ -811,7 +873,10 @@ function childBook(all: LogDeps, id: string) {
     /** Said at each draw: the page of this child's that is open, if one is. */
     onPage(page: ChildPage | undefined, arrived: boolean): void {
       if (arrived && page?.kind === 'familySheet') bringReport();
-      if (page?.kind !== 'familyChild') keepName();
+      if (page?.kind !== 'familyChild') {
+        keepName();
+        notHanded = undefined;
+      }
       editor.onPage(page?.kind === 'familyRoutine' ? page.of : undefined);
       const open = page !== undefined && rules.childOf(all.read(), id) !== undefined;
       // Asked for here as well as by the page, which may have been drawn before it came.

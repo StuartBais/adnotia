@@ -21,6 +21,10 @@ waiting on a person.
 
 ### Changed
 
+- A child can be handed the phone in the prototype. On a child's page, "Hand to" their name shows
+  them a timer, your lists for them, first and then, and their stars, and nothing else. Everything
+  else is locked until your passcode is typed, so it needs one set. Nothing they do is recorded.
+  See ADR-063.
 - Restoring a backup keeps what was written after the backup was made, on the same day as well as
   on others. A child who is already here keeps the name, age, first and then, and star chart they
   have here. Before, a day in the file replaced the whole of that day here, and an older backup

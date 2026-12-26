@@ -24,24 +24,17 @@ nothing here is printed for a clinician.
 | First and then | Something to get done, then something they want. |
 | Star chart | No stars yet. · The reward: Choosing Friday's film · Change the chart · What earns a star, how many, and the reward |
 | Adding a child | A nickname is fine. It labels their tools, and it is on the schedule if you print one. · A nickname and an age band, and nothing else. |
-| A child's page, under First and then | First Shoes, then Tablet. |
 | Restoring a backup (`keep-words.ts`) | Restoring adds to what is here rather than replacing it. Where the same day's answers or the same task are in both, the backup's are the ones kept. Things added to a day one at a time, such as a note, are kept from both. · With a child here: A child's name, age, first and then, and star chart stay as they are here. |
 | Restoring, when the file opened and could not be read | Something in that backup could not be read. Nothing has changed. |
 | Settings, Your data (`keep-words.ts`) | What is written about a child is deleted on the child's page, in Family. |
 
-## Sentences of the first build that are cut short
+## Sentences of the first build that were cut short
 
-Each spoke of a screen a parent hands to a child. That screen is not in the prototype, so
-the sentence would not be true. They come back with it.
-
-| Where | What is left out |
-|---|---|
-| First and then | The second sentence, about showing it to the child |
-| About these tools, Routines and the chart, What it is | The last sentence, about the handed-over screen |
-| If things are bad right now, the lines for a child | The first sentence, which says the page is not on the child's screen |
-
-One label loses two words for the same reason: the tier for aids on their own names no
-visual timer, because Family has none until those screens are in.
+Three sentences and one label spoke of the screen a parent hands to a child, and were cut
+short while that screen was not in the prototype. With ADR-063 they are whole again, in the
+first build's words, and the row for First and then says "Showing: first Shoes, then Tablet."
+as the first build did. What a parent reads about handing the phone over is in
+`child-screens.md`.
 
 ## Sentences of the first build that are corrected
 

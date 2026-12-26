@@ -138,6 +138,12 @@ record. Where things stand now, refreshed 26 December 2026:
   longer drops what was written since it was made, in both builds. Room was made in what
   the prototype loads first. Looked at in Chromium at two phone sizes; not tried on a phone,
   with a screen reader, or by anybody who looks after a child.
+- The screens a child is handed are built and **held** (ADR-063), 26 December 2026. They are on
+  a branch and an open pull request, and not in `main`, until the owner has looked at
+  `docs/review/child-screens.md` or the preview and said yes. Handing over seals everything as
+  the lock does, so what a child holds is a copy of their own four things and nothing else.
+  Seen in Chromium at three phone sizes and four sizes of text. Not tried on a phone, with a
+  screen reader, or by a child.
 - The prototype's text and layout follow the phone's own text size, 26 December 2026
   (ADR-062), up to about twice the ordinary size. Seen only in Chromium with the size set
   by hand. Five faults were corrected the same day (the note on ADR-047): the one that

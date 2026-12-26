@@ -1,0 +1,473 @@
+/* The screens a child is handed (design/lantern/app/family.md section 6). Loaded with
+   them. Text is 16 px or more and every target 48 or more. A size in em is a number of
+   the person's own points over 16, so what gives way does so by the room there is in
+   their own letters, as the rest of the app does (ADR-062). */
+
+.handed {
+  container-type: inline-size;
+  font-size: calc(16 * var(--pt));
+}
+.handed .screen {
+  display: grid;
+  grid-template: 'who leave' auto 'what what' minmax(0, 1fr) / minmax(0, 1fr) auto;
+  column-gap: 12px;
+  padding: calc(var(--sa-top) + 2px) 24px 0;
+}
+.hwho {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+}
+.hname {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  --pt: var(--pt-big);
+  font-size: calc(28 * var(--pt));
+  line-height: calc(34 * var(--pt));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.handed .hpill {
+  height: 48px;
+  border-radius: 24px;
+  font-size: calc(16 * var(--pt));
+  line-height: calc(20 * var(--pt));
+}
+.handed .leave {
+  grid-area: leave;
+  padding: 0 18px;
+}
+.handed .body {
+  grid-area: what;
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  margin: 0 -24px;
+  padding: 12px 24px calc(max(var(--kb, 0px), var(--sa-bot)) + 24px);
+  scroll-padding: 8px 0;
+  font-size: calc(16 * var(--pt));
+}
+.handed .body > * {
+  flex: none;
+}
+
+/* ═════════════ The four rows ═════════════ */
+
+.hrows {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+}
+.hrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 120px;
+  padding: 16px 20px 16px 24px;
+  border-radius: 32px;
+  background: var(--ash-8);
+  color: var(--white);
+  text-align: left;
+  --pt: var(--pt-big);
+  font-size: calc(26 * var(--pt));
+  line-height: calc(32 * var(--pt));
+  font-weight: 700;
+  letter-spacing: -0.018em;
+}
+.hrow > svg {
+  flex: none;
+  color: var(--ash);
+}
+.hrt {
+  flex: 1;
+  min-width: 0;
+}
+.hrun {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+.hrun[hidden] {
+  display: none;
+}
+.hrun .bar {
+  flex: 0 1 146px;
+}
+.hrun b {
+  flex: none;
+  color: var(--ash);
+  font-size: calc(20 * var(--pt));
+  line-height: calc(26 * var(--pt));
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+}
+.hrun .on {
+  color: var(--terra);
+}
+
+/* ═════════════ One thing at a time ═════════════ */
+
+.htitle {
+  margin-top: 4px;
+  --pt: var(--pt-big);
+  font-size: calc(28 * var(--pt));
+  line-height: calc(34 * var(--pt));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.hnone {
+  margin-top: 12px;
+  color: var(--ash);
+  font-size: calc(20 * var(--pt));
+  line-height: calc(26 * var(--pt));
+  font-weight: 500;
+}
+
+/* The timer. */
+.hlabel {
+  margin-top: 16px;
+  color: var(--ash);
+  font-size: calc(16 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 650;
+}
+.hlens {
+  margin-top: 8px;
+}
+/* Five pills that wrap, wherever one switch has not the room for its longest word. */
+.hlens .seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  height: auto;
+  background: none;
+}
+.hlens .seg-part {
+  height: auto;
+  min-height: 48px;
+  padding: 6px 18px;
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 1px var(--ash-edge);
+  font-size: calc(16 * var(--pt));
+  line-height: calc(20 * var(--pt));
+}
+.hlens .seg-part::before {
+  content: none;
+}
+.hlens .seg-part[aria-checked='true'] {
+  background: var(--ash-20);
+  box-shadow: none;
+}
+@container (min-width: 21em) {
+  .hlens .seg {
+    display: grid;
+    gap: 0;
+    height: 56px;
+    border-radius: 28px;
+    background: var(--ash-8);
+  }
+  .hlens .seg-part {
+    height: 56px;
+    padding: 0;
+    box-shadow: none;
+  }
+  .hlens .seg-part::before {
+    content: '';
+    border-radius: 25px;
+  }
+  .hlens .seg-part[aria-checked='true'] {
+    background: none;
+  }
+}
+.hface {
+  margin: 20px 0 16px -4px;
+  font-size: 104px;
+  line-height: 108px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.handed .bar-focus {
+  --h: 20px;
+}
+.handed .bar-focus,
+.handed .bar-focus .fill {
+  border-radius: 10px;
+}
+.handed .bar-focus.is-burn .fill {
+  border-radius: 10px 1px 1px 10px;
+}
+.handed .bar-focus .end {
+  display: block;
+}
+.handed .bar-focus:not(.is-burn) .end {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .handed .bar.is-burn .fill {
+    transition: width 1s linear;
+  }
+}
+.hdone {
+  margin-top: 24px;
+  --pt: var(--pt-big);
+  font-size: calc(26 * var(--pt));
+  line-height: calc(32 * var(--pt));
+  font-weight: 700;
+  letter-spacing: -0.018em;
+}
+.hacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: auto;
+  padding: 28px 0 calc(var(--dock-b) - var(--sa-bot) - 24px);
+}
+.hacts .pill {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 60px;
+  border-radius: 30px;
+  padding: 8px 22px;
+}
+.hacts #h-go {
+  flex-grow: 2;
+}
+
+/* What is happening: a dot at each step on one rail, which only holds them together. */
+.hroutine {
+  margin-top: 20px;
+  font-size: calc(20 * var(--pt));
+  line-height: calc(26 * var(--pt));
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.hrail + .hroutine {
+  margin-top: 32px;
+}
+.hrail {
+  margin-top: 8px;
+}
+.hrail li {
+  position: relative;
+  padding: 13px 0 13px 44px;
+  font-size: calc(20 * var(--pt));
+  line-height: calc(26 * var(--pt));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.hrail li::before,
+.hrail li::after {
+  content: '';
+  position: absolute;
+}
+.hrail li::before {
+  left: 14px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ash-20);
+}
+.hrail li:first-child::before {
+  top: calc(13px + 13 * var(--pt));
+}
+.hrail li:last-child::before {
+  bottom: auto;
+  height: calc(13px + 13 * var(--pt));
+}
+.hrail li:only-child::before {
+  content: none;
+}
+.hrail li::after {
+  left: 10px;
+  top: calc(8px + 13 * var(--pt));
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--ash);
+}
+
+/* First and then: two words, and nothing else. */
+.hpair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  margin-top: 24px;
+}
+.hpair > div + div {
+  padding-top: 32px;
+  border-top: 1px solid var(--hair-dark);
+}
+.hpair dt {
+  color: var(--ash);
+  font-size: calc(20 * var(--pt));
+  line-height: calc(26 * var(--pt));
+  font-weight: 600;
+}
+.hpair dd {
+  margin: 4px 0 0;
+  --pt: var(--pt-big);
+  font-size: calc(64 * var(--pt));
+  line-height: calc(72 * var(--pt));
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.hpair > div + div dd {
+  color: var(--ash);
+}
+.hpair.long dd {
+  font-size: calc(44 * var(--pt));
+  line-height: calc(50 * var(--pt));
+  letter-spacing: -0.026em;
+  white-space: normal;
+}
+.hpair.longest dd {
+  font-size: calc(28 * var(--pt));
+  line-height: calc(34 * var(--pt));
+  letter-spacing: -0.02em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Your stars: the ones that have been given, and no empty places. The parent's are in
+   family.css, which is not loaded with this. */
+.handed .stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-top: 24px;
+}
+.handed .star {
+  width: 44px;
+  height: 44px;
+  background: var(--white);
+  clip-path: polygon(
+    50% 4%,
+    63% 36%,
+    97% 38%,
+    71% 60%,
+    80% 94%,
+    50% 75%,
+    20% 94%,
+    29% 60%,
+    3% 38%,
+    37% 36%
+  );
+}
+.hcount {
+  margin-top: 20px;
+  font-size: calc(20 * var(--pt));
+  line-height: calc(26 * var(--pt));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═════════════ The way back ═════════════ */
+
+.hgate {
+  display: grid;
+  gap: 12px;
+}
+.hask {
+  margin: 12px 0 8px;
+  --pt: var(--pt-big);
+  font-size: calc(26 * var(--pt));
+  line-height: calc(32 * var(--pt));
+  font-weight: 700;
+  letter-spacing: -0.018em;
+}
+.hfield {
+  width: 100%;
+  height: 60px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--ash-8);
+  color: var(--white);
+  caret-color: var(--white);
+  font-family: inherit;
+  font-size: calc(24 * var(--pt));
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.hgate .pill {
+  width: 100%;
+  height: auto;
+  min-height: 60px;
+  border-radius: 30px;
+}
+
+/* ═════════════ Small screens, and larger text ═════════════ */
+
+/* The name has the width to itself, under the way back. */
+@container (max-width: 18.5em) {
+  .handed .screen[data-place='home'] {
+    grid-template: '. leave' auto 'who who' auto 'what what' minmax(0, 1fr) / minmax(0, 1fr) auto;
+  }
+}
+@container (max-width: 20em) {
+  .hrows {
+    gap: 10px;
+  }
+  .hrow {
+    min-height: 96px;
+    padding-block: 12px;
+    border-radius: 28px;
+  }
+}
+@container (max-width: 18em) {
+  .hrun {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+}
+/* A narrow screen by its own width: the face is not type a person sets the size of. */
+@container (max-width: 300px) {
+  .hface {
+    margin: 16px 0 12px -3px;
+    font-size: 72px;
+    line-height: 76px;
+  }
+  .hask {
+    font-size: calc(22 * var(--pt));
+    line-height: calc(28 * var(--pt));
+  }
+}
+@media (max-height: 739px) {
+  .hrows {
+    gap: 10px;
+    margin-top: 0;
+  }
+  .hrow {
+    min-height: 96px;
+    padding-block: 12px;
+  }
+  .hacts {
+    padding-bottom: 0;
+  }
+  .hpair {
+    margin-top: 12px;
+  }
+}
+@media (forced-colors: active) {
+  .handed .star,
+  .hrail li::after,
+  .hrail li::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}

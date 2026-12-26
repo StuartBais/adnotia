@@ -4,7 +4,6 @@
 
 import { FAMILY as F } from '../../app/family-words';
 import { LOG } from '../../app/log-words';
-import type { ToolEntry } from '../../app/tool-library';
 import { EVIDENCE } from '../../app/tool-words';
 import {
   ASSESSMENT_EVIDENCE,
@@ -21,6 +20,8 @@ import { tierWording } from '../../kernel/library/tiers';
 import { SCREENER_STRINGS as FORMS } from '../../kernel/screeners/strings';
 import { library as notesEntry } from '../../modules/family-observations/library';
 import { strings as notes } from '../../modules/family-observations/strings';
+import { library as handedEntry } from '../../modules/child-tools/library';
+import { strings as handed } from '../../modules/child-tools/strings';
 import { library as routinesEntry } from '../../modules/family-routines/library';
 import {
   PRAISE_STRINGS as PRAISE,
@@ -108,15 +109,6 @@ const PAGES: Readonly<Record<string, Reading>> = {
   },
 };
 
-/** The entry's last sentence there is about the screen a parent hands over, which is not here. */
-const ownScreenOnly = (entry: ToolEntry): ToolEntry => ({
-  ...entry,
-  whatItIs: entry.whatItIs
-    .split(/(?<=\.) /)
-    .slice(0, -1)
-    .join(' '),
-});
-
 export function readingPages(deps: LogDeps, kit: DayKit, tools: Toolkit) {
   const { header, titleOf, row } = kit;
   const { helper, heading } = tools;
@@ -194,6 +186,7 @@ export function readingPages(deps: LogDeps, kit: DayKit, tools: Toolkit) {
         undefined,
         row('fr-notes', notes.name, notes.summary, open('notes')),
         row('fr-routines', routines.name, routines.summary, open('routines')),
+        row('fr-handed', handed.name, handed.summary, open('handed')),
       ),
       heading(L.exclusionsTitle, 'g-not'),
       rows(
@@ -250,8 +243,17 @@ export function readingPages(deps: LogDeps, kit: DayKit, tools: Toolkit) {
             'family-entry',
             routines.name,
             deps.from(),
-            ownScreenOnly(routinesEntry),
+            routinesEntry,
             partsSure(),
+          );
+        case 'handed':
+          return aboutPage(
+            kit,
+            'family-entry',
+            handed.name,
+            deps.from(),
+            handedEntry,
+            tierLines(handedEntry.tier, LOG.tierNotice, 'family'),
           );
         default:
           return entriesPage();
