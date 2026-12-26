@@ -17,7 +17,8 @@ import { capsule } from '../capsule';
 import { type Built } from '../frame';
 import { SAY, T, deleteLine } from '../../app/strings';
 import { composing, h, icon } from '../ui';
-import { swipeToClose, type CloseWay } from './capture';
+import { pullToClose } from '../pull';
+import type { CloseWay } from './capture';
 import type { PresentLive, PresentView } from '../view';
 
 export type WhenChoice = 'none' | 'today' | 'at' | 'tomorrow' | 'pick';
@@ -62,7 +63,7 @@ export function shell(props: ShellProps, kind: string, body: (Node | null)[]): B
     ...body,
   );
   carry(panel, props.ride);
-  swipeToClose(panel, [grip, head], () => props.onClose('swipe'));
+  pullToClose(panel, [grip, head], () => props.onClose('swipe'));
   const dialog = h(
     'div',
     {
@@ -128,7 +129,7 @@ export interface WhenProps extends ShellProps {
 }
 
 const WHEN_ROWS: readonly { choice: WhenChoice; text: string }[] = [
-  { choice: 'none', text: T.whenNone },
+  { choice: 'none', text: T.noDate },
   { choice: 'today', text: T.whenToday },
   { choice: 'at', text: T.whenAt },
   { choice: 'tomorrow', text: T.whenTomorrow },

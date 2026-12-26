@@ -75,17 +75,42 @@ const open = async () => {
   tap(m, 't-tools', 'tl-family');
   return m;
 };
+const adding = (m: Mounted, name: string, band = '4-11') => {
+  write(m, 'k-family-name', name);
+  tap(m, `k-family-age-${band}`, 'k-family-add');
+};
 /** Sam is added, and that child's page is open. */
 const withSam = async () => {
   const m = await open();
-  write(m, 'k-family-name', 'Sam');
-  tap(m, 'k-family-add');
+  adding(m, 'Sam');
   return m;
 };
+/** What is on the page itself to press: not Back, Me, Undo or the tabs. */
+const offered = (m: Mounted) => controls($(m, 'p-head').parentElement!).map((node) => node.id);
+/** The one thing set large and light on the page, where there is one. */
+const main = (m: Mounted) =>
+  [...m.container.querySelectorAll('.screen .pill.white')]
+    .filter((node) => !node.closest('[hidden]'))
+    .map((node) => node.id);
 const note = (m: Mounted, what: string) => {
   write(m, 'k-note-what', what);
   tap(m, 'k-add');
 };
+
+type Days = Record<string, { entries: Record<string, string>[] }>;
+const days = (m: Mounted) => (only(m).observations as { days: Days }).days;
+/** What the form for a note holds, and where and when it says that was. */
+const form = (m: Mounted) => ({
+  ...Object.fromEntries(
+    ['what', 'before', 'helped'].map((field) => [
+      field,
+      ($(m, `k-note-${field}`) as HTMLTextAreaElement).value,
+    ]),
+  ),
+  where: m.container.querySelector('[id^="k-where-"][aria-checked="true"]')!.id.slice(8),
+  when: ($(m, 'k-when') as HTMLInputElement).value,
+});
+const EMPTY = { what: '', before: '', helped: '', where: 'home' };
 
 describe('Family, opened for the first time', () => {
   it('asks what the child is called and how old they are, and opens their page', async () => {
@@ -115,13 +140,18 @@ describe('Family, opened for the first time', () => {
     expect(shown(m)).toContain('Sam');
   });
 
-  it('hands the phone over from the child’s own page, and only with a passcode', async () => {
+  it('opens a child’s page on what a parent does there, and hands the phone over below it', async () => {
     const m = await withSam();
-    // The way to one stands where the way to hand it over will.
-    expect(controls(m.container).map(nameOf).slice(2, 4)).toEqual([
-      'Set a passcode',
-      expect.stringContaining('What we have noticed'),
+    // The way to a passcode stands where the way to hand it over will, and leads nothing.
+    expect(offered(m)).toEqual([
+      'm-familyNotes',
+      'm-familyRoutines',
+      'm-familyPair',
+      'm-familyChart',
+      'm-passcode',
+      'l-more-child',
     ]);
+    expect(main(m)).toEqual([]);
     expect(shown(m)).toContain(FAMILY.needCode);
     const seen = [visibleText(m.container)];
     for (const id of ['m-familyRoutines', 'm-familyChart']) {
@@ -135,6 +165,110 @@ describe('Family, opened for the first time', () => {
     expect(title(m)).toBe('Passcode');
     back(m);
     expect(document.activeElement?.id).toBe('m-passcode');
+  });
+
+  it('comes back to the child whose page a passcode was set from, and from Settings stays', async () => {
+    let on = false;
+    const m = await mount(AT, 'nothing', undefined, {
+      on: () => on,
+      set: async () => {
+        on = true;
+        return 'done';
+      },
+    });
+    const set = async () => {
+      tap(m, 'k-set');
+      write(m, 'ts-field', '135790');
+      write(m, 'k-two', '135790');
+      tap(m, 'k-go');
+      await vi.waitFor(() => expect(maybe(m, 'k-set')).toBeUndefined());
+      outlastSheet();
+      settle(m);
+    };
+    tap(m, 't-tools', 'tl-family');
+    adding(m, 'Sam');
+    tap(m, 'm-passcode');
+    await set();
+    expect(title(m)).toBe('Sam');
+    expect(said(m)).toContain('Passcode set');
+    expect(document.activeElement).toBe($(m, 'p-head'));
+    // There is nothing of Sam's to show yet, so handing over does not lead the page.
+    expect(offered(m).slice(4)).toEqual(['k-hand', 'l-more-child']);
+    expect(main(m)).toEqual([]);
+    tap(m, 'm-familyPair');
+    write(m, 'k-pair-first', 'Shoes');
+    write(m, 'k-pair-then', 'Tablet');
+    tap(m, 'k-pair');
+    back(m);
+    expect(main(m)).toEqual(['k-hand']);
+    // One step back is Family, and not the page the passcode was set on.
+    back(m);
+    expect(title(m)).toBe('Family');
+
+    on = false;
+    tap(m, 'b-me', 'm-settings', 'k-passcode');
+    await set();
+    expect(title(m)).toBe('Passcode');
+    expect(document.activeElement).toBe($(m, 'p-head'));
+  });
+
+  it('for somebody of 12 to 17 leads with what is for them, and keeps the other two in one row', async () => {
+    const m = await open();
+    adding(m, 'Robin', '12-17');
+    const folded = ['m-familyNotes', 'm-familyRoutines', 'fr-older', 'l-more-younger'];
+    expect(offered(m)).toEqual([...folded, 'm-passcode', 'l-more-child']);
+    expect(nameOf($(m, 'fr-older'))).toBe('If they are thirteen or older');
+    tap(m, 'fr-older');
+    expect(title(m)).toBe('If they are thirteen or older');
+    back(m);
+    expect(document.activeElement?.id).toBe('fr-older');
+    tap(m, 'l-more-younger', 'm-familyPair');
+    write(m, 'k-pair-first', 'Homework');
+    write(m, 'k-pair-then', 'Games');
+    tap(m, 'k-pair', 'l-more-pair', 'k-pair-clear');
+    back(m);
+    // To its own row, which is still in view with nothing in it.
+    expect(document.activeElement?.id).toBe('m-familyPair');
+    expect(offered(m)).toContain('m-familyPair');
+  });
+
+  it('changes what the page holds with the age, and leaves the age open under the finger', async () => {
+    const m = await withSam();
+    tap(m, 'l-more-child', 'k-family-age-12-17');
+    expect(offered(m)).toContain('fr-older');
+    expect(document.activeElement?.id).toBe('k-family-age-12-17');
+    expect($(m, 'k-family-age-12-17').getAttribute('aria-checked')).toBe('true');
+    expect($(m, 'l-more-child').getAttribute('aria-expanded')).toBe('true');
+    tap(m, 'k-family-age-4-11');
+    expect(offered(m)).not.toContain('fr-older');
+    // One with something set in either opens on them.
+    tap(m, 'm-familyChart');
+    write(m, 'k-earns', 'Getting dressed');
+    tap(m, 'k-chart');
+    back(m);
+    tap(m, 'l-more-child', 'k-family-age-12-17');
+    expect(offered(m)).toContain('m-familyChart');
+    back(m);
+    tap(m, `c-${Object.keys(kids(m))[0]}`);
+    expect($(m, 'l-more-child').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('leaves the age open under the finger where the page was gone back to', async () => {
+    const m = await withSam();
+    const open = (row: string) => $(m, `l-more-${row}`).getAttribute('aria-expanded');
+    tap(m, 'l-more-child', 'm-familyNotes');
+    back(m);
+    expect(open('child')).toBe('true');
+    tap(m, 'k-family-age-12-17');
+    expect(open('child')).toBe('true');
+    expect(document.activeElement?.id).toBe('k-family-age-12-17');
+    // The same for the row an older child's page has.
+    tap(m, 'l-more-younger', 'm-familyNotes');
+    back(m);
+    tap(m, 'l-more-younger', 'k-family-age-4-11', 'k-family-age-12-17');
+    expect(open('younger')).toBe('false');
+    tap(m, 'l-more-younger', 'k-family-age-4-11', 'k-family-age-12-17');
+    expect(open('younger')).toBe('true');
   });
 
   it('gives over what the parent set up for this child, after the name is kept', async () => {
@@ -189,7 +323,101 @@ describe('what was noticed', () => {
     expect(($(m, 'k-note-what') as HTMLTextAreaElement).value).toBe('');
     expect($(m, 'k-where-home').getAttribute('aria-checked')).toBe('true');
     press(m.container, /^Undo/);
-    expect(shown(m)).not.toContain('Threw both shoes');
+    expect(m.container.querySelector('.notes')).toBeNull();
+    expect(days(m)).toEqual({});
+  });
+
+  it('is kept with what helped, which is asked over Save and is empty for the next', async () => {
+    const m = await withSam();
+    tap(m, 'm-familyNotes');
+    const at = (id: string) => offered(m).indexOf(id);
+    expect(at('l-more-more')).toBe(at('k-when') + 1);
+    expect(at('k-add')).toBe(at('l-more-more') + 1);
+    tap(m, 'l-more-more');
+    expect(at('k-add')).toBe(at('k-note-helped') + 1);
+    write(m, 'k-note-before', 'Tablet had just gone off');
+    write(m, 'k-note-helped', 'A snack');
+    note(m, 'Threw both shoes');
+    expect(shown(m)).toContain('Beforehand: Tablet had just gone off');
+    expect($(m, 'l-more-more').getAttribute('aria-expanded')).toBe('false');
+    expect(form(m)).toEqual({ ...EMPTY, when: DAY });
+  });
+
+  it('shows words left in the part that folds, open and over Save', async () => {
+    const m = await withSam();
+    tap(m, 'm-familyNotes');
+    note(m, 'Ran into the road');
+    tap(m, 'l-more-more');
+    write(m, 'k-note-helped', 'Holding hands');
+    back(m);
+    tap(m, 'm-familyNotes');
+    expect($(m, 'l-more-more').getAttribute('aria-expanded')).toBe('true');
+    expect(form(m)).toEqual({ ...EMPTY, helped: 'Holding hands', when: DAY });
+    expect(offered(m).indexOf('k-add')).toBe(offered(m).indexOf('k-note-helped') + 1);
+  });
+
+  it('starts each on the first place and today, whatever was tapped once the last was saved', async () => {
+    const m = await withSam();
+    tap(m, 'm-familyNotes');
+    note(m, 'Ran into the road');
+    // To put that one right, perhaps. It is not in the form any more.
+    tap(m, 'k-where-school');
+    write(m, 'k-when', '2026-11-20');
+    back(m);
+    tap(m, 'm-familyNotes');
+    expect(form(m)).toEqual({ ...EMPTY, when: DAY });
+    // Nor do they come back once there are words for them to be kept with.
+    write(m, 'k-note-what', 'Threw his plate');
+    back(m);
+    tap(m, 'm-familyNotes');
+    expect(form(m)).toEqual({ ...EMPTY, what: 'Threw his plate', when: DAY });
+    tap(m, 'k-add');
+    expect(Object.keys(days(m))).toEqual([DAY]);
+    expect(days(m)[DAY]!.entries).toMatchObject([
+      { what: 'Ran into the road', where: 'home' },
+      { what: 'Threw his plate', where: 'home' },
+    ]);
+  });
+
+  it('is about the day it was begun on, when it is finished on another', async () => {
+    let m = await withSam();
+    tap(m, 'm-familyNotes');
+    write(m, 'k-note-what', 'Threw both');
+    m = await reload(m, 60 * 24 * 2);
+    tap(m, 't-tools', 'tl-family', `c-${Object.keys(kids(m))[0]}`, 'm-familyNotes');
+    expect(form(m)).toEqual({ ...EMPTY, what: 'Threw both', when: DAY });
+    write(m, 'k-note-what', 'Threw both shoes');
+    tap(m, 'k-add');
+    expect(Object.keys(days(m))).toEqual([DAY]);
+    expect(form(m)).toEqual({ ...EMPTY, when: '2026-11-26' });
+  });
+
+  it('goes back in the form with Undo, all of it, and over nothing newer', async () => {
+    const m = await withSam();
+    tap(m, 'm-familyNotes', 'l-more-more', 'k-where-school');
+    write(m, 'k-when', '2026-11-21');
+    write(m, 'k-note-helped', 'A snack');
+    note(m, 'Threw both shoes');
+    const whole = { what: 'Threw both shoes', before: '', helped: 'A snack', where: 'school' };
+    press(m.container, /^Undo/);
+    expect(days(m)).toEqual({});
+    expect(form(m)).toEqual({ ...whole, when: '2026-11-21' });
+    expect($(m, 'l-more-more').getAttribute('aria-expanded')).toBe('true');
+    // As it was, so it is saved again as it was, from another page too.
+    tap(m, 'k-add');
+    expect(days(m)['2026-11-21']!.entries).toMatchObject([
+      { what: 'Threw both shoes', helped: 'A snack', where: 'school' },
+    ]);
+    back(m);
+    press(m.container, /^Undo/);
+    tap(m, 'm-familyNotes');
+    expect(form(m)).toEqual({ ...whole, when: '2026-11-21' });
+    // Where another has been begun, no part of the first is put in with it.
+    tap(m, 'k-add');
+    write(m, 'k-note-what', 'Slept late');
+    press(m.container, /^Undo/);
+    expect(days(m)).toEqual({});
+    expect(form(m)).toEqual({ ...EMPTY, what: 'Slept late', when: DAY });
   });
 
   it('is changed or taken out on its own page, and going back lands on it', async () => {
@@ -305,8 +533,11 @@ describe('what was noticed', () => {
     tap(m, 'm-familyNotes');
     expect(maybe(m, 'm-familySheet')).toBeUndefined();
     note(m, 'Threw both shoes');
+    expect(nameOf($(m, 'm-familySheet'))).toContain('Your notes on one sheet');
     tap(m, 'm-familySheet');
     await vi.waitFor(() => expect(maybe(m, 'p-days')).toBeDefined());
+    // The phone says whose they are, and the paper does not.
+    expect(title(m)).toBe('Your notes about Sam');
     expect(nameOf($(m, 'p-days'))).toBe('Which days: The last 30 days');
     expect(shown(m)).toContain('Threw both shoes');
     expect(paper()?.textContent).toContain('Threw both shoes');
@@ -341,6 +572,12 @@ describe('routines, and the schedule on paper', () => {
     tap(m, 'r-changed');
     expect(shown(m)).toMatch(/Shoes on.*Coat/);
     expect(controls(m.container).map(nameOf).join(' ')).not.toMatch(/Start|Tick|Done/);
+    // From here to paper, and back to here.
+    tap(m, 'm-familySchedule');
+    expect(document.querySelector('.print-plain')?.textContent).toContain('Shoes on');
+    back(m);
+    expect(title(m)).toBe('Getting out in the morning');
+    expect(document.activeElement?.id).toBe('m-familySchedule');
     expect(only(m).routines!.routines[0]!.title).toBe('Getting out in the morning');
     expect(m.store.document().domains.routines.routines).toEqual([]);
     tap(m, 't-tools', 'tl-routines');
@@ -380,6 +617,17 @@ describe('routines, and the schedule on paper', () => {
     expect(kept()).toEqual({ kind: 'time', time: '07:45' });
     tap(m, 'k-when-time');
     expect(kept()).toBeUndefined();
+  });
+
+  it('have nothing to print until there is a step', async () => {
+    const m = await withSam();
+    tap(m, 'm-familyRoutines', 'r-new');
+    write(m, 'k-routine-name', 'Bedtime');
+    tap(m, 'r-make');
+    back(m);
+    tap(m, m.container.querySelector('[id^="rt-"]')!.id);
+    expect(title(m)).toBe('Bedtime');
+    expect(maybe(m, 'm-familySchedule')).toBeUndefined();
   });
 
   it('put back a name or a step that is all deleted', async () => {
@@ -427,15 +675,39 @@ describe('first and then, and the star chart', () => {
     tap(m, 'k-pair');
     expect(only(m).firstThen).toEqual({ first: 'Shoes', then: 'Tablet' });
     expect(m.container.querySelector('.pair')!.textContent).toBe('FirstShoesThenTablet');
+    // It is said once, and what changes it is folded under it.
+    expect(offered(m)).toEqual(['l-more-pair']);
+    expect(nameOf($(m, 'l-more-pair'))).toBe('Change it');
+    expect(document.activeElement).toBe($(m, 'p-head'));
     // Changing one half leaves the other as it is.
+    tap(m, 'l-more-pair');
     write(m, 'k-pair-first', 'Bath');
     tap(m, 'k-pair');
     expect(only(m).firstThen).toEqual({ first: 'Bath', then: 'Tablet' });
-    tap(m, 'k-pair-clear');
+    expect(offered(m)).toEqual(['l-more-pair']);
+    // Kept as it was, it folds away the same.
+    tap(m, 'l-more-pair', 'k-pair');
+    expect(offered(m)).toEqual(['l-more-pair']);
+    expect(document.activeElement).toBe($(m, 'p-head'));
+    tap(m, 'l-more-pair', 'k-pair-clear');
     expect(only(m).firstThen).toBeUndefined();
     press(m.container, /^Undo/);
     expect(only(m).firstThen).toEqual({ first: 'Bath', then: 'Tablet' });
     outlastUndo();
+  });
+
+  it('opens on what is half typed, where one is being changed', async () => {
+    const m = await withSam();
+    tap(m, 'm-familyPair');
+    write(m, 'k-pair-first', 'Shoes');
+    write(m, 'k-pair-then', 'Tablet');
+    tap(m, 'k-pair', 'l-more-pair');
+    write(m, 'k-pair-first', 'Bath');
+    back(m);
+    tap(m, 'm-familyPair');
+    expect(offered(m)).toContain('k-pair');
+    expect(($(m, 'k-pair-first') as HTMLTextAreaElement).value).toBe('Bath');
+    expect(m.container.querySelector('.pair')!.textContent).toBe('FirstShoesThenTablet');
   });
 
   it('gives a star when a parent presses it, and has no control that takes one away', async () => {
@@ -449,8 +721,17 @@ describe('first and then, and the star chart', () => {
     expect(shown(m)).toContain('2 of 3 so far.');
     expect(m.container.querySelectorAll('.star')).toHaveLength(2);
     expect(controls(m.container).map(nameOf).join(' ')).not.toMatch(/undo|remove|take/i);
+    expect(main(m)).toEqual(['k-star']);
     tap(m, 'k-star');
     expect(shown(m)).toContain('The goal has been reached.');
+    // It is out of nothing now, and what comes next leads. Another can still be given.
+    expect(m.container.querySelector('.starcount')!.textContent).toBe('3 stars');
+    expect(main(m)).toEqual(['k-again']);
+    expect(offered(m).slice(0, 2)).toEqual(['k-again', 'k-star']);
+    expect(document.activeElement?.id).toBe('k-star');
+    back(m);
+    expect(nameOf($(m, 'm-familyChart'))).toBe('Star chart, 3 stars');
+    tap(m, 'm-familyChart');
     // Starting again is asked about first.
     tap(m, 'k-again', 'ts-close');
     outlastSheet();
@@ -458,14 +739,13 @@ describe('first and then, and the star chart', () => {
     tap(m, 'k-again', 'k-again-yes');
     outlastSheet();
     expect(only(m).chart).toMatchObject({ points: 0, earns: 'Getting dressed' });
+    expect(shown(m)).toContain('0 of 3 so far.');
+    expect(main(m)).toEqual(['k-star']);
   });
 });
 
 describe('a child’s name, age and removal', () => {
-  const unfold = (m: Mounted) => {
-    m.container.querySelector<HTMLElement>('.folds button[aria-expanded]')!.click();
-    settle(m);
-  };
+  const unfold = (m: Mounted) => tap(m, 'l-more-child');
 
   it('are at the foot of the child’s page, and an empty name keeps the last one', async () => {
     const m = await withSam();
@@ -563,6 +843,10 @@ describe('every page of Family', () => {
     }
     back(m);
     visit(m, 'Family, with Sam');
+    tap(m, 'm-familyNew');
+    adding(m, 'Robin', '12-17');
+    visit(m, 'a child of 12 to 17');
+    back(m);
     for (const id of ['before', 'school', 'praise', 'about']) {
       tap(m, `fr-${id}`);
       visit(m, id);

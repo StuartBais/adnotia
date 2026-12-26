@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { loadScenario } from '../../src/bench/scenario';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CRISIS_STRINGS, crisisPage } from '../../src/kernel/shell/crisis';
+import { CRISIS_LINES, CRISIS_STRINGS, crisisPage } from '../../src/kernel/shell/crisis';
 import { fitStep } from '../../src/bench/screens/focus';
 import * as model from '../../src/domains/tasks';
 import * as act from '../../src/app/actions';
@@ -77,6 +77,28 @@ describe('the crisis page (answers 15, 108 and 109)', () => {
     expect(paragraphs(m.container)).toContain(CRISIS_STRINGS.cannotHelp);
   });
 
+  it('makes each line with a number one row that rings it, and says all of it', async () => {
+    const m = await opened();
+    const rows = [...m.container.querySelectorAll('ul.lines > li')];
+    expect(rows).toHaveLength(CRISIS_LINES.length);
+    rows.forEach((row, index) => {
+      const { where, who, contact, dial, note } = CRISIS_LINES[index]!;
+      // Nothing of the line stands outside what is pressed.
+      const [link, ...others] = [...row.children];
+      expect(others).toEqual([]);
+      expect(link!.getAttribute('href')).toBe(dial === undefined ? null : `tel:${dial}`);
+      expect(nameOf(link!)).toBe(
+        `${where}, ${who}, ${contact}${note === undefined ? '' : `. ${note}`}`,
+      );
+      expect(drawnText(link!)).toBe([where, who, contact, note].filter(Boolean).join(' '));
+    });
+    // Wide enough for a thumb that shakes, and lit under it.
+    const rule = (selector: RegExp) => SHEET.match(selector)?.[1] ?? '';
+    const height = /min-height:\s*(\d+)px/.exec(rule(/\.prose \.dial \{([^}]*)\}/));
+    expect(Number(height?.[1])).toBeGreaterThanOrEqual(56);
+    expect(SHEET).toMatch(/a\.dial\):active/);
+  });
+
   it('sets the emergency numbers and the disclaimer in the reading role, not as a footnote', async () => {
     const m = await opened();
     const reading = [...m.container.querySelectorAll('.prose .reading')].map(drawnText);
@@ -129,7 +151,12 @@ describe('a task’s page (answers 10 and 22)', () => {
     press(m.container, /^Now: Write the school email/);
     const body = m.container.querySelector('.screen .body.page.lit')!;
     const parts = [...body.children].map((node) => node.className.split(' ')[0]);
-    expect(parts.slice(-3)).toEqual(['rail', 'addstep-wrap', 'notecard']);
+    expect(parts.slice(-3)).toEqual(['pill', '', 'pnote']);
+    const steps = body.querySelector('[data-list]')!;
+    expect([...steps.children].map((node) => node.className.split(' ')[0])).toEqual([
+      'rail',
+      'addstep-wrap',
+    ]);
     expect(id(m, 'p-addstep')).not.toBeNull();
   });
 
@@ -138,7 +165,7 @@ describe('a task’s page (answers 10 and 22)', () => {
     press(m.container, 'Start this instead');
     const body = m.container.querySelector('.screen .body.page.lit')!;
     expect(body.querySelector('.rail')).toBeNull();
-    expect(body.querySelector('.timerow + .addstep-wrap')).not.toBeNull();
+    expect(body.querySelector('#b-focus + .addstep-wrap')).not.toBeNull();
     // The page holds five choices at most (SPEC 3).
     expect(choices(m.container)).toBeLessThanOrEqual(5);
     id(m, 'p-addstep')!.click();
@@ -343,7 +370,7 @@ describe('booking a time late at night (answer 12)', () => {
     const rows = [...m.container.querySelectorAll<HTMLElement>('.ts-panel [role="radio"]')].map(
       (row) => nameOf(row),
     );
-    expect(rows).toEqual(['No date (inbox)', 'Today, anytime', 'Tomorrow', 'Pick a day']);
+    expect(rows).toEqual(['No date', 'Today, anytime', 'Tomorrow', 'Pick a day']);
   });
 });
 
@@ -564,7 +591,7 @@ describe('Focus with a long step (answer 27)', () => {
   });
 
   it('pins the bar, the minutes and +5 min: only the step gives way and scrolls', () => {
-    const block = /@media \(min-height: 600px\)\s*\{([\s\S]*?\})\s*\}/.exec(SHEET)?.[1] ?? '';
+    const block = /@media \(min-height: 740px\)\s*\{([\s\S]*?\})\s*\}/.exec(SHEET)?.[1] ?? '';
     expect(block).toMatch(/\.fbody\s*\{[^}]*display:\s*flex;[^}]*overflow:\s*hidden;/);
     expect(block).toMatch(/\.fbody > \*\s*\{\s*flex:\s*none;/);
     expect(block).toMatch(/\.fbody > \.fstep\s*\{[^}]*flex:\s*0 1 auto;[^}]*overflow-y:\s*auto;/);

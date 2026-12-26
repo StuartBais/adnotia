@@ -5,17 +5,19 @@
 // counts days, or marks one that is missing.
 
 import type { Changed, Undo } from '../../app/actions';
-import { mayOpen, type DayRecord, type DayRules } from '../../app/daylog';
+import { mayOpen, type DayRecord, type DayRules, type Said } from '../../app/daylog';
 import { longDate, shortDate } from '../../app/format';
 import type { AppDomains, Page } from '../../app/state';
 import { LOG } from '../../app/log-words';
 import { T, TOOLS } from '../../app/strings';
-import { isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
+import type { Need } from '../../app/tools';
+import { formatClockTime, isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
 import { tierWording } from '../../kernel/library/tiers';
 import type { Tier } from '../../kernel/registry/types';
 import type { Space } from '../../kernel/store/document';
 import { numberField, openPicker, timePill, valueRow } from '../controls';
 import { TITLE, backPill, meButton, type Built } from '../frame';
+import type { IconName } from '../icons';
 import { h, icon, sep, spoken } from '../ui';
 import type { Safe } from '../../app/safe';
 import type { CloseWay } from './capture';
@@ -27,6 +29,8 @@ export interface LogDeps {
   read: () => AppDomains;
   write: (next: AppDomains) => void;
   now: () => Date;
+  /** The moment a clock under way is read at, which no held day stops. */
+  clock: () => Date;
   offer: (undo: Undo) => void;
   /** The Undo on the Next line goes: what it would bring back is deleted. */
   drop: () => void;
@@ -39,6 +43,12 @@ export interface LogDeps {
   root: () => string | undefined;
   /** What the back pill goes to, by name: the page underneath, or the tab. */
   from: () => string;
+  /** The pages open one on another over the tab. The last is the one in view. */
+  pages: () => readonly Page[];
+  /** Home, from wherever this is. */
+  onHome: () => void;
+  /** What was said on Home to get here, if that is how the tool that is open was opened. */
+  need: () => Need | undefined;
   /** Bars step once a minute, under Reduce Motion. */
   byMinute: () => boolean;
   onPush: (page: Page) => void;
@@ -61,6 +71,9 @@ export interface LogDeps {
   /** An example day in place of what is here, from About. */
   onScenario: (load: (state: AppDomains, now: Date) => AppDomains) => void;
 }
+
+/** How far what has just opened stays from the notice under it and the header over it (px). */
+const CLEAR = 16;
 
 /** What is typed is kept this soon after it stops (ms), as capture's draft is. */
 const TYPED_AFTER = 300;
@@ -108,6 +121,10 @@ export function sureLines(sentence: string, notice: string): HTMLElement[] {
   ];
 }
 
+/** A time set, or taken away, in the words the notice has for it. */
+const saidTime = (time: string, was: string | undefined, words: (time: string) => string): Said =>
+  time === '' ? { gone: words(formatClockTime(was)) } : words(formatClockTime(time));
+
 /** One question on a page: what is drawn, and how it takes the day as it is. */
 export interface Part<D> {
   el: HTMLElement;
@@ -117,6 +134,8 @@ export interface Part<D> {
 export interface ChangeOptions {
   /** Names a run of stops on one picker, which is one thing to undo. */
   key?: string;
+  /** What the picker held before the first of them. */
+  was?: string;
   also?: string | undefined;
 }
 
@@ -142,7 +161,11 @@ export function dayKit(deps: LogDeps) {
   }
 
   /** The last answer, so that the stops of one picker are one thing to undo. */
-  let last: { key: string; undo: Undo; since: AppDomains } | undefined;
+  let last: { key: string; undo: Undo; since: AppDomains; was: string | undefined } | undefined;
+
+  /** The run of this name, while the notice that is up is still its own. */
+  const under = (key: string | undefined) =>
+    key !== undefined && last?.key === key && last.undo === deps.live() ? last : undefined;
 
   function change(
     make: (state: AppDomains, since: AppDomains) => Changed,
@@ -151,18 +174,33 @@ export function dayKit(deps: LogDeps) {
     flush();
     const live = deps.live();
     const before = deps.read();
-    const same = options.key !== undefined && last?.key === options.key && last.undo === live;
-    const since = same && last ? last.since : before;
+    const since = under(options.key)?.since ?? before;
     const result = make(before, since);
     if (result.undo) {
       deps.offer(result.undo);
-      last = { key: options.key ?? '', undo: result.undo, since };
+      last = { key: options.key ?? '', undo: result.undo, since, was: options.was };
     }
     deps.write(result.state);
     // "Saved." is said once for a run of answers, not after each of them.
     const said = result.announce === LOG.saved && live?.log === true ? undefined : result.announce;
     const text = [said, options.also].filter(Boolean).join(' ');
     if (text !== '') deps.announce(text);
+  }
+
+  let runs = 0;
+
+  /**
+   * Which run of stops a picker is on: another each time it is opened, by its field taking
+   * focus, or by a tap where the field never let go of it, as Android leaves it.
+   */
+  function runOf(pill: HTMLElement): () => number {
+    let run = ++runs;
+    const opened = (): void => {
+      run = ++runs;
+    };
+    const input = pill.querySelector('input');
+    for (const event of ['focus', 'click']) input?.addEventListener(event, opened);
+    return () => run;
   }
 
   const today = (): IsoDate => loggingDay(deps.now());
@@ -186,7 +224,12 @@ export function dayKit(deps: LogDeps) {
             },
             icon('more', 24),
           ),
-      meButton(deps.onMe),
+      // Me is the current place on every page opened over it: no tab is, there (answer 72).
+      meButton(
+        deps.onMe,
+        'b-me',
+        deps.pages().some((page) => page.kind === 'me'),
+      ),
     );
   }
 
@@ -195,6 +238,37 @@ export function dayKit(deps: LogDeps) {
       nodes: [
         head,
         h('div', { class: `body page log ${key}`, 'data-scroll-key': key }, title, ...body),
+      ],
+    };
+  }
+
+  /**
+   * A page with something running in it (ADR-064): whose it is, small, and then what is
+   * lit, set as Tasks sets a running task.
+   */
+  function litPage(
+    key: string,
+    head: HTMLElement,
+    glyph: IconName,
+    name: string,
+    ...body: Node[]
+  ): Built {
+    const title = h(
+      'h1',
+      { class: 'page-title', ...TITLE },
+      icon(glyph, 20),
+      h('span', { text: name }),
+    );
+    const key2 = `${key}-now`;
+    return {
+      nodes: [
+        head,
+        h(
+          'div',
+          { class: `body page log running ${key}`, 'data-scroll-key': key2 },
+          title,
+          ...body,
+        ),
       ],
     };
   }
@@ -228,8 +302,49 @@ export function dayKit(deps: LogDeps) {
     );
   }
 
+  /** Which day this is, and beside it a way to the one before. It says nothing about that day. */
+  const dayLine = (text: string, id: string, before: string, onBefore: () => void): HTMLElement =>
+    h(
+      'div',
+      { class: 'dayline' },
+      h('p', { class: 't-meta soft', text }),
+      h('button', { class: 'pill ash p44', type: 'button', id, text: before, onclick: onBefore }),
+    );
+
+  /** Where something stands on the screen, less any movement it is part way through. */
+  function restsAt(node: HTMLElement): number {
+    let top = 0;
+    for (let at: Element | null = node; at instanceof HTMLElement; at = at.offsetParent) {
+      top += at.offsetTop;
+    }
+    return top;
+  }
+
+  /**
+   * A question that has just opened under a chip, and the chip, brought clear of the
+   * notice at the foot: once, as it opens, and no further than that takes.
+   */
+  function bringUp(chip: HTMLElement | undefined, more: HTMLElement): void {
+    if (chip === undefined) return;
+    if (typeof requestAnimationFrame !== 'function') return;
+    requestAnimationFrame(() => {
+      const body = chip.closest<HTMLElement>('.body');
+      if (!body || more.hidden) return;
+      const frame = body.getBoundingClientRect();
+      // The notice, and the edge over what is running where something is. The notice may
+      // still be on its way up, so this is where it comes to rest and not where it is.
+      const over = [...document.querySelectorAll<HTMLElement>('.said, .fade')].map(restsAt);
+      const foot = Math.min(frame.bottom, ...over) - CLEAR;
+      const under = more.getBoundingClientRect().bottom - foot;
+      // The chip stays in sight, below what fades under the header, whatever its follow-up needs.
+      const room = chip.getBoundingClientRect().top - frame.top - CLEAR;
+      const by = Math.min(under, room);
+      if (by > 0) body.scrollBy({ top: by, behavior: deps.byMinute() ? 'instant' : 'smooth' });
+    });
+  }
+
   const aboutRow = (id: string, onOpen: () => void): HTMLElement =>
-    row(id, LOG.aboutTool, LOG.aboutToolLine, onOpen);
+    row(id, LOG.aboutTool, undefined, onOpen);
 
   /** Typing on the page: the keys, and what is typed kept as the field is left. */
   function watchTyping(body: HTMLElement, show: () => void): void {
@@ -252,16 +367,37 @@ export function dayKit(deps: LogDeps) {
     const answer = (
       date: IsoDate,
       what: Readonly<Partial<D>>,
-      question: string,
+      /** The answer in words, for the notice to name. */
+      said: Said,
       options: ChangeOptions = {},
     ): void =>
-      change(
-        (state, since) => rules.answer(state, date, what, question, deps.now(), since),
-        options,
-      );
+      change((state, since) => rules.answer(state, date, what, said, deps.now(), since), options);
 
     const typed = (date: IsoDate, id: string, what: (day: D) => Partial<D>): void =>
       later(id, (state) => rules.type(state, date, what(rules.dayOf(state, date)), deps.now()));
+
+    /**
+     * A time, as its picker stops at it. The stops of one opening are one act, named by what
+     * was held before the first of them, which is what Undo puts back. Where it ends as it
+     * began nothing was done, so nothing is kept of it and nothing is offered.
+     */
+    function atStop(
+      date: IsoDate,
+      key: string,
+      stop: { was: string | undefined; time: string },
+      what: () => Partial<D>,
+      words: (time: string) => string,
+    ): void {
+      flush();
+      const run = under(key);
+      const was = run?.was ?? stop.was ?? '';
+      if (stop.time !== was) {
+        answer(date, what(), saidTime(stop.time, was, words), { key, was });
+      } else if (run) {
+        deps.drop();
+        deps.write(run.undo.inverse(deps.read(), deps.now()));
+      }
+    }
 
     /** A time beside its question, saved at each stop and undone as one. */
     function timePart(
@@ -270,31 +406,39 @@ export function dayKit(deps: LogDeps) {
       text: string,
       read: (day: D) => string | undefined,
       write: (day: D, time: string) => Partial<D>,
+      words: (time: string) => string,
     ): Part<D> {
-      const pill = timePill(`l-${id}`, text, (time) =>
-        answer(date, write(rules.dayOf(deps.read(), date), time), text, { key: `${date} ${id}` }),
-      );
+      const pill = timePill(`l-${id}`, text, (time) => {
+        const day = () => rules.dayOf(deps.read(), date);
+        const stop = { was: read(day()), time };
+        atStop(date, `${date} ${id} ${run()}`, stop, () => write(day(), time), words);
+      });
+      const run = runOf(pill.el);
       return { el: valueRow(`l-${id}`, text, pill.el), show: (day) => pill.set(read(day)) };
     }
 
-    /** Hours asleep, filled in from the two times until a figure is typed. */
-    function hoursPart(date: IsoDate, text: string, hint: string): Part<D> {
+    /** Hours asleep, beside what the two times say. Each tool gives what it shows, and the line. */
+    function hoursPart(
+      date: IsoDate,
+      text: string,
+      shows: (day: D) => { hours: string; line: string },
+    ): Part<D> {
+      const line = h('p', { class: 'hint13', id: 'l-hours-h' });
       const field = numberField({ id: 'l-hours', class: 'vnum' }, (hours) =>
         typed(date, 'hours', () => ({ hours }) as unknown as Partial<D>),
       );
       field.el.setAttribute('aria-describedby', 'l-hours-h');
       return {
-        el: h(
-          'div',
-          {},
-          valueRow('l-hours', text, field.el),
-          h('p', { class: 'hint13', id: 'l-hours-h', text: hint }),
-        ),
-        show: (day) => field.set(day['hours'] as string | undefined),
+        el: h('div', {}, valueRow('l-hours', text, field.el), field.note, line),
+        show(day) {
+          const { hours, line: words } = shows(day);
+          field.set(hours);
+          line.textContent = words;
+        },
       };
     }
 
-    return { answer, typed, timePart, hoursPart };
+    return { answer, typed, atStop, timePart, hoursPart };
   }
 
   /**
@@ -339,7 +483,7 @@ export function dayKit(deps: LogDeps) {
     return [turn, inside];
   }
 
-  /** Every day with something in it, the newest first, and a way to add one. */
+  /** A way to add a day, and every one with something in it, the newest first. */
   function recordsPage(page: {
     key: string;
     back: string;
@@ -387,13 +531,13 @@ export function dayKit(deps: LogDeps) {
       page.key,
       header(page.back),
       titleOf(page.title),
+      h('label', { class: 'addstep over' }, icon('plus', 24), h('span', { text: page.add }), input),
       ...(rows.length > 0
         ? [h('ul', { class: 'llist', 'data-list': true }, ...rows)]
         : [
             h('p', { class: 'none', text: LOG.noRecords }),
             h('p', { class: 't-meta soft', text: page.empty }),
           ]),
-      h('label', { class: 'addstep over' }, icon('plus', 24), h('span', { text: page.add }), input),
     );
   }
 
@@ -402,7 +546,9 @@ export function dayKit(deps: LogDeps) {
     props: ShellProps,
     off: () => void,
     confirm: LogSheetKind,
-    words: { off: string; line: string } = { off: LOG.turnOff, line: LOG.turnOffLine },
+    words: { off: string; line: string },
+    /** Whether anything is written in it: with nothing there, there is nothing to delete. */
+    held: boolean,
   ): Built {
     return shell(props, 'logmore', [
       h(
@@ -422,14 +568,18 @@ export function dayKit(deps: LogDeps) {
           h('span', { text: words.off }),
         ),
       ),
-      h('p', { class: 'ts-line t-meta', text: words.line }),
-      h('button', {
-        class: 'textbtn quiet m-delete',
-        type: 'button',
-        id: 'l-delete',
-        text: LOG.deleteData,
-        onclick: () => deps.onSheet(confirm, today(), 'b-more'),
-      }),
+      ...(words.line === '' ? [] : [h('p', { class: 'ts-line t-meta', text: words.line })]),
+      ...(held
+        ? [
+            h('button', {
+              class: 'textbtn quiet m-delete',
+              type: 'button',
+              id: 'l-delete',
+              text: LOG.deleteData,
+              onclick: () => deps.onSheet(confirm, today(), 'b-more'),
+            }),
+          ]
+        : []),
     ]);
   }
 
@@ -459,9 +609,13 @@ export function dayKit(deps: LogDeps) {
     header,
     titleOf,
     pageOf,
+    litPage,
     row,
+    dayLine,
+    bringUp,
     aboutRow,
     change,
+    runOf,
     later,
     flush,
     holds: (id: string) => pending.has(id),

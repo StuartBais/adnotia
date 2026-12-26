@@ -167,3 +167,10 @@ something.
   that matter most: deriving the position from the saved record, moving the long
   break to the wrong stretch, recording the full length when somebody stopped
   early, and smuggling a round number into a saved session.
+
+## Note, 26 December 2026
+
+The prototype's timer says before it starts that it makes no sound at the end. Its list
+of earlier stretches is the last five from any day, each with what it was on and how long,
+to be used again. It has no total, no count and no date. See
+`ADR-064-the-light-is-for-every-tool.md`.

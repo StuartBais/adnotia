@@ -204,10 +204,9 @@ export function stepDone(state: AppDomains, id: string, now: Date): Changed {
       state: { ...state, tasks },
       announce: ANNOUNCE.done(task.title),
       undo: {
-        lines: step
-          ? { line1: T.stepDone, line2: step.title }
-          : { line1: T.done, line2: task.title },
-        name: step ? say.undoStepDone(step.title) : say.undoDone(task.title),
+        // The last step is the end of the task, which is what is said and taken back.
+        lines: { line1: T.done, line2: task.title },
+        name: say.undoDone(task.title),
         about: step ? [id, step.id] : [id],
         inverse(current, at) {
           let back = current.tasks;
@@ -335,14 +334,17 @@ export function untick(state: AppDomains, id: string): Changed {
   };
 }
 
+/** What was typed or pasted, on one line: a line break in it is a space. */
+export const oneLine = (text: string): string => text.replace(/[^\S\n\r]*[\n\r]+\s*/g, ' ');
+
 /**
- * Save, in the capture sheet (SPEC 5.5): the words go to the inbox with no
- * date, or onto today's list, anytime, and the kept draft goes in the same
- * write. Nothing else is asked. An empty field saves nothing. Undo removes the
- * item, and the app opens the sheet again with the text in it.
+ * Save, in the capture sheet (SPEC 5.5): the words are kept with no date, or
+ * go onto today's list, anytime, and the kept draft goes in the same write.
+ * Nothing else is asked. An empty field saves nothing. Undo removes the item,
+ * and the app opens the sheet again with the text in it.
  */
 export function save(state: AppDomains, text: string, to: 'inbox' | 'today', now: Date): Changed {
-  const title = text.trim();
+  const title = oneLine(text).trim();
   if (title === '') return { state };
   let tasks = model.capture(state.tasks, title, now);
   const id = tasks[tasks.length - 1]!.id;
@@ -353,7 +355,7 @@ export function save(state: AppDomains, text: string, to: 'inbox' | 'today', now
     announce: to === 'inbox' ? ANNOUNCE.saved : ANNOUNCE.savedToday,
     undo: {
       lines: {
-        line1: to === 'inbox' ? T.savedToInbox : T.savedToToday,
+        line1: to === 'inbox' ? T.savedToTasks : T.savedToToday,
         line2: title,
         whole: true,
       },
@@ -362,6 +364,34 @@ export function save(state: AppDomains, text: string, to: 'inbox' | 'today', now
       about: [id],
       inverse: (current) =>
         find(current, id) ? { ...current, tasks: model.remove(current.tasks, id) } : current,
+    },
+  };
+}
+
+/**
+ * "Today", on a row with no date: it goes on today's list, anytime, in one tap.
+ * Undo takes the date away again, unless it has been given another since.
+ */
+export function planToday(state: AppDomains, id: string, now: Date): Changed {
+  const task = find(state, id);
+  if (!task || task.doneAt !== undefined || task.when.kind !== 'none') return { state };
+  const today = loggingDay(now);
+  return {
+    state: {
+      ...state,
+      tasks: model.schedule(state.tasks, id, { kind: 'anytime', date: today }),
+    },
+    announce: ANNOUNCE.onToday(task.title),
+    undo: {
+      lines: { line1: T.onToday, line2: task.title },
+      name: say.undoSave(task.title, 'today'),
+      about: [id],
+      inverse(current) {
+        const when = find(current, id)?.when;
+        return when?.kind === 'anytime' && when.date === today
+          ? { ...current, tasks: model.unschedule(current.tasks, id) }
+          : current;
+      },
     },
   };
 }

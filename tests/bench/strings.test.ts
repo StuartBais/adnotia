@@ -47,8 +47,8 @@ describe('format.ts', () => {
     expect(format.inDuration(25)).toBe('in 25 min');
     expect(format.minutesLeft(18)).toBe('18 min left');
     expect(format.minutesSoFar(27)).toBe('27 min so far');
-    expect(format.ofEstimate(25)).toBe('of 25');
-    expect(format.estimateWords(25)).toBe('estimate 25');
+    expect(format.ofEstimate(25)).toBe('of 25 min');
+    expect(format.estimateWords(25)).toBe('estimate 25 min');
   });
 
   it('writes an hour or more as hours and minutes (undrawn; a proposal)', () => {
@@ -118,7 +118,7 @@ describe('strings.ts, against SPEC 11', () => {
         minutes: { kind: 'over', soFar: 25, estimate: 25 },
       }),
     ).toBe(
-      'Timer stopped: Write the question. Step 2 of 3 of Write the school email. 25 minutes so far, estimate 25. Note: When is the permission slip due?',
+      'Timer stopped: Write the question. Step 2 of 3 of Write the school email. 25 minutes so far, estimate 25 minutes. Note: When is the permission slip due?',
     );
   });
 
@@ -132,7 +132,7 @@ describe('strings.ts, against SPEC 11', () => {
       minutes: { kind: 'over', soFar: 27, estimate: 25 },
     });
     expect(over.startsWith('Paused:')).toBe(true);
-    expect(over.endsWith('27 minutes so far, estimate 25.')).toBe(true);
+    expect(over.endsWith('27 minutes so far, estimate 25 minutes.')).toBe(true);
   });
 
   it('says Stopped on the capsule, as it draws, where Today says "Timer stopped" (answer 16)', () => {
@@ -144,7 +144,7 @@ describe('strings.ts, against SPEC 11', () => {
         minutes: { kind: 'over', soFar: 25, estimate: 25 },
       }),
     ).toBe(
-      'Timer stopped: Write the question, step 2 of 3 of Write the school email. 25 minutes so far, estimate 25.',
+      'Timer stopped: Write the question, step 2 of 3 of Write the school email. 25 minutes so far, estimate 25 minutes.',
     );
   });
 
@@ -178,8 +178,7 @@ describe('strings.ts, against SPEC 11', () => {
     );
     expect(say.markDone('Renew the parking permit')).toBe('Mark done: Renew the parking permit');
     expect(say.undoDone('Renew the parking permit')).toBe('Undo done: Renew the parking permit');
-    expect(SAY.openInbox).toBe('Open the inbox');
-    expect(HINT.opensNewest).toBe('Opens at the newest items.');
+    expect(say.planToday('Bins out')).toBe('Today: Bins out');
     expect(SAY.startInstead).toBe('Start this instead');
     expect(say.startInsteadHint('Write the school email', 2)).toBe(
       'Stops the timer on Write the school email. It keeps its place at step 2.',
@@ -187,16 +186,17 @@ describe('strings.ts, against SPEC 11', () => {
     expect(say.doneRow('Bins out')).toBe('Bins out, done');
     expect(SAY.capture).toBe('Write it down');
     expect(SAY.captureDraftKept).toBe('Write it down, draft kept');
-    expect(HINT.capture).toBe('Goes to the inbox.');
+    expect(HINT.capture).toBe('Kept in Tasks.');
     expect(HINT.me).toBe('Settings and help.');
     expect(HINT.meKeepsDraft).toBe('Keeps your draft.');
-    expect(HINT.opensFocus).toBe('Opens focus.');
+    expect(HINT.opensFocus).toBe('Opens full screen.');
     expect(SAY.timeLeft).toBe('Time left');
     expect(say.meterValue(18, 25)).toBe('18 of 25 minutes left');
   });
 
   it('announces what SPEC 11 announces', () => {
-    expect(ANNOUNCE.saved).toBe('Saved to inbox');
+    expect(ANNOUNCE.saved).toBe('Saved in Tasks');
+    expect(ANNOUNCE.onToday('Bins out')).toBe("On today's list: Bins out");
     expect(ANNOUNCE.stepDone('Read it once and send')).toBe(
       'Step done. Now: Read it once and send',
     );
@@ -211,7 +211,7 @@ describe('strings.ts, against SPEC 11', () => {
 
   it('reads the screens in the words SPEC 11 lists them in', () => {
     expect(focusContextLabel('Write the school email', { number: 2, count: 3 })).toBe(
-      'Focus, Write the school email, step 2 of 3',
+      'Now, Write the school email, step 2 of 3',
     );
     expect(focusContextLabel('Write the school email', { number: 2, count: 3 }, 'Paused')).toBe(
       'Paused, Write the school email, step 2 of 3',

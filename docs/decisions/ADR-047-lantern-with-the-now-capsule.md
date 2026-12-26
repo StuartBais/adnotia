@@ -218,3 +218,10 @@ a dated note here and on ADR-049.
 - **The clinician's record is no longer called one page.** It is several.
 
 The words of the first are proposals, and so are the sentences of the last two.
+
+## Note, 26 December 2026: the light outside Tasks
+
+This record puts the lantern's light on Today and in Focus, and the rest of the app was
+drawn without it. `ADR-064-the-light-is-for-every-tool.md` lights what is running in every
+tool, and Home and a tool's opening question, and makes the tab bar charcoal outside
+Tasks. The palette, the type and the capsule are as they are here.

@@ -174,6 +174,23 @@ describe('pictures', () => {
     source.remove();
   });
 
+  it('keep a pill’s shape away from the rules that gave it one', () => {
+    const style = document.createElement('style');
+    style.textContent =
+      '.place .p { display: flex; align-items: center; padding: 0 20px; border-radius: 22px; }';
+    const place = document.createElement('div');
+    place.className = 'place';
+    place.innerHTML = '<button class="p">Undo</button>';
+    document.head.append(style);
+    document.body.append(place);
+    const copy = freeze(place.firstElementChild!);
+    expect(copy.style.alignItems).toBe('center');
+    expect(copy.style.padding).toBe('0px 20px');
+    expect(copy.style.borderRadius).toBe('22px');
+    place.remove();
+    style.remove();
+  });
+
   it('a frame too: read by nothing, and a tap goes through it wherever it is put', () => {
     const frame = frameNode('red');
     expect(frame.getAttribute('aria-hidden')).toBe('true');
@@ -240,6 +257,8 @@ describe('the runner', () => {
     ]);
     expect(el.style.visibility).toBe('hidden');
     expect(el.style.willChange).toBe('transform, opacity');
+    // mapTo works every scale out from the top left.
+    expect(el.style.transformOrigin).toBe('0 0');
     expect(motions.get('c')).toBeDefined();
     vi.advanceTimersByTime(400);
     expect(cancelled).toEqual([1, 2]);

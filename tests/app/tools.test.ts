@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { OPEN_TOOLS, migrateApp, present, type AppDomains } from '../../src/app/state';
 import { TOOLS } from '../../src/app/strings';
 import { PLANS_ENTRY, ROUTINES_ENTRY, TASKS_ENTRY, TIMER_ENTRY } from '../../src/app/tool-library';
+import { startClock } from '../../src/app/clocks';
 import * as sleep from '../../src/app/sleep';
 import * as tools from '../../src/app/tools';
 import { emptyDomains } from '../../src/kernel/store';
@@ -58,18 +59,21 @@ describe('the tools (ADR-058)', () => {
   it('come off Home with everything in them kept', () => {
     const state = sleep.answer(fresh(), '2026-11-24', { bed: '23:40' }, 'Lights out', NOW).state;
     expect(tools.kept(state)).toEqual(['sleep']);
-    const away = tools.remove(state, 'sleep', NOW);
+    const away = tools.remove(state, 'sleep');
     expect(tools.kept(away)).toEqual([]);
     expect(away.sleep).toEqual(state.sleep);
     expect(tools.keep(away, 'sleep')).toEqual(state);
   });
 
-  it('leave no task running when Tasks is put away', () => {
-    const state = loadScenario(fresh(), 'example', NOW);
-    expect(present(state, NOW).kind).toBe('running');
-    const away = tools.remove(state, 'tasks', NOW);
-    expect(present(away, NOW).kind).toBe('none');
-    expect(away.tasks).toHaveLength(state.tasks.length);
+  it('go on with what they were doing when they come off Home, Tasks as the others do', () => {
+    const task = loadScenario(fresh(), 'example', NOW);
+    expect(present(task, NOW).kind).toBe('running');
+    const away = tools.remove(task, 'tasks');
+    expect(tools.has(away, 'tasks')).toBe(false);
+    expect(present(away, NOW)).toEqual(present(task, NOW));
+    expect(away.tasks).toBe(task.tasks);
+    const clock = startClock(fresh(), { tool: 'timer', minutes: 10 }, NOW);
+    expect(tools.remove(clock, 'timer').bench.clock).toEqual(clock.bench.clock);
   });
 
   it('say the tier each one’s own entry has, and none where nobody has given one', () => {
@@ -114,11 +118,20 @@ describe('a night (ADR-044, ADR-051)', () => {
     expect(row.parts.map((part) => part.text)).toEqual([
       '11:40pm to 7am',
       '7h 20m between those',
-      '7.25h asleep',
       'about 45 minutes to drop off',
       'Took ages to drop off',
     ]);
     expect(row.note).toBe('Hot.');
     expect(sleep.writtenDays(state)).toEqual(['2026-11-24']);
+  });
+
+  it('says the hours asleep where the person gave them, and one time on its own by name', () => {
+    const texts = (state: AppDomains) =>
+      sleep.nightRow(state, '2026-11-24').parts.map((part) => part.text);
+    const state = answer(answer(fresh(), { bed: '23:40' }), { wake: '07:00' });
+    expect(texts(sleep.type(state, '2026-11-24', { hours: '6.5' }, NOW)).at(-1)).toBe(
+      '6h 30m asleep',
+    );
+    expect(texts(answer(fresh(), { bed: '23:40' }))).toEqual(['Lights out 11:40pm']);
   });
 });

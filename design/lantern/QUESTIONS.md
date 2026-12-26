@@ -370,6 +370,8 @@ Why: SPEC 10 says motion explains where something went, and here nothing went an
 
 Why: SPEC 10 gives these values already, sliding tabs would suggest a swipe between tabs that SPEC 13 leaves out, and how each feels can only be judged on the phone.
 
+**Note, 26 December 2026:** tabs no longer fade; they change at once, and only the light behind the page does. A sheet rises whole and goes on from where a finger lets it go. The fade left an empty frame that read as a flash. As provisional as the rest of this answer, until it is tried on the iPhone (ADR-064).
+
 **59. Where the riding capsule may stand.**
 
 - **Now:** with a sheet open over a place or a page, the capsule rides the sheet's top edge. It does not ride where it would stand over the header row, a page's title, the Tasks switcher or a place's helper line. It does ride over the rows of a list: at 390 × 844, capture from Tasks, Routines, the Library or Settings puts it over a row. Under a task's when sheet it stands over the page's sentence and the foot of "Start this instead". The page under a sheet cannot be used while the sheet is open, and the board does not draw these states.

@@ -28,8 +28,11 @@ export const REPORT = {
 
   overall: EXPORT.overallLabel,
   overallSub: EXPORT.overallHint,
+  /** Under it, while the sheet has too few days at one dose to put it at the top of. */
+  overallFrom: 'It shows once three days are written down at this dose.',
   overallOptions: OVERALL,
   leaveOut: 'Leave this out',
+  leftOut: 'Left out',
 
   questions: QUESTIONS.heading,
   questionsLine: 'They print at the end of the sheet.',
@@ -58,4 +61,6 @@ export const REPORT = {
   copied: EXPORT.copied,
   copyFailed: EXPORT.copyFailed,
   paper: 'Daily record, as it will print',
+  /** Over the sheet and outside it, where a table is wider than the phone. */
+  slides: 'The tables slide sideways. All of it prints.',
 } as const;

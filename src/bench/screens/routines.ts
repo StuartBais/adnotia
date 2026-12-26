@@ -1,18 +1,19 @@
 // Routines (ADR-058): the list, a routine's own page, running one, and changing one.
-// Running shows the step that is next, large, over every step in order. Any step can
-// be ticked, a tick can be taken back, and nothing is said about one that was not.
+// Running shows the step it is at, large, over every step in order. A step can be passed,
+// any can be ticked, a tick can be taken back, and nothing is said about one that was not.
 
-import { currentRun, nextStep, type Routine } from '../../domains/routines';
+import type { Routine, Step } from '../../domains/routines';
 import { stepCount } from '../../app/format';
 import * as rules from '../../app/kit';
-import type { KitPage, Page } from '../../app/state';
+import type { Changed } from '../../app/actions';
+import type { AppDomains, KitPage, Page } from '../../app/state';
 import { LOG } from '../../app/log-words';
 import { T } from '../../app/strings';
 import { KIT, ROUTINES as R } from '../../app/tool-words';
 import { loggingDay } from '../../kernel/dates';
 import { neverEmpty, numberField } from '../controls';
 import type { Built } from '../frame';
-import { composing, h, icon } from '../ui';
+import { composing, h, icon, sep, spoken } from '../ui';
 import type { DayKit, LogDeps } from './daykit';
 import { mark, type Toolkit } from './toolkit';
 
@@ -29,6 +30,8 @@ export interface RoutineWords {
   naming: string;
   /** The page one is on. */
   page: (id: string) => Page;
+  /** Under the name of a new one: those ready to begin from. */
+  ready?: () => HTMLElement[];
   /** Under its name, where it is put away with it. */
   more?: (routine: Routine) => HTMLElement[];
 }
@@ -65,6 +68,7 @@ export function routineEditor(deps: LogDeps, kit: DayKit, tools: Toolkit, own: R
       kit.titleOf(T.newRoutine),
       h('div', { class: 'questions kitform' }, name.el),
       h('div', { class: 'acts' }, button('pill white', 'r-make', R.make, make)),
+      ...(own.ready?.() ?? []),
     );
     kit.watchTyping(built.nodes[1] as HTMLElement, () => {});
     return built;
@@ -269,30 +273,38 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
     adding: R.adding,
     naming: R.naming,
     page: (id) => ({ kind: 'routine', id }),
+    ready: () => starters(deps.onReplace),
   });
 
-  const run = (id: string) => rules.runOf(deps.read(), id, deps.now());
+  /** Three to begin from, less any the person has: a tap makes one and opens it. */
+  function starters(open: (page: Page) => void): HTMLElement[] {
+    const left = rules.startersLeft(deps.read());
+    if (left.length === 0) return [];
+    return [
+      tools.heading(R.starters, 'g-starters'),
+      h(
+        'ul',
+        { class: 'llist', 'data-list': true, 'aria-labelledby': 'g-starters' },
+        ...left.map(({ id, title, steps }) =>
+          kit.row(`st-${id}`, title, steps.join(', '), () => {
+            const made = rules.starterRoutine(deps.read(), title, steps, deps.now());
+            kit.change(() => made);
+            open({ kind: 'routine', id: made.id });
+          }),
+        ),
+      ),
+    ];
+  }
 
   const openNew = (): void => deps.onPush({ kind: 'newRoutine' });
 
-  /** Before there is one: what it does, a button, and three to begin from (ADR-059). */
+  /** Before there is one: what it does, a button, and those to begin from (ADR-059). */
   function firstPage(): Built {
     return tools.toolPage(
       'routines',
       R.empty,
       h('div', { class: 'acts' }, button('pill white', 'r-new', R.own, openNew)),
-      tools.heading(R.starters, 'g-starters'),
-      h(
-        'ul',
-        { class: 'llist', 'data-list': true, 'aria-labelledby': 'g-starters' },
-        ...R.starter.map(({ id, title, steps }) =>
-          kit.row(`st-${id}`, title, steps.join(', '), () => {
-            const made = rules.starterRoutine(deps.read(), title, steps, deps.now());
-            kit.change(() => made);
-            deps.onPush({ kind: 'routine', id: made.id });
-          }),
-        ),
-      ),
+      ...starters(deps.onPush),
       ...tools.sure('routines'),
       h('ul', { class: 'llist', 'data-list': true }, tools.about('routines')),
     );
@@ -310,15 +322,12 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
         { class: 'llist', 'data-list': true },
         ...all.map((routine) => {
           const steps = stepCount(routine.steps.length);
-          const now = run(routine.id)
-            ? T.now
-            : rules.ranToday(state, routine.id, deps.now())
-              ? T.ranToday
-              : undefined;
+          const place = rules.placeOf(state, routine, deps.now());
+          const ran = rules.ranToday(state, routine.id, deps.now());
           return kit.row(
             `rt-${routine.id}`,
             routine.title,
-            now === undefined ? steps : `${steps}. ${now}`,
+            place ? R.at(place.n, routine.steps.length) : ran ? `${steps}. ${T.ranToday}` : steps,
             () => deps.onPush({ kind: 'routine', id: routine.id }),
           );
         }),
@@ -341,10 +350,17 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
 
   // ------------------------------------------------------------ one of them
 
-  /** Not running: its steps, and Start. */
+  const begin = (id: string): void => {
+    tools.end();
+    kit.change((state) => rules.startRoutine(state, id, deps.now()));
+    deps.onTitle();
+  };
+
+  /** Not running: its steps, with what was ticked today until the day turns, and Start. */
   function restingPage(routine: Routine): Built {
     const { id, steps } = routine;
-    const ran = rules.ranToday(deps.read(), id, deps.now());
+    const ran = rules.runToday(deps.read(), id, deps.now());
+    const ticked = new Set(ran?.ticked.map((tick) => tick.stepId));
     return kit.pageOf(
       'routine',
       kit.header(deps.from()),
@@ -355,29 +371,25 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
         : h(
             'ol',
             { class: 'rsteps' },
-            ...steps.map((step, index) =>
-              h(
+            ...steps.map((step, index) => {
+              const done = ticked.has(step.id);
+              return h(
                 'li',
-                {},
-                mark(false, index + 1),
-                h('span', { class: 's', text: step.title }),
+                { class: done ? 'done' : undefined },
+                mark(done, index + 1),
+                h('span', { class: 's' }, step.title, done ? spoken(R.ticked) : null),
                 step.minutes === undefined
                   ? null
                   : h('span', { class: 'sm', text: KIT.minutes(step.minutes) }),
-              ),
-            ),
+              );
+            }),
           ),
       h(
         'div',
         { class: 'acts' },
         ...(steps.length === 0
           ? []
-          : [
-              button('pill white', 'r-start', ran ? R.again : R.start, () => {
-                kit.change((state) => rules.startRoutine(state, id, deps.now()));
-                deps.onTitle();
-              }),
-            ]),
+          : [button('pill white', 'r-start', ran ? R.again : R.start, () => begin(id))]),
         button(steps.length === 0 ? 'pill white' : 'textbtn', 'r-change', R.change, () =>
           editor.change(id),
         ),
@@ -385,27 +397,43 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
     );
   }
 
-  /** Running: the next step, large, then all of them with what is ticked. */
-  function runningPage(routine: Routine): Built {
+  /** Running: the step it is at, large, then all of them with what is ticked. */
+  function runningPage(routine: Routine, next: Step, n: number): Built {
     const { id, steps } = routine;
-    const now = currentRun(deps.read().routines.runs, id, loggingDay(deps.now()));
-    const ticked = new Set(now?.ticked.map((tick) => tick.stepId));
-    const next = nextStep(routine, now) ?? steps[0]!;
-    const tick = (step: string) =>
-      kit.change((state) =>
+    const run = rules.runOf(deps.read(), id, deps.now())!;
+    const ticked = new Set(run.ticked.map((tick) => tick.stepId));
+    /** A step ticked, passed or taken back, or all of it stopped, and then where that leaves it. */
+    const act = (make: (state: AppDomains) => Changed, stopped = false): void => {
+      tools.end({ tool: 'routines', id: run.id, again: () => begin(id), stopped });
+      kit.change(make);
+    };
+    const tick = (step: string): void =>
+      act((state) =>
         ticked.has(step)
           ? { state: rules.untickStep(state, id, step, deps.now()) }
           : rules.tickStep(state, id, step, deps.now()),
       );
-    return kit.pageOf(
+    /** The button went with the run it ended. */
+    const settle = (button: string): void => {
+      if (!document.getElementById(button)) deps.onTitle();
+    };
+    return kit.litPage(
       'routine',
       kit.header(deps.from()),
-      kit.titleOf(routine.title),
+      'routines',
+      routine.title,
       h(
         'div',
-        { class: 'runstep' },
-        h('p', { class: 't-label soft', text: R.at(steps.indexOf(next) + 1, steps.length) }),
-        h('h2', { class: 'runnow', text: next.title }),
+        { class: 'nowblock' },
+        h(
+          'p',
+          { class: 'nowline' },
+          h('span', { class: 'nowtag', text: T.now }),
+          ' ',
+          sep(),
+          ` ${R.at(n, steps.length).toLowerCase()}`,
+        ),
+        h('h2', { class: 't-step', text: next.title }),
         next.minutes === undefined ? null : helper(KIT.minutes(next.minutes)),
       ),
       h(
@@ -413,11 +441,14 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
         { class: 'acts' },
         button('pill white', 'r-done', R.done, () => {
           tick(next.id);
-          // Done went with the run it finished.
-          if (!document.getElementById('r-done')) deps.onTitle();
+          settle('r-done');
         }),
-        button('textbtn', 'r-finish', R.finish, () => {
-          kit.change((state) => rules.finishRoutine(state, id, deps.now()));
+        button('textbtn', 'r-skip', R.skip, () => {
+          act((state) => rules.skipStep(state, id, deps.now()));
+          settle('r-skip');
+        }),
+        button('textbtn', 'r-finish', R.stop, () => {
+          act((state) => rules.finishRoutine(state, id, deps.now()), true);
           deps.onTitle();
         }),
       ),
@@ -427,7 +458,11 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
         ...steps.map((step, index) =>
           h(
             'li',
-            { 'data-row': true, class: ticked.has(step.id) ? 'done' : undefined },
+            {
+              'data-row': true,
+              class: ticked.has(step.id) ? 'done' : undefined,
+              'aria-current': step.id === next.id ? 'step' : undefined,
+            },
             h(
               'button',
               {
@@ -437,7 +472,7 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
                 'aria-checked': String(ticked.has(step.id)),
                 onclick: () => {
                   tick(step.id);
-                  if (!document.getElementById(`rs-${step.id}`)) deps.onTitle();
+                  settle(`rs-${step.id}`);
                 },
               },
               mark(ticked.has(step.id), index + 1),
@@ -463,7 +498,13 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
           // What is typed on the page is already on it: only the steps there are and
           // their order make it another page.
           if (editor.changing(page.id)) return ['change', routine?.steps.map((step) => step.id)];
-          return [today, routine, state.routines.runs.filter((one) => one.routineId === page.id)];
+          // One under way is the same page after 04:00: a tap that turns the day still lands.
+          const at = rules.runOf(state, page.id, deps.now())?.id;
+          return [
+            at ?? today,
+            routine,
+            state.routines.runs.filter((one) => one.routineId === page.id),
+          ];
         }
       }
     },
@@ -477,9 +518,11 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
           const routine = rules.routineOf(deps.read(), page.id);
           if (!routine) return listPage();
           if (editor.changing(page.id)) return editor.changePage(routine);
-          return run(page.id) && routine.steps.length > 0
-            ? runningPage(routine)
-            : restingPage(routine);
+          const place = rules.placeOf(deps.read(), routine, deps.now());
+          if (place) return runningPage(routine, place.step, place.n);
+          const last = rules.runToday(deps.read(), page.id, deps.now());
+          const ending = tools.endingOf('routines', last?.id);
+          return ending ? tools.endPage(ending, R.ran(routine.title)) : restingPage(routine);
         }
       }
     },

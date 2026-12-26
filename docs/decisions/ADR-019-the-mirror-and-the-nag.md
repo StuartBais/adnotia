@@ -98,3 +98,11 @@ ADR-015 records for the passcode gate.
   surface is covered by the same reflex that covers the clinical sections.
 - If a future module's observation would be better addressed to a clinician, that
   is a report section, not a mirror line, and the two must not be confused.
+
+## Note, 26 December 2026: the same days on both sides
+
+"Before you go" had compared ratings from every rated day with examples from every day
+that had one, which could set two different stretches of days against each other. It now
+counts both over the same days, needs five of them, and says what is written down and
+not that the two disagree. See `ADR-064-the-light-is-for-every-tool.md`. It is still on
+screen only, and still never printed.

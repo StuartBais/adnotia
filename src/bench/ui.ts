@@ -92,7 +92,7 @@ export interface BarLook {
   state: BarState;
   /** The fill, 0 to 1. */
   p: number;
-  /** Nothing burns: paused, or a count-up that stopped. */
+  /** Nothing burns: paused. */
   frozen: boolean;
 }
 
@@ -100,8 +100,8 @@ export interface BarLook {
  * The bar (SPEC 9.2): a rounded ash-30 track with a terracotta fill that
  * burns down toward the leading edge, a white tick at the end of the fill,
  * and an ash end cap. Paused, the fill is ash and the tick goes; used up, the
- * track is a 1 pt outline with nothing inside; with no estimate, a terracotta
- * length grows from the leading edge with no track, tick or cap.
+ * track is a 1 pt outline with nothing inside; with no estimate there is
+ * no bar at all.
  */
 export function bar(size: BarSize, look: BarLook): HTMLElement {
   const node = h(

@@ -1,10 +1,9 @@
-// "For the appointment", under what a parent has noticed (design/lantern/app/family.md,
+// "Your notes on one sheet", under what a parent has noticed (design/lantern/app/family.md,
 // phone 13, and ADR-052). It comes with the report's code, which makes it.
 
 import { observationsReport } from '../../app/observations-report';
 import type { View } from '../../app/family';
 import { FAMILY as F } from '../../app/family-words';
-import { FAMILY_NAMES } from '../../app/strings';
 import type { RangeChoice } from '../../kernel/reports/types';
 import type { Built } from '../frame';
 import { h } from '../ui';
@@ -17,7 +16,7 @@ export function notesSheet(deps: LogDeps, kit: DayKit) {
   const report = (view: View, days: RangeChoice) =>
     observationsReport(view.observations, days, deps.now());
   return {
-    page(view: View, days: RangeChoice, onDays: () => void): Built {
+    page(view: View, nickname: string, days: RangeChoice, onDays: () => void): Built {
       const sheet = report(view, days);
       const text = F.ranges.find((range) => range.choice === days)?.text ?? '';
       const which = h(
@@ -35,7 +34,7 @@ export function notesSheet(deps: LogDeps, kit: DayKit) {
       );
       if (!sheet.empty) {
         return paper.page('log-paper', deps.from(), F.sheetPaper, sheet, {
-          title: FAMILY_NAMES.sheet,
+          title: F.sheetOf(nickname),
           choice: which,
         });
       }
@@ -43,7 +42,7 @@ export function notesSheet(deps: LogDeps, kit: DayKit) {
       return kit.pageOf(
         'log-sheet',
         kit.header(deps.from()),
-        kit.titleOf(FAMILY_NAMES.sheet),
+        kit.titleOf(F.sheetOf(nickname)),
         ...(Object.keys(view.observations?.days ?? {}).length > 0
           ? [which, h('p', { class: 'none', text: F.noneInRange })]
           : [

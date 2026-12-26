@@ -5,12 +5,14 @@
 import * as sleep from '../../app/sleep';
 import type { SleepPage } from '../../app/state';
 import { homeSwitch, homeWords } from '../../app/kit';
+import { nightName, typedHours } from '../../app/daylog';
 import { LOG, SLEEP } from '../../app/log-words';
-import { has } from '../../app/tools';
-import type { IsoDate } from '../../kernel/dates';
+import { TOOLS } from '../../app/strings';
+import { has, holds, used } from '../../app/tools';
+import { previousDay, type IsoDate } from '../../kernel/dates';
 import { library } from '../../modules/sleep/library';
 import { NIGHT_QUALITY, strings as S } from '../../modules/sleep/strings';
-import { chipsMany, followUps, numberField, valueRow, wordsField } from '../controls';
+import { chipsMany, followUps, numberField, opensUnder, valueRow, wordsField } from '../controls';
 import type { Built } from '../frame';
 import { h } from '../ui';
 import { dated, partNodes, tierLines, type DayKit, type LogDeps, type Part } from './daykit';
@@ -26,7 +28,7 @@ export interface SleepBook {
 }
 
 export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
-  const { today, header, titleOf, pageOf, row, change, watchTyping } = kit;
+  const { today, header, titleOf, pageOf, row, dayLine, bringUp, change, watchTyping } = kit;
   const helper = (text: string): HTMLElement => h('p', { class: 't-meta soft', text });
   const { answer, typed, timePart, hoursPart } = kit.questions<sleep.Night>(sleep);
 
@@ -44,8 +46,10 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
       'sleep-index',
       header(deps.from(), 'logSleepMore'),
       titleOf(S.name),
-      helper(SLEEP.thisOne),
-      ...(has(deps.read(), 'sleep') ? [] : tierLines(library.tier, LOG.tierProposed)),
+      dayLine(SLEEP.line(nightName(date)), 'l-yesterday', SLEEP.before, () =>
+        deps.onPush({ kind: 'sleepDay', date: previousDay(today()) }),
+      ),
+      ...(used(deps.read(), 'sleep') ? [] : tierLines(library.tier, LOG.tierProposed)),
       h(
         'ul',
         { class: 'llist after', 'data-list': true },
@@ -53,6 +57,15 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
           deps.onPush({ kind: 'sleepRecords' }),
         ),
         kit.aboutRow('m-sleepAbout', () => deps.onPush({ kind: 'sleepAbout' })),
+      ),
+      // Two things that are here, in their own words. Nothing says that either helps with sleep.
+      h('h2', { class: 't-control part', id: 'g-also', text: SLEEP.also }),
+      h(
+        'ul',
+        { class: 'llist', 'data-list': true, 'aria-labelledby': 'g-also' },
+        ...(['mindfulness', 'routines'] as const).map((kind) =>
+          row(`m-also-${kind}`, TOOLS.names[kind], TOOLS.lines[kind], () => deps.onPush({ kind })),
+        ),
       ),
     );
   }
@@ -62,23 +75,32 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
     const latency = numberField({ id: 'l-latency', class: 'vnum' }, (text) =>
       typed(date, 'latency', () => ({ latency: text })),
     );
-    const more = followUps(valueRow('l-latency', S.latency, latency.el));
+    const more = followUps(
+      h('div', {}, valueRow('l-latency', S.latency, latency.el), latency.note),
+    );
     const built = chipsMany(
       { id: 'l-quality', label: S.quality, options: NIGHT_QUALITY },
       (value, on) => {
         const held = sleep.dayOf(deps.read(), date).quality ?? [];
         const quality = on ? [...held, value] : held.filter((item) => item !== value);
-        answer(date, { quality }, S.quality, {
-          also: on && value === 'latency' ? `${S.latency}.` : undefined,
+        const name = NIGHT_QUALITY.find((option) => option.v === value)?.l ?? value;
+        const asks = on && value === 'latency';
+        answer(date, { quality }, on ? name : { gone: name }, {
+          also: asks ? `${S.latency}.` : undefined,
         });
+        if (asks) bringUp(built.part(value), more);
       },
     );
+    // The row over it, which opened it, says the same words.
+    built.el.firstElementChild?.classList.add('vh');
+    const place = opensUnder(built.el, [{ chip: () => built.part('latency'), more }]);
     return {
-      el: h('div', { class: 'qgroup' }, built.el, more),
+      el: built.el,
       show(night) {
         built.set(night.quality ?? []);
         more.hidden = !(night.quality ?? []).includes('latency');
         latency.set(night.latency);
+        place();
       },
     };
   }
@@ -106,8 +128,17 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
         S[id],
         (night) => night[id],
         (_night, at) => ({ [id]: at }),
+        LOG.answers[id],
       );
-    const daily = [time('bed'), time('wake'), hoursPart(date, S.hours, S.hoursHint)];
+    // The hours are the person's to give. What the two times come to is said beside them.
+    const hours = hoursPart(date, S.hours, (night) => {
+      const between = sleep.between(night);
+      return {
+        hours: typedHours(night),
+        line: between === '' ? SLEEP.hoursLine : SLEEP.hoursBetween(between),
+      };
+    });
+    const daily = [time('bed'), time('wake'), hours];
     const how = [qualityPart(date), notePart(date)];
 
     let drawn: unknown = null;
@@ -135,6 +166,7 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
           onTurn: show,
         }),
       ),
+      ...(has(deps.read(), 'medication') ? [helper(SLEEP.whereItGoes)] : []),
       ...after,
     );
     watchTyping(built.nodes[1] as HTMLElement, show);
@@ -152,7 +184,9 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
       const state = deps.read();
       switch (page.kind) {
         case 'sleep':
-          return today();
+          return [today(), has(state, 'medication')];
+        case 'sleepDay':
+          return has(state, 'medication');
         case 'sleepRecords':
           return [today(), sleep.writtenDays(state).map((date) => sleep.nightRow(state, date))];
         default:
@@ -169,7 +203,7 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
             'sleep-day',
             header(deps.from()),
             titleOf(dated(page.date, today())),
-            helper(SLEEP.lastNight),
+            helper(SLEEP.line(nightName(page.date))),
           );
         case 'sleepRecords':
           return kit.recordsPage({
@@ -195,9 +229,10 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
       return kind === 'logSleepMore'
         ? kit.moreSheet(
             props(S.name),
-            () => change((state) => homeSwitch(state, 'sleep', deps.now())),
+            () => change((state) => homeSwitch(state, 'sleep')),
             'logSleepDelete',
             homeWords(deps.read(), 'sleep'),
+            holds(deps.read(), 'sleep'),
           )
         : kit.deleteSheet(props(LOG.deleteData), S.name, sleep.deleteNights);
     },

@@ -10,6 +10,7 @@ import {
   outlastSheet,
   pressTab,
   settle,
+  type,
   unmount,
   type Mounted,
   toTasks,
@@ -121,7 +122,10 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
         /** A tool's "⋯", and the question that takes its place before a delete. */
         const more = (tool: string) =>
           visit('b-more', `${tool}: more`, () => {
-            byId(m, 'l-delete')!.click();
+            // There only once something is written.
+            const remove = byId(m, 'l-delete');
+            if (!remove) return;
+            remove.click();
             count(`${tool}: delete`);
           });
 
@@ -135,7 +139,7 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
         count('tasks');
         visit('b-capture', 'tasks: capture');
         visit('b-handle', 'tasks: drawer');
-        for (const list of ['Inbox', 'Today', 'Coming up', 'Done']) {
+        for (const list of ['No date', 'Today', 'Coming up', 'Done']) {
           pressTab(m.container, list);
           count(`tasks: ${list}`);
           for (const row of ids(m, '.screen .rowbtn[id^="r-"]')) {
@@ -143,12 +147,23 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
             taskPage(row);
           }
         }
+        more('tasks');
 
         for (const tab of ['home', 'tools', 'learn']) {
           byId(m, `t-${tab}`)!.click();
           count(tab);
           me(tab);
         }
+        // The sheet that keeps going, empty and with what was just written on it.
+        byId(m, 't-home')!.click();
+        rest(m);
+        visit('n-full', 'home: a full head', () => {
+          type(m, 'Ring the surgery');
+          byId(m, 'c-save')!.click();
+          count('home: a full head, one written');
+        });
+        byId(m, 't-learn')!.click();
+        rest(m);
         // Learn, and every page it opens, and every page they open.
         for (const row of ids(m, '.screen .rowbtn')) {
           visit(row, `learn ${row}`, () => {
@@ -172,7 +187,8 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
                 if (!start) return;
                 start.click();
                 count(`${tool}: ${row}, its clock running`);
-                byId(m, 'k-stop')!.click();
+                byId(m, 'k-did')!.click();
+                count(`${tool}: ${row}, ended`);
               });
             }
             more(tool);
@@ -181,17 +197,54 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
         visit('tl-timer', 'timer', () => {
           byId(m, 'k-start')!.click();
           count('timer, running');
+          // Tasks, whatever it holds, with the clock's line and what Start does to it.
+          toTasks(m.container);
+          count('tasks: lists, the timer running');
+          goBack();
+          count('tasks: the day, the timer running');
+          visit('b-idle', 'tasks: a task, the timer running');
+          byId(m, 't-tools')!.click();
+          rest(m);
+          byId(m, 'tl-timer')!.click();
+          rest(m);
           advance(m, 10);
           count('timer, up');
+          byId(m, 'k-rest')!.click();
+          count('timer, on a break');
+          advance(m, 5);
+          count('timer, the break over');
           byId(m, 'k-stop')!.click();
-          count('timer, with a stretch');
+          count('timer, ended');
+        });
+        visit('tl-timer', 'timer, with a stretch before');
+        visit('tl-plans', 'plans', () => {
+          for (const more of ['one', 'another']) {
+            byId(m, 'k-new')?.click();
+            count(`plans, writing ${more}`);
+            for (const half of ['cue', 'action']) {
+              const field = byId(m, `k-plan-${half}`) as HTMLTextAreaElement;
+              field.value = 'I put the kettle on';
+              field.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            byId(m, 'k-add')!.click();
+            count(`plans, with ${more}`);
+          }
+          byId(m, ids(m, '.plancard')[0]!)!.click();
+          count('plans, changing one');
         });
         visit('tl-routines', 'routines', () => {
           for (const row of ids(m, '.screen .rowbtn[id^="rt-"]')) {
             visit(row, `routine ${row}`, () => {
               byId(m, 'r-start')?.click();
-              if (byId(m, 'r-done')) count(`routine ${row}, running`);
-              byId(m, 'r-finish')?.click();
+              if (byId(m, 'r-done')) {
+                count(`routine ${row}, running`);
+                byId(m, 'r-finish')!.click();
+                count(`routine ${row}, ended`);
+                goBack();
+                rest(m);
+                byId(m, row)!.click();
+                count(`routine ${row}, ran today`);
+              }
               byId(m, 'r-change')!.click();
               count(`routine ${row}, changing`);
             });
@@ -273,7 +326,10 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
           'tools',
           'learn m-notHere x-child-medication',
           'mindfulness: pr-three-minutes, its clock running',
+          'mindfulness: pr-three-minutes, ended',
           'timer, up',
+          'timer, ended',
+          'plans, changing one',
           'preparation: m-prepSheet',
           'log: what you take',
           'log: a day',

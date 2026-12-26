@@ -159,9 +159,9 @@ describe('the tokens (SPEC 7)', () => {
         pairs++;
       }
     }
-    // Charcoal 3, white 1, terracotta 1, stone 2, sage 2, ash-20 1, ash-8 3,
+    // Charcoal 3, white 1, terracotta 1, stone 2, sage 2, ash-20 2, ash-30 1, ash-8 3,
     // ash-15 3, the tints 2 each, lamp 3 and black 3.
-    expect(pairs).toBe(26);
+    expect(pairs).toBe(28);
   });
 });
 
@@ -183,7 +183,10 @@ describe('text on the bench’s grounds', () => {
     '--sage': ['--charcoal', '--muted'],
     '--terra': ['--charcoal'],
     // Pause, +5 min, Set aside, Me and the back pills on charcoal.
-    '--ash-20': ['--white'],
+    // Outside Tasks, what is typed in, chosen or opened too, with its quiet words.
+    '--ash-20': ['--white', '--ash'],
+    // What is chosen or pressed there. Ash is 3.7 on it, so only white.
+    '--ash-30': ['--white'],
     // The note field on the running page, the dark switch.
     '--ash-8': ['--white', '--ash', '--terra'],
     // The lifted capsule.
@@ -237,7 +240,7 @@ describe('text on the bench’s grounds', () => {
 
   it('never sets white, ash or terracotta as text on a light ground: white places, stone or a tint', () => {
     const light =
-      /data-places='white'\]\[data-ground='place'\]|^\.drawer|^\.tabs|^\.c-panel|^\.foot/;
+      /^(?!.*:not\(\[data-places).*data-places='white'\]\[data-ground='place'\]|^\.drawer|^\.tabs|^\.c-panel|^\.foot/;
     let seen = 0;
     for (const rule of rules) {
       const ink = /(?:^|[;\s])color:\s*var\((--[a-z0-9-]+)\);/.exec(rule.body)?.[1];

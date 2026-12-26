@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import * as act from '../../src/app/actions';
+import { EMAIL } from '../../src/bench/example';
+import { advance, choices, mount, press, settle, stateOf, unmount, visibleText } from './mount';
 
 // Where keyboard focus is shown. The ring is drawn in the ground's own ink:
 // terracotta is kept to time and capture (design/lantern/SPEC.md section 7),
@@ -99,7 +102,7 @@ describe('the Reduce Motion fades (SPEC 10)', () => {
     for (const frame of frames) expect(frame).not.toMatch(/transform|translate|scale/);
   });
 
-  it('fades a new tab or page in over 200 ms, and lights Today on Start over 150 ms', () => {
+  it('fades a page pushed or popped in over 200 ms, and lights Today on Start over 150 ms', () => {
     expect(animationOf('.screen > .enter')).toBe('bench-fade-in 200ms ease-out both');
     expect(animationOf('.screen .lantern.lighting')).toBe('bench-fade-in 150ms ease-out both');
     // A task's page turning charcoal as it lights: a colour change, 150 ms
@@ -124,9 +127,9 @@ describe('the Reduce Motion fades (SPEC 10)', () => {
     expect(animationOf('.app:not([data-anim]) .sheet-layer[data-leaving]')).toBe(
       'bench-fade-out 200ms ease-in both',
     );
-    // A page's own sheets fade out on either path; only capture's drops.
-    expect(animationOf('.sheet-layer[data-leaving]:not([data-capture])')).toBe(
-      'bench-fade-out 200ms ease-in both',
+    // And a page's own sheet with them.
+    expect(animationOf('.app:not([data-anim])[data-tsheet] .csheet.enter')).toBe(
+      'bench-fade-in 200ms ease-out both',
     );
     expect(animationOf(".app:not([data-anim])[data-sheet='today'] .lantern")).toBe(
       'bench-fade-in 200ms ease-out both',
@@ -140,14 +143,66 @@ describe('the Reduce Motion fades (SPEC 10)', () => {
         expect(selector.replaceAll(':not([data-anim])', '')).not.toContain('[data-anim]');
       }
     }
-    // And with motion on only capture's own sheet stops fading out.
+    // And with motion on no sheet fades: it rises and drops, solid (moves.ts).
     for (const rule of rules.filter((item) => /animation:/.test(item.body))) {
-      for (const selector of rule.selectors.filter((s) => s.includes('[data-leaving]'))) {
-        expect(selector).toMatch(/:not\(\[data-anim\]\)|:not\(\[data-capture\]\)/);
+      for (const selector of rule.selectors.filter((s) => /\[data-leaving\]|csheet/.test(s))) {
+        expect(selector).toContain(':not([data-anim])');
       }
     }
     const back = /@keyframes bench-fade-back\s*\{([^@]*?\})\s*\}/.exec(css)?.[1] ?? '';
     expect(back).toMatch(/opacity:\s*0/);
     expect(back).not.toMatch(/transform|translate|scale/);
+  });
+});
+
+describe('Full screen on a paused task while a timer runs', () => {
+  afterEach(unmount);
+
+  const paused = () =>
+    mount('2026-11-24T10:05:00', 'example', (state, now) => ({
+      ...state,
+      tasks: act.pause(state, state.tasks.find((task) => task.title === EMAIL)!.id, now).state
+        .tasks,
+      bench: {
+        ...state.bench,
+        clock: {
+          tool: 'timer',
+          startedAt: new Date(now.getTime() - 120_000).toISOString(),
+          minutes: 10,
+          what: 'Make tea',
+        },
+      },
+    }));
+  const ENDS = 'Resuming this stops the timer on Make tea.';
+
+  it('says what Resume would stop, before it is tapped, and once on the page for its hint', async () => {
+    const m = await paused();
+    press(m.container, /^Paused: Write the question\./);
+    expect(m.container.dataset['focus']).toBe('open');
+    const focus = m.container.querySelector<HTMLElement>('.focus')!;
+    expect(visibleText(focus)).toContain(ENDS);
+    // What comes after the step waits for it, as on paused Today.
+    expect(focus.querySelector('.fafter')).toBeNull();
+    const hint = m.container.querySelector('#b-pause')!.getAttribute('aria-describedby')!;
+    const said = m.container.querySelectorAll(`[id="${hint}"]`);
+    expect(said).toHaveLength(1);
+    expect(said[0]!.closest('.focus')).toBe(focus);
+    expect(said[0]!.textContent).toBe(ENDS);
+    expect(choices(m.container)).toBeLessThanOrEqual(5);
+    settle(m);
+    press(m.container, 'Resume');
+    expect(stateOf(m).bench.clock).toBeUndefined();
+    expect(visibleText(focus)).not.toContain('Make tea');
+    expect(focus.querySelector('.fafter')?.textContent).toContain('After this');
+  });
+
+  it('says nothing of it once the time is up, when there is nothing left to stop', async () => {
+    const m = await paused();
+    press(m.container, /^Paused: Write the question\./);
+    advance(m, 9);
+    expect(visibleText(m.container.querySelector<HTMLElement>('.focus')!)).not.toContain(
+      'Make tea',
+    );
+    expect(m.container.querySelector('#b-pause')!.getAttribute('aria-describedby')).toBeNull();
   });
 });

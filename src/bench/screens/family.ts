@@ -18,7 +18,8 @@ import { KIT, ROUTINES as R } from '../../app/tool-words';
 import type { Routine } from '../../domains/routines';
 import { running, type Task } from '../../domains/tasks';
 import { formatClockTime } from '../../kernel/dates';
-import { AGE_BANDS, AGE_BAND_LABELS } from '../../kernel/family/profiles';
+import { THIRTEEN_PLUS_STRINGS as OLDER } from '../../kernel/family/guidance';
+import { AGE_BANDS, AGE_BAND_LABELS, type AgeBand } from '../../kernel/family/profiles';
 import type { Tier } from '../../kernel/registry/types';
 import type { RangeChoice } from '../../kernel/reports/types';
 import { describe } from '../../modules/family-observations/entries';
@@ -161,11 +162,14 @@ function childBook(all: LogDeps, id: string) {
     deps.announce(notHanded);
   }
 
-  /** At the top of the child's page. With no passcode there would be no way to stop them leaving. */
+  /**
+   * Under the parent's own tools. With no passcode there would be no way to stop a child
+   * leaving. It is the page's main button only once there is something here to show them.
+   */
   function handing(): HTMLElement {
     const about = (id: string, text: string) => h('p', { class: 't-meta soft', id, text });
     if (!deps.safe.on()) {
-      const set = button('pill white', 'm-passcode', F.setCode, () =>
+      const set = button('pill ash', 'm-passcode', F.setCode, () =>
         deps.onPush({ kind: 'passcode' }),
       );
       set.setAttribute('aria-describedby', 'k-hand-line');
@@ -173,7 +177,9 @@ function childBook(all: LogDeps, id: string) {
     }
     // Here by the time it is pressed.
     deps.safe.readyToHand();
-    const look = pressed ? 'pill ash' : 'pill white';
+    const { routines, pair, stars } = forChild(view(), '');
+    const something = routines.length > 0 || pair !== undefined || stars > 0;
+    const look = something && !pressed ? 'pill white' : 'pill ash';
     const hand = button(look, 'k-hand', F.handOver(nickname()), () => void handOver());
     if (pressed) hand.setAttribute('aria-disabled', 'true');
     hand.setAttribute('aria-describedby', 'k-hand-line');
@@ -189,10 +195,22 @@ function childBook(all: LogDeps, id: string) {
 
   // ------------------------------------------------------------ the child's page
 
+  /** Whether a row on the page is open as it stands, whoever opened it (left.ts may have). */
+  const isOpen = (row: string): boolean =>
+    document.getElementById(`l-more-${row}`)?.getAttribute('aria-expanded') === 'true';
+  /** The two tools an older child's page folds away, once somebody has turned that row. */
+  let younger: boolean | undefined;
+
   function childPage(): Built {
     const { routines, firstThen, chart } = view();
-    const open = (kind: 'familyNotes' | 'familyRoutines' | 'familyPair' | 'familyChart') => () =>
+    const band = rules.childOf(all.read(), id)?.ageBand;
+    const older = band === OLDER_BAND;
+    const unfolded = younger ?? (firstThen !== undefined || chart !== undefined);
+    const open = (kind: 'familyNotes' | 'familyRoutines' | 'familyPair' | 'familyChart') => () => {
+      // Back from one of the two is to its own row, whatever became of it there.
+      if (older && (kind === 'familyPair' || kind === 'familyChart')) younger = true;
       deps.onPush({ kind, id });
+    };
     const remove = button('textbtn', 'k-family-remove', F.remove(nickname()), () =>
       deps.onSheet('logFamilyRemove', kit.today(), 'k-family-remove'),
     );
@@ -216,16 +234,28 @@ function childBook(all: LogDeps, id: string) {
     });
     const age = chips({ id: 'k-family-age', label: F.age, options: AGE_BANDS }, (value) => {
       if (value === undefined) return;
+      keepName();
       const change = rules.setBand(all.read(), id, value);
       all.write(change.state);
       deps.announce(LOG.saved);
       age.set(value);
     });
-    age.set(rules.childOf(all.read(), id)?.ageBand);
+    age.set(band);
+    const pairRow = kit.row(
+      'm-familyPair',
+      NAMES.pair,
+      firstThen ? F.pair(firstThen.first, firstThen.then) : P.none,
+      open('familyPair'),
+    );
+    const chartRow = kit.row(
+      'm-familyChart',
+      NAMES.chart,
+      chart ? soFar(chart) : C.none,
+      open('familyChart'),
+    );
     const built = pageOf(
       'family-child',
       nickname(),
-      handing(),
       h(
         'ul',
         { class: 'llist under', 'data-list': true },
@@ -238,21 +268,36 @@ function childBook(all: LogDeps, id: string) {
             : dotted(...routines.routines.map((routine) => routine.title)),
           open('familyRoutines'),
         ),
-        kit.row(
-          'm-familyPair',
-          NAMES.pair,
-          firstThen ? F.pair(firstThen.first, firstThen.then) : P.none,
-          open('familyPair'),
-        ),
-        kit.row('m-familyChart', NAMES.chart, chart ? soFar(chart) : C.none, open('familyChart')),
+        ...(older
+          ? [
+              kit.row('fr-older', OLDER.title, undefined, () =>
+                deps.onPush({ kind: 'familyRead', id: 'older' }),
+              ),
+            ]
+          : [pairRow, chartRow]),
       ),
+      older
+        ? h(
+            'div',
+            { class: 'folds next' },
+            ...kit.fold({
+              id: 'younger',
+              title: F.younger,
+              open: unfolded,
+              onTurn: () => (younger = isOpen('younger')),
+              parts: [h('ul', { class: 'llist', 'data-list': true }, pairRow, chartRow)],
+            }),
+          )
+        : null,
+      handing(),
       h(
         'div',
         { class: 'folds' },
         ...kit.fold({
           id: 'child',
           title: F.naming,
-          open: false,
+          // An age chosen in it draws the page again, and it stays as it was.
+          open: isOpen('child'),
           parts: [name.el, age.el, remove],
         }),
       ),
@@ -285,15 +330,24 @@ function childBook(all: LogDeps, id: string) {
 
   function notesPage(): Built {
     const notes = rules.notesOf(view());
-    const typed = (field: string) => typedIn(view(), field);
     const what = draft('note-what', NOTED.what, NOTED.whatHint);
-    const where = whereField(typed('note-where') || WHERE[0].v, (value) =>
-      tools.choose('note-where', value),
-    );
     const before = draft('note-before', NOTED.before, NOTED.beforeHint);
     const helped = draft('note-helped', NOTED.helped, NOTED.helpedHint);
-    const begun = [what, before, helped].some((part) => part.read() !== '');
+    // Where and when are kept with what happened, from its first letter, and only with it.
+    // Words finished tomorrow are still about today, and a place or a day chosen under a
+    // note already saved is not waiting for the next one.
+    const begun = what.read() !== '';
+    let place = (begun && typedIn(view(), 'note-where')) || WHERE[0].v;
+    const where = whereField(place, (value) => {
+      place = value;
+      tools.choose('note-where', value);
+    });
     const when = tools.draftDay('note-when', NOTED.when, begun);
+    what.el.addEventListener('input', () =>
+      kit.later('note-with', (state) =>
+        typeIn(typeIn(state, 'note-where', place), 'note-when', when.read()),
+      ),
+    );
     const need = needs('k-need', NOTED.needWhat);
     return pageOf(
       'family-notes',
@@ -301,6 +355,8 @@ function childBook(all: LogDeps, id: string) {
       helper(F.noteLead),
       notes.length === 0 ? helper(F.noteHow) : null,
       h('div', { class: 'questions kitform', 'data-list': 'questions' }, what.el, where, when.el),
+      // Over Save, because it is saved with the rest: words typed in it once the note was
+      // saved would wait here for the next one.
       h(
         'div',
         { class: 'folds', 'data-list': 'questions' },
@@ -326,7 +382,7 @@ function childBook(all: LogDeps, id: string) {
               state,
               when.read(),
               {
-                where: typed('note-where') || WHERE[0].v,
+                where: place,
                 what: what.read(),
                 before: before.read(),
                 helped: helped.read(),
@@ -446,8 +502,9 @@ function childBook(all: LogDeps, id: string) {
   }
 
   const sheetPage = (): Built =>
-    report()?.page(view(), days, () => deps.onSheet('logFamilyDays', kit.today(), 'p-days')) ??
-    pageOf('log-sheet', NAMES.sheet, failed ? helper(NOT_LOADED) : null);
+    report()?.page(view(), nickname(), days, () =>
+      deps.onSheet('logFamilyDays', kit.today(), 'p-days'),
+    ) ?? pageOf('log-sheet', F.sheetOf(nickname()), failed ? helper(NOT_LOADED) : null);
 
   // ------------------------------------------------------------ routines
 
@@ -516,6 +573,16 @@ function childBook(all: LogDeps, id: string) {
     more: whenPart,
   });
 
+  /** To the page that prints them, once there is a step to print. */
+  const printRow = (): HTMLElement =>
+    h(
+      'ul',
+      { class: 'llist after', 'data-list': true },
+      kit.row('m-familySchedule', NAMES.schedule, F.scheduleLine, () =>
+        deps.onPush({ kind: 'familySchedule', id }),
+      ),
+    );
+
   function routinesPage(): Built {
     const held = view().routines.routines;
     const add = (): void => deps.onPush({ kind: 'familyNewRoutine', id });
@@ -547,17 +614,7 @@ function childBook(all: LogDeps, id: string) {
           ]),
       ...sure('C', held.length > 0),
       // With no step in any of them the paper would be a name.
-      ...(held.some((routine) => routine.steps.length > 0)
-        ? [
-            h(
-              'ul',
-              { class: 'llist after', 'data-list': true },
-              kit.row('m-familySchedule', NAMES.schedule, F.scheduleLine, () =>
-                deps.onPush({ kind: 'familySchedule', id }),
-              ),
-            ),
-          ]
-        : []),
+      held.some((routine) => routine.steps.length > 0) ? printRow() : null,
     );
   }
 
@@ -595,6 +652,7 @@ function childBook(all: LogDeps, id: string) {
           editor.change(of),
         ),
       ),
+      routine.steps.length === 0 ? null : printRow(),
     );
   }
 
@@ -608,22 +666,7 @@ function childBook(all: LogDeps, id: string) {
     const first = draft('pair-first', P.first, P.firstPlaceholder, pair?.first);
     const then = draft('pair-then', P.then, P.thenPlaceholder, pair?.then);
     const need = needs('k-need', P.needBoth);
-    return pageOf(
-      'family-pair',
-      NAMES.pair,
-      helper(pair === undefined ? `${F.pairLine} ${F.pairHow}` : F.pairLine),
-      ...(pair === undefined
-        ? []
-        : [
-            h(
-              'dl',
-              { class: 'pair' },
-              h('div', {}, h('dt', { text: P.first }), h('dd', { text: pair.first })),
-              h('div', {}, h('dt', { text: P.then }), h('dd', { text: pair.then })),
-            ),
-            heading(R.change, 'g-pair'),
-          ]),
-      h('div', { class: 'questions kitform', 'data-list': 'questions' }, first.el, then.el),
+    const save = [
       h(
         'div',
         { class: 'acts' },
@@ -636,6 +679,9 @@ function childBook(all: LogDeps, id: string) {
           }
           kit.flush();
           kit.change((state) => rules.setPair(state as rules.View, given));
+          // Saved as it was, the page is not drawn again: the form still folds away.
+          const turn = document.getElementById('l-more-pair');
+          if (turn?.getAttribute('aria-expanded') === 'true') turn.click();
           deps.onTitle();
         }),
         pair === undefined
@@ -646,14 +692,46 @@ function childBook(all: LogDeps, id: string) {
             }),
       ),
       need.el,
-      ...sure('C', pair !== undefined),
+    ];
+    if (pair === undefined) {
+      return pageOf(
+        'family-pair',
+        NAMES.pair,
+        helper(`${F.pairLine} ${F.pairHow}`),
+        h('div', { class: 'questions kitform', 'data-list': 'questions' }, first.el, then.el),
+        ...save,
+        ...sure('C', false),
+      );
+    }
+    return pageOf(
+      'family-pair',
+      NAMES.pair,
+      helper(F.pairLine),
+      h(
+        'dl',
+        { class: 'pair' },
+        h('div', {}, h('dt', { text: P.first }), h('dd', { text: pair.first })),
+        h('div', {}, h('dt', { text: P.then }), h('dd', { text: pair.then })),
+      ),
+      h(
+        'div',
+        { class: 'folds', 'data-list': 'questions' },
+        ...kit.fold({
+          id: 'pair',
+          title: R.change,
+          // Words half typed are not folded away.
+          open: first.read() !== pair.first || then.read() !== pair.then,
+          parts: [first.el, then.el, ...save],
+        }),
+      ),
     );
   }
 
   // ------------------------------------------------------------ the star chart
 
+  /** Once the goal is reached it is out of nothing, so what is said is how many there are. */
   const soFar = (chart: NonNullable<rules.View['chart']>): string =>
-    chart.goal !== undefined
+    chart.goal !== undefined && !reachedGoal(chart)
       ? F.soFar(chart.points, chart.goal)
       : chart.points === 0
         ? F.noStars
@@ -721,6 +799,11 @@ function childBook(all: LogDeps, id: string) {
       );
     }
     const { points } = chart;
+    // At the goal the next thing is the next chart. Another star can still be given.
+    const reached = reachedGoal(chart);
+    const again = button(reached ? 'pill white' : 'textbtn', 'k-again', C.startAgain, () =>
+      deps.onSheet('logFamilyAgain', kit.today(), 'k-again'),
+    );
     return pageOf(
       'family-chart',
       NAMES.chart,
@@ -741,12 +824,13 @@ function childBook(all: LogDeps, id: string) {
             ),
         h('p', { class: 'starcount', text: soFar(chart) }),
         chart.reward === undefined ? null : helper(F.theReward(chart.reward)),
-        reachedGoal(chart) ? helper(C.reached) : null,
+        reached ? helper(C.reached) : null,
       ),
       h(
         'div',
         { class: 'acts' },
-        button('pill white', 'k-star', C.award, () =>
+        reached ? again : null,
+        button(reached ? 'pill ash' : 'pill white', 'k-star', C.award, () =>
           kit.change((state) => rules.giveStar(state as rules.View)),
         ),
       ),
@@ -761,11 +845,7 @@ function childBook(all: LogDeps, id: string) {
           parts: [...form.parts, ...form.save],
         }),
       ),
-      points === 0
-        ? null
-        : button('textbtn', 'k-again', C.startAgain, () =>
-            deps.onSheet('logFamilyAgain', kit.today(), 'k-again'),
-          ),
+      points === 0 || reached ? null : again,
       helper(C.neverTakes),
     );
   }
@@ -810,7 +890,7 @@ function childBook(all: LogDeps, id: string) {
         case 'familyNote':
           return [today, rules.noteOf(view(), page.of) !== undefined];
         case 'familySheet':
-          return [today, report() !== undefined, failed, days, observations];
+          return [today, report() !== undefined, failed, days, observations, nickname()];
         case 'familyRoutine': {
           const routine = routines.routines.find((held) => held.id === page.of);
           return editor.changing(page.of)
@@ -831,6 +911,7 @@ function childBook(all: LogDeps, id: string) {
             routines,
             firstThen,
             chart,
+            rules.childOf(all.read(), id)?.ageBand,
             deps.safe.on(),
             running(all.read().tasks)?.id,
             notHanded,
@@ -903,6 +984,9 @@ function childBook(all: LogDeps, id: string) {
     },
   };
 }
+
+/** The band whose own page is to read, and for whom the last two tools are folded away. */
+const OLDER_BAND: AgeBand = '12-17';
 
 /** As many as are drawn. The words under them say how many there are. */
 const MOST_STARS = 100;

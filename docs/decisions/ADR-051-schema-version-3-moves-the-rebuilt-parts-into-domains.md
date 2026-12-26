@@ -231,3 +231,10 @@ The migration and the code that reads the new places are in one change, and
 The clinician's report now counts only days in the modules that have a section
 in it, so a day used only for Sleep or Preparation does not widen its dates or
 its coverage. The other reports take nothing from the medication log.
+
+## Note, 26 December 2026: a late day keeps the usual time beside it
+
+In the prototype a day marked late may hold `late: [{ usual, at }]`, so that the time a
+person usually takes it is what is carried to the next day, and the time they took it is
+what that day says. `times` on the day is unchanged in meaning. There is no migration and
+no new schema version. See `ADR-064-the-light-is-for-every-tool.md`.

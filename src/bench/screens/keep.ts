@@ -8,7 +8,7 @@
 import { deleteAll } from '../../app/kit';
 import { dayMonth } from '../../app/format';
 import { BACK, DATA, FIRST, INDEX, LOCKS, NOT_DONE, PASS, fileName } from '../../app/keep-words';
-import { holds } from '../../app/restore';
+import { holds } from '../../app/tools';
 import { LOCK_RULES, type BackupFile, type LockRule, type Restored } from '../../app/safe';
 import { deleteNights } from '../../app/sleep';
 import { OPEN_TOOLS, type KeepPage, type OpenTool } from '../../app/state';
@@ -48,9 +48,11 @@ export function keepBook(deps: LogDeps, kit: DayKit) {
 
   function pageOf(key: string, title: string, ...body: (Node | null)[]): Built {
     const from = deps.from();
+    // A passcode is asked for from a child's page too, and that is not under Me.
+    const underMe = deps.pages().some((page) => page.kind === 'me');
     return {
       nodes: [
-        pageHeader(from, deps, from === T.me ? T.back : from),
+        pageHeader(from, deps, from === T.me ? T.back : from, underMe),
         h(
           'div',
           { class: `body page log keep keep-${key}`, 'data-scroll-key': key },
@@ -144,6 +146,7 @@ export function keepBook(deps: LogDeps, kit: DayKit) {
             reading(PASS.what),
             reading(PASS.noWayBack),
             meta(PASS.strength),
+            safe.first() ? meta(FIRST.passcode) : null,
             h(
               'div',
               { class: 'acts' },
@@ -419,7 +422,13 @@ export function keepBook(deps: LogDeps, kit: DayKit) {
   function finish(page: KeepPage['kind'], text: string): undefined {
     deps.onCloseSheet('close');
     say(page, text);
+    landed();
     return undefined;
+  }
+
+  /** What opened the sheet can have gone with what was done, and focus with it. */
+  function landed(): void {
+    if (document.activeElement === document.body) deps.onTitle();
   }
 
   const digits = (text: string): boolean => /^\d{6,}$/.test(text);
@@ -440,6 +449,10 @@ export function keepBook(deps: LogDeps, kit: DayKit) {
         deps.onCloseSheet('close');
         deps.announce(PASS.wasSet);
         deps.refresh();
+        landed();
+        // Set so that a phone can be handed over: back to where that is done.
+        const [under, page] = deps.pages().slice(-2);
+        if (page?.kind === 'passcode' && under?.kind === 'familyChild') deps.onBack();
         return undefined;
       },
     });

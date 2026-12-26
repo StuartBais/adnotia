@@ -33,8 +33,6 @@ export function aboutPage(
   sure?: HTMLElement[],
 ): Built {
   const L = LIBRARY_STRINGS;
-  const title = titleOf(sure ? name : LOG.aboutTool);
-  if (!sure) title.setAttribute('aria-label', LOG.aboutToolSpoken(name));
   const part = (heading: string, text: string) => [
     h('h2', { text: heading }),
     h('p', { class: 'reading', text }),
@@ -42,9 +40,9 @@ export function aboutPage(
   return pageOf(
     key,
     header(back),
-    title,
+    titleOf(name),
     ...(sure ?? [
-      h('p', { class: 't-meta soft', 'aria-hidden': 'true', text: name }),
+      h('p', { class: 't-meta soft', text: LOG.aboutTool }),
       ...tierLines(library.tier, LOG.tierNotice),
     ]),
     h(

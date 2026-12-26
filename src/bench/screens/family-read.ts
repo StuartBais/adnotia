@@ -1,5 +1,5 @@
 // What there is to read in Family (design/lantern/app/family.md, phones 14a, 14 and 21
-// to 23). The words are the first build's. They are the same page for every child:
+// to 23). The words are the first build's, under plainer names. They are the same page for every child:
 // nothing here reads a child's age or anything written about them, and the parent picks.
 
 import { FAMILY as F } from '../../app/family-words';
@@ -97,7 +97,7 @@ const PAGES: Readonly<Record<string, Reading>> = {
     evidence: SCHOOL_EVIDENCE,
   },
   praise: {
-    title: PRAISE.title,
+    title: F.praise,
     sub: PRAISE.sub,
     parts: [[PRAISE.howTitle, PRAISE.how]],
     // What it says about parent training is from this one.

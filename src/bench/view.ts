@@ -7,6 +7,7 @@
 // passed.
 
 import { freeUntil, taskAt, wouldEndAbout, untilSpoken, startsSpoken } from '../app/strings';
+import { clockFacts } from '../app/clocks';
 import * as model from '../domains/tasks';
 import type { Task } from '../domains/tasks';
 import { addDays, loggingDay, type IsoDate } from '../kernel/dates';
@@ -21,6 +22,7 @@ import {
   restOfToday,
   stepFacts,
   timeFacts,
+  writtenDown,
   type AppDomains,
   type IdleLantern,
   type Present,
@@ -34,6 +36,8 @@ import {
   idleItemLabel,
   nothingRunningLabel,
   say,
+  startEnds,
+  startInsteadSentence,
   type SpokenMinutes,
   type SpokenNow,
 } from '../app/strings';
@@ -57,7 +61,8 @@ export interface PresentView {
 /** The live facts: the clock as it is at this moment. */
 export interface PresentLive {
   facts: TimeFacts;
-  bar: BarLook;
+  /** None with no estimate: there is no length to show the share of. */
+  bar: BarLook | undefined;
   words: ReturnType<typeof minutesWords>;
   spoken: SpokenNow;
 }
@@ -98,7 +103,7 @@ export function presentLive(view: PresentView, now: Date, byMinute: boolean): Pr
   }
   return {
     facts,
-    bar: { state: bar.state, p: bar.p, frozen: bar.frozen },
+    bar,
     words,
     spoken: {
       paused,
@@ -124,6 +129,8 @@ export const presentKey = (view: PresentView): unknown[] => [
   view.note,
   view.steps.isLast,
   view.steps.current?.id,
+  // Whether there is a bar. An estimate given or taken away puts one there or removes it.
+  estimateOf(view.task) !== undefined,
 ];
 
 // ---------------------------------------------------------------- Today
@@ -131,7 +138,12 @@ export const presentKey = (view: PresentView): unknown[] => [
 export type TodayView =
   | { kind: 'lit'; date: string; present: PresentView }
   | { kind: 'idle'; date: string; idle: IdleView }
-  | { kind: 'planned'; date: string; heading: string; waiting: boolean };
+  /** Nothing today, and something written down with no date: the first three of it. */
+  | { kind: 'written'; date: string; rows: TaskRow[]; more: boolean }
+  | { kind: 'planned'; date: string; heading: string };
+
+/** How many of what was written down stand on the day's own page. */
+const WRITTEN_SHOWN = 3;
 
 /** What the unlit lantern says, by the rule that lit it (SPEC 5.7). */
 export interface IdleView {
@@ -139,6 +151,11 @@ export interface IdleView {
   /** The status line after "Nothing running", as drawn and as spoken. */
   status: string | undefined;
   statusSpoken: string;
+  /**
+   * When a booked one starts or ends, spoken. It joins the label where a clock
+   * is running, which has the status line then.
+   */
+  when: string | undefined;
   /** "First on today's list", "Next booked", "Booked now", or none under rule 3. */
   label: string | undefined;
   sentence: string;
@@ -154,19 +171,32 @@ export interface IdleView {
   start: boolean;
 }
 
-export function todayView(state: AppDomains, now: Date): TodayView {
+/** `keep` holds the rows ticked since the page was opened, which stay where they were. */
+export function todayView(
+  state: AppDomains,
+  now: Date,
+  keep: ReadonlySet<string> = new Set(),
+): TodayView {
   const date = longDate(loggingDay(now));
   const lit = presentView(state, now);
   if (lit) return { kind: 'lit', date, present: lit };
   const idle = idleLantern(state, now);
   if (idle.rule === 4) {
+    const written = writtenDown(state, now, keep);
+    if (written.length > 0) {
+      return {
+        kind: 'written',
+        date,
+        rows: written.slice(0, WRITTEN_SHOWN).map((task) => taskRow(state, task)),
+        more: written.length > WRITTEN_SHOWN,
+      };
+    }
     return {
       kind: 'planned',
       date,
       // Undrawn: everything dated today is done. "Nothing planned" would be
       // untrue of a day that had a plan, so it says nothing else is.
       heading: idle.somethingDone ? T.nothingElsePlanned : T.nothingPlanned,
-      waiting: model.inbox(state.tasks).length > 0,
     };
   }
   return { kind: 'idle', date, idle: idleView(idle) };
@@ -184,6 +214,7 @@ function idleView(idle: Exclude<IdleLantern, { rule: 4 }>): IdleView {
         rule: 1,
         status,
         statusSpoken: `${T.nothingRunning}, ${statusSpoken}`,
+        when: statusSpoken,
         label,
         sentence: idle.task.title,
         startsWith: undefined,
@@ -204,6 +235,7 @@ function idleView(idle: Exclude<IdleLantern, { rule: 4 }>): IdleView {
         rule: 2,
         status,
         statusSpoken: nothingRunningLabel(idle.freeUntil),
+        when: undefined,
         label: T.firstOnList,
         sentence: idle.task.title,
         startsWith: idle.firstStep,
@@ -227,6 +259,7 @@ function idleView(idle: Exclude<IdleLantern, { rule: 4 }>): IdleView {
         rule: 3,
         status: undefined,
         statusSpoken: T.nothingRunning,
+        when: undefined,
         label: undefined,
         sentence,
         startsWith: undefined,
@@ -360,7 +393,7 @@ export function dayList(
 
 // ---------------------------------------------------------------- Tasks
 
-/** A row in Tasks (SPEC 5.6): a ring and a title, and a muted second line. */
+/** A row in Tasks (SPEC 5.6, 5.7b): a ring and a title, and a muted second line. */
 export interface TaskRow {
   id: string;
   title: string;
@@ -445,8 +478,8 @@ export interface TasksOptions {
 }
 
 /**
- * One of the four lists (SPEC 5.6, plan G11). The inbox holds what has no
- * date, in the order it came in. Today is the drawer's own list, with the
+ * One of the four lists (SPEC 5.6, plan G11). What has no date is in the order
+ * writtenDown has it. Today is the drawer's own list, with the
  * present in it carrying its tag and what got done today under Done. Coming
  * up is grouped by day under muted labels, and Done is newest first. None
  * says how many, and none says how long anything waited.
@@ -462,12 +495,7 @@ export function tasksView(
   const open = (task: Task) => task.doneAt === undefined || keep.has(task.id);
   switch (list) {
     case 'inbox':
-      return {
-        list,
-        rows: state.tasks
-          .filter((task) => isTop(task) && task.when.kind === 'none' && open(task))
-          .map((task) => taskRow(state, task)),
-      };
+      return { list, rows: writtenDown(state, now, keep).map((task) => taskRow(state, task)) };
     case 'today': {
       const day = dayList(state, now, { keep, inLine: true, tasks: true });
       const empty =
@@ -574,8 +602,8 @@ export interface TaskPageView {
   when: WhenPill;
   steps: RailStep[];
   note: string | undefined;
-  /** On an unlit page: what Start would stop, if anything runs. */
-  instead: { title: string; step: number | undefined } | undefined;
+  /** What Start or Resume would stop, if anything runs: under the button, and as its hint. */
+  instead: { sentence: string; hint: string } | undefined;
   /** The present's view, on its own page. */
   present: PresentView | undefined;
 }
@@ -588,6 +616,19 @@ export function taskPageView(state: AppDomains, now: Date, id: string): TaskPage
   const facts = stepFacts(state.tasks, task);
   const running = model.running(state.tasks);
   const other = running && running.id !== id ? running : undefined;
+  const clock = clockFacts(state, now);
+  let instead: TaskPageView['instead'];
+  if (task.doneAt !== undefined || own?.kind === 'running') instead = undefined;
+  else if (other) {
+    const step = stepFacts(state.tasks, other).position?.number;
+    instead = {
+      sentence: startInsteadSentence(other.title, step),
+      hint: say.startInsteadHint(other.title, step),
+    };
+  } else if (clock && !clock.over) {
+    const sentence = startEnds(clock.clock, own?.kind === 'paused');
+    instead = { sentence, hint: sentence };
+  }
   return {
     id,
     title: task.title,
@@ -601,10 +642,7 @@ export function taskPageView(state: AppDomains, now: Date, id: string): TaskPage
       current: step.id === facts.current?.id,
     })),
     note: task.notes?.trim() || undefined,
-    instead:
-      !own && task.doneAt === undefined && other
-        ? { title: other.title, step: stepFacts(state.tasks, other).position?.number }
-        : undefined,
+    instead,
     present: own,
   };
 }

@@ -78,9 +78,18 @@ import { NOT_LOADED } from './words';
 import type { DomainsState, KernelStore } from '../kernel/store';
 import { StorageChangedError } from '../kernel/store/adapters';
 import * as act from '../app/actions';
-import { clockFacts, clockTurns, oneThing, settleClock } from '../app/clocks';
+import {
+  clockAgain,
+  clockFacts,
+  clockTurns,
+  oneThing,
+  pinned,
+  settleClock,
+  type ClockFacts,
+  type Pinned,
+} from '../app/clocks';
 import { apart, held } from '../app/held';
-import { has, keep, kept, remove, type Need } from '../app/tools';
+import { has, keep, kept, remove, use, used, type Need } from '../app/tools';
 import {
   capsuleLook,
   capsuleMode,
@@ -106,9 +115,7 @@ import {
   type AppDomains,
   type AppState,
   type AppUi,
-  type Clock,
   type DrawerPosition,
-  type BookPage,
   type NextLine,
   type Page,
   type Tab,
@@ -121,6 +128,8 @@ import { dragDrawer, type DrawerDrag, type Stop } from './drawer';
 import { END_PAD, animateNative, canAnimate, springDuration } from './motion';
 import { DROP_MS, createMoves, type Scene } from './moves';
 import { KEYBOARD_GUESS, trackKeyboard } from './keyboard';
+import { riseFrom } from './pull';
+import { leftAs, openAsLeft, pagesLeft, scrollOf, scrollTo, type LeftPage } from './left';
 import { watchModality } from './modality';
 import {
   TITLE,
@@ -132,13 +141,14 @@ import {
   hideFoot,
   hints,
   openDrawer as openDrawerNodes,
+  saidCard,
   tabs,
   type Built,
   type DockProps,
 } from './frame';
-import { lampOf, todayScreen } from './screens/today';
+import { lampOf, todayScreen, type TodayClock } from './screens/today';
 import { PLACE, crisisScreen, meScreen, pageHeader, pageName } from './screens/places';
-import { aboutTasks, homeScreen, keptScreen, learnScreen, toolsScreen } from './screens/home';
+import { homeScreen, learnScreen, toolsScreen } from './screens/home';
 import type { LogDeps } from './screens/daykit';
 import { listScrollKey, tasksScreen } from './screens/tasks';
 import { taskScreen } from './screens/task';
@@ -160,9 +170,9 @@ import { backupLineDue, type Safe } from '../app/safe';
 import type { When } from '../domains/tasks';
 import type { SettingsView } from './screens/settings';
 import { fitStep, focusFoot, focusKey, focusScreen, type FocusActions } from './screens/focus';
-import { captureSheet, type CaptureTo } from './screens/capture';
-import { ANNOUNCE, CLOCK, KEEP, SAVED, T, TOOLS, UNSAVED, say } from '../app/strings';
-import { clockLook, type ClockLook } from './clockpill';
+import { captureSheet, type CaptureSheet, type CaptureTo, type Wrote } from './screens/capture';
+import { ANNOUNCE, KEEP, SAVED, T, TOOLS, UNSAVED, say, startEnds } from '../app/strings';
+import { pinLook, type PinLook } from './clockpill';
 import { h, icon, injectSprite } from './ui';
 import { resolve as rewardOptions, setOption } from '../domains/options';
 import {
@@ -181,6 +191,7 @@ import {
   type PresentView,
   type TaskPageView,
   type TasksView,
+  type TodayView,
 } from './view';
 
 export interface BenchOptions {
@@ -270,7 +281,7 @@ const FLIGHT_TAP_MS = 700;
 const SAYS_SAVED: ReadonlySet<string> = new Set([
   SAVED.said,
   SAVED.line,
-  T.savedToInbox,
+  T.savedToTasks,
   T.savedToToday,
   ANNOUNCE.saved,
   ANNOUNCE.savedToday,
@@ -339,11 +350,16 @@ export const SCROLL_GUARD = 150;
 
 /** The line under a field outside a sheet, kept in view above the keys with it (SPEC 3). */
 const FIELD_LINE = 22;
+/** The stone around the button at a sheet's foot, which what scrolls goes under (bench.css). */
+const SHEET_EDGE = 14;
 
 /** The sheets a task's page raises (SPEC 12; plan section 11). */
 type TaskSheetKind = 'when' | 'more' | 'note' | 'rename' | 'delete' | LogSheetKind;
 
 const isLogSheet = (kind: TaskSheetKind): kind is LogSheetKind => kind.startsWith('log');
+
+/** What brings the keyboard up. A time, a day and a file are chosen in the phone's own way. */
+const TYPED_IN = 'textarea, input:not([type="time"], [type="date"], [type="file"])';
 
 /** The sheets that are a field, and open with the keyboard. */
 const TYPED_SHEETS: readonly TaskSheetKind[] = [
@@ -467,6 +483,20 @@ export function mountBench(options: BenchOptions): Bench {
     seen = t;
     return t;
   };
+  /**
+   * What the Focus timer's clock and a practice's are read at. They run on while the day
+   * is held, and somebody watching one is told when its time is up. The page round them
+   * stays on the day before.
+   */
+  const clockTime = (): Date => {
+    const t = now();
+    return heldDay ? clock() : t;
+  };
+  const pinHere = (state: AppDomains): Pinned | undefined => {
+    const pin = pinned(state, now());
+    const facts = pin?.kind === 'clock' ? clockFacts(state, clockTime()) : undefined;
+    return facts ? { kind: 'clock', facts } : pin;
+  };
   const monotonic = options.monotonic ?? (() => performance.now());
 
   let last: { document: unknown; state: AppDomains } | undefined;
@@ -487,6 +517,7 @@ export function mountBench(options: BenchOptions): Bench {
   let nav: Nav = { ...HOME };
   /** Focus is open over the current tab and its pages (plan section 8). */
   let focusOpen = false;
+  /** Where the page the app opened on was scrolled, until it is there or is left. */
   let pendingScroll: Record<string, number> | undefined;
   /** The boot changed nothing but the place, so it and the first render save nothing. */
   let quietBoot = false;
@@ -511,7 +542,7 @@ export function mountBench(options: BenchOptions): Bench {
     const ui = woken.state.bench.ui;
     if (!firstOpen && woken.restore === 'exact' && ui) {
       nav = { tab: ui.tab, stack: [...ui.stack], list: ui.list };
-      pendingScroll = ui.scroll;
+      pendingScroll = { ...ui.scroll };
       focusOpen = ui.focus !== undefined && present(woken.state, t).kind !== 'none';
     }
   }
@@ -599,7 +630,6 @@ export function mountBench(options: BenchOptions): Bench {
       drawer: layer.drawer,
       focus: layer.focus,
       focusFoot: layer.focusFoot,
-      sheet: layer.sheet,
     },
     animate: animateNative,
     timers: {
@@ -617,7 +647,7 @@ export function mountBench(options: BenchOptions): Bench {
       const live = presentLive(view, t, motion(state) === 'reduced');
       const built = dock({
         ...(kind === 'present'
-          ? { present: presentButtons(view) }
+          ? { present: presentButtons(view, clockFacts(state, t)) }
           : {
               capsule: {
                 view,
@@ -650,7 +680,7 @@ export function mountBench(options: BenchOptions): Bench {
    * "The order is top to bottom"). Spent once focus is put anywhere, and by
    * the person's next key or tap, and at the end of the task that made it.
    */
-  let landing: { page: string; opener?: string } | undefined;
+  let landing: { page: string; openers: string[] } | undefined;
   let shown:
     { position: DrawerPosition; tab: Tab; page: string | undefined; list: TaskList } | undefined;
   /** Taps on Step done, Pause and Resume are ignored until this moment (monotonic). */
@@ -673,13 +703,15 @@ export function mountBench(options: BenchOptions): Bench {
   let lastWhere = '';
   /** The tab and the pages on it at the last render, for the fade between pages. */
   let lastPlace = '';
-  /** Whether "⌃ Focus" was on the dock line at the last render, for the band behind it. */
-  let hadFocusPill = false;
+  /** Whether the running task's own page was up at the last render, for the band behind its dock line. */
+  let hadOwnPage = false;
   /** What Today showed at the last render, for the colour change on lighting. */
-  let lastToday: 'lit' | 'idle' | 'planned' | undefined;
+  let lastToday: TodayView['kind'] | undefined;
   /** Where the light around the step stood at the last render, if Today showed (answer 30). */
   let lastLight: string | undefined;
   let lightTimer: ReturnType<typeof setTimeout> | undefined;
+  /** When a row was last given today, so that a repeat tap does not take the next. */
+  let plannedAt = -Infinity;
   /** The next render follows a tap that grows the capsule back: a tab, back, or a fold. */
   let arrival: 'morph' | 'other' = 'other';
   /** The live Undo, if a tap in the last six seconds can be taken back. */
@@ -701,9 +733,10 @@ export function mountBench(options: BenchOptions): Bench {
   /**
    * The capture sheet, while it is open: a level of its own over whatever is
    * open (plan section 8). Held in memory only; what it holds is kept as a
-   * draft in the store.
+   * draft in the store. `wrote` is there on the one that keeps going: each thing
+   * filed since it opened, and its Undo.
    */
-  let sheet: { to: CaptureTo; serial: number } | undefined;
+  let sheet: { to: CaptureTo; serial: number; wrote?: readonly act.Undo[] } | undefined;
   let sheetSerial = 0;
   /** Whether the sheet was shown at the last render. */
   let sheetShown = false;
@@ -716,8 +749,6 @@ export function mountBench(options: BenchOptions): Bench {
   let raisedFits = true;
   /** Rows un-ticked in Tasks › Done since it was opened, and when they had been done. */
   const undone = new Map<string, string>();
-  /** The inbox is opening: once painted it is scrolled to its newest end (SPEC 5.6). */
-  let inboxToEnd = false;
   /**
    * Where each of the Tasks lists was scrolled, so back from a page finds it
    * there, after a reload under 15 minutes as well (plan section 4).
@@ -725,6 +756,13 @@ export function mountBench(options: BenchOptions): Bench {
   const remembered: Record<string, number> = Object.fromEntries(
     Object.entries(pendingScroll ?? {}).filter(([name]) => name.startsWith('tasks-')),
   );
+  /** Every page under the one on screen as it was left, and the one just gone back to. */
+  const left = pagesLeft();
+  let returning: LeftPage | undefined;
+  /** The control last tapped or pressed, by id: if a page opens, it is what opened it. */
+  let lastTapped: string | undefined;
+  /** The page has changed and is not drawn yet: nothing on the old one is carried over. */
+  let turned = false;
   /** The task whose "Add a step" field has the keyboard (SPEC 3, plan section 13). */
   let stepField: string | undefined;
   let stepTimer: ReturnType<typeof setTimeout> | undefined;
@@ -832,9 +870,14 @@ export function mountBench(options: BenchOptions): Bench {
     target.replaceChildren(...built.nodes);
     keys.set(target, key);
     patches.set(target, built.patch);
+    const fresh = target === layer.screen && turned;
+    // Before focus lands: the row that opened the page left may be inside one of these.
+    if (fresh && returning) openAsLeft(target, returning.rows);
     for (const node of target.querySelectorAll<HTMLElement>('[data-scroll-key]')) {
       const name = node.dataset['scrollKey'] ?? '';
-      const top = scroll[name] ?? (name.startsWith('tasks-') ? remembered[name] : undefined);
+      const top =
+        (fresh ? undefined : scroll[name]) ??
+        (name.startsWith('tasks-') ? remembered[name] : undefined);
       if (top !== undefined) node.scrollTop = top;
     }
     if (focusId) {
@@ -849,6 +892,9 @@ export function mountBench(options: BenchOptions): Bench {
       } else if (focusLost()) landFocus(quiet);
     }
   }
+
+  /** The page is outside Tasks, where nothing of the drawer can be seen or take focus. */
+  const handleAway = (): boolean => container.dataset['bare'] !== undefined;
 
   /** Nothing has focus, or what had it is no longer on the page. */
   function focusLost(): boolean {
@@ -869,7 +915,10 @@ export function mountBench(options: BenchOptions): Bench {
     if (arrival) return focusOn(arrival, quiet);
     const homes = [
       ...container.querySelectorAll<HTMLElement>('[data-focus-home]'),
-      ...layer.drawer.querySelectorAll<HTMLElement>('#b-handle'),
+      // Outside Tasks the handle is put away, and the page's title is what there is.
+      ...(handleAway()
+        ? layer.screen.querySelectorAll<HTMLElement>('[data-focus-title]')
+        : layer.drawer.querySelectorAll<HTMLElement>('#b-handle')),
     ];
     const home = homes.find((node) => !node.closest('[inert]'));
     if (home) focusOn(home, quiet);
@@ -882,9 +931,8 @@ export function mountBench(options: BenchOptions): Bench {
    */
   function arrivedHome(): HTMLElement | undefined {
     if (!landing || landing.page !== pageNow) return undefined;
-    const opener = landing.opener ? document.getElementById(landing.opener) : null;
     const title = layer.screen.querySelector<HTMLElement>('[data-focus-title]');
-    return [opener, title].find(
+    return [...landing.openers.map((id) => document.getElementById(id)), title].find(
       (node): node is HTMLElement =>
         node instanceof HTMLElement && container.contains(node) && !node.closest('[inert]'),
     );
@@ -948,14 +996,25 @@ export function mountBench(options: BenchOptions): Bench {
         tab === nav.tab &&
         nav.stack.length < stack.length &&
         nav.stack.every((page, at) => JSON.stringify(page) === JSON.stringify(stack[at]));
-      const left = wentBack ? stack[nav.stack.length] : undefined;
-      const arrival = { page: key, ...(left ? { opener: openerOf(left) } : {}) };
+      const from = wentBack ? stack[nav.stack.length] : undefined;
+      const open = [undefined, ...nav.stack].map((_, height) =>
+        JSON.stringify([nav.tab, nav.stack.slice(0, height)]),
+      );
+      const leaving = { ...leftAs(pageNow, layer.screen), opener: lastTapped };
+      lastTapped = undefined;
+      returning = left.turn(leaving, open);
+      // The row that names the page it opens, and otherwise what was tapped to open it: a
+      // page is opened from more than one place, and not every row is named for its page.
+      const openers = from ? [openerOf(from), returning?.opener ?? ''] : [];
+      const arrival = { page: key, openers };
       landing = arrival;
       // It holds for the change that made it, which lands focus in the same
       // task, and not for a later rebuild on the same page.
       queueMicrotask(() => {
         if (landing === arrival) landing = undefined;
       });
+      turned = true;
+      pendingScroll = undefined;
     }
     pageNow = key;
   }
@@ -1027,14 +1086,6 @@ export function mountBench(options: BenchOptions): Bench {
     }
   }
 
-  function scrollOf(root: ParentNode): Record<string, number> {
-    const out: Record<string, number> = {};
-    for (const node of root.querySelectorAll<HTMLElement>('[data-scroll-key]')) {
-      out[node.dataset['scrollKey'] ?? ''] = node.scrollTop;
-    }
-    return out;
-  }
-
   function viewOf(): View {
     const top = topPage();
     if (top === undefined || top.kind === 'lists') return { kind: 'place' };
@@ -1058,6 +1109,26 @@ export function mountBench(options: BenchOptions): Bench {
       if (name !== undefined) return name;
     }
     return PLACE[nav.tab];
+  }
+
+  /**
+   * What Me's own back pill calls the page under it. Me opens over anything, so where
+   * that is a page the person named, or one no pill has needed a name for until now, it
+   * is named for what it is rather than for the nearest place under it.
+   */
+  function meFrom(): string {
+    if (meOverFocus && present(read(), now()).kind !== 'none') return T.focus;
+    const under = nav.stack[nav.stack.length - 2];
+    const { tasks, routines } = read();
+    const named =
+      under?.kind === 'crisis'
+        ? T.crisis
+        : under?.kind === 'task'
+          ? tasks.find(({ id }) => id === under.id)?.title
+          : under?.kind === 'routine'
+            ? routines.routines.find(({ id }) => id === under.id)?.title
+            : undefined;
+    return named ?? placeName(1);
   }
 
   /**
@@ -1091,6 +1162,7 @@ export function mountBench(options: BenchOptions): Bench {
     read,
     write: commit,
     now,
+    clock: clockTime,
     offer: offerUndo,
     drop: dropUndo,
     live: () => undo?.undo,
@@ -1099,7 +1171,10 @@ export function mountBench(options: BenchOptions): Bench {
     onBack: back,
     root: () => (nav.stack.length <= 1 ? PLACE[nav.tab] : undefined),
     from: () => placeName(1),
+    pages: () => nav.stack,
     byMinute: () => motion(read()) === 'reduced',
+    onHome: () => chooseTab('home'),
+    need: () => through,
     onPush: push,
     onReplace: (page) => go({ ...nav, stack: [...nav.stack.slice(0, -1), page] }),
     onSheet: openTaskSheet,
@@ -1139,8 +1214,15 @@ export function mountBench(options: BenchOptions): Bench {
     void loadLogs().then(came(false), came(true));
   }
 
+  /** Me is the current place on every page opened over it, and no tab is (answer 72). */
+  const underMe = (): boolean => nav.stack.some((page) => page.kind === 'me');
+
+  /** A page that comes with the tools' code, which is not there for the first moments. */
+  const comesLater = (page: Page): boolean =>
+    isBookPage(page) || page.kind === 'kept' || page.kind === 'tasks';
+
   /** The page's name, and that it did not come if it did not. */
-  const waitingPage = (page: BookPage): Built => ({
+  const waitingPage = (page: Page): Built => ({
     nodes: [
       placeName(1) === T.me
         ? pageHeader(T.me, { onBack: back, onMe: openMe })
@@ -1149,7 +1231,7 @@ export function mountBench(options: BenchOptions): Bench {
             { class: 'hdr' },
             backPill(placeName(1), back),
             h('span', { class: 'grow' }),
-            meButton(openMe),
+            meButton(openMe, 'b-me', underMe()),
           ),
       h(
         'div',
@@ -1183,7 +1265,7 @@ export function mountBench(options: BenchOptions): Bench {
     // The other tools' code comes as soon as the app is open, and is asked for again
     // where it did not come and somebody opens one of them.
     const where = view.kind === 'page' ? view.page : undefined;
-    const arrivedAt = where && isBookPage(where) ? where.kind : undefined;
+    const arrivedAt = where && comesLater(where) ? where.kind : undefined;
     if (!logsAsked || (notLoaded && arrivedAt && arrivedAt !== lastLogPage)) {
       logsAsked = true;
       bringLogs();
@@ -1227,20 +1309,21 @@ export function mountBench(options: BenchOptions): Bench {
       view.page.kind === 'task' &&
       current.kind !== 'none' &&
       current.task.id === view.page.id;
-    const ground = view.kind === 'today' || ownPage ? 'present' : 'place';
 
     notePage();
 
     // Moving between lists clears the rows ticked in them. The half drawer
     // and the open one show the same day's list, so a tick there keeps its
     // disc across Hide or a pull between them: with "Done today" off, the disc
-    // is the only way back once the drawer is no longer open (SPEC 9.7).
-    const page = view.kind === 'page' ? JSON.stringify(view.page) : undefined;
-    const sameList = (a: DrawerPosition, b: DrawerPosition) =>
-      a === b || ((a === 'half' || a === 'open') && (b === 'half' || b === 'open'));
+    // is the only way back once the drawer is no longer open (SPEC 9.7). At its
+    // lip and folded it shows none, and the list is the page's own, which is the
+    // same one while the notice of a tick comes and goes under it: a row that left
+    // then would put the next one under the finger.
+    const page = JSON.stringify(topPage());
+    const listed = (at: DrawerPosition) => at === 'half' || at === 'open';
     if (
       shown &&
-      (!sameList(shown.position, position) ||
+      (listed(shown.position) !== listed(position) ||
         shown.tab !== nav.tab ||
         shown.page !== page ||
         shown.list !== nav.list)
@@ -1253,19 +1336,25 @@ export function mountBench(options: BenchOptions): Bench {
     // The present, as it is now, and what Today shows.
     const presentNow = presentView(state, t);
     const live = presentNow && presentLive(presentNow, t, byMinute);
-    const today = view.kind === 'today' ? todayView(state, t) : undefined;
+    const today = view.kind === 'today' ? todayView(state, t, ticked) : undefined;
     // What the dock line's slot holds. On the open drawer the lantern has
     // folded into the capsule, which sits on the cover with capture (SPEC
     // 5.2). In Focus it holds Today's buttons in Today's places (SPEC 3).
     const mode = capsuleMode(showFocus ? { kind: 'focus' } : view, current, position, false);
     const lit = today?.kind === 'lit' && !open;
-    const onDock = showFocus
-      ? presentNow
-      : lit && today?.kind === 'lit'
-        ? today.present
-        : undefined;
-    const hasCapsule = !lit && mode !== 'hidden' && presentNow !== undefined && live !== undefined;
-    const hasFocusPill = !showFocus && ownPage && !open;
+    // The present's own page: the same buttons in the same places, so what ends a
+    // step or holds the clock is never a page away (SPEC 5.8).
+    const ownLit = !showFocus && ownPage && !open;
+    const onDock = showFocus || lit || ownLit ? presentNow : undefined;
+    // The Focus timer, a practice or a routine has the slot everywhere but on its own
+    // page, where the slot holds a task's own buttons, on the idle day, which says it in
+    // its own place, and where nothing that runs is shown. A paused task gives way to it.
+    const pin = pinHere(state);
+    const facts = pin?.kind === 'clock' ? pin.facts : undefined;
+    const onPin = pin !== undefined && where !== undefined && isPinPage(where, pin);
+    const pinShown =
+      pin !== undefined && !onPin && !onDock && where?.kind !== 'crisis' && today?.kind !== 'idle';
+    const hasCapsule = !lit && !pinShown && mode !== 'hidden' && !!presentNow && !!live;
     // Capture's sheet, and what it is over: what is lit stays lit above it
     // over Today or Focus; over a place the capsule rides it (SPEC 5.5).
     const over = !sheetOpen
@@ -1285,12 +1374,13 @@ export function mountBench(options: BenchOptions): Bench {
       present: presentNow?.task.id,
       kind: presentNow?.kind,
       step: presentNow?.steps.current?.id,
-      today: today?.kind,
+      today: today?.kind === 'written' ? 'planned' : today?.kind,
       position,
       focus: showFocus,
-      slot: onDock ? 'present' : hasCapsule ? 'capsule' : hasFocusPill ? 'focus' : 'none',
+      slot: onDock ? 'present' : hasCapsule ? 'capsule' : 'none',
       lit: lit && !showFocus,
       sheet: over,
+      raised: tsheet !== undefined,
     };
     const before = moves.last;
     moves.begin(scene);
@@ -1303,12 +1393,10 @@ export function mountBench(options: BenchOptions): Bench {
     if (inTasks) delete container.dataset['bare'];
     else container.dataset['bare'] = '';
     container.dataset['drawer'] = position;
-    container.dataset['ground'] = ground;
     container.dataset['places'] = places;
     container.dataset['motion'] = byMinute ? 'reduced' : 'full';
     if (showFocus) container.dataset['focus'] = 'open';
     else delete container.dataset['focus'];
-    themeColor(!showFocus && ground === 'place' && places === 'white' ? WHITE : CHARCOAL);
 
     // The page.
     const lists =
@@ -1325,17 +1413,22 @@ export function mountBench(options: BenchOptions): Bench {
     const parts = { today, lists, taskPage };
     const built = keys.get(layer.screen);
     paint(layer.screen, screenKey(view, parts), () => screen(view, parts, live));
-    // A tab switch fades the new screen in over the canvas on either path;
-    // under Reduce Motion (SPEC 10; plan section 14, phase A) so does a page
-    // pushed or popped, and Today lighting on Start comes up as a 150 ms
-    // colour change. With motion on, moves.ts slides the page and grows the
-    // sentence instead. Only what this paint built fades: a rebuild on the
-    // same page, or a choice in the Tasks switcher, does not.
+    // So is the page of a timer, a practice or a routine while it runs (ADR-064).
+    const lamplit = layer.screen.querySelector('.body.running') !== null;
+    const ground = view.kind === 'today' || ownPage || lamplit ? 'present' : 'place';
+    container.dataset['ground'] = ground;
+    themeColor(!showFocus && ground === 'place' && places === 'white' ? WHITE : CHARCOAL);
+    // Another tab is there at once on either path, with no frame that is empty
+    // (ADR-064). Under Reduce Motion (SPEC 10; plan section 14, phase A) a page
+    // pushed or popped fades in over the canvas, and Today lighting on Start
+    // comes up as a 150 ms colour change. With motion on, moves.ts slides the
+    // page and grows the sentence instead. Only what this paint built fades: a
+    // rebuild on the same page, or a choice in the Tasks switcher, does not.
     const place = JSON.stringify([nav.tab, nav.stack]);
     if (keys.get(layer.screen) !== built && lastPlace !== '') {
       if (place !== lastPlace) {
         // With motion on, a page pushed or popped on a tab slides (moves.ts).
-        if (!moves.slides(before, scene)) {
+        if (before?.tab === nav.tab && !moves.slides(before, scene)) {
           for (const child of layer.screen.children) fadeOnce(child, 'enter', PAGE_FADE_MS);
         }
       } else if (lastToday === 'idle' && today?.kind === 'lit' && !anim) {
@@ -1345,16 +1438,6 @@ export function mountBench(options: BenchOptions): Bench {
     }
     lastPlace = place;
     lastToday = today?.kind;
-    if (inboxToEnd) {
-      const inbox = layer.screen.querySelector<HTMLElement>(
-        `[data-scroll-key="${listScrollKey('inbox')}"]`,
-      );
-      if (inbox) {
-        inbox.scrollTop = inbox.scrollHeight;
-        remembered[listScrollKey('inbox')] = inbox.scrollTop;
-      }
-      inboxToEnd = false;
-    }
     // The open drawer covers the screen, and Focus covers everything but the
     // dock line: what is under either is not read or reached.
     for (const under of [layer.screen, layer.fade]) {
@@ -1370,8 +1453,9 @@ export function mountBench(options: BenchOptions): Bench {
     if (showFocus && presentNow && live) {
       stopLeaving();
       const back = placeName(0);
-      paint(layer.focus, JSON.stringify(['focus', ...focusKey(presentNow, back)]), () =>
-        focusScreen(presentNow, live, back, focusActions(presentNow)),
+      const ends = resumeEnds(presentNow, facts);
+      paint(layer.focus, JSON.stringify(['focus', ...focusKey(presentNow, back, ends)]), () =>
+        focusScreen(presentNow, live, back, focusActions(presentNow), ends),
       );
       paint(layer.focusFoot, footKey(state, t), () => footOf(state, t));
       // A long step gives way to the pinned clock (answer 27).
@@ -1393,32 +1477,24 @@ export function mountBench(options: BenchOptions): Bench {
         ? {
             view: presentNow,
             live,
-            look: capsuleLook(places, position),
+            look: capsuleLook(lamplit ? 'charcoal' : places, position),
             mode,
             onOpen: tapCapsule,
           }
         : undefined;
-    // The present's own page: its way into Focus, where the capsule would be.
-    const focusPill = hasFocusPill ? { onOpen: openFocusFromPage } : undefined;
-    // The Focus timer or a practice has the slot everywhere but on its own page. It
-    // is running, so a paused task gives way to it; a running one stopped it.
-    const facts = clockFacts(state, t);
     clockUp = facts?.over === true;
-    const ownClock = facts !== undefined && where !== undefined && isClockPage(where, facts.clock);
-    const look = facts && clockLook(facts, byMinute);
     const clock =
-      look && !ownClock && !showFocus && view.kind !== 'today' && !hasFocusPill
+      pin && pinShown
         ? {
-            look,
-            lifted: capsuleLook(places, position) === 'lifted',
-            current: clockNow,
-            onOpen: openClock,
+            look: pinLook(pin, byMinute),
+            lifted: capsuleLook(lamplit ? 'charcoal' : places, position) === 'lifted',
+            current: pinNow,
+            onOpen: openPin,
           }
         : undefined;
     const props: DockProps = {
-      ...(onDock ? { present: presentButtons(onDock) } : {}),
+      ...(onDock ? { present: presentButtons(onDock, facts) } : {}),
       ...(clock ? { clock } : capsule ? { capsule } : {}),
-      ...(focusPill ? { focusPill } : {}),
       captureOnLight:
         !showFocus &&
         (open ||
@@ -1431,18 +1507,16 @@ export function mountBench(options: BenchOptions): Bench {
         state.bench.drafts.capture.text.trim() !== '',
       ...(inTasks || showFocus ? { onCapture: () => openCapture() } : {}),
     };
-    const slot = props.present
-      ? 'present'
-      : props.capsule
-        ? 'capsule'
-        : props.focusPill
-          ? 'focus'
-          : 'none';
+    const slot = props.present ? 'present' : props.capsule ? 'capsule' : 'none';
     // The lantern and Focus fold into the capsule, and grow out of it, as a
     // 200 ms cross-fade, the capsule fading in already in its slot (SPEC 10,
-    // Reduce Motion). With motion on, moves.ts grows and folds them instead.
+    // Reduce Motion). With motion on, moves.ts grows and folds them instead. On another
+    // tab it is there with the page (ADR-064).
     const morph =
-      lastSlot !== undefined && lastSlot !== slot && (slot === 'capsule' || lastSlot === 'capsule');
+      before?.tab === nav.tab &&
+      lastSlot !== undefined &&
+      lastSlot !== slot &&
+      (slot === 'capsule' || lastSlot === 'capsule');
     guardArrival(props, view, open, showFocus);
     paint(layer.dock, dockKey(props), () => dock(props));
     if (modal) layer.dock.setAttribute('inert', '');
@@ -1455,14 +1529,14 @@ export function mountBench(options: BenchOptions): Bench {
       }
     }
     // The band behind the dock line: on a place under the capsule, and on the
-    // running task's own page under "⌃ Focus", so what scrolls under either
+    // running task's own page under its buttons, so what scrolls under either
     // greys out above it and is never sliced by its edge (SPEC 9.7's covered
     // row, for a page). It comes up with the page's colour as Start lights it.
     // The drawn edge and the solid ground under it (SPEC 7; answer 68): on
     // every place and pushed page, with a capsule or without one.
-    layer.fade.hidden = !((ground === 'place' || hasFocusPill) && !open);
-    if (hasFocusPill && !hadFocusPill) fadeOnce(layer.fade, 'lighting', LIGHTING_MS);
-    hadFocusPill = hasFocusPill;
+    layer.fade.hidden = !((ground === 'place' || ownLit || lamplit) && !open);
+    if (ownLit && !hadOwnPage) fadeOnce(layer.fade, 'lighting', LIGHTING_MS);
+    hadOwnPage = ownLit;
 
     // The drawer, and Hide at its foot when it is open. While the drawer
     // travels, what it carries is left as it is until it comes to rest.
@@ -1492,7 +1566,7 @@ export function mountBench(options: BenchOptions): Bench {
 
     // The tabs.
     // On Me and the pages under it no tab is current (answer 72).
-    const tabNow = nav.stack.some((page) => page.kind === 'me') ? undefined : nav.tab;
+    const tabNow = underMe() ? undefined : nav.tab;
     paint(layer.tabs, JSON.stringify([tabNow]), () => ({ nodes: tabs(tabNow, chooseTab) }));
 
     // Capture's sheet (SPEC 5.5). Over Today or Focus, what is lit stays lit
@@ -1574,8 +1648,8 @@ export function mountBench(options: BenchOptions): Bench {
       const panel = layer.tsheet.querySelector('.ts-panel');
       if (!carried && panel && rideKey !== tsheetRide) carry(panel, ride);
       tsheetRide = rideKey;
-      // It fades in once, as it opens (SPEC 10, Reduce Motion), not each
-      // time a choice in it rebuilds it.
+      // Under Reduce Motion it fades in once, as it opens (SPEC 10), not each
+      // time a choice in it rebuilds it. With motion on it rises (moves.ts).
       if (!tsheetShown) layer.tsheet.querySelector('.csheet')?.classList.add('enter');
     } else if (tsheetShown) {
       startTSheetLeaving();
@@ -1641,8 +1715,10 @@ export function mountBench(options: BenchOptions): Bench {
     barRunning =
       current.kind === 'running' &&
       (today?.kind === 'lit' || capsule !== undefined || showFocus || rides || ownPage);
-    if (facts && !facts.over && (clock || ownClock)) barRunning = true;
+    if (facts && !facts.over && (clock || onPin)) barRunning = true;
     patchAll(live);
+    keepSheetLines();
+    fitLantern();
     if (!travel) {
       layout();
       // The lantern's foot is known only once it is drawn, and it sets the
@@ -1666,7 +1742,9 @@ export function mountBench(options: BenchOptions): Bench {
     // while the drawer is still inert under Focus.
     // Closed for Me, Focus lands on the page Me opened.
     if (wasFocus && !showFocus && (focusIn(layer.focus, layer.focusFoot) || focusLost())) {
-      const capsuleButton = layer.dock.querySelector<HTMLElement>('#b-capsule, #b-focus');
+      const capsuleButton =
+        layer.dock.querySelector<HTMLElement>('#b-capsule') ??
+        layer.screen.querySelector<HTMLElement>('#b-focus');
       if (arrivedHome()) landFocus();
       else if (capsuleButton) capsuleButton.focus({ preventScroll: true });
       else landFocus();
@@ -1676,16 +1754,13 @@ export function mountBench(options: BenchOptions): Bench {
     // The same for the Focus timer and a practice, on their own page.
     holdAwake(
       (showFocus && current.kind === 'running') ||
-        (ownClock && !showFocus && !facts.over && facts.clock.rest !== true),
+        (onPin && !showFocus && facts?.over === false && facts.clock.rest !== true),
     );
-    if (pendingScroll && !(where && isBookPage(where) && !logs())) {
-      const restore = pendingScroll;
-      pendingScroll = undefined;
-      for (const node of container.querySelectorAll<HTMLElement>('[data-scroll-key]')) {
-        const top = restore[node.dataset['scrollKey'] ?? ''];
-        if (top !== undefined) node.scrollTop = top;
-      }
-    }
+    if (pendingScroll) scrollTo(container, pendingScroll);
+    // Last, once everything on the page has the height it had.
+    if (returning) scrollTo(layer.screen, returning.scroll);
+    returning = undefined;
+    turned = false;
     ticker?.refresh();
     syncHistory();
     // An Undo kept past its six seconds for its focus goes once the pill has
@@ -1754,6 +1829,7 @@ export function mountBench(options: BenchOptions): Bench {
     const { today, lists, taskPage } = parts;
     if (lists) return JSON.stringify(['tasks', listsShape(lists)]);
     if (today) {
+      const clock = todayClock();
       return JSON.stringify([
         'today',
         today.kind,
@@ -1763,11 +1839,17 @@ export function mountBench(options: BenchOptions): Bench {
           ? presentKey(today.present)
           : today.kind === 'idle'
             ? idleKey(today.idle)
-            : [today.heading, today.waiting],
+            : today.kind === 'written'
+              ? [today.rows, today.more]
+              : today.heading,
+        clock && [clock.look.name, clock.ends],
       ]);
     }
     if (view.kind === 'page' && view.page.kind === 'me') {
-      return JSON.stringify(['page', view.page, backupLine()]);
+      return JSON.stringify(['page', view.page, meFrom(), backupLine()]);
+    }
+    if (view.kind === 'page' && view.page.kind === 'crisis') {
+      return JSON.stringify(['page', view.page, placeName(1), safe.aboutChild()]);
     }
     if (view.kind === 'page' && view.page.kind === 'task') {
       return JSON.stringify([
@@ -1796,6 +1878,7 @@ export function mountBench(options: BenchOptions): Bench {
       view.kind === 'page' ? view.page : nav.tab,
       nav.tab,
       nav.stack.length === 0,
+      view.kind === 'page' && comesLater(view.page) && (logs() ? 'here' : notLoaded),
     ]);
   }
 
@@ -1834,6 +1917,9 @@ export function mountBench(options: BenchOptions): Bench {
             if (nav.list === 'done' && task?.doneAt) undone.set(id, task.doneAt);
             untickRow(id);
           },
+          onToday: planRow,
+          // Its sheet is the other tools' own, and comes with their code.
+          onMore: () => logs() && openTaskSheet('logToolMore', '', 'b-more'),
         },
         () => tasksView(read(), now(), nav.list, { keep: ticked, undone }),
       );
@@ -1848,16 +1934,21 @@ export function mountBench(options: BenchOptions): Bench {
           onSetAside: (id) => run(act.setAside, id),
           onOpenTask: (id) => push({ kind: 'task', id }),
           onStart: (id) => run(act.start, id),
-          onOpenInbox: () => {
-            openLists('inbox');
+          onTick: (id) => {
+            ticked.add(id);
+            run(act.tick, id);
           },
+          onUntick: untickRow,
+          onToday: planRow,
+          onSeeAll: () => openLists('inbox'),
           // Written from a day with nothing on it, it is for that day.
           onCapture: () => openCapture('today'),
           onBack: back,
           onLists: () => openLists(nav.list),
         },
         placeName(1),
-        () => todayView(read(), now()),
+        () => todayView(read(), now(), ticked),
+        todayClock(),
       );
     }
     const actions = {
@@ -1877,20 +1968,26 @@ export function mountBench(options: BenchOptions): Bench {
       switch (view.page.kind) {
         case 'me':
           return meScreen(
+            meFrom(),
             actions,
             backupLine(),
             safe.able === 'keepsNothing' ? 'never' : unsaved ? 'unsaved' : 'backup',
           );
         case 'crisis':
-          return crisisScreen(actions, safe.aboutChild());
+          return crisisScreen(placeName(1), actions, safe.aboutChild(), underMe());
         case 'kept':
-          return keptScreen(placeName(1), () => kept(read()), {
-            onBack: back,
-            onMe: openMe,
-            onToggle: toggleKept,
-          });
+          return (
+            logs()?.keptScreen(placeName(1), () => kept(read()), {
+              onBack: back,
+              onMe: openMe,
+              onToggle: toggleKept,
+            }) ?? waitingPage(view.page)
+          );
         case 'tasks':
-          return aboutTasks(placeName(1), { onBack: back, onMe: openMe, onUse: useTasks });
+          return (
+            logs()?.aboutTasks(placeName(1), { onBack: back, onMe: openMe, onUse: useTasks }) ??
+            waitingPage(view.page)
+          );
         case 'task': {
           const id = view.page.id;
           const task = read().tasks.find((item) => item.id === id);
@@ -1918,7 +2015,7 @@ export function mountBench(options: BenchOptions): Bench {
                 run(act.reopenStep, stepId);
                 if (read() === before) render();
               },
-              onNote: () => openTaskSheet('note', id, 'p-note'),
+              onFull: () => openFocus('lantern'),
               onNotDone: () => run(act.untick, id),
             },
           });
@@ -1942,7 +2039,15 @@ export function mountBench(options: BenchOptions): Bench {
 
   function dockKey(props: DockProps): string {
     return JSON.stringify([
-      props.clock ? ['clock', props.clock.look.name, props.clock.lifted] : null,
+      // A clock's words are moved in place. A routine's change with its step.
+      props.clock
+        ? [
+            'clock',
+            props.clock.look.name,
+            props.clock.lifted,
+            props.clock.look.bar ? 0 : props.clock.look,
+          ]
+        : null,
       props.present
         ? [
             'present',
@@ -1950,6 +2055,7 @@ export function mountBench(options: BenchOptions): Bench {
             props.present.paused,
             props.present.step,
             props.present.isLast,
+            props.present.ends,
           ]
         : props.capsule
           ? [
@@ -1959,9 +2065,7 @@ export function mountBench(options: BenchOptions): Bench {
               props.capsule.mode,
               capsuleShape(props.capsule.view, props.capsule.live),
             ]
-          : props.focusPill
-            ? ['focus']
-            : ['none'],
+          : ['none'],
       props.captureOnLight,
       props.draftKept,
       props.onCapture !== undefined,
@@ -1997,6 +2101,7 @@ export function mountBench(options: BenchOptions): Bench {
     }
     // "in N min" follows the clock and is moved in place; whether it is there is not.
     const held = lineUndo();
+    if (!isTasksPage(topPage())) return JSON.stringify(['said', linesOf(held), held?.undo.name]);
     const next = handleLine(state, t, linesOf(held));
     return JSON.stringify(['folded', lineShape(next), held?.undo.name]);
   }
@@ -2104,6 +2209,11 @@ export function mountBench(options: BenchOptions): Bench {
     }
     const held = lineUndo();
     const lines = linesOf(held);
+    if (!isTasksPage(topPage())) {
+      return held && lines
+        ? { nodes: [saidCard({ ...lines, name: held.undo.name, onUndo: takeBack })] }
+        : { nodes: [] };
+    }
     const next = handleLine(state, t, lines);
     if (next.kind === 'lip') return { nodes: [] };
     const folded = foldedDrawer({
@@ -2135,10 +2245,20 @@ export function mountBench(options: BenchOptions): Bench {
 
   // ---------------------------------------------------------------- Focus
 
+  /** What Resume would stop, where a clock runs beside a paused task. */
+  const resumeEnds = (view: PresentView, clock: ClockFacts | undefined): string | undefined =>
+    clock && !clock.over && view.kind === 'paused' ? startEnds(clock.clock, true) : undefined;
+
   /** Step done, Pause and Resume on the dock line: Today's, and Focus's the same. */
-  function presentButtons(view: PresentView): NonNullable<DockProps['present']> {
+  function presentButtons(
+    view: PresentView,
+    clock: ClockFacts | undefined,
+  ): NonNullable<DockProps['present']> {
     const id = view.task.id;
+    // It is said on the page: in Focus, on today's, or on the task's own.
+    const said = focusShown ? 'f-ends' : topPage()?.kind === 'task' ? 'p-instead' : 'b-ends';
     return {
+      ...(resumeEnds(view, clock) === undefined ? {} : { ends: said }),
       taskId: id,
       paused: view.kind === 'paused',
       step: view.step,
@@ -2160,8 +2280,7 @@ export function mountBench(options: BenchOptions): Bench {
         together(() => {
           const over = focusOverOpen;
           closeFocus();
-          openMe();
-          meOverFocus = { over };
+          goToMe({ over });
         }),
       onReopenStep: (stepId) => {
         // The disc takes back the Step done the foot offers to: one way back.
@@ -2280,7 +2399,7 @@ export function mountBench(options: BenchOptions): Bench {
    * would otherwise leave Focus or the sheet drawn whole again until its
    * timer. Nothing happens if it has already gone.
    */
-  function goneNow(what: 'focus' | 'sheet'): void {
+  function goneNow(what: 'focus' | 'sheet' | 'raised'): void {
     if (what === 'focus' && leaving !== undefined) {
       clearTimeout(leaving);
       leaving = undefined;
@@ -2290,6 +2409,11 @@ export function mountBench(options: BenchOptions): Bench {
       clearTimeout(sheetLeaving);
       sheetLeaving = undefined;
       sheetLeft();
+    }
+    if (what === 'raised' && tsheetLeaving !== undefined) {
+      clearTimeout(tsheetLeaving);
+      tsheetLeaving = undefined;
+      tsheetLeft();
     }
   }
 
@@ -2385,7 +2509,10 @@ export function mountBench(options: BenchOptions): Bench {
     const saTop = header ? header.getBoundingClientRect().top - box.top - 4 : 20;
     const least = saTop + HALF_LEAST;
     const anchor = layer.screen.querySelector('[data-half-anchor]');
-    const foot = anchor ? anchor.getBoundingClientRect().bottom - box.top + 16 : least;
+    // Where the lantern scrolls, its foot is where it is scrolled to the end.
+    const lit = anchor?.closest('.lantern[data-tall]');
+    const under = lit ? lit.scrollHeight - lit.clientHeight - lit.scrollTop : 0;
+    const foot = anchor ? anchor.getBoundingClientRect().bottom - under - box.top + 16 : least;
     halfTop = Math.max(foot, least);
     container.style.setProperty('--half-t', `${halfTop}px`);
     const viewport = layer.drawer.querySelector<HTMLElement>(':scope > .viewport');
@@ -2424,9 +2551,18 @@ export function mountBench(options: BenchOptions): Bench {
     const before = read();
     const t = now();
     const result = change(before, id, t);
-    if (result.undo) offerUndo(result.undo);
     // A task's clock and the Focus timer's do not run together.
-    commit(oneThing(before, result.state, t));
+    const after = oneThing(before, result.state, t);
+    const { undo: offered } = result;
+    if (offered) {
+      // Undo puts back the clock it stopped too.
+      offerUndo(
+        after === result.state
+          ? offered
+          : { ...offered, inverse: (s, at) => clockAgain(offered.inverse(s, at), before) },
+      );
+    }
+    commit(after);
     if (result.announce) announce(result.announce);
   }
 
@@ -2584,14 +2720,20 @@ export function mountBench(options: BenchOptions): Bench {
     const after = oneThing(before, slot.undo.inverse(before, t), t);
     commit(reopen ? withDraft(after, reopen) : after);
     if (read() === before) render();
+    // In the bar's own order: a clock or a routine, and then a task that is paused.
     const view = presentView(read(), t);
-    announce(ANNOUNCE.undoneThen(view ? `${view.lead}: ${view.step}` : T.nothingRunning));
+    const runs = pinNow()?.label ?? (view && `${view.lead}: ${view.step}`);
+    // That nothing runs is news in Tasks, and to somebody in another tool it is not.
+    const left = runs ?? (isTasksPage(topPage()) ? T.nothingRunning : undefined);
+    announce(left === undefined ? ANNOUNCE.undone : ANNOUNCE.undoneThen(left));
     // After Save: the item is gone and the sheet is back, the text in it.
     if (reopen) return openCapture();
-    // Where the pill was: Focus's foot, or the handle.
+    // Where the pill was: Focus's foot, or the handle, or the page there is no handle under.
     const spot = focusShown
       ? layer.focusFoot.querySelector<HTMLElement>('#f-foot')
-      : container.querySelector<HTMLElement>('#b-handle');
+      : handleAway()
+        ? null
+        : container.querySelector<HTMLElement>('#b-handle');
     if (spot) spot.focus({ preventScroll: true });
     else landFocus();
   }
@@ -2694,23 +2836,28 @@ export function mountBench(options: BenchOptions): Bench {
    * that the last was opened from Focus.
    */
   function openMe(): void {
+    goToMe(undefined);
+  }
+
+  function goToMe(over: typeof meOverFocus): void {
     const at = nav.stack.findIndex((page) => page.kind === 'me');
-    if (at === nav.stack.length - 1 && at !== -1) return;
-    if (at !== -1) return go({ ...nav, stack: nav.stack.slice(0, at + 1) });
-    meOverFocus = undefined;
-    push({ kind: 'me' });
+    if (at === -1 || over) meOverFocus = over;
+    if (at === -1) push({ kind: 'me' });
+    else if (at < nav.stack.length - 1) go({ ...nav, stack: nav.stack.slice(0, at + 1) });
+    else if (over) render();
   }
 
   /**
    * A tab clears the pages pushed on the current one. With the drawer open,
    * the current tab folds it and leaves the person exactly where they were
-   * (SPEC 5.2); another tab folds it and goes there.
+   * (SPEC 5.2); another tab folds it and goes there. The tab already showing goes
+   * to the top of its page, as a phone's own tabs do (ADR-064).
    */
   function chooseTab(tab: Tab): void {
     together(() => {
       arrival = 'morph';
       if (isOpen()) foldDrawer(false);
-      if (tab === nav.tab && nav.stack.length === 0) return;
+      if (tab === nav.tab && nav.stack.length === 0) return toTop();
       // The fold rendered the place it folded over, which used the arrival up;
       // Today, if that is where this goes, still grows out of the capsule.
       arrival = 'morph';
@@ -2718,22 +2865,30 @@ export function mountBench(options: BenchOptions): Bench {
     });
   }
 
-  /** Every task, by list. The inbox opens at its newest end, every time (SPEC 5.6). */
+  function toTop(): void {
+    const page = layer.screen.querySelector<HTMLElement>('[data-scroll-key]');
+    if (!page) return;
+    if (motion(read()) === 'full' && typeof page.scrollTo === 'function') {
+      page.scrollTo({ top: 0, behavior: 'smooth' });
+    } else page.scrollTop = 0;
+  }
+
+  /** Every task, by list. What has no date opens at its top, every time (SPEC 5.6). */
   function openLists(list: TaskList): void {
     together(() => {
       if (isOpen()) foldDrawer(false);
-      if (list === 'inbox') inboxToEnd = true;
+      if (list === 'inbox') delete remembered[listScrollKey('inbox')];
       go({ ...nav, stack: [...nav.stack, { kind: 'lists' }], list });
     });
   }
 
   /**
    * The Tasks switcher: another list, its rows ticked or un-ticked in the
-   * last one settled. The inbox opens at its newest end.
+   * last one settled. What has no date opens at its top.
    */
   function chooseList(list: TaskList): void {
     if (list === nav.list) return;
-    if (list === 'inbox') inboxToEnd = true;
+    if (list === 'inbox') delete remembered[listScrollKey('inbox')];
     go({ ...nav, list });
   }
 
@@ -2754,6 +2909,23 @@ export function mountBench(options: BenchOptions): Bench {
     run(act.untick, id);
   }
 
+  /**
+   * Today, on a row with no date. In the list the row goes and the next one takes its
+   * place, so the button under a finger is then another task's: a repeat tap does
+   * nothing, and focus goes on to that button, wherever it was left when the row went.
+   */
+  function planRow(id: string): void {
+    if (monotonic() - plannedAt < TAP_GUARD.other) return;
+    plannedAt = monotonic();
+    const rows = [...layer.screen.querySelectorAll<HTMLElement>('.rrow .today')];
+    const at = rows.findIndex((row) => row.id === `d-${id}`);
+    const next = (rows[at + 1] ?? rows[at - 1])?.id;
+    run(act.planToday, id);
+    const spot = next === undefined ? null : document.getElementById(next);
+    if (spot) focusOn(spot, true);
+    else if (focusLost()) landFocus(true);
+  }
+
   /** The capsule, unless the list under it was moving: that tap only stops it (SPEC 4). */
   function tapCapsule(): void {
     if (monotonic() - lastScroll < SCROLL_GUARD) return;
@@ -2762,11 +2934,6 @@ export function mountBench(options: BenchOptions): Bench {
 
   function onScroll(): void {
     lastScroll = monotonic();
-  }
-
-  /** "⌃ Focus" on the present's own page: Focus opens upward out of it (SPEC 5.8). */
-  function openFocusFromPage(): void {
-    openFocus('lantern');
   }
 
   /** A row in the day's list opens its task; from the open drawer, folding it. */
@@ -2780,11 +2947,11 @@ export function mountBench(options: BenchOptions): Bench {
   // ---------------------------------------------------------------- the tools
 
   /** A tool from Home or from Tools. Tasks says what it is before it is first used. */
-  function openTool(id: ToolId): void {
+  function openTool(id: ToolId, need?: Need): void {
     // The day of tasks grows out of the capsule pinned over Home and Tools.
     arrival = 'morph';
-    through = undefined;
-    if (id === 'tasks') push({ kind: has(read(), 'tasks') ? 'day' : 'tasks' });
+    through = need;
+    if (id === 'tasks') push({ kind: used(read(), 'tasks') ? 'day' : 'tasks' });
     else push({ kind: id });
   }
 
@@ -2800,11 +2967,8 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** What would help: the one tool for it. A full head is written down where the person is. */
   function openNeed(need: Need): void {
-    if (need === 'full') openCapture();
-    else {
-      openTool(NEED_OPENS[need]);
-      through = need;
-    }
+    if (need === 'full') openCapture('inbox', true);
+    else openTool(NEED_OPENS[need], need);
   }
 
   /** The page that said how Tasks goes gives way to it, with a task being written or not. */
@@ -2812,7 +2976,7 @@ export function mountBench(options: BenchOptions): Bench {
     arrival = 'morph';
     together(() => {
       nav = { ...nav, stack: [...nav.stack.slice(0, -1), { kind: 'day' }] };
-      commit(keep(read(), 'tasks'));
+      commit(use(read(), 'tasks'));
     });
     if (writing) openCapture('today');
     else if (focusLost()) landFocus();
@@ -2820,33 +2984,49 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** On Home, or off it. Medication asks its own question before it turns on. */
   function toggleKept(id: ToolId): void {
-    if (has(read(), id)) commit(remove(read(), id, now()));
+    if (has(read(), id)) commit(remove(read(), id));
     else if (id === 'medication') push({ kind: 'medication' });
     else commit(keep(read(), id));
   }
 
   // ---------------------------------------------------------------- the clock
 
-  const clockNow = (): ClockLook | undefined => {
+  const pinNow = (): PinLook | undefined => {
     const state = read();
-    const facts = clockFacts(state, now());
-    return facts && clockLook(facts, motion(state) === 'reduced');
+    const pin = pinHere(state);
+    return pin && pinLook(pin, motion(state) === 'reduced');
   };
 
-  const isClockPage = (page: Page, clock: Clock): boolean =>
-    clock.tool === 'timer'
-      ? page.kind === 'timer'
-      : page.kind === 'practice' && page.id === clock.practice;
+  /** The page of what is pinned. */
+  function pinPage(pin: Pinned): Page {
+    if (pin.kind === 'routine') return { kind: 'routine', id: pin.routine.id };
+    const { tool, practice = '' } = pin.facts.clock;
+    return tool === 'timer' ? { kind: 'timer' } : { kind: 'practice', id: practice };
+  }
 
-  /** The pinned clock: its own page, gone back to where it is already open underneath. */
-  function openClock(): void {
-    const { clock } = read().bench;
-    if (!clock || monotonic() - lastScroll < SCROLL_GUARD) return;
-    const at = nav.stack.findIndex((page) => isClockPage(page, clock));
+  /** What is pinned as the day's own page has it, where nothing in Tasks runs. */
+  function todayClock(): TodayClock | undefined {
+    const pin = pinHere(read());
+    const look = pinNow();
+    if (!pin || !look) return undefined;
+    const paused = present(read(), now()).kind === 'paused';
+    const ends =
+      pin.kind === 'clock' && !pin.facts.over ? startEnds(pin.facts.clock, paused) : undefined;
+    return { look, ends, current: pinNow, onOpen: openPin };
+  }
+
+  function isPinPage(page: Page, pin: Pinned): boolean {
+    const own: { kind: string; id?: string } = pinPage(pin);
+    return page.kind === own.kind && (page as { id?: string }).id === own.id;
+  }
+
+  /** What is pinned: its own page, gone back to where it is already open underneath. */
+  function openPin(): void {
+    const pin = pinned(read(), now());
+    if (!pin || monotonic() - lastScroll < SCROLL_GUARD) return;
+    const at = nav.stack.findIndex((page) => isPinPage(page, pin));
     if (at !== -1) return go({ ...nav, stack: nav.stack.slice(0, at + 1) });
-    push(
-      clock.tool === 'timer' ? { kind: 'timer' } : { kind: 'practice', id: clock.practice ?? '' },
-    );
+    push(pinPage(pin));
   }
 
   // ---------------------------------------------------------------- the drawer
@@ -3269,26 +3449,32 @@ export function mountBench(options: BenchOptions): Bench {
         go({ ...HOME });
       });
     });
+    deps.onTitle();
     return gone;
   }
 
   // ---------------------------------------------------------------- capture
 
   /** The field of the sheet now open, if one is. */
-  let sheetField: HTMLInputElement | undefined;
+  let sheetField: HTMLTextAreaElement | undefined;
+  let captureNow: CaptureSheet | undefined;
 
   /**
    * The capture disc: the sheet over whatever is open, its field focused in
    * the same call as the tap, which is the only time iOS raises the keyboard.
    * The sheet is lifted to where the keyboard will be first, so the page
    * never pans to show the field. A kept draft is back in the field, with
-   * its Inbox or Today (SPEC 5.5).
+   * its No date or Today (SPEC 5.5). `to` is where it starts out going; a draft
+   * goes on going where it was. With `keepsGoing`, Save leaves it up for the next.
    */
-  /** `to` is where it starts out going; a draft goes on going where it was. */
-  function openCapture(to: CaptureTo = 'inbox'): void {
+  function openCapture(to: CaptureTo = 'inbox', keepsGoing = false): void {
     if (sheet || destroyed) return;
     const kept = read().bench.drafts.capture;
-    sheet = { to: kept?.to ?? to, serial: ++sheetSerial };
+    sheet = {
+      to: kept?.to ?? to,
+      serial: ++sheetSerial,
+      ...(keepsGoing ? { wrote: [] } : {}),
+    };
     sheetField = undefined;
     raisedFits = true;
     // Opened again as the last one closed: what it raises fades in from here.
@@ -3297,7 +3483,7 @@ export function mountBench(options: BenchOptions): Bench {
     delete container.dataset['lowering'];
     keyboard.expect();
     together(() => render());
-    const field = layer.sheet.querySelector<HTMLInputElement>('#c-field');
+    const field = layer.sheet.querySelector<HTMLTextAreaElement>('#c-field');
     if (!field) return;
     field.focus({ preventScroll: true });
     const end = field.value.length;
@@ -3318,7 +3504,13 @@ export function mountBench(options: BenchOptions): Bench {
       to: open?.to ?? 'inbox',
       ...(ride ? { ride } : {}),
       me,
-      onInput: draftLater,
+      ...(open?.wrote ? { wrote: wroteRows(open.wrote), onTakeBack: takeBackWrote } : {}),
+      onInput: () => {
+        draftLater();
+        // The field may have grown a line, and the sheet with it.
+        fitSheet();
+        fitRide();
+      },
       onTo: chooseTo,
       onSave: saveCapture,
       // A key that closes it says the person is on the keys: the ring shows.
@@ -3326,7 +3518,29 @@ export function mountBench(options: BenchOptions): Bench {
       onMe: meFromSheet,
     });
     sheetField = built.field;
+    captureNow = built;
     return built;
+  }
+
+  const wroteRows = (wrote: readonly act.Undo[]): Wrote[] =>
+    wrote.map(({ lines, name }) => ({ title: lines.line2, undo: name })).reverse();
+
+  /**
+   * Undo on the newest thing written while the sheet keeps going. Its words go back
+   * into the field where that is empty; what is being typed is left alone.
+   */
+  function takeBackWrote(): void {
+    const last = sheet?.wrote?.at(-1);
+    if (!sheet?.wrote || !last || !sheetField) return;
+    sheet = { ...sheet, wrote: sheet.wrote.slice(0, -1) };
+    const text = sheetField.value.trim() === '' ? last.lines.line2 : sheetField.value;
+    const t = now();
+    captureNow?.set(text, wroteRows(sheet.wrote ?? []));
+    commit(last.inverse(read(), t));
+    keepDraft(text, sheet.to);
+    sheetField.focus({ preventScroll: true });
+    sheetField.setSelectionRange(text.length, text.length);
+    announce(ANNOUNCE.undone);
   }
 
   /**
@@ -3341,7 +3555,7 @@ export function mountBench(options: BenchOptions): Bench {
     const text = sheetField?.value;
     const to = sheet.to;
     sheet = undefined;
-    keyboard.release();
+    releaseKeys(layer.sheet);
     const before = read();
     if (text !== undefined) keepDraft(text, to);
     if (read() === before) render();
@@ -3354,7 +3568,7 @@ export function mountBench(options: BenchOptions): Bench {
    */
   function dropPageEdits(): void {
     flushSheetText();
-    if (tsheet && (tsheet.kind === 'note' || tsheet.kind === 'rename')) keyboard.release();
+    if (tsheet) releaseKeys(layer.tsheet);
     tsheet = undefined;
     tsheetField = undefined;
     const field = layer.screen.querySelector<HTMLInputElement>('#p-stepfield');
@@ -3368,14 +3582,15 @@ export function mountBench(options: BenchOptions): Bench {
     if (!sheet) return;
     if (sheetField) keepDraft(sheetField.value, sheet.to);
     sheet = undefined;
-    keyboard.release();
+    releaseKeys(layer.sheet);
   }
 
   /**
-   * Save, or the return key: the item is filed, the sheet drops, "Saved to
-   * inbox" is said, focus goes back to the step (or the disc on a place), and
+   * Save, or the return key: the item is filed, the sheet drops, "Saved in
+   * Tasks" is said, focus goes back to the step (or the disc on a place), and
    * the Next line, or Focus's foot, offers Undo for six seconds. An empty
-   * field files nothing, and the sheet stays.
+   * field files nothing, and the sheet stays. So does the one that keeps going: it
+   * lists what was filed, its Undo beside it, and waits for the next.
    */
   function saveCapture(): void {
     if (!sheet) return;
@@ -3385,9 +3600,17 @@ export function mountBench(options: BenchOptions): Bench {
     draftTimer = undefined;
     const filed = act.save(read(), text, sheet.to, now());
     // Writing something down is using Tasks, wherever it was done.
-    const result = { ...filed, state: keep(filed.state, 'tasks') };
+    const result = { ...filed, state: use(filed.state, 'tasks') };
+    if (sheet.wrote && result.undo) {
+      sheet = { ...sheet, wrote: [...sheet.wrote, result.undo] };
+      captureNow?.set('', wroteRows(sheet.wrote ?? []));
+      commit(result.state);
+      sheetField?.focus({ preventScroll: true });
+      if (result.announce) announce(result.announce);
+      return;
+    }
     sheet = undefined;
-    keyboard.release();
+    releaseKeys(layer.sheet);
     if (result.undo) offerUndo(result.undo);
     commit(result.state);
     if (result.announce) announce(result.announce);
@@ -3460,6 +3683,23 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   /**
+   * Whether the lantern would stand up behind the header: a long title, or a timer's line
+   * over it on a short screen. One that would scrolls in the room there is (bench.css),
+   * and one that would not is left alone, so nothing is clipped on its way to or from it.
+   * Measured where it is laid out, not where a move has it; nothing is laid out in a test.
+   */
+  function fitLantern(): void {
+    const lit = layer.screen.querySelector<HTMLElement>('.lantern');
+    const header = layer.screen.querySelector<HTMLElement>('.hdr');
+    if (!lit || !header || container.dataset['sheet'] !== undefined) return;
+    const { scrollTop } = lit;
+    delete lit.dataset['tall'];
+    if (lit.offsetTop >= header.offsetTop + header.offsetHeight) return;
+    lit.dataset['tall'] = '';
+    lit.scrollTop = scrollTop;
+  }
+
+  /**
    * Whether what stays lit above the sheet, the lantern on Today or the step
    * in Focus, clears the sheet's top. Where it does not (an SE's height, a
    * long step), it is put away and the capsule rides the sheet's edge as a
@@ -3520,7 +3760,7 @@ export function mountBench(options: BenchOptions): Bench {
     else container.dataset['noride'] = '';
   }
 
-  /** The sheet fades out as a picture: its ids go, so nothing finds it, and it takes no taps. */
+  /** The sheet goes as a picture: its ids go, so nothing finds it, and it takes no taps. */
   function startSheetLeaving(): void {
     const part = layer.sheet;
     // The field lets go of the keyboard; whoever closed the sheet says where focus goes.
@@ -3533,13 +3773,25 @@ export function mountBench(options: BenchOptions): Bench {
     for (const node of part.querySelectorAll('[id]')) node.removeAttribute('id');
     sheetField = undefined;
     if (sheetLeaving !== undefined) clearTimeout(sheetLeaving);
-    // With motion on it drops rather than fades, and the drop's end takes it
-    // away (goneNow): this is kept a moment longer, in case none was drawn.
-    const ms = animated(read()) ? DROP_MS + 2 * END_PAD : SHEET_FADE_MS;
     sheetLeaving = setTimeout(() => {
       sheetLeaving = undefined;
       sheetLeft();
-    }, ms);
+    }, leavingFor());
+  }
+
+  /**
+   * How long a sheet has to go. With motion on it drops rather than fades, and the
+   * drop's end takes it away (goneNow): this is a moment longer, in case none was drawn.
+   */
+  const leavingFor = (): number => (animated(read()) ? DROP_MS + 2 * END_PAD : SHEET_FADE_MS);
+
+  /**
+   * The keyboard goes with the sheet that had it. The sheet on its way out keeps the
+   * height it had: shorter by a keyboard, it would jump down under the eye first.
+   */
+  function releaseKeys(part: HTMLElement): void {
+    part.style.setProperty('--kb', `${keyboard.inset()}px`);
+    keyboard.release();
   }
 
   /** The sheet that faded or dropped is emptied and put away. */
@@ -3548,6 +3800,7 @@ export function mountBench(options: BenchOptions): Bench {
     const part = layer.sheet;
     paint(part, '', () => ({ nodes: [] }));
     delete part.dataset['leaving'];
+    part.style.removeProperty('--kb');
     part.hidden = true;
   }
 
@@ -3556,6 +3809,7 @@ export function mountBench(options: BenchOptions): Bench {
     sheetLeaving = undefined;
     layer.sheet.removeAttribute('inert');
     delete layer.sheet.dataset['leaving'];
+    layer.sheet.style.removeProperty('--kb');
     layer.sheet.hidden = false;
   }
 
@@ -3596,8 +3850,14 @@ export function mountBench(options: BenchOptions): Bench {
     if (on) container.dataset['typing'] = '';
     else if (!roomSpent) delete container.dataset['typing'];
   }
-  const onPress = (): void => {
+  const onPress = (event: Event): void => {
     pressing = true;
+    // Back tapped twice: the second tap can come down beside the pills, on the header of a
+    // page that has only just arrived. There is nothing there to take focus from the row
+    // it landed on. A field does let go of it, which is how its keyboard is put away.
+    const at = event.target as Element;
+    const typing = document.activeElement?.matches('input, textarea');
+    if (!typing && at.closest('.hdr') && !at.closest('button')) event.preventDefault();
   };
   /** A click follows its release at once, so the wait is for that and no longer. */
   const onRelease = (): void => {
@@ -3681,7 +3941,9 @@ export function mountBench(options: BenchOptions): Bench {
    */
   function keepFieldInView(): void {
     const field = document.activeElement;
-    if (!(field instanceof HTMLElement) || !layer.screen.contains(field)) return;
+    if (!(field instanceof HTMLElement)) return;
+    if (layer.tsheet.contains(field)) return keepInSheet(field);
+    if (!layer.screen.contains(field)) return;
     if (!field.matches('#p-stepfield, [data-typed]')) return;
     const scroller = field.closest<HTMLElement>('.body');
     const box = container.getBoundingClientRect();
@@ -3690,6 +3952,75 @@ export function mountBench(options: BenchOptions): Bench {
     const limit = box.bottom - keys;
     const foot = field.getBoundingClientRect().bottom + FIELD_LINE;
     if (foot > limit) scroller.scrollTop += foot - limit;
+  }
+
+  /**
+   * The same in a sheet whose content scrolls: the field, its label and the lines straight
+   * under it stand clear of the button at its foot, which stays above the keys (bench.css,
+   * .ts-take). Where there is not the room for all of them the last lines wait, then the
+   * label: the field itself is always there.
+   */
+  function keepInSheet(field: HTMLElement): void {
+    const scroller = field.closest<HTMLElement>('.ts-scroll');
+    if (!scroller) return;
+    const box = scroller.getBoundingClientRect();
+    const button = scroller.querySelector(':scope > .pill:last-child');
+    const edge = button ? button.getBoundingClientRect().top - SHEET_EDGE : box.bottom;
+    const foot = Math.min(edge, box.bottom);
+    const label = scroller.querySelector(`label[for="${field.id}"], [id="${field.id}-l"]`) ?? field;
+    const own = field.getBoundingClientRect();
+    const { top } = label.getBoundingClientRect();
+    const under = (sheetLines(field)?.bottom ?? own.bottom) - foot;
+    const least = Math.min(own.bottom - foot, own.top - box.top);
+    if (under > 0) scroller.scrollTop += Math.min(under, Math.max(top - box.top, least));
+    else if (top < box.top) scroller.scrollTop -= box.top - top;
+  }
+
+  /** The lines straight under a field, as they are read, and where the last of them ends. */
+  function sheetLines(field: HTMLElement): { words: string; bottom: number } | undefined {
+    let words = '';
+    let bottom: number | undefined;
+    let line = (field.closest('.amount') ?? field).nextElementSibling;
+    for (; line?.matches('.hint13, .ts-line'); line = line.nextElementSibling) {
+      const box = line.getBoundingClientRect();
+      if (box.height === 0) continue;
+      words += `${line.textContent}\n`;
+      bottom = box.bottom;
+    }
+    return bottom === undefined ? undefined : { words, bottom };
+  }
+
+  /** What the field being typed in had under it, so that a line which comes up is seen. */
+  let linesSeen = '';
+
+  /**
+   * A line that comes up under the field while it is typed in ("One number here.") is
+   * brought into view with it. Only as the lines change: a sheet the person has scrolled
+   * stays where they put it.
+   */
+  function keepSheetLines(): void {
+    const field = document.activeElement;
+    if (!tsheet || !(field instanceof HTMLElement) || !layer.tsheet.contains(field)) return;
+    if (!field.matches(TYPED_IN)) return;
+    const { words = '' } = sheetLines(field) ?? {};
+    if (words === linesSeen) return;
+    linesSeen = words;
+    if (words !== '') keepInSheet(field);
+  }
+
+  /**
+   * A field in a sheet that opened without the keyboard, because there is more in it than
+   * the field: the sheet is lifted to where the keyboard will be as the field takes focus,
+   * as capture's is before it opens, and stays there until it closes.
+   */
+  function onSheetFocus({ target }: FocusEvent): void {
+    if (!tsheet || !(target instanceof HTMLElement) || !target.matches(TYPED_IN)) return;
+    const panel = layer.tsheet.querySelector<HTMLElement>('.c-panel');
+    const top = panel?.getBoundingClientRect().top ?? 0;
+    keyboard.expect();
+    if (panel) riseFrom(panel, top - panel.getBoundingClientRect().top);
+    linesSeen = sheetLines(target)?.words ?? '';
+    keepInSheet(target);
   }
 
   // ---------------------------------------------------------------- a page's sheets
@@ -3707,7 +4038,7 @@ export function mountBench(options: BenchOptions): Bench {
     const typing = isTyped(kind);
     const was = tsheet;
     if (typing) keyboard.expect();
-    else if (was && isTyped(was.kind)) keyboard.release();
+    else if (was) keyboard.release();
     tsheet = { kind, taskId, opener: was?.opener ?? opener, serial: ++sheetSerial };
     tsheetField = undefined;
     together(() => render());
@@ -3740,7 +4071,7 @@ export function mountBench(options: BenchOptions): Bench {
     tsheet = undefined;
     tsheetField = undefined;
     books?.closed();
-    if (isTyped(closing.kind)) keyboard.release();
+    releaseKeys(layer.tsheet);
     render();
     const spot = document.getElementById(closing.opener);
     if (spot && spot.closest('[inert]') === null) focusOn(spot, way !== 'escape');
@@ -3988,7 +4319,7 @@ export function mountBench(options: BenchOptions): Bench {
     if (focusLost()) landFocus(true);
   }
 
-  /** The sheet fades out as a picture: its ids go, so nothing finds it, and it takes no taps. */
+  /** The sheet goes as a picture: its ids go, so nothing finds it, and it takes no taps. */
   function startTSheetLeaving(): void {
     const part = layer.tsheet;
     const active = document.activeElement;
@@ -4001,11 +4332,17 @@ export function mountBench(options: BenchOptions): Bench {
     if (tsheetLeaving !== undefined) clearTimeout(tsheetLeaving);
     tsheetLeaving = setTimeout(() => {
       tsheetLeaving = undefined;
-      if (tsheet || destroyed) return;
-      paint(part, '', () => ({ nodes: [] }));
-      delete part.dataset['leaving'];
-      part.hidden = true;
-    }, SHEET_FADE_MS);
+      tsheetLeft();
+    }, leavingFor());
+  }
+
+  function tsheetLeft(): void {
+    if (tsheet || destroyed) return;
+    const part = layer.tsheet;
+    paint(part, '', () => ({ nodes: [] }));
+    delete part.dataset['leaving'];
+    part.style.removeProperty('--kb');
+    part.hidden = true;
   }
 
   function stopTSheetLeaving(): void {
@@ -4013,6 +4350,7 @@ export function mountBench(options: BenchOptions): Bench {
     tsheetLeaving = undefined;
     layer.tsheet.removeAttribute('inert');
     delete layer.tsheet.dataset['leaving'];
+    layer.tsheet.style.removeProperty('--kb');
     layer.tsheet.hidden = false;
   }
 
@@ -4223,6 +4561,7 @@ export function mountBench(options: BenchOptions): Bench {
       // scrolled are restored only under 15 minutes (plan section 4).
       nav = { ...HOME };
       for (const name of Object.keys(remembered)) delete remembered[name];
+      left.forget();
       focusOpen = false;
       ticked.clear();
     }
@@ -4242,7 +4581,7 @@ export function mountBench(options: BenchOptions): Bench {
    */
   function sessionMinute(): number | undefined {
     const t = now();
-    const turns = clockTurns(read(), t);
+    const turns = clockTurns(read(), clockTime());
     const current = present(read(), t);
     if (current.kind !== 'running') return turns;
     const worked = Math.round(timeFacts(current.task, t).worked * MINUTE_MS);
@@ -4287,6 +4626,8 @@ export function mountBench(options: BenchOptions): Bench {
   history.replaceState({ bench: mark, depth: 0 }, '');
   window.addEventListener('popstate', onPopState);
   container.addEventListener('focusout', onFocusOut);
+  layer.tsheet.addEventListener('focusin', onSheetFocus);
+  layer.tsheet.addEventListener('input', keepSheetLines);
   container.addEventListener('keydown', onKeyDown);
   // WebKit on iOS applies :active at touch-down only below a touch listener,
   // and the pressed fills are the only answer a tap gets until it acts.
@@ -4294,9 +4635,18 @@ export function mountBench(options: BenchOptions): Bench {
   // The person's own next key or tap spends a page's arrival, before what it
   // does: focus they kept, on a tab say, is theirs, and later rebuilds land
   // as they always do.
-  const spendArrival = () => {
+  const spendArrival = (event: Event) => {
     landing = undefined;
+    pendingScroll = undefined;
+    if (event.type !== 'click') return;
+    lastTapped = (event.target as Element).closest('button, a')?.id;
   };
+  // A page moved by hand is where the person wants it, and is not put back.
+  const spendScroll = () => {
+    pendingScroll = undefined;
+  };
+  container.addEventListener('touchmove', spendScroll, { passive: true });
+  container.addEventListener('wheel', spendScroll, { passive: true });
   container.addEventListener('keydown', spendArrival, true);
   container.addEventListener('click', spendArrival, true);
   // A tap elsewhere while the drawer springs lands it first, where it was
@@ -4350,15 +4700,16 @@ export function mountBench(options: BenchOptions): Bench {
   }
   ticker = createTicker({
     onTick: ({ minute: turned }) => {
-      // Reading the clock first holds a day that has turned (answer 4).
-      now();
-      if (heldDay) return;
-      // The Focus timer's or a practice's time is up: said once, and drawn.
-      const facts = clockFacts(read(), now());
+      // Reading the clock holds a day that has turned, and then nothing moves but the
+      // Focus timer's or a practice's own minutes (answer 4).
+      const facts = clockFacts(read(), clockTime());
+      if (heldDay && !facts) return;
+      // Its time is up: said once, and drawn.
       const up = facts?.over === true && !clockUp;
-      if (turned || up) minute();
+      if (!heldDay && (turned || up)) minute();
+      else if (up) render();
       else patchLive();
-      if (up && facts) announce(CLOCK.over(clockLook(facts, true).name));
+      if (up) announce(pinNow()?.label ?? '');
     },
     onWake: wakeUp,
     onHide: hide,
@@ -4403,6 +4754,8 @@ export function mountBench(options: BenchOptions): Bench {
     container.removeEventListener('focusout', onFocusOut);
     container.removeEventListener('keydown', onKeyDown);
     container.removeEventListener('touchstart', onTouchStart);
+    container.removeEventListener('touchmove', spendScroll);
+    container.removeEventListener('wheel', spendScroll);
     container.removeEventListener('keydown', spendArrival, true);
     container.removeEventListener('click', spendArrival, true);
     container.removeEventListener('pointerdown', turnHeldDay, true);

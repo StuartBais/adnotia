@@ -15,6 +15,8 @@ import {
 } from '../../app/state';
 import { LOG } from '../../app/log-words';
 import { TOOLS } from '../../app/strings';
+import { deleteTasks } from '../../app/tasks-tool';
+import { holds } from '../../app/tools';
 import { PREP } from '../../app/tool-words';
 import type { IsoDate } from '../../kernel/dates';
 import type { Built } from '../frame';
@@ -23,6 +25,7 @@ import { aboutScreen } from './about';
 import { dayKit, type LogDeps } from './daykit';
 import type { FamilyBook, FamilySheet } from './family';
 import { loadFamily, loadedFamily } from './family-load';
+import { aboutTasks, keptScreen } from './first';
 import { keepBook, type KeepSheet } from './keep';
 import { learnBook } from './learn';
 import { medicationBook, type MedicationSheet } from './medication';
@@ -48,6 +51,8 @@ const isKitSheet = (kind: LogSheetKind): kind is KitSheet => kind.startsWith('lo
 export interface LogBooks {
   pageKey: (page: BookPage) => unknown;
   page: (page: BookPage) => Built;
+  aboutTasks: typeof aboutTasks;
+  keptScreen: typeof keptScreen;
   sheet: (kind: LogSheetKind, date: IsoDate, props: Omit<ShellProps, 'title' | 'onClose'>) => Built;
   /** Takes what is typed into the store now. */
   flush: () => void;
@@ -136,21 +141,25 @@ export function logBooks(deps: LogDeps): LogBooks {
   let on: BookPage | undefined;
 
   function kitSheet(kind: KitSheet, given: Omit<ShellProps, 'title' | 'onClose'>): Built {
-    const id = (on?.kind ?? 'timer') as rules.KitTool;
+    // Tasks' own pages are not one of these, so where none of them is open it is Tasks'.
+    const id = (on?.kind ?? 'tasks') as rules.KitTool | 'tasks';
     const props = (title: string): ShellProps => ({ ...given, title, onClose: deps.onCloseSheet });
     return kind === 'logToolMore'
       ? kit.moreSheet(
           props(TOOLS.names[id]),
-          () => kit.change((state) => rules.homeSwitch(state, id, deps.now())),
+          () => kit.change((state) => rules.homeSwitch(state, id)),
           'logToolDelete',
           rules.homeWords(deps.read(), id),
+          holds(deps.read(), id),
         )
       : kit.deleteSheet(props(LOG.deleteData), TOOLS.names[id], (state) =>
-          rules.deleteAll(state, id),
+          id === 'tasks' ? deleteTasks(state) : rules.deleteAll(state, id),
         );
   }
 
   return {
+    aboutTasks,
+    keptScreen,
     pageKey(page) {
       if (isLearnPage(page) || page.kind === 'about') return null;
       if (isKitPage(page)) return kitKey(page);
@@ -191,6 +200,7 @@ export function logBooks(deps: LogDeps): LogBooks {
       medication.onPage(page && isMedicationPage(page) ? page : undefined);
       keep.onPage(page && isKeepPage(page) ? page : undefined);
       prep()?.onPaper(own?.kind === 'prepSheet');
+      tools.onPage();
       routines.onPage(own && isRoutinePage(own) ? own : undefined);
     },
   };

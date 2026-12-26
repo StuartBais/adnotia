@@ -383,6 +383,22 @@ describe('another tab', () => {
     await adapter.write(KEY, JSON.stringify(newer));
   };
 
+  it('opens again on the crisis page with the lines for a child, where there is one', async () => {
+    const now = new Date('2026-11-24T10:05:00');
+    const stored = createDocument({ now });
+    const domains = migrateApp(stored.domains, now);
+    const at = { at: now.toISOString(), tab: 'home' as const, list: 'inbox' as const, scroll: {} };
+    domains.bench = {
+      ...domains.bench,
+      ui: { ...at, stack: [{ kind: 'me' }, { kind: 'crisis' }] },
+    };
+    const robin = { nickname: 'Robin', ageBand: '6-11', createdAt: now.toISOString(), modules: {} };
+    const family = { ...stored.family, children: { c_1: robin } };
+    await start(memoryStorageAdapter({ [KEY]: JSON.stringify({ ...stored, domains, family }) }));
+    expect(container.querySelector('.screen h1')?.textContent).toBe('If things are bad right now');
+    expect(container.querySelector('.screen')?.textContent).toContain('Childline');
+  });
+
   it('opens the newer copy where this tab was, not where the other tab was', async () => {
     const adapter = holdingTheExampleDay();
     await start(adapter);

@@ -74,7 +74,7 @@ describe('while the sheet is on its way', () => {
     load.area = undefined;
     const back = await reload(m, 2);
     const text = () => back.container.querySelector('.body.log')!.textContent;
-    expect(text()).toBe('About this tool');
+    expect(text()).toBe('Medication');
     load.settle!(true);
     await vi.waitFor(() => expect(text()).toContain('What the evidence says'));
   });

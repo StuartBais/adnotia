@@ -288,7 +288,7 @@ describe('a damaged copy on screen', () => {
     const m = await mount(NOW, 'example', damage);
     look(m, 'Today');
     toTasks(m.container);
-    for (const list of ['Inbox', 'Today', 'Coming up', 'Done']) {
+    for (const list of ['No date', 'Today', 'Coming up', 'Done']) {
       pressTab(m.container, list);
       look(m, `Tasks, ${list}`);
     }
@@ -296,8 +296,8 @@ describe('a damaged copy on screen', () => {
     for (const [list, title] of [
       ['Today', 'Write the school email'],
       ['Today', 'Renew the parking permit'],
-      ['Inbox', 'Call the dentist'],
-      ['Inbox', 'Walk to the park'],
+      ['No date', 'Call the dentist'],
+      ['No date', 'Walk to the park'],
     ] as const) {
       pressTab(m.container, list);
       settle(m);

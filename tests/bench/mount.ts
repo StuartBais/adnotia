@@ -246,8 +246,8 @@ export function outlastSheet(): void {
  * Typing into the capture field: its words, then the input event a keyboard
  * sends, then the moment after which the draft is kept.
  */
-export function type(mounted: Mounted, text: string): HTMLInputElement {
-  const field = mounted.container.querySelector<HTMLInputElement>('#c-field');
+export function type(mounted: Mounted, text: string): HTMLTextAreaElement {
+  const field = mounted.container.querySelector<HTMLTextAreaElement>('#c-field');
   if (!field) throw new Error('No capture field: the sheet is not open');
   field.value = text;
   field.dispatchEvent(new Event('input', { bubbles: true }));

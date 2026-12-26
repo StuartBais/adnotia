@@ -1,16 +1,20 @@
 // The clock of the Focus timer and of a mindfulness practice (ADR-058): what it
-// says at a moment, starting it, and stopping it. Pure, as actions.ts is. It is
-// kept as when it began, so nothing has to run for it to be right.
+// says at a moment, starting it, and stopping it; and which thing under way has the bar
+// at the foot of the screen. Pure, as actions.ts is. A clock is kept as when it began,
+// so nothing has to run for it to be right.
 //
 // Nothing here is counted, added up or compared. A stretch is written down as what
 // it was on and how long it lasted, whether or not it went to its end (ADR-038),
 // and a practice only when the person says they did it.
 
 import { loggingDay } from '../kernel/dates';
+import type { Routine, RoutineRun, Runs } from '../domains/routines';
+import { currentRun, nextStep } from '../domains/routines/place';
 import * as model from '../domains/tasks';
 import { pause } from './actions';
-import { putEntry, type Entry } from './entries';
+import { putEntry, unwrite, type Entry } from './entries';
 import type { AppDomains, Clock } from './state';
+import { CLOCK, TOOLS } from './strings';
 
 const MINUTE = 60_000;
 /** How long after its end a clock still says so. After that it is put away. */
@@ -48,6 +52,10 @@ export function clockTurns(state: AppDomains, now: Date): number | undefined {
   if (facts === undefined || facts.over) return undefined;
   return facts.ends.getTime() - (facts.left - 1) * MINUTE;
 }
+
+/** What a clock is on, by name: the person's words, the practice, or the tool where neither. */
+export const clockName = ({ rest, what, tool }: Clock): string =>
+  rest ? CLOCK.rest : (what ?? TOOLS.names[tool]);
 
 /** One stretch of the Focus timer, as it is kept. */
 export interface Stretch extends Entry {
@@ -105,4 +113,69 @@ export const oneThing = (before: AppDomains, after: AppDomains, now: Date): AppD
 export function settleClock(state: AppDomains, now: Date): AppDomains {
   const facts = clockFacts(state, now);
   return facts && now.getTime() - facts.ends.getTime() >= LINGER ? stopClock(state, now) : state;
+}
+
+/** How long a routine begun before 04:00 goes on being the one under way after it. */
+const PAST_FOUR = 6 * 60 * MINUTE;
+
+/**
+ * The run of an adult's routine that has not ended: today's, or one begun in the last few
+ * hours, since the day turning at 04:00 does not end what somebody is in the middle of.
+ */
+export const runUnderWay = (runs: Runs, routineId: string, now: Date): RoutineRun | undefined =>
+  currentRun(runs, routineId, loggingDay(now)) ??
+  runs.find(
+    (run) =>
+      run.routineId === routineId &&
+      run.finishedAt === undefined &&
+      Math.abs(now.getTime() - Date.parse(run.startedAt)) < PAST_FOUR,
+  );
+
+/** What has the bar at the foot of the screen, where it is not a task. */
+export type Pinned =
+  | { kind: 'clock'; facts: ClockFacts }
+  | { kind: 'routine'; routine: Routine; step: string; at: number; of: number };
+
+/**
+ * A clock has it, and then a task that is running: those are timed. A routine under way
+ * has it next, the one begun last, and before a task that is paused (ADR-064).
+ */
+export function pinned(state: AppDomains, now: Date): Pinned | undefined {
+  const facts = clockFacts(state, now);
+  if (facts) return { kind: 'clock', facts };
+  if (model.running(state.tasks)) return undefined;
+  const { routines, runs } = state.routines;
+  const begun = routines
+    .flatMap((routine) => {
+      const run = runUnderWay(runs, routine.id, now);
+      const step = run && nextStep(routine, run);
+      return step ? [{ routine, step, since: Date.parse(run.startedAt) }] : [];
+    })
+    .sort((a, b) => b.since - a.since)[0];
+  if (!begun) return undefined;
+  const { routine, step } = begun;
+  const { steps } = routine;
+  return {
+    kind: 'routine',
+    routine,
+    step: step.title,
+    at: steps.indexOf(step) + 1,
+    of: steps.length,
+  };
+}
+
+/**
+ * What oneThing did, taken back: Undo after a Start that stopped the clock leaves it
+ * running from when it began, with nothing written down about it. `before` is the state
+ * it was running in.
+ */
+export function clockAgain(state: AppDomains, before: AppDomains): AppDomains {
+  const { clock } = before.bench;
+  if (clock === undefined || state.bench.clock !== undefined || model.running(state.tasks)) {
+    return state;
+  }
+  const date = loggingDay(new Date(clock.startedAt));
+  const rest =
+    clock.tool === 'timer' ? unwrite(state, before, 'timer', date, clock.startedAt) : state;
+  return { ...rest, bench: { ...rest.bench, clock } };
 }

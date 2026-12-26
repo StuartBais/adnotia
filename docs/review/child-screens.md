@@ -40,7 +40,7 @@ Each was answered on your behalf in December, and each is a thing a child sees:
 And one is gone. The first build showed the time of a step that had one, such as "7:30am". These
 do not (168).
 
-## What a parent is told, above the four tools
+## What a parent is told, under the four tools
 
 Proposed, and yours to change. The first sentence is from the drawings, and the last is answer
 119's.

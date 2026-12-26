@@ -105,3 +105,10 @@ It is not (ADR-023), so the entry now says the app does not include it.
   taps: Home, then "My head is full".
 - Thinking through a problem, which the plan also named, is not built. No tier has
   been given to it.
+
+## Note, 26 December 2026: the order of Home, and what counts as used
+
+`ADR-064-the-light-is-for-every-tool.md` puts "If things are bad right now" directly under
+the five sentences, above the tools, so that it stays where it is however many are kept.
+A tool counts as used once something is held in it or it has been started, and not
+because it was put on Home; one that somebody took off is not put back by being used.

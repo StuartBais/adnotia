@@ -19,7 +19,8 @@ export const T = {
   timerStopped: 'Timer stopped',
   /** The capsule's word for the same thing: a session the app closed itself (answer 16). */
   stopped: 'Stopped',
-  focus: 'Focus',
+  /** The way into Focus, the layer: what it does, in the words phones use for it. */
+  focus: 'Full screen',
   note: 'Note',
   afterThis: 'After this:',
   stepDone: 'Step done',
@@ -39,10 +40,11 @@ export const T = {
   bookedNow: 'Booked now',
   nothingElsePlanned: 'Nothing else planned for today',
   nothingPlanned: 'Nothing planned for today',
-  inboxHelp: 'Anything without a date is in the inbox.',
-  /** With nothing in the inbox either, there is nothing to open (ADR-059). */
+  /** Today is empty and something was written down with no date: three of them. */
+  wroteDown: 'What you wrote down',
+  seeAll: 'See all',
+  /** With nothing written down either, there is nothing to pick from (ADR-059). */
   writeFirst: 'Write down one thing to do today, however small.',
-  openInbox: 'Open the inbox',
 
   // The drawer and the Next line.
   restOfToday: 'Rest of today',
@@ -56,10 +58,12 @@ export const T = {
 
   // The six-second lines after a tap (SPEC 9.8).
   started: 'Started',
-  savedToInbox: 'Saved to the inbox',
-  // Undrawn: SPEC 5.5 draws Save to the inbox only. Today's words follow its
+  savedToTasks: 'Saved in Tasks',
+  // Undrawn: SPEC 5.5 draws a Save with no date only. Today's words follow its
   // helper line, "Goes on today's list, anytime." A proposal.
   savedToToday: "Saved to today's list",
+  /** After the "Today" button on a row with no date. */
+  onToday: "On today's list",
   resumed: 'Resumed',
   // Undrawn word for word: answer 11 gives Delete its Undo and no wording; SPEC
   // 9.8's table has "Deleted" over the task's title. A proposal.
@@ -69,18 +73,19 @@ export const T = {
   capture: 'Write it down',
   close: 'Close',
   placeholder: "What's on your mind?",
-  helpInbox: 'Goes to the inbox with no date. Plan it later if you like.',
+  helpNoDate: 'Kept in Tasks. It can wait there.',
   helpToday: "Goes on today's list, anytime.",
-  /** The Inbox or Today switch's name, as the board names it. */
+  /** The No date or Today switch's name, as the board names it. */
   whereItGoes: 'Where it goes',
-  inbox: 'Inbox',
+  /** What has no date: one word for it, on the tab, the switch and a task's own page. */
+  noDate: 'No date',
   today: 'Today',
   save: 'Save',
 
   // Places.
   tasks: 'Tasks',
   comingUp: 'Coming up',
-  inboxWaits: 'Anything with no date waits here.',
+  noDateWaits: 'Anything with no date waits here.',
   routines: 'Routines',
   newRoutine: 'New routine',
   ranToday: 'Ran today',
@@ -95,7 +100,6 @@ export const T = {
   comingUpHelp: 'Anything with a date after today waits here.',
   doneHelp: 'What got done, the newest first.',
   tomorrow: 'Tomorrow',
-  noDate: 'No date',
 
   // A task's page (SPEC 5.3 and 5.8). "Not done after all", the done page's
   // line and "estimate" after the minutes follow the plan (G12); undrawn.
@@ -108,7 +112,6 @@ export const T = {
 
   // The sheets a task's page raises (SPEC 12; plan section 11).
   when: 'When',
-  whenNone: 'No date (inbox)',
   whenToday: 'Today, anytime',
   whenAt: 'Today at a time',
   whenTomorrow: 'Tomorrow',
@@ -126,11 +129,10 @@ export const T = {
 
 /** Hints, read after a control's name (SPEC 11). */
 export const HINT = {
-  opensFocus: 'Opens focus.',
-  capture: 'Goes to the inbox.',
+  opensFocus: 'Opens full screen.',
+  capture: 'Kept in Tasks.',
   timerKeepsRunning: 'The timer keeps running.',
   showsRestOfToday: 'Shows the rest of today.',
-  opensNewest: 'Opens at the newest items.',
   me: 'Settings and help.',
   meKeepsDraft: 'Keeps your draft.',
 } as const;
@@ -144,9 +146,6 @@ export const SAY = {
   addFive: 'Add 5 minutes',
   hide: 'Hide the rest of today',
   handleHalf: 'Rest of today',
-  openInbox: 'Open the inbox',
-  inboxEmpty: 'Write something down. It waits in the inbox until you pick it.',
-  writeDown: 'Write one down',
   startInstead: 'Start this instead',
   timeLeft: 'Time left',
   me: 'Me',
@@ -169,9 +168,9 @@ export const say = {
   undoStart: (title: string) => `Undo start: ${title}`,
   undoStartInstead: (kept: string) => `Undo: go back to ${kept}`,
   undoSave: (text: string, to: 'inbox' | 'today' = 'inbox') =>
-    to === 'inbox'
-      ? `Undo: remove ${text} from the inbox`
-      : `Undo: remove ${text} from today's list`,
+    to === 'inbox' ? `Undo: remove ${text} from Tasks` : `Undo: remove ${text} from today's list`,
+  /** The "Today" button on a row with no date. */
+  planToday: (title: string) => `Today: ${title}`,
   undoResume: (title: string) => `Undo resume: ${title}`,
   undoSetAside: (title: string) => `Undo set aside: ${title}`,
   /** Undrawn: follows the others. A proposal. */
@@ -204,8 +203,6 @@ export const say = {
       .join(', '),
   /** A row in Tasks that is the present: "Now: Write the school email". */
   presentRow: (lead: string, title: string) => `${lead}: ${title}`,
-  /** The note field on a running task's page. */
-  noteField: (note: string) => `Note: ${note}`,
   /** The confirm before Delete. Undrawn: a proposal. */
   deleteQuestion: (title: string) => `Delete ${title}?`,
   /** The bar read alone: the meter's value. */
@@ -215,9 +212,10 @@ export const say = {
 
 /** What the live region says, in order (SPEC 11 "Announcements"). */
 export const ANNOUNCE = {
-  saved: 'Saved to inbox',
+  saved: 'Saved in Tasks',
   /** Undrawn, as T.savedToToday: a proposal. */
   savedToday: "Saved to today's list",
+  onToday: (title: string) => `On today's list: ${title}`,
   paused: 'Paused',
   undone: 'Undone',
   /** "Undone. Now: Write the question": what Undo took back, then what is now the case. */
@@ -233,11 +231,30 @@ export const ANNOUNCE = {
   now: (step: string) => `Now: ${step}`,
 } as const;
 
-/** The sentence under "Start this instead" (SPEC 5.3). */
-export function startInsteadSentence(title: string, step: number | undefined): string {
-  return step === undefined
-    ? `Starting this stops the timer on ${title}.`
-    : `Starting this stops the timer on ${title}. It keeps its place at step ${step}.`;
+/** The sentence under "Start this instead" (SPEC 5.3), or over Resume. */
+export function startInsteadSentence(
+  title: string,
+  step: number | undefined,
+  resume = false,
+): string {
+  const stops = `${resume ? 'Resuming' : 'Starting'} this stops the timer on ${title}.`;
+  return step === undefined ? stops : `${stops} It keeps its place at step ${step}.`;
+}
+
+/**
+ * What starting a task does to the Focus timer's clock or a practice's, which cannot
+ * run beside it: said by Start, or by Resume where the task is paused, before it is tapped.
+ */
+export function startEnds(
+  clock: { tool: 'timer' | 'mindfulness'; rest?: true; what?: string },
+  resume = false,
+): string {
+  const doing = resume ? 'Resuming' : 'Starting';
+  if (clock.tool === 'mindfulness') return `${doing} this ends the practice.`;
+  if (clock.rest) return `${doing} this ends the break.`;
+  return clock.what === undefined
+    ? `${doing} this stops the Focus timer.`
+    : startInsteadSentence(clock.what, undefined, resume);
 }
 
 /** The six-second line after "Start this instead": "Write the school email at step 2". */
@@ -279,7 +296,7 @@ export interface SpokenNow {
 
 const leadOf = (now: SpokenNow): string => now.lead ?? (now.paused ? T.paused : T.now);
 
-/** The clock in words: "18 of 25 minutes left, ends 10:23", "27 minutes so far, estimate 25". */
+/** The clock in words: "18 of 25 minutes left, ends 10:23", "27 minutes so far, estimate 25 minutes". */
 export function minutesSpoken(minutes: SpokenMinutes): string {
   switch (minutes.kind) {
     case 'left': {
@@ -287,7 +304,7 @@ export function minutesSpoken(minutes: SpokenMinutes): string {
       return minutes.endsAt === undefined ? left : `${left}, ends ${clock24(minutes.endsAt)}`;
     }
     case 'over':
-      return `${durationSpoken(minutes.soFar)} so far, estimate ${minutes.estimate}`;
+      return `${durationSpoken(minutes.soFar)} so far, estimate ${durationSpoken(minutes.estimate)}`;
     case 'countUp':
       return `${durationSpoken(minutes.soFar)} so far`;
   }
@@ -324,16 +341,16 @@ export function capsuleLabel(now: SpokenNow): string {
 }
 
 /**
- * Focus's context line, a heading: "Focus, Write the school email, step 2 of
- * 3". Paused, the lead stands where Focus does, as it is drawn (answer 17):
- * "Paused, Write the school email, step 2 of 3".
+ * Focus's context line, a heading: "Now, Write the school email, step 2 of 3".
+ * Paused, "Paused" stands where Now does, as it does on Today and in the
+ * capsule (answer 17): "Paused, Write the school email, step 2 of 3".
  */
 export function focusContextLabel(
   title: string,
   position: { number: number; count: number } | undefined,
   lead?: string,
 ) {
-  const head = lead ?? T.focus;
+  const head = lead ?? T.now;
   return position
     ? `${head}, ${title}, step ${position.number} of ${position.count}`
     : `${head}, ${title}`;
@@ -431,11 +448,14 @@ export const HOME = {
     sleep: { say: 'I’m not sleeping well', line: 'Write down how the nights go' },
   },
   yours: 'Your tools',
-  none: 'The tools you use are kept here.',
-  change: 'Change what is here',
+  none: 'Tools you use appear here. You can also choose them.',
+  change: 'Choose',
+  /** For a screen reader, which hears it away from its heading. */
+  changeSpoken: 'Choose your tools',
+  childLine: 'Notes, routines, and a star chart',
   kept: 'What is on Home',
   keptHelp:
-    'Using a tool puts it here. Take one off and everything you wrote in it stays, in Tools.',
+    'Using a tool puts it here. Take one off and it stays off, with everything you wrote in it still in Tools.',
 } as const;
 
 /** The tools, by name, wherever they are listed (ADR-058). */
@@ -451,7 +471,7 @@ export const TOOLS = {
   tasksHow: [
     'Write down one thing for today.',
     'Start it. It stays in sight until you are done.',
-    'Anything else on your mind can wait in the inbox.',
+    'Anything else on your mind can wait, with no date.',
   ],
   tasksWrite: 'Write one down',
   tasksOpen: 'Have a look first',
@@ -483,33 +503,39 @@ export const TOOLS = {
   /** On a tool's "⋯": what turning it off is, now that every tool is always there. */
   takeOff: 'Take it off Home',
   takeOffLine: 'Everything you wrote in it stays, in Tools.',
+  takeOffEmpty: 'It stays in Tools.',
   takenOff: 'Taken off Home',
   putOn: 'Put it on Home',
+  isOn: 'On Home',
   putOnLine: 'What you wrote in it is still here.',
   /** Said where a tool has been given no tier. */
   noTier: 'Nobody has yet looked at how good the evidence for this is, for adults with ADHD.',
 } as const;
 
-/** The clock of the Focus timer or a practice, wherever it shows (ADR-058). */
+/** What is running, wherever it shows (ADR-058): a clock's words, and a routine's. */
 export const CLOCK = {
   rest: 'Break',
+  restOver: 'The break is over',
   left: (n: number) => `${n} min left`,
   up: 'Time is up',
   running: (name: string, left: number, at: Date) =>
     `Now: ${name}. ${left === 1 ? '1 minute' : `${left} minutes`} left, ends ${clock24(at)}.`,
   over: (name: string) => `${name}. Time is up.`,
+  /** "Step 2 of 4". */
+  at: (n: number, of: number) => `Step ${n} of ${of}`,
+  routine: (step: string, at: string, title: string) => `Now: ${step}. ${at} of ${title}.`,
 } as const;
 
 /** What Family's pages are called, for a back pill and a page that is on its way. */
 export const FAMILY_NAMES = {
   newChild: 'Add a child',
   notes: 'What we have noticed',
-  sheet: 'For the appointment',
+  sheet: 'Your notes on one sheet',
   routines: 'Routines',
   schedule: 'Print the schedule',
   pair: 'First and then',
   chart: 'Star chart',
-  before: 'Before a form',
+  before: 'Asking for an assessment',
   about: 'About these tools',
 } as const;
 

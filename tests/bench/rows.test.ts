@@ -2,7 +2,18 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import * as model from '../../src/domains/tasks';
-import { controls, mount, nameOf, press, pressTab, unmount, type Mounted, toTasks } from './mount';
+import {
+  controls,
+  mount,
+  nameOf,
+  press,
+  pressTab,
+  settle,
+  stateOf,
+  unmount,
+  type Mounted,
+  toTasks,
+} from './mount';
 
 // A row with a tick is two controls, and the row's name comes first: it is
 // read, and reached by Tab, before its ring (design/lantern/SPEC.md section
@@ -20,10 +31,16 @@ const rows = (m: Mounted, within: string): string[][] =>
     .filter((row) => !row.closest('[inert], [hidden]'))
     .map((row) => controls(row).map((control) => control.className));
 
-function expectRowFirst(found: string[][], tick: 'ring' | 'disc' | 'either' = 'ring'): void {
+/** A row, its ring or its disc, and, where it has no date, what gives it today's. */
+function expectRowFirst(
+  found: string[][],
+  tick: 'ring' | 'disc' | 'either' = 'ring',
+  then: string[] = [],
+): void {
   expect(found.length).toBeGreaterThan(0);
   for (const row of found) {
-    expect(row).toHaveLength(2);
+    expect(row).toHaveLength(2 + then.length);
+    expect(row.slice(2)).toEqual(then);
     expect(row[0]).toBe('rowbtn');
     if (tick === 'either') expect(['ring', 'disc']).toContain(row[1]);
     else expect(row[1]).toBe(tick);
@@ -63,12 +80,36 @@ describe('a row is read before its ring', () => {
       };
     });
     toTasks(m.container);
-    for (const list of ['Inbox', 'Today', 'Coming up']) {
+    for (const list of ['No date', 'Today', 'Coming up']) {
       pressTab(m.container, list);
-      expectRowFirst(rows(m, '.screen'));
+      const then = list === 'No date' ? ['pill ash p44 today'] : [];
+      expectRowFirst(rows(m, '.screen'), 'ring', then);
     }
     pressTab(m.container, 'Done');
     expectRowFirst(rows(m, '.screen'), 'disc');
+  });
+
+  it('and Today on one after another by keys goes from row to row, and never to the handle', async () => {
+    const m = await mount(TUE_1005, 'empty', (state, now) => ({
+      ...state,
+      tasks: ['One', 'Two', 'Three', 'Four'].reduce(
+        (tasks, title) => model.capture(tasks, title, now),
+        state.tasks,
+      ),
+    }));
+    toTasks(m.container);
+    pressTab(m.container, 'No date');
+    const first = m.container.querySelector<HTMLElement>('.rrow .today')!;
+    first.focus();
+    const went: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      went.push(nameOf(document.activeElement!));
+      (document.activeElement as HTMLElement).click();
+      settle(m);
+    }
+    expect(went).toEqual(['Today: Four', 'Today: Three', 'Today: Two', 'Today: One']);
+    expect(stateOf(m).tasks.every((task) => task.when.kind === 'anytime')).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it('with the ring still drawn at the left, placed by the stylesheet', () => {

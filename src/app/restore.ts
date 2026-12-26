@@ -5,27 +5,18 @@ import * as model from '../domains/tasks';
 import type { AdnotiaDocument } from '../kernel/store';
 import { apart, held } from './held';
 import { migrateApp, openSession, OPEN_TOOLS, type AppDomains, type OpenTool } from './state';
+import { has, holds } from './tools';
 
-/** Whether anything has been written in a tool. */
-export function holds(state: AppDomains, id: OpenTool): boolean {
-  if (id === 'family') return state.children !== undefined;
-  if (id === 'tasks') return state.tasks.length > 0;
-  if (id === 'routines') return state.routines.routines.length > 0;
-  if (id === 'plans') return (state.plans?.length ?? 0) > 0;
-  const log = state[id];
-  if (log === undefined) return false;
-  // Preparation keeps its notes on childhood beside its days.
-  const { days, ...rest } = log as { days?: Record<string, unknown> };
-  return (
-    Object.keys(days ?? {}).length > 0 ||
-    Object.values(rest).some((value) => typeof value === 'string' && value !== '')
-  );
-}
+/** The tools named in either list, in the one order. The file's may not be a list at all. */
+const inEither = (ours: readonly OpenTool[] | undefined, theirs: unknown): OpenTool[] =>
+  OPEN_TOOLS.filter((id) => ours?.includes(id) || (Array.isArray(theirs) && theirs.includes(id)));
 
 /**
  * The merged document, as the app opens it. This device keeps its display,
  * its lock, its place, any clock running and any words half typed; Home has the tools
- * of both. A file from the first build says which tools it had by what is in them.
+ * of both. A tool taken off Home on either stays off, unless it is on Home here, and one
+ * used on either has been used. A file from the first build says which tools it had by
+ * what is in them.
  */
 export function restored(
   live: AppDomains,
@@ -36,17 +27,21 @@ export function restored(
   const domains = held(merged);
   const theirs = file.domains['bench'] as Partial<AppDomains['bench']> | undefined;
   const from = held(file);
-  const tools: readonly unknown[] = [
-    ...(live.bench.tools ?? []),
-    ...(theirs?.tools ?? OPEN_TOOLS.filter((id) => holds(from, id))),
-  ];
+  const off = inEither(live.bench.off, theirs?.off).filter((id) => !has(live, id));
+  const used = inEither(live.bench.used, theirs?.used);
+  const tools = inEither(
+    live.bench.tools,
+    theirs?.tools ?? OPEN_TOOLS.filter((id) => holds(from, id)),
+  );
   const medication =
     live.bench.medicationOn === true ||
     (theirs ? theirs.medicationOn === true : file.kernel.enabledModules.includes('medication'));
   const bench: AppDomains['bench'] = {
     ...(theirs?.logCover === undefined ? {} : { logCover: theirs.logCover }),
     ...live.bench,
-    tools: OPEN_TOOLS.filter((id) => tools.includes(id)),
+    tools: tools.filter((id) => !off.includes(id)),
+    ...(off.length === 0 ? {} : { off }),
+    ...(used.length === 0 ? {} : { used }),
     ...(medication ? { medicationOn: true } : {}),
   };
   // A task being worked on here goes on being. One that was running when the file was

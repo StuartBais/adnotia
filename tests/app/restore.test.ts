@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { restored } from '../../src/app/restore';
 import { backupLineDue, lockDue, type Safe } from '../../src/app/safe';
 import { migrateApp, type AppDomains } from '../../src/app/state';
+import { has, use } from '../../src/app/tools';
 import { loadScenario } from '../../src/bench/scenario';
 import { mergeDocuments } from '../../src/kernel/backup';
 import { createDocument, type AdnotiaDocument } from '../../src/kernel/store';
@@ -19,6 +20,8 @@ function restore(live: AppDomains, file: AdnotiaDocument): AppDomains {
 }
 const running = (state: AppDomains) =>
   state.tasks.filter((task) => task.sessions.some((session) => session.stop === undefined));
+
+type Tools = Pick<AppDomains['bench'], 'tools' | 'off' | 'used'>;
 
 describe('what a restore leaves as it was (ADR-060)', () => {
   it('keeps this phone’s display and its lock, and has the tools of both', () => {
@@ -41,6 +44,40 @@ describe('what a restore leaves as it was (ADR-060)', () => {
     expect([...bench.tools!].sort()).toEqual(['plans', 'sleep', 'tasks']);
     expect(bench.medicationOn).toBe(true);
     expect(tasks).toHaveLength(theirs.tasks.length);
+  });
+
+  it('keeps off Home what was taken off on either, unless it is on Home here', () => {
+    const tools = (live: Tools, theirs: Tools): Tools => {
+      const file = holding({ ...empty(), bench: { ...empty().bench, ...theirs } });
+      const { bench } = restore({ ...empty(), bench: { ...empty().bench, ...live } }, file);
+      return Object.fromEntries(
+        (['tools', 'off', 'used'] as const).filter((key) => key in bench).map((k) => [k, bench[k]]),
+      );
+    };
+    const theirs: Tools = { tools: ['timer'], off: ['sleep'], used: ['timer', 'sleep'] };
+    // On a new phone it is all as it was on the old one.
+    expect(tools({}, theirs)).toEqual(theirs);
+    // On one in use, what is on Home here stays there, and both have been used.
+    expect(tools({ tools: ['sleep'], used: ['sleep'] }, theirs)).toEqual({
+      tools: ['timer', 'sleep'],
+      used: ['timer', 'sleep'],
+    });
+    expect(tools({ tools: ['plans'], off: ['timer'], used: ['timer', 'plans'] }, theirs)).toEqual({
+      tools: ['plans'],
+      off: ['timer', 'sleep'],
+      used: ['timer', 'plans', 'sleep'],
+    });
+    // A file made before any of this was kept, or with something else in its place.
+    expect(tools({}, { tools: ['timer'] })).toEqual({ tools: ['timer'] });
+    expect(tools({ tools: [] }, { tools: [], off: 'sleep', used: {} } as unknown as Tools)).toEqual(
+      { tools: [] },
+    );
+  });
+
+  it('does not put a tool back on Home by using it, where that was so on the old phone', () => {
+    const old = { ...empty(), bench: { ...empty().bench, tools: [], off: ['sleep'] as const } };
+    const after = use(restore(empty(), holding(old)), 'sleep');
+    expect(has(after, 'sleep')).toBe(false);
   });
 
   it('goes on with a task being worked on here, and starts none that was running in the file', () => {

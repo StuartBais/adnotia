@@ -2,11 +2,21 @@
 // anything in them, and what an answer changes. Pure, as actions.ts is. Each tool
 // says which domain is its own, and reads and writes no other.
 
-import { hoursBetween, sortIsoDates, compareIsoDates, type IsoDate } from '../kernel/dates';
+import {
+  compareIsoDates,
+  formatClockTime,
+  formatDuration,
+  hoursBetween,
+  isClockTime,
+  parseIsoDate,
+  previousDay,
+  sortIsoDates,
+  type IsoDate,
+} from '../kernel/dates';
 import type { DayLog } from '../kernel/store/domains';
 import type { Changed, Undo } from './actions';
 import type { AppDomains } from './state';
-import { LOG } from './log-words';
+import { LOG, SLEEP } from './log-words';
 
 /** A day: whatever its tool asks about, and when it was begun. */
 export interface DayRecord {
@@ -27,6 +37,13 @@ export function filled(value: unknown): boolean {
 export const mayOpen = (date: IsoDate, today: IsoDate): boolean =>
   compareIsoDates(date, today) <= 0;
 
+const weekday = (date: IsoDate): string =>
+  parseIsoDate(date).toLocaleDateString('en-GB', { weekday: 'long' });
+
+/** "Sunday night into Monday": the night that ended on this day. */
+export const nightName = (date: IsoDate): string =>
+  SLEEP.night(weekday(previousDay(date)), weekday(date));
+
 /**
  * Hours follow from the two times until the person types their own; which it is
  * is kept in `_derived` (ADR-014). A typed figure taken away again goes back to
@@ -42,7 +59,44 @@ function withHours(day: DayRecord, typed: boolean): DayRecord {
   return hours === '' ? bare : { ...bare, hours, _derived: { hours } };
 }
 
+/** The hours the person gave, or nothing where they only follow from the two times. */
+export const typedHours = (day: DayRecord): string =>
+  filled(day['hours']) &&
+  day['hours'] !== (day['_derived'] as { hours?: string } | undefined)?.hours
+    ? String(day['hours'])
+    : '';
+
+/**
+ * What a night's two times do not say between them: the one that is there while the
+ * other is missing, and the hours asleep where the person gave them. Hours that were
+ * worked out are left off, being the time between the two again, rounded.
+ */
+export function nightNotes(day: DayRecord): string[] {
+  const { bed, wake } = day;
+  const notes: string[] = [];
+  if (isClockTime(bed) && !isClockTime(wake)) notes.push(LOG.answers.bed(formatClockTime(bed)));
+  if (isClockTime(wake) && !isClockTime(bed)) notes.push(LOG.answers.wake(formatClockTime(wake)));
+  const given = typedHours(day);
+  if (given !== '') {
+    const minutes = Math.round(Number(given) * 60);
+    notes.push(LOG.asleep(Number.isFinite(minutes) ? formatDuration(minutes) : `${given}h`));
+  }
+  return notes;
+}
+
 const NIGHT = ['bed', 'wake', 'hours'];
+
+/** What was answered, or what was tapped away, in words. */
+export type Said = string | { gone: string };
+
+/** The notice for an answer: its two lines, and the name of its Undo. */
+export function noticeOf(said: Said): { lines: Undo['lines']; name: string } {
+  const answer = typeof said === 'string' ? said : said.gone;
+  return {
+    lines: { line1: typeof said === 'string' ? LOG.savedLine : LOG.takenBack, line2: answer },
+    name: LOG.undo(answer),
+  };
+}
 
 export interface DayRules<D extends DayRecord> {
   dayOf: (state: AppDomains, date: IsoDate) => D;
@@ -52,7 +106,7 @@ export interface DayRules<D extends DayRecord> {
     state: AppDomains,
     date: IsoDate,
     change: Readonly<Partial<D>>,
-    label: string,
+    said: Said,
     now: Date,
     since?: AppDomains,
   ) => Changed;
@@ -126,18 +180,17 @@ export function dayRules<D extends DayRecord>(
         .reverse(),
 
     /**
-     * An answer, saved as it is made, with six seconds to take it back. `label` is
-     * the question. `since` is the state to go back to when several changes are one
+     * An answer, saved as it is made, with six seconds to take it back. `said` is the
+     * answer in words, for the notice. `since` is the state to go back to when several changes are one
      * act: the wheels of a time picker report each stop.
      */
-    answer(state, date, change, label, now, since = state) {
+    answer(state, date, change, said, now, since = state) {
       const day = answered(state, date, change, now);
       return {
         state: withDay(state, date, day),
         announce: LOG.saved,
         undo: {
-          lines: { line1: LOG.savedLine, line2: label },
-          name: LOG.undo(label),
+          ...noticeOf(said),
           inverse: backTo(date, daysOf(since)[date], day),
           about: [],
           log: true,

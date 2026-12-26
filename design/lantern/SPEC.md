@@ -21,6 +21,41 @@ A builder can draw the board from this document alone.
 
 **Changed, 23 December 2026** (ADR-058). The tabs are Home, Tools and Learn. What this document calls Today is the Tasks tool's own page, with "All tasks" in its header for what was the Tasks tab, and that button is counted as frame. The drawer and capture's disc are on the Tasks tool's pages and in Focus, and nowhere else; an Undo still raises the drawer's Next line for its six seconds on any page. Everything else here, the lantern, Focus, the drawer, capture, a task's page and its sheets, is as written, inside Tasks.
 
+**Changed, 26 December 2026** (ADR-064). The look of this document now holds outside Tasks too, where it had been plainer. Not drawn first; built from the parts here.
+
+- **What is running is lit.** The page of a running Focus timer, practice or routine is charcoal on either background, with the falloff of section 7 centred at (170, 300). It has the tool's glyph (20) and name in ash 15/20 at 600 where a page title would be, then the block: "Now" (and "step 2 of 4"), the words at the step's 40/46, the bar at 342 × 10 where there is a length, the minutes at 22/28 in terracotta with "ends 10:23" in ash, and the buttons. A practice has its steps under the minutes, in 20/28.
+- **The light also stands behind Home,** centred at (170, 170), and behind a tool's opening question, at (170, 300), on charcoal. Never behind records, reading, settings, or on white.
+- **Outside Tasks the tab bar is charcoal,** with the current tab on ash-20 in white and the others in ash. On a white background, and in Tasks, it is stone as 9.11 draws it.
+- **Outside Tasks an Undo is a card,** not the drawer's Next line: stone, 68 tall, 12 in from each side and 10 above the tabs, radius 24, with what was done over the answer it was, and Undo. What is running stands 8 above it. It has no grabber and cannot be pulled.
+- **What is tapped or typed in is filled:** ash-20 on charcoal, stone on white, no ring. A chosen chip has a check at its left and a 1.5 edge in white (charcoal on white), over ash-30, and its width does not change. Pressed is ash-30.
+- **A page that asks** has its first question at 22/28 at 650, later ones at 17/22 at 600, 24 between questions and 8 from a question to its answers.
+- **Home** is as section 12's note says, with these changes: the five are rows with a 40 pt round glyph, 60 tall with their small line until a tool is kept, and 50 tall without it after, under the question at 24/30; "If things are bad right now" is directly under them; "Your tools" always has "Choose"; a card is 56 tall, its glyph left of its name.
+
+**Changed again, 26 December 2026** (ADR-064, the behaviour that came with that look). Where a section below disagrees, this note is what the app does.
+
+- **Names.** "Focus", the layer, is "Full screen" wherever it is read or heard. "Inbox" is "No date" for the list and the switch, and "Saved in Tasks" for the line after saving. Minutes always carry their unit: "of 25 min", "estimate 25 min" (4, 5.1, 5.4, 5.5, 5.6, 5.7c, 8, 9.6, 9.8, 11).
+- **No estimate, no bar** (4, 9.2). The capsule's two lines close up in the middle.
+- **5.1, a timer, practice or routine while a task is planned.** "Now Make tea · 8 min left" stands where "Nothing running" was. Start says under it what it stops. Undo of that Start runs the clock on from when it began.
+- **5.3 and 5.8, a task's own page.** When it is what runs, Step done and Pause are on the dock line in Today's places, and "Full screen" is a pill under the minutes. The note is read there and changed under "⋯".
+- **5.5, capture.** The field grows to four lines, or three on a screen under 600 tall, and line breaks become spaces. From "My head is full" the sheet stays open after Save, with the last three things listed newest first and Undo on the newest. Its Close is "Done". The disc no longer grows into the sheet.
+- **5.6, the lists.** "No date" shows what was written today first, then what once had a day, then the rest, each the newest first, and opens at its top. Each row has "Today". Titles take two lines. The header has "⋯".
+- **5.7 and 5.7b, nothing on today.** The page is headed "What you wrote down", over the first three, each with a tick and "Today", then "See all" where there are more. Only with nothing written down does it say "Nothing planned for today".
+- **The bar at the foot** (4, 9.3). One at a time, in this order: a timer or a practice, a task that is running, a routine, a task that is paused. A routine's is "Now" and the step over "Step 3 of 4 · Leaving the house", with no track. It is not shown on its own page, nor on the crisis page.
+- **9.8, the line after a tap.** Outside Tasks its second line names the answer and may take two lines. The last step's says "Done" over the task's title. After Undo, focus lands on the page's title outside Tasks and on the handle in Tasks.
+- **9.9 and 10, sheets.** With motion on a sheet rises whole and opaque from under the foot of the screen. Pulled, it goes on from the finger at its speed, or springs back from there. A field in any sheet lifts it above the keyboard, and the button at its foot stays in view.
+- **9.10, header.** Me has a back pill naming what it was opened over, and "Me" is a page title under it. The crisis page names Home when it was opened there; under Me it reads "Back", spoken "Back to Me".
+- **9.11 and 10, tabs.** They change at once on both motion paths; only the light behind the page fades, over 150 ms. A tab that is tapped again takes its page to the top. This replaces the fade of answer 30, and is provisional until it is tried on a phone.
+- **Back returns to the same place** in the page, with the same rows open (12). A page opened afresh starts at its top.
+- **New parts.** The plan card (stone on white, ash-20 on charcoal, radius 20). The ending: a page title, "Stopped" where it was stopped before its end, one line, "Back to Home", and a quiet "Again". A practice stopped before its end goes back to its own page, and has none. Chips that fill a box, one line each. A follow-up under the line its chip is on, inset behind a rail. A crisis line with a number: one row to ring, 64 or taller, radius 18, the number at 22/28 at 700 on its right.
+- **Room at the foot of a page.** Outside Tasks a page always keeps the card's room under its last line, 100 at ordinary text, whether or not the card is there, so nothing moves when it goes. The card comes and goes at once on both motion paths.
+- **A clock at 04:00** (5.7, answer 4). With the app open and untouched, the Focus timer and a practice go on counting and say once that their time is up. The rest of the screen, a running task's minutes included, is held until the next touch, as it was.
+- **At larger text** (ADR-062). Undo stands beside "Saved" and the answer has the whole width under them. The running timer's name in Tasks, the lines on a task's own page and a long date take a second line. A long word breaks at the end of its line and is never cut off.
+- **Home's cards** stand in two columns where a name fits in two, and in one where it does not: at 320 wide, and on wider screens at larger text.
+- **The Focus timer's page** has its question, the lengths, Start, the line on sound and what Start would stop, and under those the tasks and what was timed before.
+- **5.4, Full screen.** Over a paused task with a timer or a practice running, what Resume would stop stands under the step, in place of "After this". On a screen under 740 tall the step keeps its lines and scrolls in its own place, and the note comes after the minutes.
+- **5.5 and 5.7, where there is little room.** Capture lists as many of the last three things saved as stand whole over the keyboard, and never part of one. The first item of the day scrolls, at every text size, where its words and Start do not fit.
+- **5.4 and 5.7c, a task running or paused in Tasks.** Where it would stand up behind the header it gives way as it does under 600 tall: the note goes, the gaps close, the words under a running timer are 28/34, and then it scrolls in the room there is. Beside Set aside, "of 25 min" is left out whole where there is no room for it.
+
 ---
 
 ## 1. The idea
@@ -1038,13 +1073,13 @@ Lantern's tokens are kept. Ratios were measured with the WCAG 2.x formula.
 |---|---|---|---|---|
 | `charcoal` | #222624 | white 15.3, ash 6.9, terracotta 6.3 | The present: Today's canvas, Focus, the running task's own page, the capsule, the Live Activity. Text and glyphs on every light surface. The plus of the capture disc. On white places, only the things that make or mark the present: the plain "Start" pill when nothing runs, and the "Now" tag. The ground of the places (3a, 6a, 9) | A decorative panel or card. A button on a white page that is not the present, such as "Start this instead" while something runs |
 | `white` | #FFFFFF | charcoal 15.3 | Primary text on charcoal. The primary pill on charcoal (Step done, Start, Focus, and Resume when paused). The ground of the places in the white look, which is not taken (3b, 6b). Fields in sheets. The current tab's lozenge and a selected segment's thumb on light | Text on terracotta (2.4). Text on any light ground |
-| `ash` | #A9AFAB | — | Secondary text, glyphs, rings, the bar's end cap and the paused bar on charcoal (6.9). The outline of a used-up bar track. Duration tracks on charcoal. Text on the lifted capsule (5.1) and on ash-8 (5.9). Text in the Island (9.4 on black) | Stone (1.9), white (2.2), ash-20 (4.6), terracotta (1.1) |
+| `ash` | #A9AFAB | — | Secondary text, glyphs, rings, the bar's end cap and the paused bar on charcoal (6.9). The outline of a used-up bar track. Duration tracks on charcoal. Text on the lifted capsule (5.1) and on ash-8 (5.9). Text in the Island (9.4 on black) | Stone (1.9), white (2.2), ash-30 (3.7), terracotta (1.1) |
 | `terracotta` | #F28C5E | charcoal 6.3 | On charcoal: the bar's fill, the minutes figure, the Now dot and word. On any surface: the capture disc (charcoal plus and ring) and the Save pill (charcoal text) | Text or glyph on stone (2.1), white (2.4) or sage. Under white text (2.4). On ash-20 (4.3). Any other fill. Any warning |
 | `stone` | #EEF0EC | charcoal 13.4, muted 5.9 | The rest of today: the drawer in every position. Sheets. Switch tracks on white. The when pill | Ash or terracotta text |
 | `sage` | #DFE9E0 | charcoal 12.3, muted 5.4 | The disc behind a done tick, and nothing else | Marking the current tab or a selection (1.1 against stone, 1.2 against white). Large areas |
 | `muted` | #595C5B | — | Secondary text and duration tracks on stone (5.9), white (6.8), the tints (5.1 and 5.8) and sage (5.4) | On charcoal (2.3) |
-| `ash-20` | #3D413F | white 10.4 | Secondary pills on charcoal: Pause, Step done while paused, +5 min, Set aside, Me, "⌄ Today", "‹ Today", "⋯", and "Start this instead" on a charcoal page. The selected thumb of a switch on charcoal | Ash text (4.6). Terracotta (4.3) |
-| `ash-30` | #4B4F4D | — | The bar's track on charcoal. Terracotta against it is 3.4. The bare track against charcoal is 1.8, which is why the end cap exists | Text |
+| `ash-20` | #3D413F | white 10.4, ash 4.6 | Secondary pills on charcoal: Pause, Step done while paused, +5 min, Set aside, Me, "⌄ Today", "‹ Today", "⋯", and "Start this instead" on a charcoal page. The selected thumb of a switch on charcoal. Outside Tasks, everything typed in, chosen or opened: fields, chips, tool cards (ADR-064) | Terracotta (4.3). Ash text in Tasks |
+| `ash-30` | #4B4F4D | white 8.3 | The bar's track on charcoal. Outside Tasks, what is chosen or pressed, with a white edge (ADR-064). Terracotta against it is 3.4. The bare track against charcoal is 1.8, which is why the end cap exists | Ash text (3.7) |
 | `ash-8` | #2D312F | white 13.2, ash 5.9, terracotta 5.5 | The note field on the running task's page. The track of a switch on charcoal | The capsule (draft 3's lift, 1.16 against the canvas, was too weak) |
 | `ash-15` | #363B38 (ash 15% over charcoal) | white 11.4, ash 5.1, terracotta 4.7 | The lifted capsule's fill on a charcoal place, 1.34 against the canvas | Any other surface: terracotta on it is the closest pair in the app to 4.5 |
 | `ash-edge` | #737875 (ash 60% over charcoal) | — | The lifted capsule's full 1 pt edge, 3.4 against the canvas | Text |
@@ -1441,6 +1476,8 @@ A sheet, while it is open, covers these as it covers everything under it. Outsid
 - Today and Focus have no title: on Today the header row holds the date, and in Focus "Focus" leads the context line in ash at 15/20 and 650 under "⌄ Today". On both the lit step is the page and the one white heading. Draft 4 set "Focus" as a page title at 32, which gave Focus two white headings; draft 3 had four title treatments (Tasks at 28 in the header, a task's page at 32, Focus at 22 inline with its context, and Rest of today at 22 in a lowered header row).
 
 ### 9.11 Tab bar
+
+Three tabs since 23 December 2026, and charcoal outside Tasks since 26 December: see the two notes near the top.
 
 Four equal items, x 16–374 and y 760–812, each 52 tall with a 26 radius and 4 between them. Each item is a 24 pt glyph over a 12/16 label. The bar ends 19 pt above the home indicator and its lozenges stay clear of the display's rounded corners; draft 2's ran 12 pt into the bottom safe area, with the current lozenge 9 pt above the home indicator.
 

@@ -261,6 +261,25 @@ describe('merging rather than replacing', () => {
     expect(log.lastAppointment).toBe('2026-09-02');
   });
 
+  it('takes the times of a day whole, so that one taken late never has two', () => {
+    const day = '2026-09-01';
+    const merged = (live: object, backup: object) => {
+      const [here, there] = [documentWith([day]), documentWith([day])];
+      Object.assign(here.domains.medication!.days![day]!, live);
+      Object.assign(there.domains.medication!.days![day]!, backup);
+      return mergeDocuments(here, there).document.domains.medication!.days![day];
+    };
+    const late = [{ usual: '08:00', at: '10:45' }];
+    const told = { adherence: 'late', times: ['10:45'], late };
+    // A file from before the app asked when has the times and nothing beside them.
+    const old = { adherence: 'late', times: ['08:00'] };
+    expect(merged(told, old)).toMatchObject(old);
+    expect(merged(told, old)).not.toHaveProperty('late');
+    expect(merged(old, told)).toMatchObject(told);
+    // One that says nothing of when leaves what is here.
+    expect(merged(told, { focus: 4 })).toMatchObject({ ...told, focus: 4 });
+  });
+
   it('brings one side’s day notes into the log when only the other has one', () => {
     const noLog = createDocument();
     noLog.kernel.days = {

@@ -92,3 +92,22 @@ export const dropEntry = (
     date,
     entriesOn(state, tool, date).filter((entry) => entry.id !== id),
   );
+
+/**
+ * An entry taken back, as though it had not been made. `before` is the state it was made
+ * in: the first thing ever written in a tool leaves nothing of the tool behind.
+ */
+export function unwrite(
+  state: AppDomains,
+  before: AppDomains,
+  tool: EntryTool,
+  date: IsoDate,
+  id: string,
+): AppDomains {
+  const next = dropEntry(state, tool, date, id);
+  const left = next[tool] ?? {};
+  const more = Object.keys(left).length > 1 || Object.keys(left.days ?? {}).length > 0;
+  if (before[tool] !== undefined || more) return next;
+  const { [tool]: _gone, ...rest } = next;
+  return rest as AppDomains;
+}

@@ -276,7 +276,7 @@ export interface Clock {
   minutes: number;
   /** A break between stretches. */
   rest?: true;
-  /** What the stretch is on, in the person's words. */
+  /** What the stretch is on, in the person's words, or the practice's own name. */
   what?: string;
   /** Which practice. */
   practice?: string;
@@ -295,6 +295,11 @@ export interface AppState {
   away?: { since: string };
   /** Gap G3: ids whose slot passed today, in the order they passed. Day-scoped. */
   passed: string[];
+  /**
+   * Tasks with no date that had one on a day now over. They stand first in what was
+   * written down, and nothing says why. Absent with none.
+   */
+  dated?: readonly string[];
   /** Day-scoped, kept separately for running and idle. */
   drawer: { running: 'folded' | 'open'; idle: 'half' | 'folded' | 'open' };
   ui?: AppUi;
@@ -310,6 +315,10 @@ export interface AppState {
    * puts it there and nothing else does but the person (ADR-058).
    */
   tools?: readonly OpenTool[];
+  /** Those the person took off Home, which using them does not put back (ADR-064). */
+  off?: readonly OpenTool[];
+  /** Those that have been started or written in, whether or not anything is held now. */
+  used?: readonly OpenTool[];
   /** The Focus timer's clock or a practice's, while there is one. */
   clock?: Clock;
   /** The days the clinician's sheet covers. Absent is the last 30. */
@@ -509,7 +518,7 @@ export interface TimeFacts {
   estimateEnd: Date | undefined;
   /** "ends 10:23": the estimate's end while it is not used up. */
   endsAt: Date | undefined;
-  /** The bar: the share left, or with no estimate the hour so far. 0 to 1. */
+  /** The bar: the share left, 1 to 0. With no estimate there is no bar to fill. */
   fill: number;
   /** The same, stepped with the minute figure, for Reduce Motion. */
   fillMinute: number;
@@ -530,8 +539,8 @@ export function timeFacts(task: Task, now: Date): TimeFacts {
       usedUp: false,
       estimateEnd: undefined,
       endsAt: undefined,
-      fill: clamp(worked / 60),
-      fillMinute: clamp(soFar / 60),
+      fill: 0,
+      fillMinute: 0,
     };
   }
 
@@ -559,16 +568,19 @@ export function timeFacts(task: Task, now: Date): TimeFacts {
   };
 }
 
-export type BarState = 'burn' | 'paused' | 'over' | 'countUp';
+export type BarState = 'burn' | 'paused' | 'over';
 
-/** How the bar is drawn (plan section 10, SPEC 9.2). */
+/**
+ * How the bar is drawn (plan section 10, SPEC 9.2). None with no estimate: there is
+ * no length to show the share of, and "7 min so far" says all there is.
+ */
 export function barState(
   paused: boolean,
   facts: TimeFacts,
   byMinute = false,
-): { state: BarState; p: number; frozen: boolean } {
+): { state: BarState; p: number; frozen: boolean } | undefined {
   const p = byMinute ? facts.fillMinute : facts.fill;
-  if (facts.estimate === undefined) return { state: 'countUp', p, frozen: paused };
+  if (facts.estimate === undefined) return undefined;
   if (facts.usedUp) return { state: 'over', p: 0, frozen: paused };
   return paused ? { state: 'paused', p, frozen: true } : { state: 'burn', p, frozen: false };
 }
@@ -983,6 +995,37 @@ export function idleStatus(idle: IdleLantern): string | undefined {
   }
 }
 
+// ---------------------------------------------------------------- what was written down
+
+/**
+ * Everything with no date, for when today is empty. What was written today is first, so
+ * it is there when somebody comes to look for it; then what was planned or started on an
+ * earlier day; then the rest. Each is the newest first. `keep` holds rows ticked since
+ * the page was opened.
+ */
+export function writtenDown(
+  state: AppDomains,
+  now: Date,
+  keep: ReadonlySet<string> = new Set(),
+): Task[] {
+  const today = loggingDay(now);
+  const dated = new Set(state.bench.dated);
+  const place = (task: Task): number => {
+    if (loggingDay(new Date(task.createdAt)) === today) return 0;
+    const begun = task.sessions.some((session) => loggingDay(new Date(session.start)) < today);
+    return begun || dated.has(task.id) ? 1 : 2;
+  };
+  return state.tasks
+    .filter(
+      (task) =>
+        isTop(task) &&
+        task.when.kind === 'none' &&
+        (task.doneAt === undefined || keep.has(task.id)),
+    )
+    .reverse()
+    .sort((a, b) => place(a) - place(b));
+}
+
 // ---------------------------------------------------------------- the capsule
 
 /**
@@ -1209,10 +1252,15 @@ export function dayBoundary(
         : model.unschedule(tasks, id);
   }
 
+  const back = new Set([...(state.bench.dated ?? []), ...past]);
+  const dated = tasks
+    .filter((task) => back.has(task.id) && task.doneAt === undefined && task.when.kind === 'none')
+    .map((task) => task.id);
+
   // A mark made on the new day is about the new day: a forgotten clock closed
   // in the same wake at an estimate that ran out after 04:00 keeps its mark,
   // so "Timer stopped" still applies to it.
-  const { setAside, closedByApp, ui: _ui, ...kept } = state.bench;
+  const { setAside, closedByApp, ui: _ui, dated: _dated, ...kept } = state.bench;
   const onToday = (mark: { at: string } | undefined) =>
     mark !== undefined && loggingDay(new Date(mark.at)) === today;
   return {
@@ -1222,6 +1270,7 @@ export function dayBoundary(
       ...kept,
       ...(onToday(setAside) ? { setAside } : {}),
       ...(onToday(closedByApp) ? { closedByApp } : {}),
+      ...(dated.length > 0 ? { dated } : {}),
       day: today,
       passed: [],
       drawer: { ...DEFAULT_DRAWER },
@@ -1486,6 +1535,8 @@ function readApp(value: unknown): AppState {
     delete (bench['settings'] as Record<string, unknown>)['locks'];
   }
   if (!keptCapture) delete (bench['drafts'] as Record<string, unknown>)['capture'];
+  if (Array.isArray(value['dated'])) bench['dated'] = value['dated'].filter(isText);
+  else delete bench['dated'];
   if (!isMark(value['setAside'])) delete bench['setAside'];
   if (!isMark(value['closedByApp'])) delete bench['closedByApp'];
   const away = value['away'];
@@ -1494,9 +1545,11 @@ function readApp(value: unknown): AppState {
   if (cover !== 'since' && cover !== 'all' && !(isCount(cover) && cover >= 1)) {
     delete bench['logCover'];
   }
-  const tools = value['tools'];
-  if (Array.isArray(tools)) bench['tools'] = OPEN_TOOLS.filter((id) => tools.includes(id));
-  else delete bench['tools'];
+  for (const list of ['tools', 'off', 'used']) {
+    const held = value[list];
+    if (Array.isArray(held)) bench[list] = OPEN_TOOLS.filter((id) => held.includes(id));
+    else delete bench[list];
+  }
   if (!isClock(value['clock'])) delete bench['clock'];
   const ui = readUi(value['ui']);
   if (ui) bench['ui'] = ui;
@@ -1645,7 +1698,9 @@ function readRun(value: unknown): RoutineRun | undefined {
   const ticked = Array.isArray(value['ticked']) ? readList(value['ticked'], readTick) : [];
   if (ticked !== value['ticked']) set['ticked'] = ticked;
   const unfinished = value['finishedAt'] !== undefined && !isMoment(value['finishedAt']);
-  return repaired<RoutineRun>(value, set, unfinished ? ['finishedAt'] : []);
+  const nowhere = value['place'] !== undefined && !isName(value['place']);
+  const drop = [...(unfinished ? ['finishedAt'] : []), ...(nowhere ? ['place'] : [])];
+  return repaired<RoutineRun>(value, set, drop);
 }
 
 /** A list that was never stored is an empty one. Anything else is handed back as it is. */

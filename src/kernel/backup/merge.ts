@@ -325,7 +325,12 @@ function mergeLog(
   const merged = mergeSlice(live, backup, counts) as MedicationLog;
   const days = { ...merged.days };
   for (const [date, record] of Object.entries(live?.days ?? {})) {
-    if (backup.days?.[date] !== undefined) days[date] = { ...record, ...backup.days[date] };
+    const theirs = backup.days?.[date];
+    if (theirs === undefined) continue;
+    const day: Record<string, unknown> = { ...record, ...theirs };
+    // When a late dose was taken goes with the times it was written with (ADR-064).
+    if (theirs['times'] !== undefined && theirs['late'] === undefined) delete day['late'];
+    days[date] = day;
   }
   merged.days = days;
   if (live?.questions !== undefined || backup.questions !== undefined) {

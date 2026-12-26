@@ -21,6 +21,42 @@ waiting on a person.
 
 ### Changed
 
+- Every tool in the prototype has the look Tasks had. What is running is lit, what can be tapped
+  is filled, and each opens on its first question. Tools you have used are kept under "Your
+  tools" on Home, and any tool can be taken off or put back. See ADR-064.
+- Medication: the dose is one number for the whole day, with its unit. Several times a day are
+  kept in order. "Took it late" asks what time, for that day only, and the usual time is what is
+  carried on. "Yesterday" is one tap away. What follows from an answer opens under it. "Before
+  you go" is plainer and compares the same days. The sheet for a prescriber has not changed.
+- Sleep: a night is named by its two days, "The night before" is one tap away, and hours asleep
+  show only where you gave them.
+- "My head is full" keeps going: write one thing after another, with the last three in sight and
+  Undo on the newest.
+- Tasks opens on what you wrote down, each one tap from today. "No date" replaces "Inbox", and
+  "Full screen" replaces "Focus". A task's own page has Step done and Pause. There is no bar
+  where there is no estimate. Tasks says which timer is running, and what Start would stop. It can
+  be taken off Home, and its data deleted, like any other tool.
+- The Focus timer offers your tasks and what you timed before, says that it makes no sound, and
+  says when a break is over.
+- A routine can be skipped through or stopped part-way, keeps its ticks until 4 in the morning, and
+  stays at the foot of the screen while it runs. If-then plans can be changed. A timer, a practice
+  and a routine end the same way.
+- Each number on "If things are bad right now" is one large row to ring. The words, the numbers
+  and their order are the same.
+- Family: a child's page has your own tools first, setting a passcode from it brings you back to
+  it, and a child of 12 to 17 has a page that fits. Three pages have plainer names. What a child
+  sees has not changed.
+- Back returns to the place you left, with the same rows open. Me has a back button. Tapping the
+  tab you are on goes to the top. Tabs change at once, sheets rise as one piece and follow your
+  finger down, and every button shows that it was pressed.
+- What you wrote down today comes first in Tasks. A tool taken off Home goes on with what is
+  running in it. In Medication, a unit you choose is added to the other days with the same dose.
+  A timer or a routine that you stop part-way says "Stopped". In Family, what helped is asked
+  before Save, so it stays with its own note, and after Undo the words are back where you typed
+  them. A day marked late in an older version keeps its usual time on the days after it, and never
+  another medication's. A task with a long title no longer slides up behind the buttons at the top
+  of Tasks. The lines under a field stay in view while you type, and larger text is no longer cut
+  off.
 - A child can be handed the phone in the prototype. On a child's page, "Hand to" their name shows
   them a timer, your lists for them, first and then, and their stars, and nothing else. Everything
   else is locked until your passcode is typed, so it needs one set. Nothing they do is recorded.
@@ -51,8 +87,8 @@ waiting on a person.
   like. It adds to what is there rather than replacing it, and a backup from the first version
   opens too. Settings is now a short list: Passcode, Backups, Display and Your data. Delete
   everything has moved there from About, and offers a backup first. See ADR-060.
-- In Tasks, the first thing you write down goes on today, ready to start. It used to go to the
-  inbox and leave the day saying nothing was planned. The + still goes to the inbox. The rest of
+- In Tasks, the first thing you write down goes on today, ready to start. It used to
+  leave the day saying nothing was planned. The + still saves without a date. The rest of
   today says so when there is nothing else in it, and the plainer labels are listed in ADR-059.
 - Every tool in the prototype opens on the thing you do in it. Medication asks what you take once,
   on one sheet, and then opens on today's questions, with the rest behind four rows that say what

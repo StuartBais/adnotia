@@ -1,7 +1,7 @@
 // The Now capsule (design/lantern/SPEC.md section 4): the lit step at its
 // smallest, in the lantern's order. Line 1 is Now (or Paused, or Stopped) and the step;
-// then the bar; then line 2, the minutes and, only where it fits whole, the
-// task's name.
+// then the bar, where there is an estimate; then line 2, the minutes and, only where it
+// fits whole, the task's name.
 //
 // Whether the name fits is left to the browser (plan section 4): line 2 is one
 // fixed-height row that wraps, and the name is one unbreakable item, so when
@@ -46,7 +46,7 @@ export function capsule(props: CapsuleProps): Capsule {
   const stopped = view.lead === T.timerStopped;
   const minutes = h('b', { class: live.words.tone === 'still' ? 'still' : undefined });
   minutes.textContent = live.words.main;
-  const theBar = bar('capsule', live.bar);
+  const theBar = live.bar ? bar('capsule', live.bar) : null;
 
   const line2 = h('span', { class: 'c2' }, minutes);
   if (offersName(view, live)) {
@@ -54,7 +54,7 @@ export function capsule(props: CapsuleProps): Capsule {
   }
 
   const attrs: Record<string, unknown> = {
-    class: look === 'lifted' ? 'capsule lift' : 'capsule',
+    class: `capsule${look === 'lifted' ? ' lift' : ''}${theBar ? '' : ' nobar'}`,
     'data-geo': 'capsule',
   };
   if (mode === 'button') {
@@ -92,7 +92,7 @@ export function capsule(props: CapsuleProps): Capsule {
   return {
     el,
     patch(next) {
-      patchBar(theBar, 'capsule', next.bar);
+      if (theBar && next.bar) patchBar(theBar, 'capsule', next.bar);
       if (minutes.textContent !== next.words.main) minutes.textContent = next.words.main;
       minutes.className = next.words.tone === 'still' ? 'still' : '';
       if (mode === 'button') {

@@ -6,7 +6,7 @@ import { LOG_NAMES, SAVED } from './strings';
 /** The Settings page. */
 export const SETTINGS = {
   places: 'Background',
-  placesHelp: 'The day in Tasks, and Focus, stay charcoal.',
+  placesHelp: 'The day in Tasks, its full screen, and anything that is running stay charcoal.',
   charcoal: 'Charcoal',
   white: 'White',
   doneList: 'List what got done today',
@@ -21,8 +21,18 @@ export const SETTINGS = {
 
 /** Sleep's own words that the first build did not have. */
 export const SLEEP = {
-  lastNight: 'The night that ended on this day. Saved as you go.',
-  thisOne: 'Last night. Saved as you go.',
+  /** The night by the two days it lies between, as somebody up at one still says it. */
+  night: (from: string, to: string) => `${from} night into ${to}`,
+  line: (night: string) => `${night}. Saved as you go.`,
+  before: 'The night before',
+  /** Under the hours asleep, which are blank until the person gives some. */
+  hoursLine: 'Fill this in if you were not asleep for all of it.',
+  hoursBetween: (time: string) =>
+    `${time} between those two times. Fill this in if you were not asleep for all of it.`,
+  /** Said only where Medication is on, which keeps a night of its own. */
+  whereItGoes:
+    'This night stays in Sleep. The sheet for your prescriber shows the one written in Medication.',
+  also: 'Also in the app',
   how: { title: 'How the night went', line: 'Slow to drop off, woke in the night, and so on' },
   records: LOG_NAMES.nights,
   recordsLine: 'Look back, change one, or fill one in',
@@ -40,9 +50,7 @@ export const LOG = {
   medication: 'Medication',
   yes: 'Yes',
   no: 'No',
-  aboutTool: 'About this tool',
-  aboutToolLine: 'What it is, what the evidence says, and what it will not do',
-  aboutToolSpoken: (name: string) => `About this tool: ${name}`,
+  aboutTool: 'What the evidence says',
   tierProposed: LOG_NAMES.tierProposed,
   tierNotice:
     'Every tier here is a proposal. The rubric requires that a tier is assigned by someone ' +
@@ -60,11 +68,23 @@ export const LOG = {
   takeHint: 'As it says on the box',
   takeTimes: 'When do you take it?',
   addTime: 'Add a time',
+  /** More than one time a day: the sheet has one figure for the day, and the app adds nothing up. */
+  doseWhole: 'Dose for the whole day',
+  doseWholeLine:
+    'All your times added together. This is the figure on the sheet for your prescriber.',
+  whichUnit: 'mg or ml?',
+  /** Under the unit, where it was put on more days than this one. */
+  unitAlso: 'Also added to the other days with this dose.',
+  oneNumber: 'One number here.',
   add: 'Add',
   change: 'Change',
   done: 'Done',
 
   took: 'Did you take it?',
+  tookWhen: 'What time?',
+  tookWhenAsked: 'What time? Not set.',
+  insteadOf: (time: string) => `Instead of ${time}`,
+  yesterday: 'Yesterday',
   howToday: 'How did today go?',
   howDay: 'How did the day go?',
   howLater: 'These are easier to answer later in the day.',
@@ -87,9 +107,12 @@ export const LOG = {
   carriedFrom: (date: string) => `The same as ${date}.`,
   carriedBack: (date: string) => `The same as ${date}. Nothing earlier is written down.`,
   setTime: 'Set a time',
-  nightSub:
-    'For this log’s own chart. It is kept apart from Sleep, so a night ' +
-    'written there is not copied here.',
+  nightSub: (night: string) =>
+    `${night}. This night goes on the sheet for your prescriber. One written in Sleep does ` +
+    'not, and neither is copied to the other.',
+
+  /** Hours asleep that the person gave, in hours and minutes. */
+  asleep: (time: string) => `${time} asleep`,
 
   noRecords: 'Nothing written down yet',
   noRecordsLine: 'Each day you answer something shows up here.',
@@ -99,7 +122,7 @@ export const LOG = {
 
   clearThis: 'Clear this',
   cleared: 'Cleared.',
-  clearedNote: 'The report will stop comparing against it.',
+  clearedNote: 'The sheet will stop comparing against it.',
 
   turnOff: 'Turn this off',
   turnOffLine: 'Its data is still here if you turn it on again.',
@@ -109,10 +132,41 @@ export const LOG = {
   deleteQuestion: (name: string) => `Delete all ${name} data? This cannot be undone here.`,
   deleted: 'Data deleted.',
 
-  /** Said after an answer; and, over the question's name, on the Next line. */
+  /** Said after an answer; and, over the answer itself, on the notice. */
   saved: SAVED.said,
   savedLine: SAVED.line,
+  /** Over an answer that has been tapped away. */
+  takenBack: 'Taken back',
   undo: (what: string) => `Undo: ${what}`,
   /** A follow-up as it appears: "Roughly when, time, not set." */
   followUp: (label: string) => `${label}, time, not set.`,
+
+  /**
+   * An answer as the notice names it. A chip's own words are enough where they say what
+   * they are about on their own; these are for the ones that do not.
+   */
+  answers: {
+    focus: 'Focus',
+    mood: 'Mood',
+    /** The anchor's first words, which are enough to know it by: "Focus 5, locked in". */
+    rated: (what: string, value: number, anchor: string) =>
+      anchor === ''
+        ? `${what} ${value}`
+        : `${what} ${value}, ${anchor.split(',')[0]?.toLowerCase()}`,
+    rebound: {
+      none: 'Nothing as it wore off',
+      mild: 'Mild as it wore off',
+      rough: 'Rough as it wore off',
+    },
+    heartFine: 'Heart fine',
+    onset: (time: string) => `Started working ${time}`,
+    woreOff: (time: string) => `Wore off ${time}`,
+    reboundTime: (time: string) => `Roughly ${time}`,
+    bed: (time: string) => `Lights out ${time}`,
+    wake: (time: string) => `Awake ${time}`,
+    /** The time first, so that a line cut short still has it. */
+    late: (time: string) => `${time}, when you took it`,
+    /** What was answered about one side effect: "Headache, mild". */
+    effect: (effect: string, value: string) => `${effect}, ${value.toLowerCase()}`,
+  },
 } as const;

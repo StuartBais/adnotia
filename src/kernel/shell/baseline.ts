@@ -21,7 +21,7 @@ export const BASELINE_STRINGS = {
   title: 'Before medication',
   sub:
     'A typical week from before you started, as you remember it. Fill it in once and leave ' +
-    'it — every average in the report gets read against these numbers.',
+    'it. Every average on the sheet for your prescriber is read against these numbers.',
   focus: 'Focus and follow-through',
   mood: 'Mood and irritability',
   sleep: 'Hours slept on a typical night',
@@ -30,9 +30,9 @@ export const BASELINE_STRINGS = {
   saved: 'Saved.',
   caveat:
     'Recalled after the fact, so treat it as a rough marker rather than a measurement. The ' +
-    'report labels it as self-rated wherever it appears.',
+    'sheet labels it as self-rated wherever it appears.',
   clear: 'Clear this',
-  cleared: 'Cleared. The report will stop comparing against it.',
+  cleared: 'Cleared. The sheet will stop comparing against it.',
 } as const;
 
 /**

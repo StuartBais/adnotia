@@ -142,6 +142,47 @@ describe('runs', () => {
   });
 });
 
+describe('moving on without a tick', () => {
+  const begun = () => {
+    const routine = one(model.routinesFor(smallDay, self));
+    const runs = model.startRun([], routine, now);
+    return { routine, runs, id: one(runs).id };
+  };
+  const steps = ({ routine }: ReturnType<typeof begun>) => routine.steps.map((step) => step.id);
+
+  it('goes to the next step not ticked, and does not come back to the ones before', () => {
+    const run = begun();
+    const { routine, id } = run;
+    const [first, second, third] = steps(run);
+    let runs = model.moveOn(freeze(run.runs), routine, id);
+    expect(model.nextStep(routine, one(runs))?.id).toBe(second);
+    expect(one(runs).ticked).toEqual([]);
+    runs = model.tickStep(runs, routine, id, second!, now);
+    expect(model.nextStep(routine, one(runs))?.id).toBe(third);
+    // One it went past can still be ticked, and that moves nothing.
+    runs = model.tickStep(runs, routine, id, first!, now);
+    expect(model.nextStep(routine, one(runs))?.id).toBe(third);
+  });
+
+  it('stays where it is on the last, and starts again from the top if its place is taken out', () => {
+    const run = begun();
+    const { routine, id } = run;
+    let { runs } = run;
+    for (const _step of routine.steps) runs = model.moveOn(runs, routine, id);
+    expect(model.nextStep(routine, one(runs))?.id).toBe(steps(run).pop());
+    expect(model.moveOn(runs, routine, id)).toEqual(runs);
+    const less = { ...routine, steps: routine.steps.slice(0, -1) };
+    expect(model.nextStep(less, one(runs))?.id).toBe(steps(run)[0]);
+  });
+
+  it('leaves no trace of it on a run that has ended', () => {
+    const { routine, runs, id } = begun();
+    const over = one(model.finishRun(model.moveOn(runs, routine, id), id, now));
+    expect(over).not.toHaveProperty('place');
+    expect(over.ticked).toEqual([]);
+  });
+});
+
 describe('what a run can never say', () => {
   it('records only what was ticked: an unticked step appears nowhere in a finished run', () => {
     const routine = one(model.routinesFor(smallDay, self));

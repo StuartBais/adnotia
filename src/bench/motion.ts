@@ -26,13 +26,19 @@ export const SETTLE = 0.001;
 /**
  * Where a critically damped spring released at rest is, `seconds` after it
  * set off, as a share of the way: 1 − (1 + ωt)·e^(−ωt), with ω = 2π / response.
- * The same curve the drawer's own spring follows from rest (drawer.ts).
+ * The same curve the drawer's own spring follows from rest (drawer.ts). Let go with a
+ * `speed`, in ways a second, it sets off at that: held to ω, past which it would
+ * overshoot.
  */
-export function springAt(seconds: number, response = SPRING_RESPONSE): number {
+export function springAt(seconds: number, response = SPRING_RESPONSE, speed = 0): number {
   if (seconds <= 0) return 0;
-  const x = ((2 * Math.PI) / response) * seconds;
-  return 1 - (1 + x) * Math.exp(-x);
+  const omega = (2 * Math.PI) / response;
+  const from = Math.min(Math.max(0, speed), omega);
+  return 1 - (1 + (omega - from) * seconds) * Math.exp(-omega * seconds);
 }
+
+/** A sheet's spring, up and down: "about 300 ms, critically damped" (SPEC 10). */
+export const SHEET_RESPONSE = 0.28;
 
 /** How long that spring takes to come within SETTLE of its target, in ms. */
 export function springDuration(response = SPRING_RESPONSE): number {
@@ -46,11 +52,11 @@ export function springDuration(response = SPRING_RESPONSE): number {
  * the duration, ending on 1 exactly. WebKit since Safari 17.2 and Chromium
  * since 113 read it.
  */
-export function linearEasing(response = SPRING_RESPONSE, points = 40): string {
+export function linearEasing(response = SPRING_RESPONSE, points = 40, speed = 0): string {
   const duration = springDuration(response) / 1000;
   const values: string[] = [];
   for (let i = 0; i <= points; i++) {
-    const v = i === points ? 1 : springAt((duration * i) / points, response);
+    const v = i === points ? 1 : springAt((duration * i) / points, response, speed);
     values.push(String(Math.round(v * 10000) / 10000));
   }
   return `linear(${values.join(', ')})`;
@@ -87,12 +93,20 @@ export function readsLinear(): boolean {
   return linearRead;
 }
 
-export function springCurve(response = SPRING_RESPONSE, linear = readsLinear()): Curve {
+/** The same for a spring already moving: a Bézier that leaves at that speed. */
+function thrownFallback(duration: number, speed: number): string {
+  const up = Math.min(1, (0.25 * speed * duration) / 1000);
+  return speed > 0
+    ? `cubic-bezier(0.25, ${Math.round(up * 1000) / 1000}, 0.2, 1)`
+    : SPRING_FALLBACK;
+}
+
+export function springCurve(response = SPRING_RESPONSE, linear = readsLinear(), speed = 0): Curve {
   const duration = springDuration(response);
   return {
-    easing: linear ? linearEasing(response) : SPRING_FALLBACK,
+    easing: linear ? linearEasing(response, 40, speed) : thrownFallback(duration, speed),
     duration,
-    at: (ms) => (ms >= duration ? 1 : springAt(ms / 1000, response)),
+    at: (ms) => (ms >= duration ? 1 : springAt(ms / 1000, response, speed)),
   };
 }
 
@@ -184,6 +198,10 @@ const KEPT = [
   'white-space',
   'text-overflow',
   'text-wrap',
+  // A pill's own shape, where only its place in the page gave it one.
+  'border-radius',
+  'padding',
+  'align-items',
   'fill',
   'stroke',
 ] as const;
@@ -513,6 +531,8 @@ function unset(el: HTMLElement, names: readonly string[]): void {
 }
 
 const WILL = 'will-change';
+/** Every transform here is from the top left (mapTo), and an element's own is from its middle. */
+const ORIGIN = 'transform-origin';
 
 /** A played motion ends this long after its last frame, so that frame is drawn (ms). */
 export const END_PAD = 50;
@@ -560,6 +580,7 @@ export class Motions {
       if (!track.el.style.getPropertyValue(WILL)) {
         track.el.style.setProperty(WILL, 'transform, opacity');
         willOn.push(track.el);
+        if (!track.el.style.getPropertyValue(ORIGIN)) track.el.style.setProperty(ORIGIN, '0 0');
       }
       if (track.move) {
         const [a, b] = track.move;
@@ -614,7 +635,7 @@ export class Motions {
         }
         for (const node of plan.temp ?? []) node.remove();
         for (const { el, style } of plan.hold ?? []) unset(el, Object.keys(style));
-        for (const el of willOn) unset(el, [WILL]);
+        for (const el of willOn) unset(el, [WILL, ORIGIN]);
         if (this.running.get(plan.channel) === run) this.running.delete(plan.channel);
         plan.onEnd?.();
       },

@@ -36,10 +36,14 @@ export const FAMILY = {
   needName: PROFILE_STRINGS.needNickname,
 
   toRead: 'To read',
-  before: GUIDANCE_STRINGS.title,
+  before: NAMES.before,
   beforeLine: GUIDANCE_STRINGS.sub,
   about: NAMES.about,
   aboutLine: LIBRARY_STRINGS.sub,
+  praise: 'What to say when it goes well',
+
+  /** The two made with a younger child in mind, in one row for an older one. */
+  younger: 'First and then, and the star chart',
 
   /** The screens a child is handed, from the child's page (ADR-063). */
   handOver: CHILD_STRINGS.handOver,
@@ -67,6 +71,8 @@ export const FAMILY = {
     line: 'Only if there is something to say',
   },
   sheetLine: REPORTS['observations']!.blurb,
+  /** Over the sheet, on the phone only: the paper carries no name (ADR-052). */
+  sheetOf: (nickname: string) => `Your notes about ${nickname}`,
   days: 'Which days',
   /** The first build sets these inside a sentence. Here each begins its own line. */
   ranges: RANGE_OPTIONS.filter(({ v }) => v !== 'since').map(({ v, l }) => ({

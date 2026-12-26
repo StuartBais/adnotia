@@ -82,7 +82,7 @@ describe('the mirror', () => {
     const base = context();
     const out = buildMirror(base, [say(10, 'from the module')], () => base);
     expect(out.map((o) => o.tag)).toContain('from the module');
-    expect(out.map((o) => o.tag)).toContain('What the report is for');
+    expect(out.map((o) => o.tag)).toContain('What the sheet is for');
   });
 
   it('orders by weight, so a module can speak before the kernel or after it', () => {
@@ -90,7 +90,7 @@ describe('the mirror', () => {
     const first = buildMirror(base, [say(10, 'early')], () => base);
     const last = buildMirror(base, [say(90, 'late')], () => base);
     expect(first[0]?.tag).toBe('early');
-    expect(last[0]?.tag).toBe('What the report is for');
+    expect(last[0]?.tag).toBe('What the sheet is for');
   });
 
   it('stops at four, so a reflection does not become a lecture', () => {
@@ -153,11 +153,11 @@ describe('the mirror', () => {
       expect(out.map((o) => o.tag)).not.toContain('A lot of it was written at once');
     });
 
-    it('tells the person what the report is for, which the printed page does not', () => {
+    it('tells the person what the sheet is for, which the printed page does not', () => {
       // docs/decisions/ADR-017: the printed page presents the four and stops.
       // This is where the person is told what they are for, on screen only.
       const explainer = kernelObservations(context())[0] as MirrorObservation;
-      expect(explainer.tag).toBe('What the report is for');
+      expect(explainer.tag).toBe('What the sheet is for');
       expect(explainer.text).toContain('efficacy, duration, tolerability and adherence');
       expect(explainer.text).toContain('It does not weigh them');
       expect(explainer.text).not.toMatch(/optimal dose/i);
