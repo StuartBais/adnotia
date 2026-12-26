@@ -4,6 +4,7 @@
 // not wait for it.
 
 import { clock24 } from './format';
+import { CLOCK } from './strings';
 
 const minutes = (n: number): string => (n === 1 ? '1 minute' : `${n} minutes`);
 
@@ -13,15 +14,24 @@ export const KIT = {
   removeWhat: (what: string) => `Remove: ${what}`,
   removed: 'Removed',
   minutes,
+  /** How a timer, a practice and a routine end (ADR-064): no praise in it and no count. */
+  ending: 'That is all of it.',
+  kept: (what: string) => `Kept: ${what}.`,
+  again: 'Again',
 } as const;
 
 /** The Focus timer. The lengths are a choice of a few; the first build let them be typed. */
 export const TIMER = {
   what: 'What are you doing?',
+  whatHelp: 'You can leave this empty.',
   placeholder: 'The smallest first step',
+  /** Titles that fill the box. Nothing is ticked off by timing one. */
+  fromTasks: 'From your tasks',
   length: 'For how long?',
   /** The first build says it, and it stays said: the numbers are nobody's finding. */
   convention: 'The lengths are a convention, not a finding. Short ones are for getting started.',
+  /** ADR-038: somebody who puts the phone down is not left waiting for a sound. */
+  silent: 'It makes no sound at the end. The time left stays at the foot of the screen.',
   start: 'Start',
   stop: 'Stop',
   stopped: 'Stopped',
@@ -31,9 +41,14 @@ export const TIMER = {
   takeBreak: 'Take 5 minutes',
   again: (n: number) => `Another ${minutes(n)}`,
   finish: 'Finish',
-  /** "10:12, 25 minutes on ring the surgery". */
+  /** After a break, what it was a break from. */
+  wasOn: (what: string) => `You were on: ${what}`,
+  before: 'Before',
+  beforeHelp: 'Tap one to put it in the box.',
+  useAgain: (what: string) => `Use again: ${what}`,
+  /** "Ring the surgery, 25 minutes". */
   stretch: (n: number, what: string | undefined) =>
-    what === undefined ? minutes(n) : `${minutes(n)} on ${what}`,
+    what === undefined ? minutes(n) : `${what}, ${minutes(n)}`,
 } as const;
 
 export const PLANS = {
@@ -44,6 +59,8 @@ export const PLANS = {
   ifHint: 'I put the kettle on',
   then: 'then',
   thenHint: 'I wash up one thing',
+  add: 'New plan',
+  change: (whole: string) => `Change: ${whole}`,
   /** "If I put the kettle on, then I take the tablet out of the packet". */
   whole: (cue: string, action: string) => `If ${cue}, then ${action}`,
 } as const;
@@ -54,6 +71,9 @@ export const SIT = {
   /** Beside Start, for one that was done without the clock. */
   already: 'I did it already',
   record: 'Nothing is recorded until you say it happened.',
+  /** "Noting, 5 minutes", and "Three minutes" for one named for its length. */
+  entry: (name: string, n: number) =>
+    name.toLowerCase().endsWith(' minutes') ? name : `${name}, ${minutes(n)}`,
 } as const;
 
 export const MOVE = {
@@ -115,11 +135,17 @@ export const ROUTINES = {
   start: 'Start',
   again: 'Start it again',
   started: 'Started',
-  /** "Step 2 of 4". */
-  at: (n: number, of: number) => `Step ${n} of ${of}`,
+  at: CLOCK.at,
   done: 'Done',
-  finish: 'Finish',
-  finished: 'That is all of it.',
+  /** Past this step. Nothing is said of it afterwards, then or later. */
+  skip: 'Skip',
+  undoSkip: (step: string) => `Undo: go back to ${step}`,
+  stop: 'Stop here',
+  stopped: 'Stopped',
+  finished: 'Finished',
+  ran: (title: string) => `${title}, ran today`,
+  /** Read after a step that was ticked today. Nothing is read after one that was not. */
+  ticked: ', done',
   noSteps: 'Add the first step, and it can be started.',
   change: 'Change it',
   changed: 'Done',

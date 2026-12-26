@@ -495,14 +495,18 @@ export const TOOLS = {
   noTier: 'Nobody has yet looked at how good the evidence for this is, for adults with ADHD.',
 } as const;
 
-/** The clock of the Focus timer or a practice, wherever it shows (ADR-058). */
+/** What is running, wherever it shows (ADR-058): a clock's words, and a routine's. */
 export const CLOCK = {
   rest: 'Break',
+  restOver: 'The break is over',
   left: (n: number) => `${n} min left`,
   up: 'Time is up',
   running: (name: string, left: number, at: Date) =>
     `Now: ${name}. ${left === 1 ? '1 minute' : `${left} minutes`} left, ends ${clock24(at)}.`,
   over: (name: string) => `${name}. Time is up.`,
+  /** "Step 2 of 4". */
+  at: (n: number, of: number) => `Step ${n} of ${of}`,
+  routine: (step: string, at: string, title: string) => `Now: ${step}. ${at} of ${title}.`,
 } as const;
 
 /** What Family's pages are called, for a back pill and a page that is on its way. */

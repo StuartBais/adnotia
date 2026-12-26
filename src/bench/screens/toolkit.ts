@@ -7,16 +7,16 @@
 import type { Changed } from '../../app/actions';
 import { clockFacts, startClock, stopClock, type ClockFacts, type Stretch } from '../../app/clocks';
 import { allEntries, entriesOn } from '../../app/entries';
-import { clock24 } from '../../app/format';
 import * as rules from '../../app/kit';
 import type { KitTool } from '../../app/kit';
 import type { Clock, KitPage } from '../../app/state';
 import { LOG } from '../../app/log-words';
-import { CLOCK, T, TOOLS, startInsteadSentence } from '../../app/strings';
+import { CLOCK, HOME, T, TOOLS, say, startInsteadSentence } from '../../app/strings';
 import { TIER_OF, used } from '../../app/tools';
 import { KIT, MOVE, PLANS, PREP, SIT, TIMER } from '../../app/tool-words';
 import { running } from '../../domains/tasks';
 import { isIsoDate, type IsoDate } from '../../kernel/dates';
+import type { Plan } from '../../kernel/store/domains';
 import {
   KIND_LABELS,
   KINDS,
@@ -36,12 +36,17 @@ import {
   WHERE,
 } from '../../modules/preparation/strings';
 import { chips, numberField, openPicker, valueRow, wordsField } from '../controls';
-import type { Built } from '../frame';
+import { TITLE, type Built } from '../frame';
 import { bar, h, icon, patchBar } from '../ui';
 import { dated, shortDated, tierLines, type DayKit, type LogDeps } from './daykit';
 import './toolkit.css';
 
-const LENGTHS = [5, 10, 15, 25, 45] as const;
+/** The timer's box, as its draft is kept. */
+const WHAT = 'timer-what';
+const LENGTHS: readonly number[] = [5, 10, 15, 25, 45];
+/** The length chosen before anybody chooses, and the one for somebody who cannot get started. */
+const LENGTH = 10;
+const SHORT = 5;
 const BREAK = 5;
 
 /** The pages here. A routine's are in routines.ts, and the sheet to print is with the report's. */
@@ -51,6 +56,23 @@ export type ToolkitPage = Exclude<
 >;
 
 export type Toolkit = ReturnType<typeof toolkit>;
+
+/** A field whose words are a draft until they are added. */
+interface Draft {
+  el: HTMLElement;
+  read: () => string;
+  focus: () => void;
+  /** Puts words in it, in place of what is there. */
+  fill: (words: string) => void;
+}
+
+/** What has just ended, and is on the screen until the page is left. */
+interface Ended {
+  tool: 'timer' | 'mindfulness' | 'routines';
+  /** The stretch, the practice noted or the run: an Undo takes it, and the ending with it. */
+  id: string;
+  again: () => void;
+}
 
 /** What every one of these pages is drawn from. */
 export function toolkit(deps: LogDeps, kit: DayKit) {
@@ -90,6 +112,8 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       lines: readonly string[];
       spoken: string;
       gone: () => Changed;
+      /** A tap on the words themselves, and what that is called. */
+      use?: { name: string; onUse: () => void } | undefined;
     }[],
     after: string,
     labelledBy?: string,
@@ -102,8 +126,18 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
           'li',
           { class: 'question', 'data-row': true },
           h(
-            'div',
-            { class: 'qtext' },
+            item.use ? 'button' : 'div',
+            {
+              class: 'qtext',
+              ...(item.use
+                ? {
+                    type: 'button',
+                    id: `u-${item.id}`,
+                    'aria-label': item.use.name,
+                    onclick: item.use.onUse,
+                  }
+                : {}),
+            },
             ...item.lines.map((text, at) =>
               at === 0 ? h('span', { class: 'ln', text }) : h('small', { class: 'ln', text }),
             ),
@@ -131,12 +165,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
    * A field whose words are kept as they are typed, until they are added. It begins with
    * what is `held` already, where it is for changing that.
    */
-  function draft(
-    field: string,
-    label: string,
-    placeholder?: string,
-    held = '',
-  ): { el: HTMLElement; read: () => string; focus: () => void } {
+  function draft(field: string, label: string, placeholder?: string, held = ''): Draft {
     const id = `k-${field}`;
     let text = rules.typedIn(deps.read(), field) || held;
     const built = wordsField(
@@ -151,6 +180,13 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       el: built.el,
       read: () => text.trim(),
       focus: () => document.getElementById(id)?.focus(),
+      fill(words) {
+        const area = built.el.querySelector('textarea')!;
+        area.value = words;
+        // Kept and grown as typing is, by the field's own listener and nobody else's:
+        // no keyboard has come up for this.
+        area.dispatchEvent(new Event('input'));
+      },
     };
   }
 
@@ -170,6 +206,53 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
   const mayHaveBeen = (value: string, today: IsoDate): value is IsoDate =>
     isIsoDate(value) && value >= '1900' && value <= today;
 
+  // ------------------------------------------------------------ how things end
+
+  let ended: Ended | undefined;
+
+  /** Said as something ends, before the page is drawn again, or as something begins. */
+  function end(what?: Ended): void {
+    ended = what;
+  }
+
+  /** What ended on this page and is still as it was, or nothing. */
+  const endingOf = (tool: Ended['tool'], id: string | undefined): Ended | undefined =>
+    id !== undefined && ended?.tool === tool && ended.id === id ? ended : undefined;
+
+  /**
+   * One kind of ending for a timer, a practice and a routine (ADR-064): that it is over,
+   * what was kept, the way back to Home, and the same again. The light has gone out.
+   */
+  function endPage(what: Ended, kept: string): Built {
+    return {
+      nodes: [
+        kit.header(deps.from()),
+        h(
+          'div',
+          { class: `body page log ended kit-${what.tool}`, 'data-scroll-key': 'ended' },
+          h(
+            'p',
+            { class: 'whose' },
+            icon(what.tool, 20),
+            h('span', { text: TOOLS.names[what.tool] }),
+          ),
+          h(
+            'div',
+            { class: 'nowblock' },
+            h('h1', { class: 't-step', ...TITLE, text: KIT.ending }),
+            h('p', { class: 'kept', text: KIT.kept(kept) }),
+          ),
+          h(
+            'div',
+            { class: 'acts' },
+            button('pill white', 'k-home', say.backTo(HOME.name), deps.onHome),
+            button('textbtn', 'k-redo', KIT.again, what.again),
+          ),
+        ),
+      ],
+    };
+  }
+
   // ------------------------------------------------------------ the clock
 
   const facts = (): ClockFacts | undefined => clockFacts(deps.read(), deps.now());
@@ -185,6 +268,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
 
   const start = (clock: Omit<Clock, 'startedAt'>): void => {
     kit.flush();
+    end();
     const words = FOCUS_STRINGS;
     kit.change((state) => ({
       state: startClock(state, clock, deps.now()),
@@ -199,26 +283,45 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
     deps.onTitle();
   };
 
-  /** Put away, with six seconds to find it was not meant. */
-  function stop(): void {
+  /** The length "Another" and "Again" go on with: a break's is that of the stretch before it. */
+  const lengthOf = ({ rest, minutes }: Clock): number =>
+    rest ? (rules.stretchesBefore(deps.read())[0]?.minutes ?? length()) : minutes;
+
+  /**
+   * Put away, with six seconds to find it was not meant: `said` is "Finished" or "Stopped",
+   * as the button was. What was kept is shown as an ending. A stretch under a minute was
+   * not, so its words go back in the box, and a practice is kept only when the person says
+   * they did it.
+   */
+  function stop(said: string): void {
     kit.change((state) => {
       const { clock } = state.bench;
       if (clock === undefined) return { state };
-      const after = stopClock(state, deps.now());
-      const written = after.timer !== state.timer;
       const { timer: was } = state;
       const name = clock.rest ? CLOCK.rest : (clock.what ?? TOOLS.names[clock.tool]);
+      const { rest, startedAt: _began, ...same } = clock;
+      let after = stopClock(state, deps.now());
+      const written = after.timer !== was;
+      const last = rules.stretchesBefore(after)[0];
+      end();
+      if (last && clock.tool === 'timer' && (written || rest)) {
+        const again = { ...same, minutes: lengthOf(clock) };
+        end({ tool: 'timer', id: last.id, again: () => start(again) });
+      } else if (clock.what !== undefined && !rest) {
+        after = rules.typeIn(after, WHAT, clock.what);
+      }
       return {
         state: after,
-        announce: `${TIMER.stopped}.`,
+        announce: `${said}.`,
         undo: {
-          lines: { line1: TIMER.stopped, line2: name },
-          name: LOG.undo(TIMER.stopped),
+          lines: { line1: said, line2: name },
+          name: LOG.undo(said),
           inverse(later) {
             if (later.bench.clock !== undefined || running(later.tasks)) return later;
-            const { timer: _now, ...rest } = later;
-            const back = written ? (was === undefined ? rest : { ...rest, timer: was }) : later;
-            return { ...back, bench: { ...later.bench, clock } } as typeof later;
+            const { timer: _now, ...others } = later;
+            const back = written ? (was === undefined ? others : { ...others, timer: was }) : later;
+            const going = { ...back, bench: { ...later.bench, clock } } as typeof later;
+            return written ? going : rules.typeIn(going, WHAT, '');
           },
           about: [],
         },
@@ -242,12 +345,26 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       frozen: false,
     });
     const words = (now: ClockFacts) => (now.over ? CLOCK.up : CLOCK.left(now.left));
+    const restOver = first.clock.rest === true && first.over;
     const alone = what === undefined && large;
     const left = h('strong', {
       class: alone ? 't-step' : first.over ? 't-min still' : 't-min',
       text: words(first),
     });
     const theBar = bar('today', look(first));
+    if (restOver) {
+      const { what: was } = first.clock;
+      return {
+        el: h(
+          'div',
+          { class: 'nowblock' },
+          h('h2', { class: 't-step', id: 'k-what', text: CLOCK.restOver }),
+          was === undefined ? null : helper(TIMER.wasOn(was)),
+          theBar,
+        ),
+        patch: () => {},
+      };
+    }
     const ends = h('span', {
       class: 'rest t-meta',
       text: first.over ? TIMER.upLine : TIMER.ends(first.ends),
@@ -279,69 +396,44 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
 
   // ------------------------------------------------------------ the Focus timer
 
-  /** The length chosen on the page, which "Another 10 minutes" goes on using. */
-  let length = 10;
+  /** The length chosen since the timer was opened. */
+  let picked: number | undefined;
+  const length = (): number => picked ?? (deps.need() === 'start' ? SHORT : LENGTH);
 
   function timerPage(): Built {
-    const state = deps.read();
     const own = facts()?.clock.tool === 'timer' ? facts() : undefined;
-    const today = entriesOn<Stretch>(state, 'timer', kit.today());
-    const done =
-      today.length === 0
-        ? []
-        : [
-            heading(T.today, 'g-today'),
-            itemList(
-              today.map((one) => {
-                const what = TIMER.stretch(one.minutes, one.what);
-                return {
-                  id: one.id,
-                  lines: [what, clock24(new Date(one.at))],
-                  spoken: what,
-                  gone: () => rules.removeEntry(deps.read(), 'timer', kit.today(), one.id, what),
-                };
-              }),
-              own ? 'k-stop' : 'k-start',
-              'g-today',
-            ),
-          ];
+    if (own) return timingPage(own);
+    const before = rules.stretchesBefore(deps.read());
+    const last = before.find((one) => endingOf('timer', one.id));
+    if (last && ended) return endPage(ended, TIMER.stretch(last.minutes, last.what));
 
-    if (own) {
-      const { clock } = own;
-      const what = clock.what === undefined ? {} : { what: clock.what };
-      const again = clock.rest ? length : clock.minutes;
-      const block = clockBlock(own, clock.rest ? CLOCK.rest : clock.what);
-      const more = () => start({ tool: 'timer', minutes: again, ...what });
-      const rest = () => start({ tool: 'timer', minutes: BREAK, rest: true, ...what });
-      length = again;
-      const built = kit.litPage(
-        'kit-timer',
-        kit.header(deps.from(), 'logToolMore'),
-        'timer',
-        TOOLS.names.timer,
-        block.el,
-        h(
-          'div',
-          { class: 'acts' },
-          ...(own.over
-            ? [
-                button('pill white', 'k-again', TIMER.again(again), more),
-                clock.rest ? null : button('pill ash', 'k-rest', TIMER.takeBreak, rest),
-                button('textbtn', 'k-stop', TIMER.finish, stop),
-              ]
-            : [
-                clock.rest ? button('pill white', 'k-again', FOCUS_STRINGS.skipBreak, more) : null,
-                button('pill ash', 'k-stop', clock.rest ? TIMER.finish : TIMER.stop, stop),
-              ]
-          ).filter((node): node is HTMLElement => node !== null),
-        ),
-        ...done,
-        h('ul', { class: 'llist', 'data-list': true }, about('timer')),
-      );
-      return { ...built, patch: block.patch };
+    const what = draft(WHAT, TIMER.what, TIMER.placeholder);
+    what.el
+      .querySelector('label')!
+      .after(h('p', { class: 't-meta soft', id: 'k-what-h', text: TIMER.whatHelp }));
+    what.el.querySelector('textarea')!.setAttribute('aria-describedby', 'k-what-h');
+    const titles = rules.taskTitles(deps.read(), deps.now());
+    const tasks = chips(
+      {
+        id: 'k-task',
+        label: TIMER.fromTasks,
+        options: titles.map((title, index) => ({ v: String(index), l: title })),
+      },
+      (value) => fill(value === undefined ? '' : (titles[Number(value)] ?? '')),
+    );
+    tasks.el.classList.add('fill');
+    // A chip is chosen while its words are what is in the box, however they got there.
+    const match = (): void => {
+      const at = titles.indexOf(what.read());
+      tasks.set(at === -1 ? undefined : String(at));
+    };
+    function fill(words: string): void {
+      what.fill(words);
+      match();
     }
+    what.el.addEventListener('input', match);
+    match();
 
-    const what = draft('timer-what', TIMER.what, TIMER.placeholder);
     const lengths = chips(
       {
         id: 'k-length',
@@ -351,72 +443,260 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       },
       (value) => {
         // One length is always chosen: a timer with none could not be started.
-        if (value !== undefined) length = Number(value);
-        lengths.set(String(length));
+        if (value !== undefined) picked = Number(value);
+        lengths.set(String(length()));
       },
     );
-    lengths.set(String(length));
+    lengths.set(String(length()));
+
+    const begin = button('pill white', 'k-start', TIMER.start, () => {
+      const text = what.read();
+      kit.flush();
+      deps.write(rules.typeIn(rules.keepTool(deps.read(), 'timer'), WHAT, ''));
+      start({ tool: 'timer', minutes: length(), ...(text === '' ? {} : { what: text }) });
+    });
+
+    /** The same again: its words in the box, and its length where that is one of the chips. */
+    function reuse(one: Stretch): void {
+      fill(one.what ?? '');
+      if (LENGTHS.includes(one.minutes)) picked = one.minutes;
+      lengths.set(String(length()));
+      begin.focus();
+      what.el.scrollIntoView?.({ block: 'nearest' });
+    }
+
     return toolPage(
       'timer',
       TOOLS.lines.timer,
-      h('div', { class: 'questions kitform' }, what.el, lengths.el),
       h(
         'div',
-        { class: 'acts' },
-        button('pill white', 'k-start', TIMER.start, () => {
-          const text = what.read();
-          kit.flush();
-          deps.write(rules.typeIn(rules.keepTool(deps.read(), 'timer'), 'timer-what', ''));
-          start({ tool: 'timer', minutes: length, ...(text === '' ? {} : { what: text }) });
-        }),
+        { class: 'questions kitform', 'data-list': 'questions' },
+        what.el,
+        titles.length === 0 ? null : tasks.el,
+        lengths.el,
       ),
+      helper(TIMER.silent),
+      h('div', { class: 'acts' }, begin),
       ...[instead()].filter((node): node is HTMLElement => node !== null),
+      ...(before.length === 0
+        ? []
+        : [
+            heading(TIMER.before, 'g-before'),
+            helper(TIMER.beforeHelp),
+            itemList(
+              before.map((one) => {
+                const said = TIMER.stretch(one.minutes, one.what);
+                return {
+                  id: one.id,
+                  lines: [said],
+                  spoken: said,
+                  gone: () => rules.removeEntry(deps.read(), 'timer', one.date, one.id, said),
+                  // One with no words has nothing to put in the box.
+                  use:
+                    one.what === undefined
+                      ? undefined
+                      : { name: TIMER.useAgain(said), onUse: () => reuse(one) },
+                };
+              }),
+              'k-start',
+              'g-before',
+            ),
+          ]),
       helper(TIMER.convention),
       ...sure('timer'),
-      ...done,
       h('ul', { class: 'llist', 'data-list': true }, about('timer')),
     );
   }
 
-  // ------------------------------------------------------------ If-then plans
-
-  function plansPage(): Built {
-    const I = INTENTION_STRINGS;
-    const plans = rules.plansOf(deps.read());
-    const cue = draft('plan-cue', PLANS.if, PLANS.ifHint);
-    const action = draft('plan-action', PLANS.then, PLANS.thenHint);
-    const both = needs('k-need', I.needBoth);
-    return toolPage(
-      'plans',
-      PLANS.line,
-      h('div', { class: 'questions kitform' }, cue.el, action.el),
+  /** A stretch or its break, running or up. */
+  function timingPage(own: ClockFacts): Built {
+    const { clock } = own;
+    const what = clock.what === undefined ? {} : { what: clock.what };
+    const again = lengthOf(clock);
+    const block = clockBlock(own, clock.rest ? CLOCK.rest : clock.what);
+    const more = () => start({ tool: 'timer', minutes: again, ...what });
+    const rest = () => start({ tool: 'timer', minutes: BREAK, rest: true, ...what });
+    const built = kit.litPage(
+      'kit-timer',
+      kit.header(deps.from(), 'logToolMore'),
+      'timer',
+      TOOLS.names.timer,
+      block.el,
       h(
         'div',
         { class: 'acts' },
-        button('pill white', 'k-add', KIT.save, () => {
+        ...(own.over
+          ? [
+              button('pill white', 'k-again', TIMER.again(again), more),
+              clock.rest ? null : button('pill ash', 'k-rest', TIMER.takeBreak, rest),
+              button('textbtn', 'k-stop', TIMER.finish, () => stop(TIMER.finished)),
+            ]
+          : [
+              clock.rest ? button('pill white', 'k-again', FOCUS_STRINGS.skipBreak, more) : null,
+              button('pill ash', 'k-stop', clock.rest ? TIMER.finish : TIMER.stop, () =>
+                stop(clock.rest ? TIMER.finished : TIMER.stopped),
+              ),
+            ]),
+      ),
+      h('ul', { class: 'llist', 'data-list': true }, about('timer')),
+    );
+    return { ...built, patch: block.patch };
+  }
+
+  // ------------------------------------------------------------ If-then plans
+
+  /** The plan being changed, if one is, and whether a new one is being written. */
+  let changing: string | undefined;
+  let adding = false;
+
+  /** Both halves of a plan and Save, for a new one and for changing one where it stands. */
+  function planForm(
+    prefix: string,
+    held: { cue: string; action: string },
+    id: string,
+    save: (cue: string, action: string) => void,
+    ...more: HTMLElement[]
+  ): HTMLElement[] {
+    const cue = draft(`${prefix}cue`, PLANS.if, PLANS.ifHint, held.cue);
+    const action = draft(`${prefix}action`, PLANS.then, PLANS.thenHint, held.action);
+    const both = needs('k-need', INTENTION_STRINGS.needBoth);
+    return [
+      h('div', { class: 'questions kitform', 'data-list': 'questions' }, cue.el, action.el),
+      h(
+        'div',
+        { class: 'acts' },
+        button('pill white', id, KIT.save, () => {
           if (cue.read() === '' || action.read() === '') {
             both.say();
             (cue.read() === '' ? cue : action).focus();
             return;
           }
-          kit.change((state) => rules.addPlan(state, cue.read(), action.read(), deps.now()));
+          save(cue.read(), action.read());
         }),
+        ...more,
       ),
       both.el,
-      ...sure('plans'),
-      heading(PLANS.yours, 'g-plans'),
+    ];
+  }
+
+  const focusOn = (id: string): void => document.getElementById(id)?.focus();
+
+  function plansPage(): Built {
+    const state = deps.read();
+    const plans = rules.plansOf(state);
+    const typed = (field: string): boolean => rules.typedIn(state, field) !== '';
+    // Words left half typed are never out of sight.
+    const half = (prefix: string): boolean => typed(`${prefix}cue`) || typed(`${prefix}action`);
+    const open = adding
+      ? undefined
+      : plans.find(
+          ({ id }) => id === changing || (changing === undefined && half(rules.planField(id))),
+        )?.id;
+    const writing = plans.length === 0 || adding || (open === undefined && half('plan-'));
+
+    const card = (plan: Plan): HTMLElement =>
+      h(
+        'button',
+        {
+          class: 'plancard',
+          type: 'button',
+          id: `pl-${plan.id}`,
+          'aria-label': PLANS.change(PLANS.whole(plan.cue, plan.action)),
+          onclick: () => {
+            kit.flush();
+            changing = plan.id;
+            adding = false;
+            deps.refresh();
+            focusOn(`k-${rules.planField(plan.id)}cue`);
+          },
+        },
+        h(
+          'span',
+          { class: 'halves' },
+          h('b', { text: PLANS.if }),
+          h('span', { text: plan.cue }),
+          h('b', { text: PLANS.then }),
+          h('span', { text: plan.action }),
+        ),
+        h('span', { class: 'go', text: LOG.change }),
+      );
+
+    const changeForm = (plan: Plan, index: number): HTMLElement[] =>
+      planForm(
+        rules.planField(plan.id),
+        plan,
+        'k-save',
+        (cue, action) => {
+          changing = undefined;
+          kit.change((now) => rules.changePlan(now, plan.id, cue, action));
+          deps.refresh();
+          focusOn(`pl-${plan.id}`);
+        },
+        h('button', {
+          class: 'textbtn',
+          type: 'button',
+          id: `x-${plan.id}`,
+          'aria-label': KIT.removeWhat(PLANS.whole(plan.cue, plan.action)),
+          text: KIT.remove,
+          onclick: () => {
+            changing = undefined;
+            const next = plans[index + 1] ?? plans[index - 1];
+            kit.change((now) => rules.removePlan(now, plan.id));
+            focusOn(next === undefined ? 'k-plan-cue' : `pl-${next.id}`);
+          },
+        }),
+      );
+
+    const newForm = (): HTMLElement[] =>
+      planForm('plan-', { cue: '', action: '' }, 'k-add', (cue, action) => {
+        adding = false;
+        kit.change((now) => rules.addPlan(now, cue, action, deps.now()));
+        const made = rules.plansOf(deps.read());
+        focusOn(`pl-${made[made.length - 1]?.id}`);
+      });
+
+    const written =
       plans.length === 0
-        ? helper(PLANS.empty)
-        : itemList(
-            plans.map((plan) => ({
-              id: plan.id,
-              lines: [PLANS.whole(plan.cue, plan.action)],
-              spoken: PLANS.whole(plan.cue, plan.action),
-              gone: () => rules.removePlan(deps.read(), plan.id),
-            })),
-            'k-add',
-            'g-plans',
-          ),
+        ? []
+        : [
+            h(
+              'ul',
+              { class: 'plans', 'data-list': true, 'aria-label': PLANS.yours },
+              ...plans.map((plan, index) =>
+                h(
+                  'li',
+                  { 'data-row': true },
+                  ...(plan.id === open ? changeForm(plan, index) : [card(plan)]),
+                ),
+              ),
+            ),
+          ];
+    return toolPage(
+      'plans',
+      PLANS.line,
+      ...written,
+      ...(writing
+        ? newForm()
+        : [
+            h(
+              'button',
+              {
+                class: 'addstep',
+                type: 'button',
+                id: 'k-new',
+                onclick: () => {
+                  kit.flush();
+                  adding = true;
+                  deps.refresh();
+                  focusOn('k-plan-cue');
+                },
+              },
+              icon('plus', 24),
+              h('span', { text: PLANS.add }),
+            ),
+          ]),
+      ...(plans.length === 0 ? [helper(PLANS.empty)] : []),
+      ...sure('plans'),
       h('ul', { class: 'llist', 'data-list': true }, about('plans')),
     );
   }
@@ -475,7 +755,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
         allEntries<Session>(deps.read(), 'mindfulness').map((one) => ({
           id: one.id,
           date: one.date,
-          what: `${byId(one.practice)?.name ?? one.practice}, ${KIT.minutes(one.minutes)}`,
+          what: SIT.entry(byId(one.practice)?.name ?? one.practice, one.minutes),
         })),
       ),
       h('ul', { class: 'llist', 'data-list': true }, about('mindfulness')),
@@ -485,6 +765,10 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
   function practicePage(one: Practice): Built {
     const now = facts();
     const own = now?.clock.practice === one.id ? now : undefined;
+    const noted = allEntries<Session>(deps.read(), 'mindfulness');
+    if (!own && ended && noted.some(({ id }) => endingOf('mindfulness', id))) {
+      return endPage(ended, SIT.entry(one.name, one.minutes));
+    }
     const steps = h('ol', { class: 'kitsteps' }, ...one.steps.map((text) => h('li', { text })));
     if (own) {
       const block = clockBlock(own, undefined, false);
@@ -500,7 +784,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
             'div',
             { class: 'acts' },
             button('pill white', 'k-did', SAT.log, () => did(one)),
-            button('pill ash', 'k-stop', TIMER.stop, stop),
+            button('pill ash', 'k-stop', TIMER.stop, () => stop(TIMER.stopped)),
           ),
         ),
         patch: block.patch,
@@ -515,10 +799,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       h(
         'div',
         { class: 'acts' },
-        button('pill white', 'k-start', SIT.start, () => {
-          deps.write(rules.keepTool(deps.read(), 'mindfulness'));
-          start({ tool: 'mindfulness', minutes: one.minutes, practice: one.id });
-        }),
+        button('pill white', 'k-start', SIT.start, () => sit(one)),
         button('textbtn', 'k-did', SIT.already, () => did(one)),
       ),
       ...[instead()].filter((node): node is HTMLElement => node !== null),
@@ -527,9 +808,20 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
     );
   }
 
+  function sit(one: Practice): void {
+    deps.write(rules.keepTool(deps.read(), 'mindfulness'));
+    start({ tool: 'mindfulness', minutes: one.minutes, practice: one.id });
+  }
+
   function did(one: Practice): void {
-    kit.change((state) => rules.didPractice(state, one, deps.now()));
-    if (!document.activeElement || document.activeElement === document.body) deps.onTitle();
+    kit.change((state) => {
+      const changed = rules.didPractice(state, one, deps.now());
+      const today = entriesOn<Session>(changed.state, 'mindfulness', kit.today());
+      const { id } = today[today.length - 1]!;
+      end({ tool: 'mindfulness', id, again: () => sit(one) });
+      return changed;
+    });
+    deps.onTitle();
   }
 
   // ------------------------------------------------------------ Exercise
@@ -814,6 +1106,21 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
     dayField,
     draftDay,
     choose,
+    end,
+    endingOf,
+    endPage,
+
+    /** Said at each draw. What a page was in the middle of goes when it is no longer open. */
+    onPage(): void {
+      const open = deps.open().map(({ kind }) => kind);
+      const its = { timer: 'timer', mindfulness: 'practice', routines: 'routine' } as const;
+      if (ended && !open.includes(its[ended.tool])) ended = undefined;
+      if (!open.includes('timer')) picked = undefined;
+      if (!open.includes('plans')) {
+        changing = undefined;
+        adding = false;
+      }
+    },
 
     pageKey(page: ToolkitPage): unknown {
       const state = deps.read();
@@ -826,15 +1133,16 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
             used(state, 'timer'),
             clock,
             task,
-            kit.today(),
-            entriesOn(state, 'timer', kit.today()),
+            ended?.id,
+            rules.stretchesBefore(state),
+            rules.taskTitles(state, deps.now()),
           ];
         case 'plans':
-          return [used(state, 'plans'), state.plans];
+          return [used(state, 'plans'), state.plans, changing, adding];
         case 'mindfulness':
           return [used(state, 'mindfulness'), kit.today(), state.mindfulness];
         case 'practice':
-          return [clock, task];
+          return [clock, task, ended?.id, state.mindfulness];
         case 'exercise':
           return [used(state, 'exercise'), kit.today(), state.exercise];
         case 'preparation':

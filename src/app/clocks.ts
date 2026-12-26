@@ -1,12 +1,15 @@
 // The clock of the Focus timer and of a mindfulness practice (ADR-058): what it
-// says at a moment, starting it, and stopping it. Pure, as actions.ts is. It is
-// kept as when it began, so nothing has to run for it to be right.
+// says at a moment, starting it, and stopping it; and which thing under way has the bar
+// at the foot of the screen. Pure, as actions.ts is. A clock is kept as when it began,
+// so nothing has to run for it to be right.
 //
 // Nothing here is counted, added up or compared. A stretch is written down as what
 // it was on and how long it lasted, whether or not it went to its end (ADR-038),
 // and a practice only when the person says they did it.
 
 import { loggingDay } from '../kernel/dates';
+import type { Routine } from '../domains/routines';
+import { currentRun, nextStep } from '../domains/routines/place';
 import * as model from '../domains/tasks';
 import { pause } from './actions';
 import { putEntry, type Entry } from './entries';
@@ -105,4 +108,38 @@ export const oneThing = (before: AppDomains, after: AppDomains, now: Date): AppD
 export function settleClock(state: AppDomains, now: Date): AppDomains {
   const facts = clockFacts(state, now);
   return facts && now.getTime() - facts.ends.getTime() >= LINGER ? stopClock(state, now) : state;
+}
+
+/** What has the bar at the foot of the screen, where it is not a task. */
+export type Pinned =
+  | { kind: 'clock'; facts: ClockFacts }
+  | { kind: 'routine'; routine: Routine; step: string; at: number; of: number };
+
+/**
+ * A clock has it, and then a task that is running: those are timed. A routine under way
+ * has it next, the one begun last, and before a task that is paused (ADR-064).
+ */
+export function pinned(state: AppDomains, now: Date): Pinned | undefined {
+  const facts = clockFacts(state, now);
+  if (facts) return { kind: 'clock', facts };
+  if (model.running(state.tasks)) return undefined;
+  const { routines, runs } = state.routines;
+  const today = loggingDay(now);
+  const begun = routines
+    .flatMap((routine) => {
+      const run = currentRun(runs, routine.id, today);
+      const step = run && nextStep(routine, run);
+      return step ? [{ routine, step, since: Date.parse(run.startedAt) }] : [];
+    })
+    .sort((a, b) => b.since - a.since)[0];
+  if (!begun) return undefined;
+  const { routine, step } = begun;
+  const { steps } = routine;
+  return {
+    kind: 'routine',
+    routine,
+    step: step.title,
+    at: steps.indexOf(step) + 1,
+    of: steps.length,
+  };
 }

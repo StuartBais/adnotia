@@ -78,7 +78,7 @@ import { NOT_LOADED } from './words';
 import type { DomainsState, KernelStore } from '../kernel/store';
 import { StorageChangedError } from '../kernel/store/adapters';
 import * as act from '../app/actions';
-import { clockFacts, clockTurns, oneThing, settleClock } from '../app/clocks';
+import { clockFacts, clockTurns, oneThing, pinned, settleClock, type Pinned } from '../app/clocks';
 import { apart, held } from '../app/held';
 import { has, keep, kept, remove, use, used, type Need } from '../app/tools';
 import {
@@ -106,7 +106,6 @@ import {
   type AppDomains,
   type AppState,
   type AppUi,
-  type Clock,
   type DrawerPosition,
   type BookPage,
   type NextLine,
@@ -162,8 +161,8 @@ import type { When } from '../domains/tasks';
 import type { SettingsView } from './screens/settings';
 import { fitStep, focusFoot, focusKey, focusScreen, type FocusActions } from './screens/focus';
 import { captureSheet, type CaptureTo } from './screens/capture';
-import { ANNOUNCE, CLOCK, KEEP, SAVED, T, TOOLS, UNSAVED, say } from '../app/strings';
-import { clockLook, type ClockLook } from './clockpill';
+import { ANNOUNCE, KEEP, SAVED, T, TOOLS, UNSAVED, say } from '../app/strings';
+import { pinLook, type PinLook } from './clockpill';
 import { h, icon, injectSprite } from './ui';
 import { resolve as rewardOptions, setOption } from '../domains/options';
 import {
@@ -1101,6 +1100,9 @@ export function mountBench(options: BenchOptions): Bench {
     root: () => (nav.stack.length <= 1 ? PLACE[nav.tab] : undefined),
     from: () => placeName(1),
     byMinute: () => motion(read()) === 'reduced',
+    onHome: () => chooseTab('home'),
+    need: () => through,
+    open: () => nav.stack,
     onPush: push,
     onReplace: (page) => go({ ...nav, stack: [...nav.stack.slice(0, -1), page] }),
     onSheet: openTaskSheet,
@@ -1264,8 +1266,19 @@ export function mountBench(options: BenchOptions): Bench {
       : lit && today?.kind === 'lit'
         ? today.present
         : undefined;
-    const hasCapsule = !lit && mode !== 'hidden' && presentNow !== undefined && live !== undefined;
     const hasFocusPill = !showFocus && ownPage && !open;
+    // The Focus timer, a practice or a routine has the slot everywhere but on its own
+    // page, in Tasks, and where nothing that runs is shown. A paused task gives way to it.
+    const pin = pinned(state, t);
+    const onPin = pin !== undefined && where !== undefined && isPinPage(where, pin);
+    const pinShown =
+      pin !== undefined &&
+      !onPin &&
+      where?.kind !== 'crisis' &&
+      !showFocus &&
+      view.kind !== 'today' &&
+      !hasFocusPill;
+    const hasCapsule = !lit && !pinShown && mode !== 'hidden' && !!presentNow && !!live;
     // Capture's sheet, and what it is over: what is lit stays lit above it
     // over Today or Focus; over a place the capsule rides it (SPEC 5.5).
     const over = !sheetOpen
@@ -1396,26 +1409,22 @@ export function mountBench(options: BenchOptions): Bench {
         ? {
             view: presentNow,
             live,
-            look: capsuleLook(places, position),
+            look: capsuleLook(lamplit ? 'charcoal' : places, position),
             mode,
             onOpen: tapCapsule,
           }
         : undefined;
     // The present's own page: its way into Focus, where the capsule would be.
     const focusPill = hasFocusPill ? { onOpen: openFocusFromPage } : undefined;
-    // The Focus timer or a practice has the slot everywhere but on its own page. It
-    // is running, so a paused task gives way to it; a running one stopped it.
-    const facts = clockFacts(state, t);
+    const facts = pin?.kind === 'clock' ? pin.facts : undefined;
     clockUp = facts?.over === true;
-    const ownClock = facts !== undefined && where !== undefined && isClockPage(where, facts.clock);
-    const look = facts && clockLook(facts, byMinute);
     const clock =
-      look && !ownClock && !showFocus && view.kind !== 'today' && !hasFocusPill
+      pin && pinShown
         ? {
-            look,
-            lifted: capsuleLook(places, position) === 'lifted',
-            current: clockNow,
-            onOpen: openClock,
+            look: pinLook(pin, byMinute),
+            lifted: capsuleLook(lamplit ? 'charcoal' : places, position) === 'lifted',
+            current: pinNow,
+            onOpen: openPin,
           }
         : undefined;
     const props: DockProps = {
@@ -1644,7 +1653,7 @@ export function mountBench(options: BenchOptions): Bench {
     barRunning =
       current.kind === 'running' &&
       (today?.kind === 'lit' || capsule !== undefined || showFocus || rides || ownPage);
-    if (facts && !facts.over && (clock || ownClock)) barRunning = true;
+    if (facts && !facts.over && (clock || onPin)) barRunning = true;
     patchAll(live);
     if (!travel) {
       layout();
@@ -1679,7 +1688,7 @@ export function mountBench(options: BenchOptions): Bench {
     // The same for the Focus timer and a practice, on their own page.
     holdAwake(
       (showFocus && current.kind === 'running') ||
-        (ownClock && !showFocus && !facts.over && facts.clock.rest !== true),
+        (onPin && !showFocus && facts?.over === false && facts.clock.rest !== true),
     );
     if (pendingScroll && !(where && isBookPage(where) && !logs())) {
       const restore = pendingScroll;
@@ -1945,7 +1954,15 @@ export function mountBench(options: BenchOptions): Bench {
 
   function dockKey(props: DockProps): string {
     return JSON.stringify([
-      props.clock ? ['clock', props.clock.look.name, props.clock.lifted] : null,
+      // A clock's words are moved in place. A routine's change with its step.
+      props.clock
+        ? [
+            'clock',
+            props.clock.look.name,
+            props.clock.lifted,
+            props.clock.look.bar ? 0 : props.clock.look,
+          ]
+        : null,
       props.present
         ? [
             'present',
@@ -2789,10 +2806,10 @@ export function mountBench(options: BenchOptions): Bench {
   // ---------------------------------------------------------------- the tools
 
   /** A tool from Home or from Tools. Tasks says what it is before it is first used. */
-  function openTool(id: ToolId): void {
+  function openTool(id: ToolId, need?: Need): void {
     // The day of tasks grows out of the capsule pinned over Home and Tools.
     arrival = 'morph';
-    through = undefined;
+    through = need;
     if (id === 'tasks') push({ kind: used(read(), 'tasks') ? 'day' : 'tasks' });
     else push({ kind: id });
   }
@@ -2810,10 +2827,7 @@ export function mountBench(options: BenchOptions): Bench {
   /** What would help: the one tool for it. A full head is written down where the person is. */
   function openNeed(need: Need): void {
     if (need === 'full') openCapture();
-    else {
-      openTool(NEED_OPENS[need]);
-      through = need;
-    }
+    else openTool(NEED_OPENS[need], need);
   }
 
   /** The page that said how Tasks goes gives way to it, with a task being written or not. */
@@ -2836,26 +2850,31 @@ export function mountBench(options: BenchOptions): Bench {
 
   // ---------------------------------------------------------------- the clock
 
-  const clockNow = (): ClockLook | undefined => {
+  const pinNow = (): PinLook | undefined => {
     const state = read();
-    const facts = clockFacts(state, now());
-    return facts && clockLook(facts, motion(state) === 'reduced');
+    const pin = pinned(state, now());
+    return pin && pinLook(pin, motion(state) === 'reduced');
   };
 
-  const isClockPage = (page: Page, clock: Clock): boolean =>
-    clock.tool === 'timer'
-      ? page.kind === 'timer'
-      : page.kind === 'practice' && page.id === clock.practice;
+  /** The page of what is pinned. */
+  function pinPage(pin: Pinned): Page {
+    if (pin.kind === 'routine') return { kind: 'routine', id: pin.routine.id };
+    const { tool, practice = '' } = pin.facts.clock;
+    return tool === 'timer' ? { kind: 'timer' } : { kind: 'practice', id: practice };
+  }
 
-  /** The pinned clock: its own page, gone back to where it is already open underneath. */
-  function openClock(): void {
-    const { clock } = read().bench;
-    if (!clock || monotonic() - lastScroll < SCROLL_GUARD) return;
-    const at = nav.stack.findIndex((page) => isClockPage(page, clock));
+  function isPinPage(page: Page, pin: Pinned): boolean {
+    const own: { kind: string; id?: string } = pinPage(pin);
+    return page.kind === own.kind && (page as { id?: string }).id === own.id;
+  }
+
+  /** What is pinned: its own page, gone back to where it is already open underneath. */
+  function openPin(): void {
+    const pin = pinned(read(), now());
+    if (!pin || monotonic() - lastScroll < SCROLL_GUARD) return;
+    const at = nav.stack.findIndex((page) => isPinPage(page, pin));
     if (at !== -1) return go({ ...nav, stack: nav.stack.slice(0, at + 1) });
-    push(
-      clock.tool === 'timer' ? { kind: 'timer' } : { kind: 'practice', id: clock.practice ?? '' },
-    );
+    push(pinPage(pin));
   }
 
   // ---------------------------------------------------------------- the drawer
@@ -4367,7 +4386,7 @@ export function mountBench(options: BenchOptions): Bench {
       const up = facts?.over === true && !clockUp;
       if (turned || up) minute();
       else patchLive();
-      if (up && facts) announce(CLOCK.over(clockLook(facts, true).name));
+      if (up) announce(pinNow()?.label ?? '');
     },
     onWake: wakeUp,
     onHide: hide,

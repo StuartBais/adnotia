@@ -7,6 +7,7 @@ import {
   clockFacts,
   clockTurns,
   oneThing,
+  pinned,
   settleClock,
   startClock,
   stopClock,
@@ -14,8 +15,8 @@ import {
 } from '../../src/app/clocks';
 import { allEntries, entriesOn } from '../../src/app/entries';
 import * as kit from '../../src/app/kit';
-import { start as startTask, type Changed } from '../../src/app/actions';
-import { migrateApp, type AppDomains } from '../../src/app/state';
+import { pause, start as startTask, type Changed } from '../../src/app/actions';
+import { migrateApp, present, type AppDomains } from '../../src/app/state';
 import { kept } from '../../src/app/tools';
 import { preparationReport } from '../../src/app/prep-report';
 import { loadScenario } from '../../src/bench/scenario';
@@ -143,8 +144,14 @@ describe('what is written down by the day', () => {
       { tool: 'mindfulness', minutes: 3, practice: 'three-minutes' },
       NOW,
     );
-    const { state } = kit.didPractice(sitting, three, later(3));
+    const did = kit.didPractice(sitting, three, later(3));
+    const { state } = did;
     expect(state.bench.clock).toBeUndefined();
+    // Taken back, its clock is as it was, unless something else has started since.
+    expect(undone(did).bench.clock).toEqual(sitting.bench.clock);
+    expect(allEntries(undone(did), 'mindfulness')).toEqual([]);
+    const timing = startClock(state, { tool: 'timer', minutes: 5 }, later(3));
+    expect(did.undo!.inverse(timing, later(3)).bench.clock).toMatchObject({ tool: 'timer' });
     expect(entriesOn(state, 'mindfulness', DAY)).toMatchObject([
       { practice: 'three-minutes', minutes: 3 },
     ]);
@@ -164,7 +171,111 @@ describe('what is written down by the day', () => {
   });
 });
 
+describe('what the Focus timer can be started from', () => {
+  const day = () => loadScenario(fresh(), 'example', NOW);
+  const of = (state: AppDomains, title: string) =>
+    state.tasks.find((task) => task.title === title)!;
+
+  it('is three titles from Tasks: today’s, then the inbox, and not the one running', () => {
+    const state = day();
+    const titles = kit.taskTitles(state, NOW);
+    expect(titles).toHaveLength(3);
+    expect(titles).not.toContain(running(state.tasks)!.title);
+    for (const title of kit.taskTitles(state, NOW, 99)) {
+      expect(of(state, title)).not.toHaveProperty('doneAt');
+      expect(of(state, title)).not.toHaveProperty('parentId');
+    }
+    expect(kit.taskTitles(fresh(), NOW)).toEqual([]);
+  });
+
+  it('begins with what is paused, and says the same words once', () => {
+    const state = day();
+    const email = running(state.tasks)!;
+    const paused = pause(state, email.id, later(1)).state;
+    expect(kit.taskTitles(paused, later(1))[0]).toBe(email.title);
+    const twice = {
+      ...paused,
+      tasks: paused.tasks.map((task) => ({ ...task, title: email.title })),
+    };
+    expect(kit.taskTitles(twice, later(1), 99)).toEqual([email.title]);
+  });
+
+  it('is the last five stretches too, on whatever day, the newest first', () => {
+    let state = fresh();
+    for (let n = 0; n < 7; n += 1) {
+      const from = later(n * 12 * 60);
+      state = startClock(state, { tool: 'timer', minutes: 10, what: `thing ${n}` }, from);
+      state = stopClock(state, later(n * 12 * 60 + 3));
+    }
+    const before = kit.stretchesBefore(state);
+    expect(before.map(({ what }) => what)).toEqual([6, 5, 4, 3, 2].map((n) => `thing ${n}`));
+    expect(before[0]).toMatchObject({ minutes: 3, date: '2026-11-27' });
+  });
+});
+
+describe('what has the bar at the foot of the screen', () => {
+  /** The example day with two of its routines begun, the second a minute after the first. */
+  const begun = () => {
+    const day = loadScenario(fresh(), 'example', NOW);
+    const [, house, evening] = day.routines.routines;
+    const first = kit.startRoutine(day, house!.id, NOW).state;
+    return { house: house!, evening: evening!, day, state: first };
+  };
+
+  it('is a clock, then a running task, then a routine, then a task that is paused', () => {
+    const { state, house } = begun();
+    const email = running(state.tasks)!;
+    // A task that runs is not this rule's to draw: it has the capsule of its own.
+    expect(pinned(state, NOW)).toBeUndefined();
+    const paused = pause(state, email.id, later(1)).state;
+    expect(present(paused, later(1)).kind).toBe('paused');
+    expect(pinned(paused, later(1))).toEqual({
+      kind: 'routine',
+      routine: house,
+      step: house.steps[0]!.title,
+      at: 1,
+      of: 4,
+    });
+    const timing = startClock(paused, { tool: 'timer', minutes: 5 }, later(2));
+    expect(pinned(timing, later(2))).toMatchObject({ kind: 'clock', facts: { left: 5 } });
+  });
+
+  it('is the routine begun last, at the step it is at, until it ends or the day turns', () => {
+    const { state, house, evening } = begun();
+    const quiet = pause(state, running(state.tasks)!.id, NOW).state;
+    const two = kit.startRoutine(quiet, evening.id, later(1)).state;
+    expect(pinned(two, later(2))).toMatchObject({ routine: { id: evening.id } });
+    const one = kit.finishRoutine(two, evening.id, later(2)).state;
+    const on = kit.skipStep(one, house.id, later(3)).state;
+    expect(pinned(on, later(3))).toMatchObject({ step: house.steps[1]!.title, at: 2 });
+    expect(pinned(kit.finishRoutine(on, house.id, later(4)).state, later(4))).toBeUndefined();
+    expect(pinned(on, later(24 * 60))).toBeUndefined();
+    expect(pinned(fresh(), NOW)).toBeUndefined();
+  });
+});
+
 describe('if-then plans', () => {
+  it('are changed where they stand, with the id and the date they had', () => {
+    let state = fresh();
+    for (const [index, cue] of ['I wake', 'I sit down', 'I come in'].entries()) {
+      state = kit.addPlan(state, cue, 'I drink water', later(index)).state;
+    }
+    const { id } = state.plans![1]!;
+    state = kit.typeIn(state, `${kit.planField(id)}cue`, 'I sit at my desk');
+    const next = kit.changePlan(state, id, ' I sit at my desk ', 'I open the list');
+    expect(next.state.plans?.map((plan) => plan.id)).toEqual(state.plans!.map((plan) => plan.id));
+    expect(next.state.plans![1]).toEqual({
+      ...state.plans![1],
+      cue: 'I sit at my desk',
+      action: 'I open the list',
+    });
+    expect(kit.typedIn(next.state, `${kit.planField(id)}cue`)).toBe('');
+    expect(undone(next).plans).toEqual(state.plans);
+    // Half of one is not a plan, and the same words again are nothing to undo.
+    expect(kit.changePlan(state, id, '', 'x').state).toBe(state);
+    expect(kit.changePlan(state, id, 'I sit down', 'I drink water').undo).toBeUndefined();
+  });
+
   it('need both halves, and are kept in the order they were made', () => {
     expect(kit.addPlan(fresh(), 'I wake', '  ', NOW).state).toEqual(fresh());
     let { state } = kit.addPlan(fresh(), ' I wake ', 'I drink water', NOW);
@@ -222,6 +333,47 @@ describe('routines', () => {
     const early = kit.finishRoutine(run, id, later(2));
     expect(kit.ranToday(early.state, id, later(2))).toBe(true);
     expect(`${early.announce} ${early.undo?.lines.line2}`).not.toMatch(/\d|left|not/);
+  });
+
+  it('go past a step with nothing written, and six seconds go back to it', () => {
+    const { id, state } = made();
+    const [shoes, keys] = stepsOf(state, id);
+    const begun = kit.startRoutine(state, id, NOW).state;
+    const on = kit.skipStep(begun, id, later(1));
+    expect(kit.placeOf(on.state, kit.routineOf(state, id)!, later(1))).toMatchObject({ n: 2 });
+    expect(on.undo?.lines).toEqual({ line1: 'Step 2 of 3', line2: 'Keys' });
+    expect(on.undo?.name).toBe('Undo: go back to Shoes');
+    expect(undone(on)).toEqual(begun);
+    // The tick after it, taken back, comes back to the step it was on.
+    const ticked = kit.tickStep(on.state, id, keys!.id, later(2));
+    expect(undone(ticked)).toEqual(on.state);
+    // From the last step there is nowhere to go but the end, which names no step.
+    const last = kit.skipStep(ticked.state, id, later(3));
+    expect(last.undo?.lines).toEqual({ line1: 'Finished', line2: 'Leaving the house' });
+    expect(kit.runToday(last.state, id, later(3))?.ticked).toMatchObject([{ stepId: keys!.id }]);
+    expect(JSON.stringify(last.state.routines.runs)).not.toContain(`"${shoes!.id}"`);
+    expect(undone(last)).toEqual(ticked.state);
+  });
+
+  it('are over once every step still to come has been taken out, and can start again', () => {
+    const { id, state } = made();
+    const [shoes, keys, door] = stepsOf(state, id);
+    let run = kit.startRoutine(state, id, NOW).state;
+    run = kit.tickStep(run, id, shoes!.id, later(1)).state;
+    for (const step of [keys, door]) run = kit.removeStep(run, id, step!.id).state;
+    expect(kit.runOf(run, id, later(2))).toBeUndefined();
+    expect(kit.ranToday(run, id, later(2))).toBe(true);
+    const again = kit.startRoutine(run, id, later(3)).state;
+    expect(kit.runOf(again, id, later(3))?.ticked).toEqual([]);
+  });
+
+  it('offer the ready ones the person has not got, by name', () => {
+    const all = kit.startersLeft(fresh());
+    expect(all).toHaveLength(3);
+    const { title, steps } = all[1]!;
+    const { state, id } = kit.starterRoutine(fresh(), title, steps, NOW);
+    expect(kit.startersLeft(state)).toEqual([all[0], all[2]]);
+    expect(kit.startersLeft(kit.nameRoutine(state, id, 'Mine'))).toEqual(all);
   });
 
   it('go with their runs, and come back with them', () => {
