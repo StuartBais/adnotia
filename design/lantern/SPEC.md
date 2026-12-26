@@ -38,7 +38,7 @@ A builder can draw the board from this document alone.
 - **5.1, a timer, practice or routine while a task is planned.** "Now Make tea · 8 min left" stands where "Nothing running" was. Start says under it what it stops. Undo of that Start runs the clock on from when it began.
 - **5.3 and 5.8, a task's own page.** When it is what runs, Step done and Pause are on the dock line in Today's places, and "Full screen" is a pill under the minutes. The note is read there and changed under "⋯".
 - **5.5, capture.** The field grows to four lines, or three on a screen under 600 tall, and line breaks become spaces. From "My head is full" the sheet stays open after Save, with the last three things listed newest first and Undo on the newest. Its Close is "Done". The disc no longer grows into the sheet.
-- **5.6, the lists.** "No date" shows what once had a day first, then the newest, and opens at its top. Each row has "Today". Titles take two lines. The header has "⋯".
+- **5.6, the lists.** "No date" shows what was written today first, then what once had a day, then the rest, each the newest first, and opens at its top. Each row has "Today". Titles take two lines. The header has "⋯".
 - **5.7 and 5.7b, nothing on today.** The page is headed "What you wrote down", over the first three, each with a tick and "Today", then "See all" where there are more. Only with nothing written down does it say "Nothing planned for today".
 - **The bar at the foot** (4, 9.3). One at a time, in this order: a timer or a practice, a task that is running, a routine, a task that is paused. A routine's is "Now" and the step over "Step 3 of 4 · Leaving the house", with no track. It is not shown on its own page, nor on the crisis page.
 - **9.8, the line after a tap.** Outside Tasks its second line names the answer and may take two lines. The last step's says "Done" over the task's title. After Undo, focus lands on the page's title outside Tasks and on the handle in Tasks.
@@ -46,7 +46,12 @@ A builder can draw the board from this document alone.
 - **9.10, header.** Me has a back pill naming what it was opened over, and "Me" is a page title under it. The crisis page names Home when it was opened there; under Me it reads "Back", spoken "Back to Me".
 - **9.11 and 10, tabs.** They change at once on both motion paths; only the light behind the page fades, over 150 ms. A tab that is tapped again takes its page to the top. This replaces the fade of answer 30, and is provisional until it is tried on a phone.
 - **Back returns to the same place** in the page, with the same rows open (12). A page opened afresh starts at its top.
-- **New parts.** The plan card (stone on white, ash-20 on charcoal, radius 20). The ending: a page title, one line, "Back to Home", and a quiet "Again". Chips that fill a box, one line each. A follow-up under the line its chip is on, inset behind a rail. A crisis line with a number: one row to ring, 64 or taller, radius 18, the number at 22/28 at 700 on its right.
+- **New parts.** The plan card (stone on white, ash-20 on charcoal, radius 20). The ending: a page title, "Stopped" where it was stopped before its end, one line, "Back to Home", and a quiet "Again". Chips that fill a box, one line each. A follow-up under the line its chip is on, inset behind a rail. A crisis line with a number: one row to ring, 64 or taller, radius 18, the number at 22/28 at 700 on its right.
+- **Room at the foot of a page.** Outside Tasks a page always keeps the card's room under its last line, 100 at ordinary text, whether or not the card is there, so nothing moves when it goes. The card comes and goes at once on both motion paths.
+- **Home's cards** stand in two columns where a name fits in two, and in one where it does not: at 320 wide, and on wider screens at larger text.
+- **The Focus timer's page** has its question, the lengths, Start, the line on sound and what Start would stop, and under those the tasks and what was timed before.
+- **5.4, Full screen.** Over a paused task with a timer or a practice running, what Resume would stop stands under the minutes, as it does on the day's page.
+- **5.5 and 5.7, where there is little room.** On a screen under 600 tall capture lists the last two things saved, not three. The first item of the day scrolls, at every text size, where its words and Start do not fit.
 
 ---
 

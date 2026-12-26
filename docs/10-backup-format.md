@@ -87,6 +87,11 @@ first.
 
 Keys that are not recognised are kept, at every level.
 
+Two optional keys have been added since version 3 without a new version, because a file
+without them is whole: `late` on a day in `domains.medication.days`, and `place` on a run in
+`domains.routines.runs`. A build that does not know them keeps them and reads the day or the
+run as it always did. `06-data-model.md` says what each holds.
+
 ## Restoring
 
 A restore merges. It never replaces what is on the device. `06-data-model.md`
