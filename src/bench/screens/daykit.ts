@@ -10,6 +10,7 @@ import { longDate, shortDate } from '../../app/format';
 import type { AppDomains, Page } from '../../app/state';
 import { LOG } from '../../app/log-words';
 import { T, TOOLS } from '../../app/strings';
+import type { Need } from '../../app/tools';
 import { formatClockTime, isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
 import { tierWording } from '../../kernel/library/tiers';
 import type { Tier } from '../../kernel/registry/types';
@@ -42,6 +43,10 @@ export interface LogDeps {
   from: () => string;
   /** The pages open one on another over the tab. The last is the one in view. */
   pages: () => readonly Page[];
+  /** Home, from wherever this is. */
+  onHome: () => void;
+  /** What was said on Home to get here, if that is how the tool that is open was opened. */
+  need: () => Need | undefined;
   /** Bars step once a minute, under Reduce Motion. */
   byMinute: () => boolean;
   onPush: (page: Page) => void;

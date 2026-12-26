@@ -1275,6 +1275,13 @@ svg.i28 {
 .capsule .c2 b.still {
   color: var(--white);
 }
+/* A routine has no length to draw: its two lines stand together (ADR-064). */
+.capsule.nobar .c1 {
+  top: 10px;
+}
+.capsule.nobar .c2 {
+  top: calc(12px + 22 * var(--pt));
+}
 /* The name at width 95, so "18 min left · Write the school email" fits 238 whole. */
 .capsule .c2 .tn > span:last-child {
   font-stretch: 95%;

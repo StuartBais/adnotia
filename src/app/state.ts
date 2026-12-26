@@ -1651,7 +1651,9 @@ function readRun(value: unknown): RoutineRun | undefined {
   const ticked = Array.isArray(value['ticked']) ? readList(value['ticked'], readTick) : [];
   if (ticked !== value['ticked']) set['ticked'] = ticked;
   const unfinished = value['finishedAt'] !== undefined && !isMoment(value['finishedAt']);
-  return repaired<RoutineRun>(value, set, unfinished ? ['finishedAt'] : []);
+  const nowhere = value['place'] !== undefined && !isName(value['place']);
+  const drop = [...(unfinished ? ['finishedAt'] : []), ...(nowhere ? ['place'] : [])];
+  return repaired<RoutineRun>(value, set, drop);
 }
 
 /** A list that was never stored is an empty one. Anything else is handed back as it is. */

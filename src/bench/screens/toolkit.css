@@ -69,6 +69,10 @@
   font-weight: 500;
   overflow-wrap: anywhere;
 }
+button.qtext {
+  min-height: 44px;
+  text-align: left;
+}
 .qremove {
   flex: none;
   min-width: 64px;
@@ -96,9 +100,98 @@
   color: var(--muted);
 }
 
+/* The timer's box, and under its question that it can be left empty. */
+.kit-timer .qlabel + .t-meta {
+  margin: -4px 0 8px;
+}
+/* What fills the box stands with the box. */
+.kitform > .q.fill {
+  min-width: 0;
+  margin-top: -8px;
+}
+.fill .qlabel {
+  color: var(--ash);
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+}
+/* A task's title on one line, or three long ones put Start out of sight. The box has it whole. */
+.fill .chip .ct,
+.fill .chip .ct::after {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kit-timer > .kitform + .soft {
+  margin-top: 28px;
+}
+.kit-timer > .kitform + .soft + .acts {
+  margin-top: 16px;
+}
+
+/* ═════════════ If-then plans: each a card, changed where it stands ═════════════ */
+
+.plans {
+  display: grid;
+  gap: 10px;
+  margin: 24px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.plancard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--ash-20);
+  text-align: left;
+}
+/* "Change" stands beside the words where they have room for it, and under them where not. */
+.plancard .halves {
+  flex: 1 1 calc(228 * var(--pt));
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.plancard b {
+  color: var(--ash);
+  font-weight: 600;
+}
+.plancard .go {
+  flex: none;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 600;
+}
+.plans .kitform {
+  margin-top: 8px;
+}
+.plans .acts {
+  margin: 20px 0 12px;
+}
+.app[data-places='white'][data-ground='place'] .screen .plancard {
+  background: var(--stone);
+}
+.app[data-places='white'][data-ground='place']
+  .screen
+  :is(.plancard b, .fill .qlabel, .ended > .whose) {
+  color: var(--muted);
+}
+
 /* ═════════════ What is running (ADR-064), set as Tasks sets a running task ═════════════ */
 
-.running > .page-title {
+.running > .page-title,
+.ended > .whose {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -140,6 +233,14 @@
 }
 .running > .acts {
   margin-top: 28px;
+}
+/* How it ends: where it was running, with the light out. */
+.ended .kept {
+  margin-top: 14px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(24 * var(--pt));
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 /* A practice is read while it runs: what to do is as large as reading allows. */
 .running .kitsteps {

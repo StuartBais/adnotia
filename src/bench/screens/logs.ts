@@ -193,6 +193,7 @@ export function logBooks(deps: LogDeps): LogBooks {
       medication.onPage(page && isMedicationPage(page) ? page : undefined);
       keep.onPage(page && isKeepPage(page) ? page : undefined);
       prep()?.onPaper(own?.kind === 'prepSheet');
+      tools.onPage();
       routines.onPage(own && isRoutinePage(own) ? own : undefined);
     },
   };

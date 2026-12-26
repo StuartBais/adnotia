@@ -1,4 +1,5 @@
 import { isClockTime, loggingDay, type ClockTime, type IsoDate } from '../../kernel/dates';
+import { currentRun, nextStep } from './place';
 
 // A routine is the same kind of object for an adult and for a routine a parent
 // builds for a child (ADR-043, decision 8). What separates them is where they
@@ -6,9 +7,10 @@ import { isClockTime, loggingDay, type ClockTime, type IsoDate } from '../../ker
 // surface can list a child's routines without reading a single adult record,
 // and deleting a profile removes one key.
 //
-// A run records the steps that were ticked. It never records a step that was
-// not: there is no skipped, missed or late state, and nothing here counts days
-// in a row (ADR-044, decision 1).
+// A run records the steps that were ticked and, only while it is open, the step
+// it has moved on to. It never records a step that was not ticked: there is no
+// skipped, missed or late state, and nothing here counts days in a row
+// (ADR-044, decision 1).
 
 export type Owner = { kind: 'self' } | { kind: 'child'; profileId: string };
 
@@ -42,6 +44,11 @@ export interface RoutineRun {
   date: IsoDate;
   startedAt: string;
   ticked: readonly Tick[];
+  /**
+   * While it runs, the step it has moved on to: nothing before that one comes next. It
+   * goes when the run ends, so it is never a record of what was passed over.
+   */
+  place?: string;
   finishedAt?: string;
 }
 
@@ -54,7 +61,7 @@ export interface Shelf {
 export type RoutineBook = Readonly<Record<string, Shelf>>;
 
 type Routines = readonly Routine[];
-type Runs = readonly RoutineRun[];
+export type Runs = readonly RoutineRun[];
 
 // ---------------------------------------------------------------------------
 // The book: one shelf per owner.
@@ -296,9 +303,19 @@ export function untickStep(runs: Runs, runId: string, stepId: string): RoutineRu
   }));
 }
 
+/** Past the step it is at, without a tick. With none after it, the run comes back unchanged. */
+export function moveOn(runs: Runs, routine: Routine, runId: string): RoutineRun[] {
+  return updateRun(runs, runId, (run) => {
+    const at = nextStep(routine, run);
+    const after = at && routine.steps[routine.steps.indexOf(at) + 1];
+    const next = after && nextStep(routine, { ...run, place: after.id });
+    return next ? { ...run, place: next.id } : run;
+  });
+}
+
 /** Finishing records when. It does not record which steps were left. */
 export function finishRun(runs: Runs, runId: string, now: Date): RoutineRun[] {
-  return updateRun(runs, runId, (run) => ({
+  return updateRun(runs, runId, ({ place: _place, ...run }) => ({
     ...run,
     finishedAt: run.finishedAt ?? now.toISOString(),
   }));
@@ -318,18 +335,7 @@ export function removeRunsOf(runs: Runs, routineId: string): RoutineRun[] {
 // ---------------------------------------------------------------------------
 // Selectors.
 
-/** The unfinished run of this routine on this day, if there is one. */
-export function currentRun(runs: Runs, routineId: string, date: IsoDate): RoutineRun | undefined {
-  return runs.find(
-    (run) => run.routineId === routineId && run.date === date && run.finishedAt === undefined,
-  );
-}
-
-/** The first step, in the routine's order, that this run has not ticked. */
-export function nextStep(routine: Routine, run: RoutineRun | undefined): Step | undefined {
-  const done = new Set(run?.ticked.map((t) => t.stepId));
-  return routine.steps.find((step) => !done.has(step.id));
-}
+export { currentRun, nextStep };
 
 export function runsOn(runs: Runs, date: IsoDate): RoutineRun[] {
   return runs.filter((run) => run.date === date);
