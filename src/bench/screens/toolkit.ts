@@ -967,6 +967,8 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
   function draftDay(field: string, label: string, begun: boolean): ReturnType<typeof dayField> {
     const kept = rules.typedIn(deps.read(), field);
     const today = kit.today();
+    // One with no words is let go now, or it would come back with the next that are typed.
+    if (!begun && kept !== '') kit.later(field, (state) => rules.typeIn(state, field, ''));
     return dayField(label, begun && mayHaveBeen(kept, today) ? kept : today, (date) =>
       choose(field, date),
     );

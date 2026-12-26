@@ -944,6 +944,21 @@ describe('Preparing for an assessment', () => {
     expect(said(m)).not.toContain('bill');
   });
 
+  it('starts the next on today, whatever day was tapped once the last was saved', async () => {
+    const m = await open('preparation');
+    write(m, 'k-prep-what', 'Paid the same bill twice');
+    tap(m, 'k-add');
+    write(m, 'k-when', '2026-11-20');
+    const again = () => (back(m), tap(m, 'tl-preparation'));
+    again();
+    write(m, 'k-prep-what', 'Missed the train');
+    again();
+    expect(($(m, 'k-prep-what') as HTMLTextAreaElement).value).toBe('Missed the train');
+    expect(($(m, 'k-when') as HTMLInputElement).value).toBe(DAY);
+    tap(m, 'k-add');
+    expect(Object.keys(domains(m).preparation!.days!)).toEqual([DAY]);
+  });
+
   it('sets it out to take to an appointment, as it will print', async () => {
     const m = await open('preparation');
     tap(m, 'm-prepSheet');

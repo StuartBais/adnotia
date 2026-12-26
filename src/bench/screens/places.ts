@@ -41,7 +41,7 @@ export const PLACE: Readonly<Record<Tab, string>> = {
   learn: LEARN.name,
 };
 
-/** A child's own page is called what the child is. */
+/** A child's own page is called what the child is, and a routine's what the parent called it. */
 function familyName(page: FamilyPage, children?: Children): string | undefined {
   switch (page.kind) {
     case 'family':
@@ -56,9 +56,10 @@ function familyName(page: FamilyPage, children?: Children): string | undefined {
     case 'familySheet':
       return FAMILY_NAMES.sheet;
     case 'familyRoutines':
-    case 'familyRoutine':
     case 'familyNewRoutine':
       return FAMILY_NAMES.routines;
+    case 'familyRoutine':
+      return children?.[page.id]?.routines?.routines.find(({ id }) => id === page.of)?.title;
     case 'familySchedule':
       return FAMILY_NAMES.schedule;
     case 'familyPair':

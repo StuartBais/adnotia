@@ -195,9 +195,10 @@ function childBook(all: LogDeps, id: string) {
 
   // ------------------------------------------------------------ the child's page
 
-  /** Whether their name and age are open: one of the two draws the page again. */
-  let naming = false;
-  /** And the two tools an older child's page folds away, once somebody has turned that row. */
+  /** Whether a row on the page is open as it stands, whoever opened it (left.ts may have). */
+  const isOpen = (row: string): boolean =>
+    document.getElementById(`l-more-${row}`)?.getAttribute('aria-expanded') === 'true';
+  /** The two tools an older child's page folds away, once somebody has turned that row. */
   let younger: boolean | undefined;
 
   function childPage(): Built {
@@ -283,7 +284,7 @@ function childBook(all: LogDeps, id: string) {
               id: 'younger',
               title: F.younger,
               open: unfolded,
-              onTurn: () => (younger = !(younger ?? unfolded)),
+              onTurn: () => (younger = isOpen('younger')),
               parts: [h('ul', { class: 'llist', 'data-list': true }, pairRow, chartRow)],
             }),
           )
@@ -295,8 +296,8 @@ function childBook(all: LogDeps, id: string) {
         ...kit.fold({
           id: 'child',
           title: F.naming,
-          open: naming,
-          onTurn: () => (naming = !naming),
+          // An age chosen in it draws the page again, and it stays as it was.
+          open: isOpen('child'),
           parts: [name.el, age.el, remove],
         }),
       ),
@@ -329,15 +330,24 @@ function childBook(all: LogDeps, id: string) {
 
   function notesPage(): Built {
     const notes = rules.notesOf(view());
-    const typed = (field: string) => typedIn(view(), field);
     const what = draft('note-what', NOTED.what, NOTED.whatHint);
-    const where = whereField(typed('note-where') || WHERE[0].v, (value) =>
-      tools.choose('note-where', value),
-    );
     const before = draft('note-before', NOTED.before, NOTED.beforeHint);
     const helped = draft('note-helped', NOTED.helped, NOTED.helpedHint);
-    const begun = [what, before, helped].some((part) => part.read() !== '');
+    // Where and when are kept with what happened, from its first letter, and only with it.
+    // Words finished tomorrow are still about today, and a place or a day chosen under a
+    // note already saved is not waiting for the next one.
+    const begun = what.read() !== '';
+    let place = (begun && typedIn(view(), 'note-where')) || WHERE[0].v;
+    const where = whereField(place, (value) => {
+      place = value;
+      tools.choose('note-where', value);
+    });
     const when = tools.draftDay('note-when', NOTED.when, begun);
+    what.el.addEventListener('input', () =>
+      kit.later('note-with', (state) =>
+        typeIn(typeIn(state, 'note-where', place), 'note-when', when.read()),
+      ),
+    );
     const need = needs('k-need', NOTED.needWhat);
     return pageOf(
       'family-notes',
@@ -345,6 +355,18 @@ function childBook(all: LogDeps, id: string) {
       helper(F.noteLead),
       notes.length === 0 ? helper(F.noteHow) : null,
       h('div', { class: 'questions kitform', 'data-list': 'questions' }, what.el, where, when.el),
+      // Over Save, because it is saved with the rest: words typed in it once the note was
+      // saved would wait here for the next one.
+      h(
+        'div',
+        { class: 'folds', 'data-list': 'questions' },
+        ...kit.fold({
+          id: 'more',
+          ...F.noteMore,
+          parts: [before.el, helped.el],
+          open: before.read() !== '' || helped.read() !== '',
+        }),
+      ),
       h(
         'div',
         { class: 'acts' },
@@ -360,7 +382,7 @@ function childBook(all: LogDeps, id: string) {
               state,
               when.read(),
               {
-                where: typed('note-where') || WHERE[0].v,
+                where: place,
                 what: what.read(),
                 before: before.read(),
                 helped: helped.read(),
@@ -371,16 +393,6 @@ function childBook(all: LogDeps, id: string) {
         }),
       ),
       need.el,
-      h(
-        'div',
-        { class: 'folds', 'data-list': 'questions' },
-        ...kit.fold({
-          id: 'more',
-          ...F.noteMore,
-          parts: [before.el, helped.el],
-          open: before.read() !== '' || helped.read() !== '',
-        }),
-      ),
       ...sure('A', notes.length > 0),
       ...(notes.length === 0
         ? []
@@ -963,7 +975,6 @@ function childBook(all: LogDeps, id: string) {
         keepName();
         notHanded = undefined;
         pressed = undefined;
-        naming = false;
       }
       editor.onPage(page?.kind === 'familyRoutine' ? page.of : undefined);
       const open = page !== undefined && rules.childOf(all.read(), id) !== undefined;

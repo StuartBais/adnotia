@@ -48,9 +48,11 @@ export function keepBook(deps: LogDeps, kit: DayKit) {
 
   function pageOf(key: string, title: string, ...body: (Node | null)[]): Built {
     const from = deps.from();
+    // A passcode is asked for from a child's page too, and that is not under Me.
+    const underMe = deps.pages().some((page) => page.kind === 'me');
     return {
       nodes: [
-        pageHeader(from, deps, from === T.me ? T.back : from),
+        pageHeader(from, deps, from === T.me ? T.back : from, underMe),
         h(
           'div',
           { class: `body page log keep keep-${key}`, 'data-scroll-key': key },

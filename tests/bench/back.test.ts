@@ -205,6 +205,60 @@ describe('Back names where it goes', () => {
   });
 });
 
+describe('Back in Family', () => {
+  const write = (m: Mounted, id: string, value: string) => {
+    const field = $(m, id) as HTMLInputElement;
+    field.focus();
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.blur();
+    settle(m);
+  };
+  const withRobin = async () => {
+    const m = await mount(AT, 'nothing');
+    tap(m, 't-tools', 'tl-family');
+    write(m, 'k-family-name', 'Robin');
+    tap(m, 'k-family-add');
+    return m;
+  };
+
+  it('from the schedule names the routine it was opened from, or the list of them', async () => {
+    const m = await withRobin();
+    tap(m, 'm-familyRoutines', 'r-new');
+    write(m, 'k-routine-name', 'Bedtime');
+    tap(m, 'r-make');
+    write(m, 'k-step-title', 'Bath');
+    tap(m, 'r-add');
+    press(m.container, 'Done');
+    settle(m);
+    expect(title(m)).toBe('Bedtime');
+    expect(backName(m)).toBe('Back to Routines');
+    tap(m, 'm-familySchedule');
+    expect([shownOn($(m, 'b-back')), backName(m)]).toEqual(['Bedtime', 'Back to Bedtime']);
+    tap(m, 'b-back');
+    expect(title(m)).toBe('Bedtime');
+    tap(m, 'b-back', 'm-familySchedule');
+    expect(backName(m)).toBe('Back to Routines');
+    tap(m, 'b-back');
+    expect(title(m)).toBe('Routines');
+  });
+
+  it('from the passcode names the child, and only Tools is said to be where this is', async () => {
+    const m = await withRobin();
+    const current = () =>
+      [...m.container.querySelectorAll('[aria-current="page"]')]
+        .filter((node) => !node.closest('[inert]'))
+        .map((node) => node.id);
+    tap(m, 'm-passcode');
+    expect(title(m)).toBe('Passcode');
+    expect(backName(m)).toBe('Back to Robin');
+    expect(current()).toEqual(['t-tools']);
+    tap(m, 'b-me', 'm-settings', 'k-passcode');
+    expect(backName(m)).toBe('Back to Settings');
+    expect(current()).toEqual(['b-me']);
+  });
+});
+
 describe('the tab already showing', () => {
   it.each(['home', 'tools', 'learn'])(
     'goes to the top of %s, and changes nothing else',

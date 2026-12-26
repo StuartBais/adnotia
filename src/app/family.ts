@@ -15,7 +15,7 @@ import { CHART_STRINGS } from '../modules/family-routines/strings';
 import type { Changed } from './actions';
 import { allEntries, dropEntry, entriesOn, putEntry, withEntries } from './entries';
 import { FAMILY } from './family-words';
-import { clearTyped, freshId, removeEntry, routineOf, saved } from './kit';
+import { clearTyped, freshId, removeEntry, routineOf, saved, typedIn, typeIn } from './kit';
 import { LOG } from './log-words';
 import { isChildPage, ofChild, type AppDomains } from './state';
 import { FAMILY_NAMES } from './strings';
@@ -176,6 +176,16 @@ const answered = (note: Observation): Observation => {
   } as Observation;
 };
 
+/** One taken back is in the form again, all of it, unless another is begun there. */
+function formAgain(view: AppDomains, note: Note): AppDomains {
+  const words = { what: note.what, before: note.before ?? '', helped: note.helped ?? '' };
+  if (Object.keys(words).some((field) => typedIn(view, `note-${field}`).trim() !== '')) return view;
+  return Object.entries({ ...words, where: note.where, when: note.date }).reduce(
+    (state, [field, text]) => typeIn(state, `note-${field}`, text),
+    view,
+  );
+}
+
 /** The words stay out of the Next line: it stands under whatever page comes after. */
 export function addNote(
   view: AppDomains,
@@ -189,7 +199,12 @@ export function addNote(
   return saved(
     clearTyped(putEntry(view, 'observations', date, note, now), 'note'),
     FAMILY_NAMES.notes,
-    (later) => dropEntry(later, 'observations', date, note.id),
+    (later) => {
+      const held = noteOf(later, note.id);
+      return held === undefined
+        ? later
+        : formAgain(dropEntry(later, 'observations', held.date, note.id), held);
+    },
   );
 }
 
