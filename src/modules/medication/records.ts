@@ -14,7 +14,7 @@ import {
   type IsoDate,
 } from '../../kernel/dates/index';
 import { el } from '../../kernel/ui/dom';
-import { LABELS } from './strings';
+import { ADHERENCE, LABELS } from './strings';
 
 export interface SideDetail {
   sev?: string;
@@ -154,7 +154,8 @@ export function recordParts(day: MedicationDay): RecordPart[] {
     if (text !== '') parts.push({ text, typed });
   };
   add(describePrescription(day), true);
-  if ((day.adherence ?? '') !== '') add(LABELS.get(day.adherence as string) ?? '');
+  // By its own answers: in LABELS "none" is what was noticed as it wore off.
+  add(ADHERENCE.find(({ v }) => v === day.adherence)?.l ?? '');
 
   // What the day was actually like, which is the part a person scans for.
   if (typeof day.focus === 'number') add(`focus ${day.focus}`);

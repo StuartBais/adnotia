@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { drawn } from '../../../tests/harness/section';
 import { smokeTest } from '../../../tests/harness/smoke';
 import manifest from './manifest';
-import { bodyLines, describeCover, describePrescription, type MedicationDay } from './records';
+import {
+  bodyLines,
+  describeCover,
+  describePrescription,
+  recordParts,
+  type MedicationDay,
+} from './records';
 import { doseLabel, doseSeries, groupByDose, medicationTimeline } from './reports/doses';
 import { lines as levelLines, summarise as summariseLevels } from './reports/levels';
 import { observations as mirrorObservations } from './reports/mirror';
@@ -87,6 +93,13 @@ describe('medication: records', () => {
   it('says nothing about a day with nothing recorded', () => {
     expect(describePrescription(undefined)).toBe('');
     expect(describeCover({})).toBe('');
+  });
+
+  it('says whether it was taken in the words of the answer', () => {
+    const said = ['ontime', 'late', 'partial', 'none'].map(
+      (adherence) => recordParts({ adherence, rebound: 'none' })[0]?.text,
+    );
+    expect(said).toEqual(['All on time', 'Took it late', 'Missed a dose', 'Skipped the day']);
   });
 });
 
