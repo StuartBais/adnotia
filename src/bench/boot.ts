@@ -39,9 +39,11 @@ import {
   type StorageAdapter,
 } from '../kernel/store';
 import { guardedStorageAdapter, StorageChangedError } from '../kernel/store/adapters';
-import { toIsoDate } from '../kernel/dates';
+import { loggingDay, toIsoDate } from '../kernel/dates';
 import { mountBench, type Bench, type BenchPlace } from './app';
 import { loadKeys } from './keys-load';
+import type { HandedProps, HandedScreen } from './screens/handed';
+import { loadHanded } from './screens/handed-load';
 import type { LockScreen } from './keys';
 import { held as heldOf, type Children } from '../app/held';
 import { lockDue, type LockRule, type Safe } from '../app/safe';
@@ -58,6 +60,12 @@ import {
 import { h } from './ui';
 
 export const KEY = 'adnotia-bench';
+/**
+ * That the phone was handed to a child and has not been given back: under which passcode,
+ * by its salt, and on which day, and nothing about the child. A page loaded again while a
+ * child has it then opens on the way back, and not on a lock that can delete everything.
+ */
+export const OUT = 'adnotia-bench-handed';
 
 /** The codec the prototype stores with: plain JSON, migrated on the way in. */
 export const migratingCodec: DocumentCodec = {
@@ -84,6 +92,9 @@ interface Copy {
 /** Whether nothing differs but where the person was. */
 const onlyPlace = (a: Copy, b: Copy): boolean =>
   a.seal === b.seal && a.dates === b.dates && sameButPlace(a.domains, b.domains);
+
+/** What goes with the phone when a child is handed it. */
+type Handed = Pick<HandedProps, 'child' | 'still'>;
 
 export interface StartOptions {
   container: HTMLElement;
@@ -115,7 +126,15 @@ export async function startBench(options: StartOptions): Promise<Started> {
   let first = false;
   /** The key this tab holds, by the salt of what it opens. */
   let held: { codec: DocumentCodec; seal: string } | undefined;
-  let locked: LockScreen | undefined;
+  let locked: LockScreen | HandedScreen | undefined;
+  /** What a child is handed, or the way back from it, and the day it was put there. */
+  let handed: { screen: HandedScreen; day: string } | undefined;
+  /** Where the lock opens on, and the words that go with it. */
+  let after: { place?: BenchPlace | undefined; drafts?: AppDrafts | undefined } = {};
+  /** The last lock to be asked for is the one that stands. */
+  let turns = 0;
+  /** A passcode is being tried. */
+  let trying = false;
   /** It is to lock, whatever else is on its way to being opened. */
   let due = false;
   /** When the app was left, until it is come back to. */
@@ -318,37 +337,100 @@ export async function startBench(options: StartOptions): Promise<Started> {
 
   // ------------------------------------------------------------ the lock
 
-  /** The lock, in place of whatever is here. What it opens on is where `place` says. */
-  async function lock(place?: BenchPlace, drafts?: AppDrafts): Promise<void> {
+  /**
+   * Handed to a child from another tab: what is open in this one is shut as well, and a
+   * lock that offers to start again gives way to the one that does not.
+   */
+  async function heed(): Promise<void> {
+    if (trying) return;
+    if (handed) return void (handed.screen.atGate() && nextDay());
+    if (!(await isOut(await adapter.read(KEY).catch(() => null)))) return;
+    if (destroyed || trying || handed) return;
+    // One opened before there was a passcode has no key to shut with. It opens what is
+    // stored now, which it cannot, or says so where that would lose something.
+    if (store) return void (await (held ? shut() : settle(store, true)));
+    if (locked) await relock();
+  }
+
+  /**
+   * From the next day the way back is the ordinary lock, for a parent who has forgotten the
+   * code. The child's own things stay in front of it until it is asked for.
+   */
+  function nextDay(): boolean {
+    if (!handed || handed.day === loggingDay(now())) return false;
+    void relock();
+    return true;
+  }
+
+  function relock(): Promise<void> {
+    unlocked();
+    return lock(after.place, after.drafts);
+  }
+
+  /** What is written while a child has the phone, for what is sealed under this and today. */
+  const outAs = (seal: string): string => `${loggingDay(now())} ${seal}`;
+  const isOut = async (raw: string | null): Promise<boolean> =>
+    (await adapter.read(OUT).catch(() => null)) === outAs(sealOf(raw) ?? '');
+
+  /**
+   * The lock, in place of whatever is here, or what a child is handed, which is a lock
+   * with their four things in front of it. What it opens on is where `place` says.
+   */
+  async function lock(place?: BenchPlace, drafts?: AppDrafts, out?: Handed): Promise<void> {
+    const turn = ++turns;
     held = undefined;
     due = false;
+    after = { place, drafts };
     // Nothing can be read while the lock's own code is on its way.
     container.replaceChildren();
+    const raw = await adapter.read(KEY).catch(() => null);
     const area = await loadKeys().catch(() => undefined);
-    if (destroyed || store) return;
-    if (!area) return plain(NOT_LOADED, () => void open(place, drafts));
+    const screens =
+      out !== undefined || (await isOut(raw)) ? await loadHanded().catch(() => null) : undefined;
+    if (destroyed || store || turn !== turns) return;
+    if (!area || screens === null) return plain(NOT_LOADED, () => void open(place, drafts));
+    async function onUnlock(passcode: string): Promise<'opened' | 'wrong'> {
+      // From here, being away counts again: this can take a second, and be left.
+      due = false;
+      trying = true;
+      try {
+        const raw = await adapter.read(KEY);
+        const seal = sealOf(raw);
+        // Another tab may have taken the passcode off, and then there is no lock.
+        if (raw !== null && seal !== undefined) {
+          const codec = await area!.openWith(passcode, raw);
+          if (!codec) return 'wrong';
+          held = { codec, seal };
+        }
+        await adapter.remove(OUT).catch(() => undefined);
+        unlocked();
+        await open(place, drafts);
+        // What had focus has gone with the lock.
+        if (bench && (document.activeElement ?? document.body) === document.body) {
+          const title = container.querySelector<HTMLElement>('[data-focus-title]');
+          title?.focus({ preventScroll: true });
+        }
+      } catch {
+        unlocked();
+        if (!destroyed) failed();
+      } finally {
+        trying = false;
+      }
+      return 'opened';
+    }
+    if (screens) {
+      const props = { container, now, onCode: onUnlock, onGate: nextDay };
+      handed = { screen: screens.handedScreen({ ...props, ...out }), day: loggingDay(now()) };
+      locked = handed.screen;
+      return;
+    }
+    // Not given back yet, on a later day: what the browser has saved does not open it either.
+    const mark = await adapter.read(OUT).catch(() => null);
+    if (destroyed || store || turn !== turns) return;
     locked = area.lockScreen({
       container,
-      async onUnlock(passcode) {
-        // From here, being away counts again: this can take a second, and be left.
-        due = false;
-        try {
-          const raw = await adapter.read(KEY);
-          const seal = sealOf(raw);
-          // Another tab may have taken the passcode off, and then there is no lock.
-          if (raw !== null && seal !== undefined) {
-            const codec = await area.openWith(passcode, raw);
-            if (!codec) return 'wrong';
-            held = { codec, seal };
-          }
-          unlocked();
-          await open(place, drafts);
-        } catch {
-          unlocked();
-          if (!destroyed) failed();
-        }
-        return 'opened';
-      },
+      typed: mark?.endsWith(` ${sealOf(raw)}`) ?? false,
+      onUnlock,
       onStartAgain() {
         unlocked();
         void startAgain();
@@ -359,22 +441,26 @@ export async function startBench(options: StartOptions): Promise<Started> {
   function unlocked(): void {
     locked?.destroy();
     locked = undefined;
+    handed = undefined;
   }
 
   function startAgain(): Promise<void> {
     return adapter
       .remove(KEY)
+      .then(() => adapter.remove(OUT))
       .catch(() => undefined)
       .then(() => open());
   }
 
   /**
    * Takes the prototype down and puts the lock in its place. What is waiting to be saved
-   * is saved first, and where it cannot be, what is here stays open: false.
+   * is saved first, and where it cannot be, what is here stays open: false. With `out`, a
+   * child is handed theirs in front of it.
    */
-  async function shut(): Promise<boolean> {
+  async function shut(out?: Handed): Promise<boolean> {
     const at = store;
     if (!at || !held) return false;
+    const { seal } = held;
     due = true;
     if (at.persistence() !== 'saved') {
       container.dataset['covered'] = '';
@@ -398,11 +484,22 @@ export async function startBench(options: StartOptions): Promise<Started> {
       }
       if (destroyed || store !== at) return true;
     }
+    if (out) {
+      try {
+        await adapter.write(OUT, outAs(seal));
+      } catch {
+        // Loaded again, it would open on the lock that can delete everything.
+        due = false;
+        return false;
+      }
+      if (destroyed || store !== at) return true;
+    }
+    const place = out && bench?.place();
     bench?.destroy();
     bench = undefined;
     at.dispose();
     store = undefined;
-    await lock();
+    await lock(place, undefined, out);
     return true;
   }
 
@@ -473,6 +570,20 @@ export async function startBench(options: StartOptions): Promise<Started> {
       // As when the app is left: where the person was goes with the save.
       bench?.leave();
       return shut();
+    },
+    readyToHand: () => void loadHanded().catch(() => undefined),
+    async handOver(ready) {
+      const at = store;
+      // Both are here before anything is changed or taken down, so that it cannot stop half
+      // way. While they come the parent can go on, or this can lock.
+      const here = await Promise.all([loadKeys(), loadHanded()]).catch(() => undefined);
+      if (!at || store !== at || !held) return 'gone';
+      if (!here) return 'notLoaded';
+      const child = ready();
+      if (!child) return 'gone';
+      bench?.keepTyped();
+      const { motion } = (at.document().domains as AppDomains).bench.settings;
+      return (await shut({ child, still: motion === 'reduced' })) ? 'done' : 'notSaved';
     },
     lastBackup: () => store?.document().kernel.lastBackup,
     putAway: () => store?.document().kernel.lastBackupNagDismissed,
@@ -645,6 +756,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
     // Choosing a file is not leaving, unless it is left at that.
     const locks = lockDue(outside && rule === 'leave' ? 'away' : rule, since, now());
     outside = false;
+    void heed();
     if (!at) {
       // Something is being opened, or nothing is: it comes to the lock.
       due ||= locks;
@@ -662,9 +774,14 @@ export async function startBench(options: StartOptions): Promise<Started> {
         return settle(at, false, domains);
       });
   }
+  /** The other tab's, as it happens. A tab that was asleep looks as it is come back to. */
+  function onStorage(event: StorageEvent): void {
+    if (event.key === OUT) void heed();
+  }
   document.addEventListener('visibilitychange', onShow);
   window.addEventListener('pageshow', onShow);
   window.addEventListener('focus', onShow);
+  window.addEventListener('storage', onStorage);
 
   first = (await adapter.read(DOCUMENT_KEY).catch(() => null)) !== null;
   await open();
@@ -675,6 +792,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
       document.removeEventListener('visibilitychange', onShow);
       window.removeEventListener('pageshow', onShow);
       window.removeEventListener('focus', onShow);
+      window.removeEventListener('storage', onStorage);
       locked?.destroy();
       bench?.destroy();
       store?.dispose();

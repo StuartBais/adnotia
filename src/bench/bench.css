@@ -359,6 +359,11 @@ svg.i28 {
   color: var(--white);
 }
 
+/* A code that has to be typed, in a field no browser fills in (ui.ts, TYPED). */
+.typed {
+  -webkit-text-security: disc;
+}
+
 /* For review on a desktop: the phone's width, centred. */
 @media (min-width: 500px) {
   .app {

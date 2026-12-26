@@ -12,6 +12,7 @@
 //
 // The clock is injectable so a test can run one without waiting for it.
 
+import { COUNTDOWN_STRINGS as STRINGS } from '../family/child-words';
 import { el, type Control } from './dom';
 
 export interface TimerOptions {
@@ -35,14 +36,6 @@ export interface TimerControl extends Control<number> {
   running(): boolean;
   destroy(): void;
 }
-
-const STRINGS = {
-  start: 'Start',
-  pause: 'Pause',
-  resume: 'Resume',
-  reset: 'Reset',
-  done: 'Time is up.',
-} as const;
 
 /** `185` to `3:05`. Minutes and seconds, because that is how a timer is read. */
 export function formatCountdown(seconds: number): string {
@@ -86,7 +79,7 @@ export function timer(options: TimerOptions): TimerControl {
 
   function paint(): void {
     display.textContent = formatCountdown(left);
-    display.setAttribute('aria-label', `${formatCountdown(left)} remaining`);
+    display.setAttribute('aria-label', STRINGS.remaining(formatCountdown(left)));
     // "Resume" once it has been started at all, even if it was paused before a
     // second had passed: a button that goes Start, Pause, Start reads as though
     // the pause threw the time away.

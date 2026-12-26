@@ -3,6 +3,7 @@
 // page has one place to read from. They are apart from strings.ts so that opening the
 // app does not wait for them.
 
+import { CHILD_STRINGS, STAR_STRINGS } from '../kernel/family/child-words';
 import { PROFILE_STRINGS } from '../kernel/family/profile-words';
 import { GUIDANCE_STRINGS } from '../kernel/family/guidance';
 import { LIBRARY_STRINGS } from '../kernel/library/page';
@@ -18,8 +19,6 @@ import { FAMILY_NAMES as NAMES, TOOLS } from './strings';
 
 /** The first build's one confirmation, split at its own question mark into a title and a line. */
 const [again = '', ...then] = CHART_STRINGS.startAgainConfirm.split(/(?<=\?) /);
-/** Its first sentence: the other is about the screen that is handed over. */
-const pairLine = FIRST_THEN_STRINGS.sub.split(/(?<=\.) /)[0]!;
 /** Its lead's first two sentences; the rest shows what a clinician can use. */
 const [fresh = '', short = '', ...specific] = NOTED.sub.split(/(?<=\.) /);
 
@@ -41,6 +40,17 @@ export const FAMILY = {
   beforeLine: GUIDANCE_STRINGS.sub,
   about: NAMES.about,
   aboutLine: LIBRARY_STRINGS.sub,
+
+  /** The screens a child is handed, from the child's page (ADR-063). */
+  handOver: CHILD_STRINGS.handOver,
+  handLine:
+    'Getting back out needs your code. Adnotia cannot lock the phone itself. Giving it back needs your passcode, typed.',
+  handPauses: 'Your timer pauses while they have it.',
+  handNotLoaded:
+    'The phone was not handed over. Check the connection and try again. If it still does not work, close the prototype and open it again.',
+  handNotSaved: 'The phone was not handed over, because what is here could not be saved.',
+  needCode: CHILD_STRINGS.needCode,
+  setCode: CHILD_STRINGS.needCodeAction,
 
   /** At the foot of a child's page. */
   naming: 'Their name and age, or remove them',
@@ -86,15 +96,15 @@ export const FAMILY = {
   scheduleLine: 'On paper, for the fridge or the bedroom door.',
   schedulePaper: (nickname: string) => `${nickname}’s schedule, as it will print`,
 
-  pairLine,
-  pair: (first: string, then: string) => `First ${first}, then ${then}.`,
+  pairLine: FIRST_THEN_STRINGS.sub,
+  pair: FIRST_THEN_STRINGS.current,
   pairHow: 'Something to get done, then something they want.',
   cleared: 'Cleared',
 
   chartOf: (nickname: string) => `${nickname}'s chart`,
   chartFor: (earns: string) => `A star for: ${earns}`,
-  soFar: (stars: number, goal: number) => `${stars} of ${goal} so far.`,
-  stars: (n: number) => (n === 1 ? '1 star' : `${n} stars`),
+  soFar: STAR_STRINGS.soFar,
+  stars: STAR_STRINGS.spoken,
   noStars: 'No stars yet.',
   theReward: (reward: string) => `The reward: ${reward}`,
   chartChange: 'Change the chart',
@@ -104,8 +114,7 @@ export const FAMILY = {
 
   /** The tier of each part of the routines entry, by the documents' own names for them (answer 125). */
   parts: {
-    /** Without the timer, which comes with the screens that are handed over. */
-    aids: 'Visual schedule, first / then board and reward chart, as aids on their own',
+    aids: 'Visual schedule, first / then board, visual timer and reward chart, as aids on their own',
     sleep: 'Sleep routine',
     training: 'Routines, clear instructions, praise and rewards, as parent-training techniques',
     trainingTier:

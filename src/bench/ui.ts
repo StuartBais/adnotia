@@ -217,3 +217,25 @@ export function segmented<V extends string>(props: SegmentedProps<V>): HTMLEleme
   });
   return group;
 }
+
+/**
+ * A field for a code that has to be typed, by whoever knows it, on a phone somebody else may
+ * be holding. Not a password field: a browser fills one in with what it has saved, whatever
+ * `autocomplete` says, and then it is open to anybody (ADR-063). `.typed` shows it as dots.
+ */
+export const TYPED = {
+  type: 'text',
+  autocomplete: 'off',
+  autocapitalize: 'off',
+  spellcheck: 'false',
+} as const;
+
+/** What is in it, unless the browser put it there. */
+export function typedOnly(field: HTMLInputElement): string {
+  try {
+    if (field.matches(':autofill')) field.value = '';
+  } catch {
+    // A browser that does not know the word has nothing to say about it.
+  }
+  return field.value;
+}

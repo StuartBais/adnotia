@@ -1296,6 +1296,8 @@ Why: It is the same time the timer's own face shows, for a timer the child start
 
 Why: The dots only hold the list together, while numbers, minutes and clock times turn a child's list into a count or a deadline, and the first build showed none of them.
 
+Note, 26 December 2026: that last part was wrong. The first build shows the time of a step that has one. The answer stands, and the owner approved the screens without it (ADR-063).
+
 **169. The printed schedule.** A page for the fridge or the bedroom door, carrying the nickname, the routines' names and the steps, all the parent's words and none of the app's. Is it kept? If so, exclusion 7 in `04-family-space.md` and the print rule in `07-design-system.md` need an ADR, since both predate the brief. Should a printed step carry a ring to tick by hand? Drawn without. See `family-17-schedule-print` and `family-p3-schedule`.
 
 **Answer, 17 December 2026:** Kept, as drawn: the nickname, the routines' names and the steps, in the parent's words, with no ring to tick. A family that wants ticks can draw them. A decision record amends exclusion 7 in `04-family-space.md` and the print rule in `07-design-system.md` before it is built.

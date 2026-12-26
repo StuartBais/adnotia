@@ -4,7 +4,10 @@ Status: draft 0.1 · September 2026
 
 ## One document
 
-Everything a person has is one JSON document. It is persisted whole on every debounced write, encrypted whole if a passcode is set, and exported whole in a backup. There are no partial writes and no secondary stores.
+Everything a person has is one JSON document. It is persisted whole on every debounced write, encrypted whole if a passcode is set, and exported whole in a backup. There are no partial writes and no secondary stores. One key beside
+it says that the phone has been handed to a child and not given back: a day, and the passcode's
+salt. It says nothing about anybody and is not in a backup. See
+`decisions/ADR-063-the-screens-a-child-is-handed.md`.
 
 ```json
 {

@@ -7,13 +7,15 @@ import { LOCK } from '../../app/lock-words';
 import { T } from '../../app/strings';
 import { TITLE, backPill } from '../frame';
 import { trackKeyboard } from '../keyboard';
-import { h, injectSprite } from '../ui';
+import { TYPED, h, injectSprite, typedOnly } from '../ui';
 import { crisisBody } from './places';
 import { shell } from './sheets';
 import './lock.css';
 
 export interface LockProps {
   container: HTMLElement;
+  /** The phone was handed to a child and has not been given back: the code has to be typed. */
+  typed?: boolean;
   /** `wrong` changes nothing. Anything else has taken this screen away. */
   onUnlock: (passcode: string) => Promise<'opened' | 'wrong'>;
   onStartAgain: () => void;
@@ -25,7 +27,8 @@ export interface LockScreen {
 
 type Page = 'lock' | 'crisis' | 'forgotten';
 
-export function lockScreen({ container, onUnlock, onStartAgain }: LockProps): LockScreen {
+export function lockScreen(props: LockProps): LockScreen {
+  const { container, typed = false, onUnlock, onStartAgain } = props;
   const screen = h('main', { class: 'screen' });
   const sheetLayer = h('div', { class: 'sheet-layer', hidden: true });
   const app = h('div', { class: 'app lock', 'data-ground': 'place' }, screen, sheetLayer);
@@ -42,11 +45,10 @@ export function lockScreen({ container, onUnlock, onStartAgain }: LockProps): Lo
   // ------------------------------------------------------------ the lock itself
 
   const field = h('input', {
-    class: 'lockfield',
+    class: typed ? 'lockfield typed' : 'lockfield',
     id: 'k-passcode',
-    type: 'password',
+    ...(typed ? TYPED : { type: 'password', autocomplete: 'current-password' }),
     inputmode: 'numeric',
-    autocomplete: 'current-password',
     enterkeyhint: 'go',
     'aria-describedby': 'k-said',
   }) as HTMLInputElement;
@@ -67,7 +69,7 @@ export function lockScreen({ container, onUnlock, onStartAgain }: LockProps): Lo
   };
 
   async function open(): Promise<void> {
-    if (field.readOnly || field.value === '') return field.focus();
+    if (field.readOnly || (typed ? typedOnly(field) : field.value) === '') return field.focus();
     said.textContent = '';
     waiting(true);
     const came = await onUnlock(field.value).catch(() => 'opened' as const);

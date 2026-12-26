@@ -77,7 +77,7 @@ export interface KernelStore extends Store {
   updateLog(update: (log: LogState) => LogState): void;
   /** Remove a slice entirely. Explicit and separate from disabling a module. */
   deleteSlice(sliceId: string): void;
-  /** Stop the debounce timer. No timer outlives the page. */
+  /** Stop the debounce timer, for good: nothing changed after this is saved by itself. */
   dispose(): void;
 }
 
@@ -127,6 +127,7 @@ export function createStore(options: CreateStoreOptions = {}): KernelStore {
   let persistence: 'saved' | 'pending' | 'error' = 'saved';
   let timer: ReturnType<typeof setTimeout> | undefined;
   let writing: Promise<void> = Promise.resolve();
+  let disposed = false;
 
   function notify(sliceId: string): void {
     for (const listener of listeners.get(sliceId) ?? []) listener();
@@ -164,6 +165,9 @@ export function createStore(options: CreateStoreOptions = {}): KernelStore {
   }
 
   function schedulePersist(): void {
+    // Taken down. Whatever is open now has read what is stored since, and a late write
+    // from here would go over what is entered there.
+    if (disposed) return;
     setPersistence('pending');
     if (timer !== undefined) clearTimeout(timer);
     timer = setTimeout(() => {
@@ -387,6 +391,7 @@ export function createStore(options: CreateStoreOptions = {}): KernelStore {
     },
 
     dispose() {
+      disposed = true;
       if (timer !== undefined) {
         clearTimeout(timer);
         timer = undefined;

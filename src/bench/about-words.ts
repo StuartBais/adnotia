@@ -82,7 +82,7 @@ export const ABOUT = {
   ],
   leftOutTitle: 'Left out',
   leftOut:
-    'The screens you would hand to a child, and a sheet for thinking a problem through, are not in the prototype yet. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. Its type and layout follow the phone’s text size until the words are about twice as large, and stop there. It needs a connection to open, even from the home screen.',
+    'A sheet for thinking a problem through is not in the prototype yet. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. Its type and layout follow the phone’s text size until the words are about twice as large, and stop there. It needs a connection to open, even from the home screen.',
   /** The first build keeps its own address and everything recorded in it (ADR-056). */
   firstTitle: 'The first version',
   first:
