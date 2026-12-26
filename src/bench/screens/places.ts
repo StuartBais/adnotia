@@ -20,7 +20,7 @@ import {
   type Tab,
 } from '../../app/state';
 import type { Children } from '../../app/held';
-import { FAMILY_NAMES, HOME, KEEP, LEARN, LOG_NAMES, T, TOOLS } from '../../app/strings';
+import { FAMILY_NAMES, HOME, KEEP, LEARN, LOG_NAMES, T, TOOLS, UNSAVED } from '../../app/strings';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, icon } from '../ui';
 
@@ -30,6 +30,8 @@ export interface PlaceActions {
   onPush: (page: Page) => void;
   /** Puts Me's line about backups away for a fortnight. */
   onNotNow: () => void;
+  /** Tries to save again. */
+  onAgain: () => void;
 }
 
 /** The tabs, by the name a back pill gives them. */
@@ -156,7 +158,11 @@ function row(text: string, onOpen: () => void, id: string): HTMLElement {
  * and About this prototype. Medication is with the other tools (ADR-057), and so
  * is Family (ADR-061). `line` is the one about backups, on the day it is due (answer 135).
  */
-export function meScreen(actions: PlaceActions, line?: string): Built {
+export function meScreen(
+  actions: PlaceActions,
+  line?: string,
+  why: 'backup' | 'unsaved' | 'never' = 'backup',
+): Built {
   return {
     nodes: [
       h(
@@ -189,13 +195,15 @@ export function meScreen(actions: PlaceActions, line?: string): Built {
                 text: KEEP.save,
                 onclick: () => actions.onPush({ kind: 'backups' }),
               }),
-              h('button', {
-                class: 'textbtn',
-                type: 'button',
-                id: 'm-notnow',
-                text: KEEP.notNow,
-                onclick: actions.onNotNow,
-              }),
+              why === 'never'
+                ? null
+                : h('button', {
+                    class: 'textbtn',
+                    type: 'button',
+                    id: 'm-notnow',
+                    text: why === 'unsaved' ? UNSAVED.again : KEEP.notNow,
+                    onclick: why === 'unsaved' ? actions.onAgain : actions.onNotNow,
+                  }),
             ),
       ),
     ],

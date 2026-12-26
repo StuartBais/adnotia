@@ -14,8 +14,8 @@ export const library: LibraryEntry = {
   whatItIs:
     'A daily record of what you take, how the day went, when the medication started and ' +
     'stopped working, and anything you noticed in your body. It turns a fortnight of days ' +
-    'into one page you can hand to your prescriber. It records what you tell it and nothing ' +
-    'else: there is no measurement here, and no scoring.',
+    'into a record you can print and hand to your prescriber. It records what you tell it and ' +
+    'nothing else: there is no measurement here, and no scoring.',
 
   whatTheEvidenceSays:
     'Medication has the strongest evidence base of any treatment for ADHD, across a large ' +

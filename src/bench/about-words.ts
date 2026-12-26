@@ -75,14 +75,14 @@ export const ABOUT = {
       items: [
         'Motion: with the phone’s Reduce Motion off, compare Settings › Motion at As the phone and at Reduced. With Reduce Motion on, only Reduced shows. Watch for stutter while the drawer is pulled.',
         'Increase Contrast, on and off. Reduce Transparency: nothing should change. Scroll Tasks under the capsule: the list ends on a drawn edge, and nothing shows through below it.',
-        'Text size: in the phone’s Settings, under Display & Brightness, set Text Size larger and smaller, and see whether every screen’s type follows it.',
+        'Text size: in the phone’s Settings, under Display & Brightness, set Text Size larger and smaller, and see whether every screen follows it and nothing is cut.',
         'VoiceOver across Today, Focus, capture and the rest of today: where it lands after each tap, what it says as it moves, done rows, the bar and the tabs.',
       ],
     },
   ],
   leftOutTitle: 'Left out',
   leftOut:
-    'The screens you would hand to a child, and a sheet for thinking a problem through, are not in the prototype yet. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
+    'The screens you would hand to a child, and a sheet for thinking a problem through, are not in the prototype yet. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. Its type and layout follow the phone’s text size until the words are about twice as large, and stop there. It needs a connection to open, even from the home screen.',
   /** The first build keeps its own address and everything recorded in it (ADR-056). */
   firstTitle: 'The first version',
   first:

@@ -1,7 +1,7 @@
 // The words of Settings, Sleep and the medication log, which come with their pages,
 // after the app has opened. Same rules as strings.ts.
 
-import { LOG_NAMES } from './strings';
+import { LOG_NAMES, SAVED } from './strings';
 
 /** The Settings page. */
 export const SETTINGS = {
@@ -110,8 +110,8 @@ export const LOG = {
   deleted: 'Data deleted.',
 
   /** Said after an answer; and, over the question's name, on the Next line. */
-  saved: 'Saved.',
-  savedLine: 'Saved',
+  saved: SAVED.said,
+  savedLine: SAVED.line,
   undo: (what: string) => `Undo: ${what}`,
   /** A follow-up as it appears: "Roughly when, time, not set." */
   followUp: (label: string) => `${label}, time, not set.`,

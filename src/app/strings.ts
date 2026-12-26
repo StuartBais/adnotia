@@ -399,6 +399,25 @@ export const KEEP = {
     'No backup yet. The only copy Adnotia keeps of what you have entered is in this browser. One step saves a file you can restore from.',
 } as const;
 
+/** Said when something has been saved. */
+export const SAVED = { said: 'Saved.', line: 'Saved' } as const;
+
+/** What is here could not be written to storage. */
+export const UNSAVED = {
+  /** Over every screen, until it has been saved. */
+  line: 'Not saved yet. Keep this open.',
+  /** Over every screen, where the browser keeps nothing at all. */
+  never: 'Nothing here is being saved.',
+  /** On Me, over the two buttons. */
+  why: 'What you have entered could not be saved in this browser. It is still here while this stays open. A backup keeps it in a file.',
+  whyNever:
+    'This browser is not letting Adnotia save anything, so nothing here will be kept once it is closed. A backup keeps it in a file.',
+  locked: 'It will not lock until it can be saved.',
+  again: 'Try again',
+  /** The six-second words, while nothing can be saved. */
+  notYet: 'Not saved yet',
+} as const;
+
 /** Home (ADR-058). All of it is new wording. */
 export const HOME = {
   name: 'Home',

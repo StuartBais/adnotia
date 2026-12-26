@@ -6,6 +6,7 @@
 import { LOCK } from '../../app/lock-words';
 import { T } from '../../app/strings';
 import { TITLE, backPill } from '../frame';
+import { trackKeyboard } from '../keyboard';
 import { h, injectSprite } from '../ui';
 import { crisisBody } from './places';
 import { shell } from './sheets';
@@ -31,6 +32,11 @@ export function lockScreen({ container, onUnlock, onStartAgain }: LockProps): Lo
   injectSprite(app);
 
   let gone = false;
+  const keyboard = trackKeyboard({
+    root: document.documentElement,
+    viewport: window.visualViewport ?? undefined,
+    layoutHeight: () => app.getBoundingClientRect().height || window.innerHeight,
+  });
   let page: Page = 'lock';
 
   // ------------------------------------------------------------ the lock itself
@@ -215,6 +221,7 @@ export function lockScreen({ container, onUnlock, onStartAgain }: LockProps): Lo
     destroy() {
       gone = true;
       field.value = '';
+      keyboard.destroy();
       window.removeEventListener('popstate', onPop);
       document.removeEventListener('visibilitychange', onHide);
       app.remove();

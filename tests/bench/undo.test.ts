@@ -134,6 +134,7 @@ describe('each inverse puts back what its tap changed', () => {
     expect(instead.undo?.lines).toEqual({
       line1: 'Started Call the dentist',
       line2: 'Write the school email at step 2',
+      whole: true,
     });
     expect(instead.undo?.name).toBe('Undo: go back to Write the school email at step 2');
     const back = instead.undo!.inverse(instead.state, later(now, 3));
@@ -205,6 +206,7 @@ describe('each inverse puts back what its tap changed', () => {
     expect(saved.undo?.lines).toEqual({
       line1: "Saved to today's list",
       line2: 'Ask Ana about Friday',
+      whole: true,
     });
     expect(saved.undo?.reopen).toEqual({ text: 'Ask Ana about Friday', to: 'today' });
     const back = saved.undo!.inverse(saved.state, now);

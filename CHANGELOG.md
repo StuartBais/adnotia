@@ -29,6 +29,10 @@ waiting on a person.
   passphrase is wrong.
 - A tap on Save straight after typing no longer lands on nothing in the prototype. The page moved
   under it as the keyboard's room was taken away.
+- The evidence for planning is the evidence the project's own rubric gives. It had cited another
+  review for more than that review supports.
+- The record for an appointment is no longer called one page, on the welcome page or in the
+  medication log's entry. It is several.
 - The sheet of what a parent has noticed no longer counts the days without an entry, says
   "patient", or has the footer about record quality. See ADR-052.
 - What the star chart and "Saying what you noticed" say about the evidence no longer goes further
@@ -64,6 +68,10 @@ waiting on a person.
 
 ### Added
 
+- The prototype's text follows the phone's own text size, and the layout makes room for it, up to
+  about twice the ordinary size. See ADR-062.
+- The prototype says so on every screen when the browser will not save what you entered, and Me
+  offers to try again or make a backup. It used to say "Saved".
 - The prototype has Family, for a child you look after: dated notes of what you have noticed, with
   a sheet for the appointment; routines, and a schedule to print for the fridge; first and then; a
   star chart you run; and pages to read about assessment, school and praise. The screens to hand to

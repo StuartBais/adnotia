@@ -23,6 +23,10 @@
 
 :root {
   --pt: 1px; /* one point of type: see where the root's size is set, below */
+  /* 28 and over: half as fast as the rest, as Apple's own large titles grow, to 1.6. */
+  --pt-big: min(calc(0.5px + 0.5 * var(--pt)), 1.6px);
+  --pt-tab: min(var(--pt), 1.3px); /* tab labels (SPEC 11) */
+  --cap: calc(22px + 42 * var(--pt)); /* the capsule: 64, and 89 at 1.6 */
   color-scheme: dark;
 
   --charcoal: #222624; /* the present. white 15.3, ash 6.9, terracotta 6.3 */
@@ -63,15 +67,16 @@
 
   /* ═════════════ The frame's rows (SPEC 3), from the safe areas ═════════════
      On 390 x 844 with insets of 54 and 34 these land on the board exactly. */
-  --sa-top: max(env(safe-area-inset-top, 0px), 20px);
+  --unsaved: 0px; /* the line that says what is here is not saved, when it shows */
+  --sa-top: max(calc(env(safe-area-inset-top, 0px) + var(--unsaved)), 20px);
   --sa-bot: env(safe-area-inset-bottom, 0px);
   --tabs-b: max(calc(var(--sa-bot) - 2px), 12px); /* tabs end at y 812 */
-  --handle: 70px; /* the folded handle, 684–754 */
+  --handle: calc(30px + 40 * var(--pt)); /* the folded handle, 684–754 */
   --hair-b: calc(var(--tabs-b) + 58px); /* the hairline, y 754 */
   --fold-b: calc(var(--hair-b) + var(--handle)); /* the folded drawer's top, y 684 */
   --dock-b: calc(var(--fold-b) + 14px); /* the dock line, 606–670 */
   --stack: 0px; /* Step done's row above the dock line, where it is stacked */
-  --lit-b: calc(var(--dock-b) + 64px + 56px + var(--stack)); /* the lit block's foot, y 550 */
+  --lit-b: calc(var(--dock-b) + var(--cap) + 56px + var(--stack)); /* the lit block's foot, y 550 */
   --lip-b: calc(var(--tabs-b) + 82px); /* the lip, y 730 */
   --hdr-t: calc(var(--sa-top) + 4px); /* the header row, 58–102 */
   --open-t: calc(var(--sa-top) + 6px); /* the open drawer's top, y 60 */
@@ -79,10 +84,14 @@
   --half-t: calc(var(--sa-top) + 312px); /* the half drawer's top at least, y 366 */
 }
 
+/* Everything steps down by the height of the line, so it covers nothing. */
+:root[data-unsaved] {
+  --unsaved: 28px;
+}
 /* Compact heights: the handle is one 52 pt line (SPEC 3). */
 @media (max-height: 739px) {
   :root {
-    --handle: 52px;
+    --handle: calc(30px + 22 * var(--pt));
   }
 }
 /* Under 240 pt wide (a phone's page zoomed to 200% in Safari): the dock line
@@ -98,21 +107,30 @@
   box-sizing: border-box;
 }
 
-/* The type scale follows the phone's text size (answer 148, a trial for the
-   route). Every size and line height of type is a number of points, `--pt`.
-   A point is one pixel, except on an iPhone or iPad, where the root takes
-   Apple's system font keyword for body text, 17 pt at the phone's default
-   size, and a point is a seventeenth of it: at the default nothing changes,
-   and at a larger setting all the type grows by the same ratio. Only the
-   type follows so far. The boxes it sits in are still measured for the
-   default size, so the layout at larger sizes is owed, and About says so.
-   The touch-callout test keeps this to iOS: on a Mac the keyword is 13 pt. */
+/* The type scale follows the phone's text size (answer 148 and its note of
+   26 December 2026). Every size and line height of type is a number of
+   points, `--pt`, and so is every box that holds a line of it. A point is one
+   pixel at the phone's default size. On an iPhone or iPad the root takes
+   Apple's system font keyword for body text, 17 pt at the default, and a
+   point is a seventeenth of it; the touch-callout test keeps that to iOS,
+   since on a Mac the keyword is 13 pt. On Android the page asks for the
+   phone's scale in its head (`text-scale`), the root's 16 px grows by it, and
+   a point is a sixteenth of that. It never goes under one pixel, which keeps
+   a field at 16 px or more, where Safari does not zoom the page to it. It
+   stops where the frame would be under 200 points wide: 1.6 times at 320, 1.95
+   at 390. What gives way as it grows is at the end of this file. */
+@supports (width: clamp(1px, 2px, 3px)) {
+  :root {
+    --most: calc(min(100vw, 430px) / 200); /* the frame is never under 200 points wide */
+    --pt: clamp(1px, calc(1rem / 16), var(--most));
+  }
+}
 @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
   html {
     font: -apple-system-body;
   }
   :root {
-    --pt: calc(1rem / 17);
+    --pt: clamp(1px, calc(1rem / 17), var(--most));
   }
 }
 html,
@@ -309,6 +327,20 @@ svg.i28 {
   letter-spacing: 0.01em;
 }
 
+.t-step-focus,
+.t-step,
+.t-idle,
+.t-place,
+.t-field,
+.fstep {
+  --pt: var(--pt-big);
+}
+.hpill,
+.me,
+.hdr > .date {
+  --pt: var(--pt-tab);
+}
+
 /* One separator everywhere: a word space plus 0.3em either side. */
 .sep {
   margin: 0 0.3em;
@@ -423,7 +455,7 @@ svg.i28 {
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(var(--fold-b) + 82px); /* from 602 */
+  height: calc(var(--fold-b) + var(--cap) + 18px); /* from 602 */
   z-index: 5;
   pointer-events: none;
   background: var(--charcoal);
@@ -552,7 +584,7 @@ svg.i28 {
 }
 .nowline {
   position: relative;
-  height: 20px;
+  height: calc(20 * var(--pt));
   white-space: nowrap;
   color: var(--ash);
   font-size: calc(15 * var(--pt));
@@ -593,7 +625,7 @@ svg.i28 {
   position: absolute;
   right: -4px;
   top: 0;
-  height: 20px;
+  height: calc(20 * var(--pt));
   display: inline-flex;
   align-items: center;
   color: var(--ash);
@@ -643,7 +675,7 @@ svg.i28 {
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 20px;
+  height: calc(20 * var(--pt));
   color: var(--ash);
   white-space: nowrap;
   min-width: 0;
@@ -721,7 +753,7 @@ svg.i28 {
   align-items: flex-start;
 }
 .idle-status {
-  height: 22px;
+  height: calc(22 * var(--pt));
   white-space: nowrap;
   color: var(--ash);
   font-size: calc(15 * var(--pt));
@@ -982,7 +1014,7 @@ svg.i28 {
   left: 24px;
   right: 24px;
   bottom: var(--dock-b);
-  height: 64px;
+  height: var(--cap);
   z-index: 30;
   pointer-events: none;
 }
@@ -991,7 +1023,7 @@ svg.i28 {
 }
 .dock .pill.dock-pill {
   position: absolute;
-  top: 0;
+  bottom: 0;
   height: 64px;
   border-radius: 32px;
 }
@@ -1092,7 +1124,7 @@ svg.i28 {
 .capture {
   position: absolute;
   right: 0;
-  top: 0;
+  bottom: 0;
   width: 64px;
   height: 64px;
   border-radius: 32px;
@@ -1126,7 +1158,7 @@ svg.i28 {
   left: 0;
   top: 0;
   width: calc(100% - 74px);
-  height: 64px;
+  height: var(--cap);
   border-radius: 32px;
   background: var(--charcoal);
   color: var(--white);
@@ -1142,7 +1174,7 @@ svg.i28 {
   left: 16px;
   right: 14px;
   top: 7px;
-  height: 22px;
+  height: calc(22 * var(--pt));
   display: flex;
   align-items: baseline;
   white-space: nowrap;
@@ -1150,13 +1182,13 @@ svg.i28 {
 .capsule .c1 .nowtag {
   display: block;
   flex: none;
-  width: 54px;
+  width: calc(54 * var(--pt));
 }
 /* Paused: the word where Now was, in ash, at width 90 so it fits the 54 pt column. */
 .capsule .c1 .ptag {
   display: block;
   flex: none;
-  width: 54px;
+  width: calc(54 * var(--pt));
   font-size: calc(15 * var(--pt));
   line-height: calc(20 * var(--pt));
   font-weight: 650;
@@ -1167,7 +1199,7 @@ svg.i28 {
    point wider than the column, so in this state alone the column is 62 and
    the step starts 8 pt later, at x 102 (SPEC 4). */
 .capsule .c1 .ptag.stopped {
-  width: 62px;
+  width: calc(62 * var(--pt));
 }
 .capsule .c1 .cstep {
   min-width: 0;
@@ -1183,7 +1215,7 @@ svg.i28 {
   position: absolute;
   left: 16px;
   right: 14px;
-  top: 33px;
+  top: calc(11px + 22 * var(--pt));
   width: auto;
 }
 /* Line 2 is one row. The task's name wraps out of sight, whole, when it does not fit. */
@@ -1191,8 +1223,8 @@ svg.i28 {
   position: absolute;
   left: 16px;
   right: 14px;
-  top: 40px;
-  height: 20px;
+  top: calc(18px + 22 * var(--pt));
+  height: calc(20 * var(--pt));
   overflow: hidden;
   display: flex;
   flex-wrap: wrap;
@@ -1291,7 +1323,7 @@ svg.i28 {
   left: 0;
   right: 0;
   top: var(--content-t);
-  bottom: calc(var(--dock-b) + 64px + 8px + var(--stack));
+  bottom: calc(var(--dock-b) + var(--cap) + 8px + var(--stack));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 56px 24px 16px;
@@ -1300,7 +1332,7 @@ svg.i28 {
 /* 166–186: "Focus" in ash at 650, then the task and the step count at 500.
    A row: a long title is cut, and the step count keeps its place. */
 .fctx {
-  height: 20px;
+  height: calc(20 * var(--pt));
   color: var(--ash);
   white-space: nowrap;
   overflow: hidden;
@@ -1328,7 +1360,7 @@ svg.i28 {
 /* 210–234: the done step's sage disc, in a 44 pt target, and the step in ash. */
 .fdone {
   margin-top: 24px;
-  height: 24px;
+  height: max(24px, calc(22 * var(--pt)));
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1427,6 +1459,12 @@ svg.i28 {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-width: 0;
+}
+.fnote .note-shown > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* A long step keeps the clock pinned (answer 27). The content is a column in
    which only the step gives way: past three lines at 44/50 it is set at
@@ -1552,7 +1590,7 @@ svg.i28 {
   left: 24px;
   right: 24px;
   bottom: calc(var(--tabs-b) + 16px);
-  height: 20px;
+  height: calc(20 * var(--pt));
   white-space: nowrap;
 }
 .ff-line.with-undo {
@@ -1664,15 +1702,15 @@ svg.i28 {
 }
 .handle .h-l2 {
   left: 24px;
-  top: 40px;
+  top: calc(22px + 18 * var(--pt));
   width: 222px; /* clear of "Rest of today ⌃", whose ink starts at 266 */
-  height: 22px;
+  height: calc(22 * var(--pt));
   display: flex;
   align-items: center;
 }
 .handle .h-time {
   flex: none;
-  width: 60px;
+  width: calc(60 * var(--pt));
   font-size: calc(17 * var(--pt));
   line-height: calc(22 * var(--pt));
   font-weight: 650;
@@ -1691,8 +1729,8 @@ svg.i28 {
 /* "Rest of today ⌃", centred across both lines (715–735); it heads no column. */
 .handle .h-more {
   right: 20px;
-  top: 31px;
-  height: 20px;
+  top: calc(11px + 20 * var(--pt));
+  height: calc(20 * var(--pt));
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -1708,7 +1746,7 @@ svg.i28 {
 /* Line 1 stops 12 short of the pill as well, with an ellipsis: "Started" and
    a long title would otherwise run under Undo and out past it. */
 .handle.with-undo .h-l1 {
-  right: 114px;
+  right: calc(76px + 38 * var(--pt));
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1788,12 +1826,17 @@ svg.i28 {
   }
   .handle.folded.with-undo,
   .handle.hide.with-undo {
-    padding-right: 110px;
+    padding-right: calc(72px + 38 * var(--pt));
   }
-  /* Beside Undo the one line shows the first part only; the second is in the
-     spoken label (answer 63). */
-  .handle.with-undo .h-l2 > * {
+  /* Beside Undo a first part that says it all stands alone, and the second is in
+     the spoken label (answer 63). One that is a bare word, "Saved" or "Step done",
+     is followed by what it is about, cut once at its end. */
+  .handle.hide.with-undo .h-l2 > *,
+  .handle.folded.with-undo.whole .h-l2 > * {
     display: none;
+  }
+  .handle.folded.with-undo .h-title {
+    flex: 1 1 0;
   }
   /* On the one line it is the words themselves that give way. */
   .handle.with-undo .h-sec {
@@ -1814,13 +1857,13 @@ svg.i28 {
 
 /* The half drawer's handle: its name at the left in charcoal, the chevron at 366. */
 .handle.half {
-  height: 46px;
+  height: calc(24px + 22 * var(--pt));
 }
 .handle.half .h-row {
   left: 24px;
   right: 20px;
   top: 20px;
-  height: 22px;
+  height: calc(22 * var(--pt));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1850,7 +1893,7 @@ svg.i28 {
   position: absolute;
   left: 0;
   right: 0;
-  top: 46px;
+  top: calc(24px + 22 * var(--pt));
   bottom: calc(var(--hair-b) + var(--half-t));
   overflow: hidden;
   overflow: clip;
@@ -1943,7 +1986,7 @@ svg.i28 {
 /* The list from "Later today" at 132, ending above the dock line at 606. */
 .viewport.open {
   top: 66px;
-  bottom: calc(var(--open-t) + var(--dock-b) + 64px);
+  bottom: calc(var(--open-t) + var(--dock-b) + var(--cap));
 }
 .viewport.open .list ul + .lbl {
   margin-top: 16px;
@@ -1956,7 +1999,7 @@ svg.i28 {
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(var(--open-t) + var(--dock-b) + 64px);
+  height: calc(var(--open-t) + var(--dock-b) + var(--cap));
   background: var(--stone);
   pointer-events: none;
 }
@@ -1999,7 +2042,7 @@ svg.i28 {
 }
 @media (max-height: 739px) {
   .handle.hide .h-more {
-    top: 19px;
+    top: calc(9px + 10 * var(--pt));
   }
 }
 
@@ -2250,7 +2293,7 @@ svg.i28 {
 }
 .trow .t {
   flex: none;
-  width: 60px;
+  width: calc(60 * var(--pt));
   font-weight: 650;
 }
 .trow .ti {
@@ -2420,6 +2463,7 @@ svg.i28 {
   align-content: center;
   gap: 2px;
   color: var(--muted);
+  --pt: var(--pt-tab);
   font-size: calc(12 * var(--pt));
   line-height: calc(16 * var(--pt));
   font-weight: 600;
@@ -2446,12 +2490,12 @@ svg.i28 {
   bottom: var(--fold-b);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 24px 96px;
+  padding: 4px 24px calc(var(--cap) + 32px);
   -webkit-overflow-scrolling: touch;
   /* The body runs on under the dock line, so a control Tab scrolls to stops
      above it with its ring: the 78 from the dock line's top to the body's
      foot, and 8 for the ring. */
-  scroll-padding: 8px 0 calc(var(--dock-b) - var(--fold-b) + 64px + 8px);
+  scroll-padding: 8px 0 calc(var(--dock-b) - var(--fold-b) + var(--cap) + 8px);
 }
 .page-title {
   margin: 8px 0 16px;
@@ -3057,7 +3101,7 @@ svg.i28 {
   grid-template-columns: 28px 1fr;
   column-gap: 16px;
   align-items: center;
-  height: 58px;
+  min-height: 58px;
 }
 .rail .mk {
   position: relative;
@@ -3170,7 +3214,7 @@ svg.i28 {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 20px;
+  height: calc(20 * var(--pt));
   margin-top: 12px;
   white-space: nowrap;
 }
@@ -3329,7 +3373,7 @@ svg.i28 {
   left: 24px;
   right: 24px;
   bottom: calc(100% + 14px);
-  height: 64px;
+  height: var(--cap);
 }
 .opts {
   display: grid;
@@ -3505,7 +3549,8 @@ svg.i28 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 44px;
+  gap: 12px;
+  min-height: 44px;
   margin-top: 8px;
   touch-action: none;
 }
@@ -3558,10 +3603,13 @@ svg.i28 {
 }
 .c-row {
   margin-top: 12px;
-  height: 44px;
+  min-height: 44px;
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 8px;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 /* Inbox or Today on stone: a tint-stone track, a white thumb with iOS's own
    shadow, charcoal at 700 and muted at 600; two equal parts, x 24–200. */
@@ -3644,7 +3692,7 @@ svg.i28 {
   left: 24px;
   right: 24px;
   bottom: calc(100% + 14px);
-  height: 64px;
+  height: var(--cap);
 }
 .app[data-ride] .c-ride {
   display: block;
@@ -3926,6 +3974,23 @@ svg.i28 {
   }
 }
 
+/* What is here could not be saved: one line over every screen until it is. */
+.unsaved {
+  position: absolute;
+  z-index: 50;
+  top: calc(var(--sa-top) - 28px);
+  left: 0;
+  right: 0;
+  height: 28px;
+  padding: 5px 24px;
+  background: var(--ash-20);
+  white-space: nowrap;
+}
+.app[data-places='white'][data-ground='place']:not([data-focus]) .unsaved {
+  background: var(--stone);
+  color: var(--charcoal);
+}
+
 /* ═════════════ Home, Tools and Learn (docs/decisions/ADR-058) ═════════════ */
 
 /* Outside Tasks nothing is in the drawer but its lip, which stays put away. The
@@ -3947,10 +4012,10 @@ svg.i28 {
   height: calc(var(--hair-b) + 20px);
 }
 .app[data-bare]:has(.dock > :not([hidden])) .body {
-  padding-bottom: 108px;
+  padding-bottom: calc(var(--cap) + 44px);
 }
 .app[data-bare]:has(.dock > :not([hidden])) .fade {
-  height: calc(var(--hair-b) + 108px);
+  height: calc(var(--hair-b) + var(--cap) + 44px);
 }
 .app[data-bare] .dock > .capsule {
   width: 100%;
@@ -4687,6 +4752,213 @@ svg.i28 {
    beside the app while its page is open (screens/report.css). */
 @media print {
   #bench {
+    display: none;
+  }
+}
+
+.probes > [data-probe='text'] {
+  height: calc(100 * var(--pt));
+}
+
+/* ═════════════ Larger text (SPEC 11): the width in points of the person's own size ═════════════
+   app.ts sets data-large where the frame is under 300 of them and data-larger
+   under 250: about the widths the zoomed page already has layouts for. */
+.app[data-large] .dock .stepdone {
+  right: 148px;
+}
+.app[data-large] .dock .pause,
+.app[data-large] .dock .pause.resume {
+  width: 64px;
+  padding: 0;
+}
+.app[data-large] .dock .pause .pw {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.app[data-larger] .dock .stepdone {
+  padding: 0;
+  white-space: normal;
+  text-align: center;
+  font-size: calc(15 * var(--pt));
+  line-height: calc(18 * var(--pt));
+}
+.app[data-larger] .dock .stepdone > svg {
+  display: none;
+}
+@media (max-width: 359px) {
+  .app[data-large] .dock .stepdone {
+    padding: 0;
+    font-size: calc(15 * var(--pt));
+    line-height: calc(18 * var(--pt));
+  }
+  .app[data-large] .dock .stepdone > svg {
+    display: none;
+  }
+}
+.app[data-large] .hdr {
+  gap: 6px;
+}
+.app[data-large] .hpill {
+  padding: 0 12px 0 8px;
+}
+.app[data-large] .ff-shown > :is(.ff-item + .sep, .ff-when),
+.app[data-large] .lantern .flabel,
+.app[data-large]:not([data-sheet]) .lantern .note,
+.app[data-large] .handle.folded .h-more .h-more-words {
+  display: none;
+}
+/* The lantern and what stands unlit scroll in the room there is. */
+.app[data-large]:not([data-sheet]) .lantern {
+  left: 20px;
+  right: 20px;
+  bottom: calc(var(--dock-b) + var(--cap) + 8px);
+  max-height: calc(100% - var(--dock-b) - var(--cap) - 8px - var(--content-t) + 4px);
+  padding: 4px 4px 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.app[data-large] .lantern .aside {
+  position: static;
+  display: flex;
+  width: max-content;
+  margin-top: 12px;
+}
+.app[data-large] .idle {
+  bottom: var(--fold-b);
+  padding-bottom: calc(var(--cap) + 22px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.app[data-large] .idle .pill.start {
+  width: auto;
+  padding: 0 22px 0 18px;
+}
+.app[data-large] .mins {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.app[data-large] .idle-status {
+  height: auto;
+  white-space: normal;
+}
+/* Focus: the gaps close, as they do on a compact height. */
+.app[data-large] .fbody {
+  padding-top: 8px;
+}
+.app[data-large] .fdone {
+  margin-top: 10px;
+}
+.app[data-large] .fstep {
+  margin-top: 10px;
+}
+.app[data-large] .fafter {
+  margin-top: 8px;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.app[data-large] .fbody > .bar {
+  margin-top: 18px;
+}
+.app[data-large] .frow {
+  margin-top: 12px;
+}
+.app[data-large] .fbody > .note {
+  margin-top: 14px;
+}
+/* With no room to pin the clock in, all of it scrolls from the top. */
+.app[data-larger] .fbody {
+  overflow-y: auto;
+}
+.app[data-larger] .fbody > .fstep {
+  flex: none;
+  max-height: none;
+  overflow: visible;
+}
+@media (max-height: 739px) {
+  .app[data-large] .fbody {
+    overflow-y: auto;
+  }
+  .app[data-large] .fbody > .fstep {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+  }
+}
+/* The Next line: its chevron stays, its words go. */
+.app[data-large] .handle .h-l2 {
+  width: auto;
+  right: 52px;
+}
+.app[data-large] .handle.with-undo .h-l2 {
+  right: calc(76px + 38 * var(--pt));
+}
+/* Rows: a title takes the lines it needs, and a length goes under it. */
+.app[data-large]
+  :is(.rrow .rt, .rrow .rt > span, .trow .ti, .rail .s, .rail li.current .st, .tagged .tt) {
+  white-space: normal;
+}
+.app[data-large] .rrow .rt small:not(:has(.nt)) {
+  flex-wrap: wrap;
+}
+.app[data-large] .trow .rowbtn {
+  flex-wrap: wrap;
+}
+.app[data-large] .trow .ti {
+  flex: 1 0 calc(100% - 60 * var(--pt));
+  max-width: calc(100% - 60 * var(--pt));
+}
+.app[data-large] .trow .dur {
+  margin-left: calc(60 * var(--pt));
+}
+/* A button whose words no longer fit across the page takes a second line for them. */
+.app[data-large] .body .pill {
+  flex: 0 1 auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 56px;
+  padding-block: 8px;
+  white-space: normal;
+  text-align: center;
+}
+.app[data-large] .body .pill.p44 {
+  min-height: 44px;
+  padding-block: 6px;
+}
+/* The switcher in two rows of two. */
+.app[data-larger] .tswitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 88px;
+}
+.app[data-larger] .body.tasks {
+  top: calc(var(--sa-top) + 148px);
+}
+.app[data-larger] .hdr > .place-title {
+  --pt: min(var(--pt-big), 1.1px);
+}
+/* The one-line handle keeps the time and the title. */
+@media (max-height: 739px) {
+  .app[data-large] .handle.folded :is(.h-when, .h-l1 .sep) {
+    display: none;
+  }
+}
+.app[data-large] .c-row .seg {
+  width: auto;
+}
+.app[data-large] .c-row .seg-part {
+  padding: 0 12px;
+}
+.app[data-large] .c-save {
+  width: auto;
+  margin-left: auto;
+  padding: 0 18px;
+}
+@media (max-height: 599px) {
+  .app[data-larger] .c-help {
     display: none;
   }
 }

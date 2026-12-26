@@ -227,17 +227,21 @@ describe('Delete (answer 11)', () => {
 describe('Undo beside a one-line handle (answer 63)', () => {
   const sheet = SHEET;
 
-  it('shows only the first part on the compact handle, and speaks the second', async () => {
+  it('shows what a bare first part is about, and only the first part of a whole one', async () => {
     // jsdom lays nothing out: the rule is read from the stylesheet's compact block.
     const start = sheet.indexOf('@media (max-height: 739px)');
     const compact = sheet.slice(start, sheet.indexOf('.handle.half {', start));
-    expect(compact).toMatch(/\.handle\.with-undo \.h-l2 > \* \{\s*display: none;\s*\}/);
+    expect(compact).toMatch(
+      /\.handle\.folded\.with-undo\.whole \.h-l2 > \* \{\s*display: none;\s*\}/,
+    );
+    expect(compact).toMatch(/\.handle\.folded\.with-undo \.h-title \{\s*flex: 1 1 0;\s*\}/);
 
     const m = await mount(TUE_1005);
     press(m.container, 'Step done: Write the question');
     const handle = id(m, 'b-handle')!;
     expect(handle.classList.contains('with-undo')).toBe(true);
     expect(handle.querySelector('.h-l1')?.textContent).toBe('Step done');
+    expect(handle.classList.contains('whole')).toBe(false);
     expect(nameOf(handle)).toBe('Step done: Write the question. Rest of today');
   });
 });
@@ -466,7 +470,7 @@ describe('where a place or a page ends (answer 68)', () => {
   });
 
   it('leaves a list 96 pt at its foot, so its last line rises clear of the edge', () => {
-    expect(rule('.body')).toMatch(/padding:\s*4px 24px 96px/);
+    expect(rule('.body')).toMatch(/padding:\s*4px 24px calc\(var\(--cap\) \+ 32px\)/);
   });
 });
 
@@ -484,7 +488,44 @@ describe('type that follows the phone’s text size (answer 148)', () => {
         SHEET,
       )?.[1] ?? '';
     expect(block).toMatch(/html\s*\{\s*font:\s*-apple-system-body;/);
-    expect(block).toMatch(/:root\s*\{\s*--pt:\s*calc\(1rem \/ 17\);/);
+    expect(block).toMatch(/:root\s*\{\s*--pt:\s*clamp\(1px, calc\(1rem \/ 17\), var\(--most\)\);/);
+  });
+
+  it('asks an Android phone for its text size too, and never goes under a pixel', () => {
+    expect(readFileSync(resolve(process.cwd(), 'bench/index.html'), 'utf8')).toContain(
+      '<meta name="text-scale" content="scale" />',
+    );
+    expect(SHEET).toMatch(/--pt:\s*clamp\(1px, calc\(1rem \/ 16\), var\(--most\)\);/);
+    expect(SHEET).toMatch(/--most:\s*calc\(min\(100vw, 430px\) \/ 200\);/);
+  });
+
+  // The probe is 100 of the person's own points tall, and the frame's width in those
+  // points decides which of the larger layouts is drawn.
+  const at = async (width: number, scale: number) => {
+    const real = Element.prototype.getBoundingClientRect;
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (this.matches('[data-probe="text"]')) return new DOMRect(0, 0, 0, 100 * scale);
+      if (this.classList.contains('app')) return new DOMRect(0, 0, width, 0);
+      return real.call(this);
+    });
+    try {
+      const m = await mount(TUE_1005);
+      return [m.container.hasAttribute('data-large'), m.container.hasAttribute('data-larger')];
+    } finally {
+      spy.mockRestore();
+    }
+  };
+
+  it('gives way in two steps, by how many of the person’s points fit across', async () => {
+    expect(await at(390, 1)).toEqual([false, false]);
+    expect(await at(320, 1)).toEqual([false, false]);
+    expect(await at(390, 1.2)).toEqual([false, false]);
+    expect(await at(390, 1.35)).toEqual([true, false]);
+    expect(await at(390, 1.6)).toEqual([true, true]);
+    expect(await at(320, 1.15)).toEqual([true, false]);
+    expect(await at(320, 1.35)).toEqual([true, true]);
   });
 });
 

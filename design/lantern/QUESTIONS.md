@@ -420,6 +420,8 @@ Why: A title that stays whole serves the person better than the purity of SPEC 8
 
 Why: Two fragments tell the person less than one clause they can read, and Undo itself puts everything back.
 
+**Note, 26 December 2026:** kept where the first part says it all, as in "Started Ask the school about the trip…". Since the tools were added the first part is often one bare word, "Saved" or "Step done", and alone it did not say what Undo would undo. There the second part follows it, cut once at its end: "Saved What we have noticed".
+
 ## Phone checks
 
 These need the iPhone. Each says what to look for, and what it means if it goes wrong. About this prototype lists the same tries in shorter words.
@@ -1163,6 +1165,8 @@ Why: Route 1 keeps the tests, the prototype, the encryption as tested and the re
 **Answer, 17 December 2026:** Needs a phone. Not acceptable as a finished state: the app's text must follow the phone's text size, as the brief says. Provisional: wrapping stays in only if the whole type scale is tied to the phone's setting through Apple's system-font keyword and holds at the largest sizes on a real iPhone; Bold Text not reaching the app is accepted. Set the phone to its largest text size and check that every screen's text grows and nothing is cut.
 
 Why: The brief says "the app's text follows the phone's text size", and the one way a web view can follow it has not been tried.
+
+**Note, 26 December 2026:** the layout is built, so the check on the phone now has something to show. It departs from the specification in five places, listed in `docs/decisions/ADR-062-the-text-follows-the-phone.md`. The largest is that the text stops at about twice its ordinary size, where Apple's largest setting is about three times.
 
 **149. A throwaway trial.** May a branch that is never merged add Capacitor and wrap `/bench/`, so the recommendation can be tested on your phone? It adds dependencies, so it needs your say.
 

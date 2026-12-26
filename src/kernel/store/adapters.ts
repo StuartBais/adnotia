@@ -56,6 +56,8 @@ export interface StorageAdapter {
 /**
  * True when `localStorage` can actually be used. Safari in private mode and
  * some embedded webviews expose the object and throw on use, so this writes.
+ * Storage that is only full still holds what was written there: it is used, and
+ * the write that fails is what says so.
  */
 export function isLocalStorageAvailable(): boolean {
   try {
@@ -63,8 +65,16 @@ export function isLocalStorageAvailable(): boolean {
     globalThis.localStorage.setItem(probe, probe);
     globalThis.localStorage.removeItem(probe);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    try {
+      return (
+        error instanceof DOMException &&
+        error.name === 'QuotaExceededError' &&
+        globalThis.localStorage.length > 0
+      );
+    } catch {
+      return false;
+    }
   }
 }
 

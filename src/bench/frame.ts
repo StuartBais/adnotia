@@ -241,7 +241,7 @@ export interface FoldedProps {
    * For six seconds after an undoable tap: the Undo pill takes the right of
    * the handle, beside both lines, and "Rest of today ⌃" is hidden (SPEC 9.8).
    */
-  undo?: { name: string; onUndo: () => void };
+  undo?: { name: string; whole?: true | undefined; onUndo: () => void };
 }
 
 /** The folded handle, and a way to move its "in N min" and its label in place. */
@@ -276,7 +276,7 @@ export function foldedDrawer(props: FoldedProps): Folded {
   const handle = h(
     'button',
     {
-      class: props.undo ? 'handle folded with-undo' : 'handle folded',
+      class: `handle folded${props.undo ? ' with-undo' : ''}${props.undo?.whole ? ' whole' : ''}`,
       type: 'button',
       id: 'b-handle',
       'aria-label': props.label,

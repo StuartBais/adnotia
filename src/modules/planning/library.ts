@@ -20,9 +20,11 @@ export const library: LibraryEntry = {
     'and it does not come from those programmes.',
 
   whatTheEvidenceSays:
-    'Cognitive-behavioural therapy adapted for adult ADHD has repeated randomised support, ' +
-    'and a 2025 network meta-analysis of 37 trials found it the most effective ' +
-    'non-pharmacological approach on core symptoms, in the short term and at follow-up. ' +
+    'Cognitive behavioural therapy written for adults with ADHD has repeated trial support. A ' +
+    '2025 network meta-analysis of 113 trials found it better than placebo on symptoms rated by ' +
+    'clinicians at about 12 weeks, and not on people’s own ratings of themselves. At about 52 ' +
+    'weeks, from five studies, the benefit was on people’s own ratings only. A 2025 umbrella ' +
+    'review put the certainty of its effect on clinicians’ ratings at moderate. ' +
     'Planning, task breakdown and time estimation are components of those programmes rather ' +
     'than additions to them. What the trials tested, though, was the programme: a course of ' +
     'sessions with a therapist, over weeks. They did not test four screens in an app. Two of ' +
@@ -50,12 +52,22 @@ export const library: LibraryEntry = {
   citations: [
     {
       title:
-        'Short-term and long-term effect of non-pharmacotherapy for adults with ADHD: ' +
-        'a systematic review and network meta-analysis',
-      authors: 'Yang X, Zhang L, Yu J, Wang M',
+        'Comparative efficacy and acceptability of pharmacological, psychological, and ' +
+        'neurostimulatory interventions for ADHD in adults: a systematic review and component ' +
+        'network meta-analysis',
+      authors: 'Ostinelli EG, et al.',
       year: 2025,
-      venue: 'Frontiers in Psychiatry',
-      doi_or_url: 'doi:10.3389/fpsyt.2025.1516878',
+      venue: 'Lancet Psychiatry',
+      doi_or_url: 'doi:10.1016/S2215-0366(24)00360-2',
+    },
+    {
+      title:
+        'Benefits and harms of ADHD interventions: umbrella review and platform for shared ' +
+        'decision making',
+      authors: 'Gosling CJ, et al.',
+      year: 2025,
+      venue: 'BMJ',
+      doi_or_url: 'doi:10.1136/bmj-2025-085875',
     },
     {
       title:

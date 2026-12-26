@@ -76,6 +76,7 @@
 
 import { NOT_LOADED } from './words';
 import type { DomainsState, KernelStore } from '../kernel/store';
+import { StorageChangedError } from '../kernel/store/adapters';
 import * as act from '../app/actions';
 import { clockFacts, clockTurns, oneThing, settleClock } from '../app/clocks';
 import { apart, held } from '../app/held';
@@ -160,7 +161,7 @@ import type { When } from '../domains/tasks';
 import type { SettingsView } from './screens/settings';
 import { fitStep, focusFoot, focusKey, focusScreen, type FocusActions } from './screens/focus';
 import { captureSheet, type CaptureTo } from './screens/capture';
-import { ANNOUNCE, CLOCK, KEEP, T, TOOLS, say } from '../app/strings';
+import { ANNOUNCE, CLOCK, KEEP, SAVED, T, TOOLS, UNSAVED, say } from '../app/strings';
 import { clockLook, type ClockLook } from './clockpill';
 import { h, icon, injectSprite } from './ui';
 import { resolve as rewardOptions, setOption } from '../domains/options';
@@ -265,6 +266,16 @@ const RELEASES = ['mouseup', 'dragend'] as const;
 /** How long after it began a touch on the settling drawer is still that tap (answer 3). */
 const FLIGHT_TAP_MS = 700;
 
+/** The words that say something is saved, which are not true of what could not be. */
+const SAYS_SAVED: ReadonlySet<string> = new Set([
+  SAVED.said,
+  SAVED.line,
+  T.savedToInbox,
+  T.savedToToday,
+  ANNOUNCE.saved,
+  ANNOUNCE.savedToday,
+]);
+
 interface UndoSlot {
   undo: act.Undo;
   /** The drawer was folded at the tap: it keeps its handle if the day empties. */
@@ -317,8 +328,6 @@ export const DRAFT_AFTER = 300;
 
 /** Room between what is raised above the capture sheet and the sheet's top. */
 const RAISED_GAP = 12;
-/** A capsule riding a sheet reaches this far above its top edge: 14, and its own 64. */
-const RIDE_REACH = 78;
 /** A riding capsule clears the header under the sheet by this much, or does not ride. */
 const RIDE_GAP = 8;
 
@@ -512,6 +521,8 @@ export function mountBench(options: BenchOptions): Bench {
   container.classList.add('app');
   container.replaceChildren();
   injectSprite(container);
+  /** 100 of the person's own points tall (fitText). */
+  const textProbe = h('span', { 'data-probe': 'text' });
   const layer = {
     screen: h('div', { class: 'screen' }),
     fade: h('div', { class: 'fade', 'aria-hidden': 'true', hidden: true }),
@@ -547,9 +558,19 @@ export function mountBench(options: BenchOptions): Bench {
       ),
       // The hairline over the tabs, where the half drawer's list ends.
       h('span', { 'data-probe': 'hair' }),
+      textProbe,
     ),
   };
-  container.append(hints(), layer.probes);
+  /** What is here could not be written to storage, and has not been since. */
+  let unsaved = options.safe.able === 'keepsNothing';
+  const bar = h('p', { class: 'unsaved t-label', text: unsaved ? UNSAVED.never : UNSAVED.line });
+  const showBar = () => {
+    bar.hidden = !unsaved;
+    // On the root, where the frame's rows are worked out from it.
+    document.documentElement.toggleAttribute('data-unsaved', unsaved);
+  };
+  showBar();
+  container.append(hints(), bar, layer.probes);
 
   // The keyboard, for the capture sheet to ride (plan section 13). The frame
   // is the layout viewport, so its height is what the sheet is placed in.
@@ -732,16 +753,29 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** The half drawer's top at least, below the safe area: y 366 on the board. */
   const HALF_LEAST = 312;
-  /** The half drawer's handle row. */
-  const HALF_HANDLE = 46;
-  /** A section's name (6 above, 18, 4 below) and two 44 pt rows under it. */
-  const HALF_ROWS = 28 + 2 * 44;
   /** How far above capture's disc its lane begins (SPEC 9.7: 582 for a disc at 606). */
   const LANE_MARGIN = 24;
   /** The half drawer's top as last laid out, from the frame's top (layout()). */
   let halfTop: number | undefined;
   /** What the last render took the fit test to say, for layout() to check. */
   let fitted = true;
+  /**
+   * How much larger than its own default the person's phone sets its text: 1
+   * at the default. Read from a probe 100 points tall.
+   */
+  function textScale(): number {
+    const size = textProbe.getBoundingClientRect().height;
+    return size > 0 ? size / 100 : 1;
+  }
+
+  /** The frame's width in the person's own points decides the larger layouts. */
+  function fitText(): void {
+    const width = container.getBoundingClientRect().width;
+    const points = width > 0 ? width / textScale() : 390;
+    container.toggleAttribute('data-large', textScale() > 1 && points < 300);
+    container.toggleAttribute('data-larger', textScale() > 1 && points < 250);
+  }
+
   /** A second render is under way because the fit changed: never a third. */
   let refitting = false;
 
@@ -755,6 +789,8 @@ export function mountBench(options: BenchOptions): Bench {
    * and the half drawer is allowed, as in a test.
    */
   function halfFits(): boolean {
+    fitText();
+    if (container.hasAttribute('data-large')) return false;
     const box = container.getBoundingClientRect();
     if (box.height === 0) return true;
     const hair = layer.probes.querySelector('[data-probe="hair"]');
@@ -763,7 +799,8 @@ export function mountBench(options: BenchOptions): Bench {
     const header = layer.screen.querySelector('.hdr');
     const saTop = header ? header.getBoundingClientRect().top - box.top - 4 : 20;
     const top = halfTop ?? saTop + HALF_LEAST;
-    return foot - (top + HALF_HANDLE) >= HALF_ROWS;
+    const s = textScale();
+    return foot - (top + 24 + 22 * s) >= 10 + 18 * s + 2 * Math.max(44, 22 + 22 * s);
   }
 
   /** Full motion, in a browser that can play it: the animated path (moves.ts). */
@@ -1443,7 +1480,7 @@ export function mountBench(options: BenchOptions): Bench {
       nodes: open
         ? hideFoot(
             () => lineGuarded() || hideDrawer(),
-            band && { ...band.undo.lines, name: band.undo.name, onUndo: takeBack },
+            band && { ...linesOf(band)!, name: band.undo.name, onUndo: takeBack },
           )
         : [],
     }));
@@ -1827,6 +1864,7 @@ export function mountBench(options: BenchOptions): Bench {
       onMe: openMe,
       onBack: back,
       onPush: push,
+      onAgain: () => void store.flush().catch(() => undefined),
       onNotNow: () => {
         safe.notNow();
         render();
@@ -1838,7 +1876,11 @@ export function mountBench(options: BenchOptions): Bench {
       if (isBookPage(view.page)) return logs()?.page(view.page) ?? waitingPage(view.page);
       switch (view.page.kind) {
         case 'me':
-          return meScreen(actions, backupLine());
+          return meScreen(
+            actions,
+            backupLine(),
+            safe.able === 'keepsNothing' ? 'never' : unsaved ? 'unsaved' : 'backup',
+          );
         case 'crisis':
           return crisisScreen(actions, safe.aboutChild());
         case 'kept':
@@ -1955,7 +1997,7 @@ export function mountBench(options: BenchOptions): Bench {
     }
     // "in N min" follows the clock and is moved in place; whether it is there is not.
     const held = lineUndo();
-    const next = handleLine(state, t, held?.undo.lines);
+    const next = handleLine(state, t, linesOf(held));
     return JSON.stringify(['folded', lineShape(next), held?.undo.name]);
   }
 
@@ -2022,7 +2064,7 @@ export function mountBench(options: BenchOptions): Bench {
     };
     if (position === 'half') {
       const held = halfUndo();
-      const said = held && nextLine(state, t, held.undo.lines);
+      const said = held && nextLine(state, t, linesOf(held));
       return {
         nodes: halfDrawer({
           list: dayList(state, t, { keep: ticked, ...exclusion(today) }),
@@ -2031,7 +2073,7 @@ export function mountBench(options: BenchOptions): Bench {
           ...(held && said?.kind === 'line'
             ? {
                 undo: {
-                  line1: held.undo.lines.line1,
+                  line1: linesOf(held)!.line1,
                   label: handleLabel(said),
                   name: held.undo.name,
                   onUndo: takeBack,
@@ -2061,13 +2103,13 @@ export function mountBench(options: BenchOptions): Bench {
       };
     }
     const held = lineUndo();
-    const lines = held?.undo.lines;
+    const lines = linesOf(held);
     const next = handleLine(state, t, lines);
     if (next.kind === 'lip') return { nodes: [] };
     const folded = foldedDrawer({
       ...handleWords(next),
       onOpen: () => lineGuarded() || openDrawer(),
-      ...(held ? { undo: { name: held.undo.name, onUndo: takeBack } } : {}),
+      ...(held ? { undo: { name: held.undo.name, whole: lines?.whole, onUndo: takeBack } } : {}),
     });
     return {
       nodes: folded.nodes,
@@ -2134,13 +2176,13 @@ export function mountBench(options: BenchOptions): Bench {
   }
 
   function footKey(state: AppDomains, t: Date): string {
-    const next = nextLine(state, t, undo?.undo.lines);
+    const next = nextLine(state, t, linesOf(undo));
     return JSON.stringify(['foot', lineShape(next), undo?.undo.name]);
   }
 
   /** Focus's foot: the Next line's rows on one line, and its six-second Undo. */
   function footOf(state: AppDomains, t: Date): Built {
-    const lines = undo?.undo.lines;
+    const lines = linesOf(undo);
     const next = nextLine(state, t, lines);
     if (next.kind === 'lip') return { nodes: [] };
     const built = focusFoot({
@@ -2455,6 +2497,33 @@ export function mountBench(options: BenchOptions): Bench {
     return monotonic() < lineGuardUntil;
   }
 
+  // ---------------------------------------------------------------- saving
+
+  /** An Undo's six-second lines, which do not say Saved while nothing can be. */
+  function linesOf(slot: UndoSlot | undefined): act.Undo['lines'] | undefined {
+    const lines = slot?.undo.lines;
+    return lines && unsaved && SAYS_SAVED.has(lines.line1)
+      ? { line1: UNSAVED.notYet, line2: lines.line2 }
+      : lines;
+  }
+
+  /**
+   * A save failed, or one after a failure went through. Another tab's save in the way
+   * is not this: boot.ts answers that one. While one is waiting nothing changes, so the
+   * line does not come and go with each try.
+   */
+  function watchSaves(): void {
+    const state = store.persistence();
+    if (state === 'pending' || safe.able === 'keepsNothing') return;
+    if (state === 'error' && store.persistenceError() instanceof StorageChangedError) return;
+    if (unsaved === (state === 'error')) return;
+    unsaved = state === 'error';
+    showBar();
+    for (const part of [layer.drawer, layer.foot, layer.focusFoot]) keys.delete(part);
+    announce(unsaved ? UNSAVED.line : SAVED.said);
+    render();
+  }
+
   // ---------------------------------------------------------------- undo
 
   /**
@@ -2579,7 +2648,8 @@ export function mountBench(options: BenchOptions): Bench {
    * Pause) are a change a screen reader reads again, not text left as it was.
    * It is emptied again ANNOUNCE_KEEP later, so nothing stale stays to be read.
    */
-  function announce(text: string): void {
+  function announce(said: string): void {
+    const text = unsaved && SAYS_SAVED.has(said) ? UNSAVED.line : said;
     if (announcing !== undefined) clearTimeout(announcing);
     layer.live.textContent = '';
     announcing = setTimeout(() => {
@@ -3141,6 +3211,10 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** Me's one line about backups, on the day it is due (answer 135). */
   function backupLine(): string | undefined {
+    if (unsaved) {
+      if (safe.able === 'keepsNothing') return UNSAVED.whyNever;
+      return safe.on() ? `${UNSAVED.why} ${UNSAVED.locked}` : UNSAVED.why;
+    }
     const today = loggingDay(now());
     if (!backupLineDue(read(), safe, today)) return undefined;
     const last = safe.lastBackup();
@@ -3440,7 +3514,8 @@ export function mountBench(options: BenchOptions): Bench {
       if (node.closest('.setting')) continue;
       line = Math.max(line, node.getBoundingClientRect().bottom);
     }
-    const room = panel.getBoundingClientRect().top - RIDE_REACH >= line + RIDE_GAP;
+    const reach = 36 + 42 * textScale();
+    const room = panel.getBoundingClientRect().top - reach >= line + RIDE_GAP;
     if (room) delete container.dataset['noride'];
     else container.dataset['noride'] = '';
   }
@@ -4180,6 +4255,7 @@ export function mountBench(options: BenchOptions): Bench {
    * the person's next touch or the app's next opening (answer 4).
    */
   function minute(): void {
+    if (unsaved) void store.flush().catch(() => undefined);
     const t = now();
     if (heldDay) return;
     const state = read();
@@ -4238,6 +4314,7 @@ export function mountBench(options: BenchOptions): Bench {
   // Scroll events do not bubble: caught on the way down, from every list.
   container.addEventListener('scroll', onScroll, true);
   const unsubscribe = store.subscribe('domains', render);
+  const unwatch = store.subscribePersistence(watchSaves);
   let ticker: Ticker | undefined;
   drag = dragDrawer([layer.drawer, layer.foot], {
     stops: stopsNow,
@@ -4251,6 +4328,17 @@ export function mountBench(options: BenchOptions): Bench {
   });
   // A resize can cross the compact height, which changes where the drawer may rest.
   const onResize = () => render();
+  // So can the phone's text size, changed over the app from Control Center.
+  let lastScale = textScale();
+  const onText =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+          if (textScale() === lastScale) return;
+          lastScale = textScale();
+          render();
+        })
+      : undefined;
+  onText?.observe(textProbe);
   // A stored document can read and still have the wrong shape inside, and the
   // first render is where that shows. What was built comes down again, so the
   // throw reaches boot.ts with nothing left listening, and it says so plainly.
@@ -4293,6 +4381,7 @@ export function mountBench(options: BenchOptions): Bench {
   };
 
   function teardown(): void {
+    onText?.disconnect();
     if (!destroyed) books?.flush();
     books?.onPage(undefined);
     destroyed = true;
@@ -4326,6 +4415,8 @@ export function mountBench(options: BenchOptions): Bench {
     container.removeEventListener('scroll', onScroll, true);
     ticker?.destroy();
     unsubscribe();
+    unwatch();
+    document.documentElement.removeAttribute('data-unsaved');
     window.removeEventListener('resize', onResize);
     window.removeEventListener('popstate', onPopState);
     container.replaceChildren();

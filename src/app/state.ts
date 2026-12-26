@@ -707,6 +707,8 @@ export type NextResult = NextLine | { kind: 'lip' };
 export interface UndoLines {
   line1: string;
   line2: string;
+  /** Line 1 says it all, so a handle of one line leaves line 2 to its spoken name (answer 63). */
+  whole?: true;
 }
 
 function line(row: NextRow, fields: Partial<Omit<NextLine, 'kind' | 'row'>> & { title: string }) {
