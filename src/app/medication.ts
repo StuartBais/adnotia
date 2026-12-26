@@ -9,7 +9,8 @@
 
 import type { IsoDate } from '../kernel/dates';
 import type { Baseline } from '../kernel/store/document';
-import { carriedValue } from '../kernel/today/carry';
+import type { TodayField } from '../kernel/registry/types';
+import { carriedValue, type CarriedValue } from '../kernel/today/carry';
 import {
   describePrescription,
   recordParts,
@@ -61,9 +62,19 @@ const inOrder = (times: readonly unknown[] | undefined): string[] =>
 
 const isLate = (day: LogDay): boolean => day.adherence === 'late';
 
+const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+
 /** What a late day keeps beside its times. One marked before the app asked when has none. */
-const lateOf = (day: LogDay): LateDose[] | undefined =>
-  Array.isArray(day.late) ? day.late.map(({ usual = '', at = '' }) => ({ usual, at })) : undefined;
+function lateOf(day: LogDay): LateDose[] | undefined {
+  const held: readonly unknown[] = Array.isArray(day.late) ? day.late : [];
+  const doses = held
+    .filter((dose): dose is Partial<LateDose> => typeof dose === 'object' && dose !== null)
+    .map(({ usual, at }) => ({ usual: text(usual), at: text(at) }));
+  return doses.length > 0 ? doses : undefined;
+}
+
+/** Marked late before the app asked when: its times may be the usual ones, or may not. */
+const isUntold = (day: LogDay): boolean => isLate(day) && lateOf(day) === undefined;
 
 const usualTimes = (doses: readonly LateDose[] | undefined): string[] =>
   inOrder(doses?.map((dose) => dose.usual));
@@ -74,6 +85,25 @@ const usualTimes = (doses: readonly LateDose[] | undefined): string[] =>
  */
 const handedOn = (day: LogDay): LogDay =>
   isLate(day) ? { ...day, times: usualTimes(lateOf(day)) } : day;
+
+/**
+ * When it is taken, as a day has it or the nearest other day hands it on. Where none says
+ * what is usual, the times of an untold day are all there is to go by. And on such a day
+ * itself, more than one are shown as they are: which of them was late is not known.
+ */
+function carriedTimes(field: TodayField, date: IsoDate, days: Days): CarriedValue | undefined {
+  const from = (read: (day: LogDay, on: IsoDate) => LogDay) =>
+    carriedValue(
+      field,
+      date,
+      Object.fromEntries(Object.entries(days).map(([on, day]) => [on, read(day, on)])),
+    );
+  const several = inOrder(days[date]?.times).length > 1;
+  return (
+    from((day, on) => (on === date && several && isUntold(day) ? day : handedOn(day))) ??
+    from((day) => (isUntold(day) ? day : handedOn(day)))
+  );
+}
 
 export interface Taken {
   /** The times are the usual ones, in order, on a day marked late too. */
@@ -91,25 +121,17 @@ export interface Taken {
  */
 export function takenOn(state: AppDomains, date: IsoDate): Taken {
   const days = daysOf(state);
-  // Only the times are read past a late day: what was taken is the same whenever it was.
-  const times = Object.fromEntries(Object.entries(days).map(([on, day]) => [on, handedOn(day)]));
-  const own = inOrder(days[date]?.times);
   const values: Record<string, unknown> = {};
   let from: { date: IsoDate; backwards: boolean } | undefined;
   for (const id of PRESCRIPTION) {
     const field = FIELDS.find((item) => item.id === id);
-    const held = field && carriedValue(field, date, id === 'times' ? times : days);
+    // Only the times are read past a late day: what was taken is the same whenever it was.
+    const held = field && (id === 'times' ? carriedTimes : carriedValue)(field, date, days);
     if (!held) continue;
     values[id] = id === 'times' ? inOrder(held.value as string[]) : held.value;
     if (held.from !== undefined && from === undefined) {
       from = { date: held.from, backwards: held.backwards === true };
     }
-  }
-  // A late day from before the app asked when, with no other day to say what is usual. Or
-  // with more than one time, which are taken as the usual ones: which was late is not known.
-  const here = days[date];
-  if (here && isLate(here) && !lateOf(here) && (own.length > 1 || values['times'] === undefined)) {
-    if (own.length > 0) values['times'] = own;
   }
   const taken = values as Taken['values'];
   return {
@@ -135,7 +157,7 @@ export const lacksUnit = ({ values }: Taken): boolean =>
 export function lateDoses(state: AppDomains, date: IsoDate): LateDose[] {
   const day = dayOf(state, date);
   const held = isLate(day) ? lateOf(day) : undefined;
-  if (held && held.length > 0) return held;
+  if (held) return held;
   const usual = takenOn(state, date).values.times ?? [];
   const own = inOrder(day.times);
   // Marked late before the app asked when, and holding another time than the usual one.
@@ -155,8 +177,9 @@ const asLate = (doses: LateDose[]): Partial<LogDay> => ({
 export function tookIt(state: AppDomains, date: IsoDate, value: string): Partial<LogDay> {
   const day = dayOf(state, date);
   if (value === 'late') return { adherence: value, ...asLate(lateDoses(state, date)) };
-  const was = isLate(day) ? lateOf(day) : undefined;
-  return was ? { adherence: value, times: usualTimes(was), late: [] } : { adherence: value };
+  return isLate(day)
+    ? { adherence: value, times: usualTimes(lateDoses(state, date)), late: [] }
+    : { adherence: value };
 }
 
 /** When one of a late day's doses was taken. Written on that day and nowhere else. */

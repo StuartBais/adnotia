@@ -139,7 +139,66 @@ describe('a day it was taken late', () => {
     expect(log.takenOn(state, TUE).words).toBe('Elvanse at 8am and 1pm');
     expect(log.lateDoses(state, TUE).map((dose) => dose.at)).toEqual(['', '']);
     // Marked something else, its own times stand.
-    expect(log.tookIt(state, TUE, 'ontime')).toEqual({ adherence: 'ontime' });
+    state = say(state, TUE, log.tookIt(state, TUE, 'ontime'));
+    expect(day(state, TUE)).toMatchObject({ adherence: 'ontime', times: ['08:00', '13:00'] });
+  });
+
+  // Days as they were kept before the app asked when: marked late, with nothing beside it.
+  const oldLate = (...days: [date: string, time: string][]): AppDomains =>
+    days.reduce(
+      (state, [date, time]) =>
+        say(state, date, { med: 'Elvanse', dose: '30', adherence: 'late', times: [time] }),
+      start(),
+    );
+
+  it('hands on the time of an old one, where no other day says what is usual', () => {
+    const state = oldLate([MON, '08:00']);
+    const next = log.takenOn(state, TUE);
+    expect(next.words).toBe('Elvanse 30 at 8am');
+    expect(next.carried).toBe('The same as Monday 23 November.');
+    expect(day(say(state, TUE, { focus: 4 }), TUE).times).toEqual(['08:00']);
+    // Every day late: the nearest of them.
+    const all = oldLate(['2026-11-22', '10:45'], [MON, '11:00']);
+    expect(log.takenOn(all, TUE).words).toBe('Elvanse 30 at 11am');
+    expect(log.takenOn(all, '2026-11-22').words).toBe('Elvanse 30 at 10:45am');
+    // One day that says it is enough for that to stand over all of them.
+    const known = say(all, '2026-11-20', { med: 'Elvanse', dose: '30', times: ['08:00'] });
+    expect(log.takenOn(known, TUE).words).toBe('Elvanse 30 at 8am');
+  });
+
+  it('never hands on the time given for a late one, where nothing says what is usual', () => {
+    const state = at(late(say(start(), MON, { med: 'Elvanse' }), MON), MON, '10:45');
+    expect(log.takenOn(state, TUE).words).toBe('Elvanse');
+    // An old one further back still says what it can.
+    const old = say(state, '2026-11-20', { med: 'Elvanse', adherence: 'late', times: ['08:00'] });
+    expect(log.takenOn(old, TUE).words).toBe('Elvanse at 8am');
+  });
+
+  it('gives an old one its usual time again with another answer', () => {
+    const before = say(taking(), TUE, { adherence: 'late', times: ['11:20'] });
+    const { state, undo } = log.answer(
+      before,
+      TUE,
+      log.tookIt(before, TUE, 'ontime'),
+      'All on time',
+      NOW,
+    );
+    expect(day(state, TUE)).toMatchObject({ adherence: 'ontime', times: ['08:00'] });
+    expect(log.takenOn(state, '2026-11-25').words).toBe('Elvanse 50mg at 8am');
+    expect(undo!.inverse(state, NOW)).toEqual(before);
+    // Its own, where nothing else says.
+    const alone = oldLate([TUE, '11:20']);
+    expect(day(say(alone, TUE, log.tookIt(alone, TUE, 'ontime')), TUE).times).toEqual(['11:20']);
+  });
+
+  it('leaves out what cannot be read in a damaged one', () => {
+    for (const held of [[null], ['x', 3], [{ usual: 8, at: null }], []]) {
+      const state = say(taking(), TUE, { adherence: 'late', times: ['10:45'] });
+      state.medication!.days![TUE]!['late'] = held;
+      expect(log.takenOn(state, TUE).words).toBe('Elvanse 50mg at 8am');
+      expect(log.takenOn(state, '2026-11-25').words).toBe('Elvanse 50mg at 8am');
+      expect(() => log.lateDoses(state, TUE)).not.toThrow();
+    }
   });
 });
 
