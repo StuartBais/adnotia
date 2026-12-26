@@ -8,7 +8,7 @@
 import { deleteAll } from '../../app/kit';
 import { dayMonth } from '../../app/format';
 import { BACK, DATA, FIRST, INDEX, LOCKS, NOT_DONE, PASS, fileName } from '../../app/keep-words';
-import { holds } from '../../app/restore';
+import { holds } from '../../app/tools';
 import { LOCK_RULES, type BackupFile, type LockRule, type Restored } from '../../app/safe';
 import { deleteNights } from '../../app/sleep';
 import { OPEN_TOOLS, type KeepPage, type OpenTool } from '../../app/state';

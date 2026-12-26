@@ -310,6 +310,37 @@ export function foldedDrawer(props: FoldedProps): Folded {
   };
 }
 
+/**
+ * Outside Tasks, what was just done, with Undo beside it (ADR-064): a card over the
+ * tabs. There is no rest of today here, so nothing about it can be pulled or opened.
+ */
+export function saidCard(props: {
+  line1: string;
+  line2: string;
+  name: string;
+  onUndo: () => void;
+}) {
+  return h(
+    'div',
+    { class: 'said' },
+    h(
+      'p',
+      { class: 'sw' },
+      h('span', { class: 's1 t-label', text: props.line1 }),
+      ' ',
+      h('span', { class: 's2 t-control', text: props.line2 }),
+    ),
+    h('button', {
+      class: 'undo',
+      type: 'button',
+      id: 'b-undo',
+      'aria-label': props.name,
+      text: T.undo,
+      onclick: props.onUndo,
+    }),
+  );
+}
+
 export interface HalfProps {
   list: DayList;
   onOpen: () => void;

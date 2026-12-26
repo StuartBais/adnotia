@@ -16,6 +16,7 @@ import type { Tier } from '../../kernel/registry/types';
 import type { Space } from '../../kernel/store/document';
 import { numberField, openPicker, timePill, valueRow } from '../controls';
 import { TITLE, backPill, meButton, type Built } from '../frame';
+import type { IconName } from '../icons';
 import { h, icon, sep, spoken } from '../ui';
 import type { Safe } from '../../app/safe';
 import type { CloseWay } from './capture';
@@ -199,6 +200,37 @@ export function dayKit(deps: LogDeps) {
     };
   }
 
+  /**
+   * A page with something running in it (ADR-064): whose it is, small, and then what is
+   * lit, set as Tasks sets a running task.
+   */
+  function litPage(
+    key: string,
+    head: HTMLElement,
+    glyph: IconName,
+    name: string,
+    ...body: Node[]
+  ): Built {
+    const title = h(
+      'h1',
+      { class: 'page-title', ...TITLE },
+      icon(glyph, 20),
+      h('span', { text: name }),
+    );
+    const key2 = `${key}-now`;
+    return {
+      nodes: [
+        head,
+        h(
+          'div',
+          { class: `body page log running ${key}`, 'data-scroll-key': key2 },
+          title,
+          ...body,
+        ),
+      ],
+    };
+  }
+
   const titleOf = (text: string): HTMLElement =>
     h('h1', { class: 'page-title t-idle', ...TITLE, text });
 
@@ -229,7 +261,7 @@ export function dayKit(deps: LogDeps) {
   }
 
   const aboutRow = (id: string, onOpen: () => void): HTMLElement =>
-    row(id, LOG.aboutTool, LOG.aboutToolLine, onOpen);
+    row(id, LOG.aboutTool, undefined, onOpen);
 
   /** Typing on the page: the keys, and what is typed kept as the field is left. */
   function watchTyping(body: HTMLElement, show: () => void): void {
@@ -403,6 +435,8 @@ export function dayKit(deps: LogDeps) {
     off: () => void,
     confirm: LogSheetKind,
     words: { off: string; line: string } = { off: LOG.turnOff, line: LOG.turnOffLine },
+    /** Whether anything is written in it: with nothing there, there is nothing to delete. */
+    held = true,
   ): Built {
     return shell(props, 'logmore', [
       h(
@@ -422,14 +456,18 @@ export function dayKit(deps: LogDeps) {
           h('span', { text: words.off }),
         ),
       ),
-      h('p', { class: 'ts-line t-meta', text: words.line }),
-      h('button', {
-        class: 'textbtn quiet m-delete',
-        type: 'button',
-        id: 'l-delete',
-        text: LOG.deleteData,
-        onclick: () => deps.onSheet(confirm, today(), 'b-more'),
-      }),
+      ...(words.line === '' ? [] : [h('p', { class: 'ts-line t-meta', text: words.line })]),
+      ...(held
+        ? [
+            h('button', {
+              class: 'textbtn quiet m-delete',
+              type: 'button',
+              id: 'l-delete',
+              text: LOG.deleteData,
+              onclick: () => deps.onSheet(confirm, today(), 'b-more'),
+            }),
+          ]
+        : []),
     ]);
   }
 
@@ -459,6 +497,7 @@ export function dayKit(deps: LogDeps) {
     header,
     titleOf,
     pageOf,
+    litPage,
     row,
     aboutRow,
     change,

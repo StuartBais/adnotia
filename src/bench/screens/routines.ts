@@ -12,7 +12,7 @@ import { KIT, ROUTINES as R } from '../../app/tool-words';
 import { loggingDay } from '../../kernel/dates';
 import { neverEmpty, numberField } from '../controls';
 import type { Built } from '../frame';
-import { composing, h, icon } from '../ui';
+import { composing, h, icon, sep } from '../ui';
 import type { DayKit, LogDeps } from './daykit';
 import { mark, type Toolkit } from './toolkit';
 
@@ -397,15 +397,23 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
           ? { state: rules.untickStep(state, id, step, deps.now()) }
           : rules.tickStep(state, id, step, deps.now()),
       );
-    return kit.pageOf(
+    return kit.litPage(
       'routine',
       kit.header(deps.from()),
-      kit.titleOf(routine.title),
+      'routines',
+      routine.title,
       h(
         'div',
-        { class: 'runstep' },
-        h('p', { class: 't-label soft', text: R.at(steps.indexOf(next) + 1, steps.length) }),
-        h('h2', { class: 'runnow', text: next.title }),
+        { class: 'nowblock' },
+        h(
+          'p',
+          { class: 'nowline' },
+          h('span', { class: 'nowtag', text: T.now }),
+          ' ',
+          sep(),
+          ` ${R.at(steps.indexOf(next) + 1, steps.length).toLowerCase()}`,
+        ),
+        h('h2', { class: 't-step', text: next.title }),
         next.minutes === undefined ? null : helper(KIT.minutes(next.minutes)),
       ),
       h(
@@ -427,7 +435,11 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
         ...steps.map((step, index) =>
           h(
             'li',
-            { 'data-row': true, class: ticked.has(step.id) ? 'done' : undefined },
+            {
+              'data-row': true,
+              class: ticked.has(step.id) ? 'done' : undefined,
+              'aria-current': step.id === next.id ? 'step' : undefined,
+            },
             h(
               'button',
               {

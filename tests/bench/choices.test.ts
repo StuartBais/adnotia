@@ -121,7 +121,10 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
         /** A tool's "⋯", and the question that takes its place before a delete. */
         const more = (tool: string) =>
           visit('b-more', `${tool}: more`, () => {
-            byId(m, 'l-delete')!.click();
+            // There only once something is written.
+            const remove = byId(m, 'l-delete');
+            if (!remove) return;
+            remove.click();
             count(`${tool}: delete`);
           });
 

@@ -91,8 +91,18 @@ describe('Home', () => {
       'Tools',
       'Learn',
     ]);
-    expect(shown(m)).toContain('The tools you use are kept here.');
-    expect(maybe(m, 'm-crisis')).toBeDefined();
+    expect(shown(m)).toContain('Tools you use stand here.');
+    // Where to turn is straight after what would help, and before any tool.
+    expect(idsOf(m, '.body button')).toEqual([
+      'n-start',
+      'n-full',
+      'n-settle',
+      'n-forget',
+      'n-sleep',
+      'm-crisis',
+      'm-kept',
+      'tl-family',
+    ]);
     expect(maybe(m, 'b-capture')?.closest('[hidden], [inert]') ?? null).toBe(
       maybe(m, 'b-capture') ? expect.anything() : null,
     );
@@ -114,7 +124,8 @@ describe('Home', () => {
       expect(document.activeElement?.id).toBe(`n-${need}`);
     }
     // Looked at and not used: nothing is on Home for it.
-    expect(shown(m)).toContain('The tools you use are kept here.');
+    expect(idsOf(m, '.toolcard')).toEqual([]);
+    expect(domains(m).bench.used).toBeUndefined();
     expect(JSON.stringify(domains(m).bench)).not.toMatch(/need|settle|forget/);
   });
 
@@ -139,6 +150,24 @@ describe('Home', () => {
     expect($(m, 'tl-exercise').outerHTML).toBe(card);
   });
 
+  it('is not put back by using it, once somebody has taken it off', async () => {
+    const m = await open('exercise');
+    tap(m, 'k-kind-walk', 'k-minutes-20', 'k-add', 't-home', 'm-kept', 'ch-exercise');
+    tap(m, 't-tools', 'tl-exercise', 'k-kind-walk', 'k-minutes-10', 'k-add', 't-home');
+    expect(idsOf(m, '.toolcard')).toEqual([]);
+    tap(m, 'm-kept', 'ch-exercise');
+    back(m);
+    expect(idsOf(m, '.toolcard')).toEqual(['tl-exercise']);
+  });
+
+  it('is not what says a tool has been used: how sure anybody is stays until it is', async () => {
+    const m = await fresh();
+    tap(m, 'm-kept', 'ch-timer', 't-tools', 'tl-timer');
+    expect(shown(m)).toContain('Plausible.');
+    tap(m, 'k-start', 'k-stop');
+    expect(shown(m)).not.toContain('Plausible.');
+  });
+
   it('lets any be put on it or taken off, with what is in it kept', async () => {
     const m = await open('exercise');
     tap(m, 'k-minutes-20', 'k-add', 't-home', 'm-kept');
@@ -161,6 +190,37 @@ describe('Home', () => {
     expect(title(m)).toBe('If-then plans');
     m = await reload(m, 20);
     expect(title(m)).toBe('What would help right now?');
+  });
+});
+
+describe('one look for every tool (ADR-064)', () => {
+  it('sets what is running as Tasks does, on charcoal whatever the background', async () => {
+    const m = await open('timer');
+    tap(m, 'b-me', 'm-settings', 'k-display');
+    press(m.container, 'White');
+    tap(m, 't-tools', 'tl-timer');
+    expect(m.container.dataset['places']).toBe('white');
+    expect(m.container.dataset['ground']).toBe('place');
+    write(m, 'k-timer-what', 'Open the letter');
+    tap(m, 'k-start');
+    expect(m.container.dataset['ground']).toBe('present');
+    const block = m.container.querySelector('.nowblock')!;
+    expect(block.querySelector('.nowtag')?.textContent).toBe('Now');
+    expect(block.querySelector('.t-step')?.textContent).toBe('Open the letter');
+    expect(block.querySelector('.mins')?.textContent).toMatch(/^10 min left *ends /);
+    tap(m, 'k-stop');
+    expect(m.container.dataset['ground']).toBe('place');
+  });
+
+  it('says what was just done on a card of its own, with nothing of a day’s list about it', async () => {
+    const m = await open('exercise');
+    tap(m, 'k-kind-walk', 'k-minutes-20', 'k-add');
+    const said = m.container.querySelector('.said')!;
+    expect(said.textContent).toBe('Saved A walk, 20 minutesUndo');
+    expect(m.container.querySelector('.drawer .handle, .drawer .grab')).toBeNull();
+    press(m.container, /^Undo/);
+    expect(m.container.querySelector('.said')).toBeNull();
+    expect(domains(m).exercise?.days ?? {}).toEqual({});
   });
 });
 
@@ -609,11 +669,11 @@ describe('Routines', () => {
     const m = await house();
     tap(m, 'r-start');
     const steps = idsOf(m, '[id^="rs-"]');
-    expect(m.container.querySelector('.runstep')?.textContent).toContain('Step 1 of 4');
+    expect(m.container.querySelector('.nowline')?.textContent).toContain('step 1 of 4');
     tap(m, steps[2]!);
     expect($(m, steps[2]!).getAttribute('aria-checked')).toBe('true');
     expect(document.activeElement?.id).toBe(steps[2]);
-    expect(m.container.querySelector('.runstep')?.textContent).toContain('Step 1 of 4');
+    expect(m.container.querySelector('.nowline')?.textContent).toContain('step 1 of 4');
     // A tick taken back.
     tap(m, steps[2]!);
     expect($(m, steps[2]!).getAttribute('aria-checked')).toBe('false');
@@ -622,7 +682,7 @@ describe('Routines', () => {
     expect(maybe(m, 'r-done')).toBeUndefined();
     expect(document.activeElement?.id).toBe('p-head');
     press(m.container, /^Undo/);
-    expect(m.container.querySelector('.runstep')?.textContent).toContain('Step 4 of 4');
+    expect(m.container.querySelector('.nowline')?.textContent).toContain('step 4 of 4');
   });
 
   it('keeps its place, and can be finished where it is with nothing said of the rest', async () => {
@@ -632,7 +692,7 @@ describe('Routines', () => {
     tap(m, 't-tools', 'tl-routines');
     expect(shown(m)).toContain('4 steps. Now');
     tap(m, idsOf(m, '.screen .rowbtn[id^="rt-"]')[1]!);
-    expect(m.container.querySelector('.runstep')?.textContent).toContain('Step 2 of 4');
+    expect(m.container.querySelector('.nowline')?.textContent).toContain('step 2 of 4');
     tap(m, 'r-finish');
     expect(shown(m)).toContain('Ran today');
     expect(shown(m)).not.toMatch(/skipped|left|of 4/);

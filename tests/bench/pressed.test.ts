@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TOOLS } from '../../src/app/tools';
 import {
   controls,
   mount,
@@ -99,6 +100,17 @@ const SCENES: [string, (m: Mounted) => void][] = [
     },
   ],
   ['Tools', (m) => press(m.container, 'Tools')],
+  ['Learn', (m) => press(m.container, 'Learn')],
+  ['Home', (m) => press(m.container, 'Home')],
+  ...TOOLS.filter((id) => id !== 'tasks').map((id): [string, (m: Mounted) => void] => [
+    `${id}, opened`,
+    (m) => {
+      press(m.container, 'Tools');
+      controls(m.container)
+        .find((node) => node.id === `tl-${id}`)!
+        .click();
+    },
+  ]),
 ];
 
 describe('every control shows it is pressed (plan section 13)', () => {

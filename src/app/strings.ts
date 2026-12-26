@@ -431,11 +431,14 @@ export const HOME = {
     sleep: { say: 'I’m not sleeping well', line: 'Write down how the nights go' },
   },
   yours: 'Your tools',
-  none: 'The tools you use are kept here.',
-  change: 'Change what is here',
+  none: 'Tools you use stand here. You can also choose them.',
+  change: 'Choose',
+  /** For a screen reader, which hears it away from its heading. */
+  changeSpoken: 'Choose your tools',
+  childLine: 'Notes, routines, and a star chart',
   kept: 'What is on Home',
   keptHelp:
-    'Using a tool puts it here. Take one off and everything you wrote in it stays, in Tools.',
+    'Using a tool puts it here. Take one off and it stays off, with everything you wrote in it still in Tools.',
 } as const;
 
 /** The tools, by name, wherever they are listed (ADR-058). */
@@ -483,8 +486,10 @@ export const TOOLS = {
   /** On a tool's "⋯": what turning it off is, now that every tool is always there. */
   takeOff: 'Take it off Home',
   takeOffLine: 'Everything you wrote in it stays, in Tools.',
+  takeOffEmpty: 'It stays in Tools.',
   takenOff: 'Taken off Home',
   putOn: 'Put it on Home',
+  isOn: 'On Home',
   putOnLine: 'What you wrote in it is still here.',
   /** Said where a tool has been given no tier. */
   noTier: 'Nobody has yet looked at how good the evidence for this is, for adults with ADHD.',

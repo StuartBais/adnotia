@@ -8,7 +8,7 @@ import type { Changed } from './actions';
 import { dayRules, filled, type DayRecord } from './daylog';
 import type { AppDomains } from './state';
 import { LOG } from './log-words';
-import { keep } from './tools';
+import { use } from './tools';
 
 export interface Night extends SleepDay, DayRecord {}
 
@@ -18,13 +18,13 @@ export const { dayOf, writtenDays } = rules;
 /** An answer, which also puts Sleep on Home (ADR-058). */
 export const answer: typeof rules.answer = (...given) => {
   const changed = rules.answer(...given);
-  return { ...changed, state: keep(changed.state, 'sleep') };
+  return { ...changed, state: use(changed.state, 'sleep') };
 };
 
 /** Words being typed. A night they begin puts Sleep on Home too. */
 export const type: typeof rules.type = (state, ...given) => {
   const next = rules.type(state, ...given);
-  return next === state ? state : keep(next, 'sleep');
+  return next === state ? state : use(next, 'sleep');
 };
 
 /** The night in one line, its parts apart, and the person's own note. */

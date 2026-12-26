@@ -80,7 +80,7 @@ import { StorageChangedError } from '../kernel/store/adapters';
 import * as act from '../app/actions';
 import { clockFacts, clockTurns, oneThing, settleClock } from '../app/clocks';
 import { apart, held } from '../app/held';
-import { has, keep, kept, remove, type Need } from '../app/tools';
+import { has, keep, kept, remove, use, used, type Need } from '../app/tools';
 import {
   capsuleLook,
   capsuleMode,
@@ -132,6 +132,7 @@ import {
   hideFoot,
   hints,
   openDrawer as openDrawerNodes,
+  saidCard,
   tabs,
   type Built,
   type DockProps,
@@ -1227,7 +1228,6 @@ export function mountBench(options: BenchOptions): Bench {
       view.page.kind === 'task' &&
       current.kind !== 'none' &&
       current.task.id === view.page.id;
-    const ground = view.kind === 'today' || ownPage ? 'present' : 'place';
 
     notePage();
 
@@ -1303,12 +1303,10 @@ export function mountBench(options: BenchOptions): Bench {
     if (inTasks) delete container.dataset['bare'];
     else container.dataset['bare'] = '';
     container.dataset['drawer'] = position;
-    container.dataset['ground'] = ground;
     container.dataset['places'] = places;
     container.dataset['motion'] = byMinute ? 'reduced' : 'full';
     if (showFocus) container.dataset['focus'] = 'open';
     else delete container.dataset['focus'];
-    themeColor(!showFocus && ground === 'place' && places === 'white' ? WHITE : CHARCOAL);
 
     // The page.
     const lists =
@@ -1325,6 +1323,11 @@ export function mountBench(options: BenchOptions): Bench {
     const parts = { today, lists, taskPage };
     const built = keys.get(layer.screen);
     paint(layer.screen, screenKey(view, parts), () => screen(view, parts, live));
+    // So is the page of a timer, a practice or a routine while it runs (ADR-064).
+    const lamplit = layer.screen.querySelector('.body.running') !== null;
+    const ground = view.kind === 'today' || ownPage || lamplit ? 'present' : 'place';
+    container.dataset['ground'] = ground;
+    themeColor(!showFocus && ground === 'place' && places === 'white' ? WHITE : CHARCOAL);
     // A tab switch fades the new screen in over the canvas on either path;
     // under Reduce Motion (SPEC 10; plan section 14, phase A) so does a page
     // pushed or popped, and Today lighting on Start comes up as a 150 ms
@@ -1460,7 +1463,7 @@ export function mountBench(options: BenchOptions): Bench {
     // row, for a page). It comes up with the page's colour as Start lights it.
     // The drawn edge and the solid ground under it (SPEC 7; answer 68): on
     // every place and pushed page, with a capsule or without one.
-    layer.fade.hidden = !((ground === 'place' || hasFocusPill) && !open);
+    layer.fade.hidden = !((ground === 'place' || hasFocusPill || lamplit) && !open);
     if (hasFocusPill && !hadFocusPill) fadeOnce(layer.fade, 'lighting', LIGHTING_MS);
     hadFocusPill = hasFocusPill;
 
@@ -1997,6 +2000,7 @@ export function mountBench(options: BenchOptions): Bench {
     }
     // "in N min" follows the clock and is moved in place; whether it is there is not.
     const held = lineUndo();
+    if (!isTasksPage(topPage())) return JSON.stringify(['said', linesOf(held), held?.undo.name]);
     const next = handleLine(state, t, linesOf(held));
     return JSON.stringify(['folded', lineShape(next), held?.undo.name]);
   }
@@ -2104,6 +2108,11 @@ export function mountBench(options: BenchOptions): Bench {
     }
     const held = lineUndo();
     const lines = linesOf(held);
+    if (!isTasksPage(topPage())) {
+      return held && lines
+        ? { nodes: [saidCard({ ...lines, name: held.undo.name, onUndo: takeBack })] }
+        : { nodes: [] };
+    }
     const next = handleLine(state, t, lines);
     if (next.kind === 'lip') return { nodes: [] };
     const folded = foldedDrawer({
@@ -2784,7 +2793,7 @@ export function mountBench(options: BenchOptions): Bench {
     // The day of tasks grows out of the capsule pinned over Home and Tools.
     arrival = 'morph';
     through = undefined;
-    if (id === 'tasks') push({ kind: has(read(), 'tasks') ? 'day' : 'tasks' });
+    if (id === 'tasks') push({ kind: used(read(), 'tasks') ? 'day' : 'tasks' });
     else push({ kind: id });
   }
 
@@ -2812,7 +2821,7 @@ export function mountBench(options: BenchOptions): Bench {
     arrival = 'morph';
     together(() => {
       nav = { ...nav, stack: [...nav.stack.slice(0, -1), { kind: 'day' }] };
-      commit(keep(read(), 'tasks'));
+      commit(use(read(), 'tasks'));
     });
     if (writing) openCapture('today');
     else if (focusLost()) landFocus();
@@ -3385,7 +3394,7 @@ export function mountBench(options: BenchOptions): Bench {
     draftTimer = undefined;
     const filed = act.save(read(), text, sheet.to, now());
     // Writing something down is using Tasks, wherever it was done.
-    const result = { ...filed, state: keep(filed.state, 'tasks') };
+    const result = { ...filed, state: use(filed.state, 'tasks') };
     sheet = undefined;
     keyboard.release();
     if (result.undo) offerUndo(result.undo);

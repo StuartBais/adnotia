@@ -15,6 +15,7 @@ import {
 } from '../../app/state';
 import { LOG } from '../../app/log-words';
 import { TOOLS } from '../../app/strings';
+import { holds } from '../../app/tools';
 import { PREP } from '../../app/tool-words';
 import type { IsoDate } from '../../kernel/dates';
 import type { Built } from '../frame';
@@ -144,6 +145,7 @@ export function logBooks(deps: LogDeps): LogBooks {
           () => kit.change((state) => rules.homeSwitch(state, id, deps.now())),
           'logToolDelete',
           rules.homeWords(deps.read(), id),
+          holds(deps.read(), id),
         )
       : kit.deleteSheet(props(LOG.deleteData), TOOLS.names[id], (state) =>
           rules.deleteAll(state, id),

@@ -6,7 +6,7 @@ import * as sleep from '../../app/sleep';
 import type { SleepPage } from '../../app/state';
 import { homeSwitch, homeWords } from '../../app/kit';
 import { LOG, SLEEP } from '../../app/log-words';
-import { has } from '../../app/tools';
+import { holds, used } from '../../app/tools';
 import type { IsoDate } from '../../kernel/dates';
 import { library } from '../../modules/sleep/library';
 import { NIGHT_QUALITY, strings as S } from '../../modules/sleep/strings';
@@ -45,7 +45,7 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
       header(deps.from(), 'logSleepMore'),
       titleOf(S.name),
       helper(SLEEP.thisOne),
-      ...(has(deps.read(), 'sleep') ? [] : tierLines(library.tier, LOG.tierProposed)),
+      ...(used(deps.read(), 'sleep') ? [] : tierLines(library.tier, LOG.tierProposed)),
       h(
         'ul',
         { class: 'llist after', 'data-list': true },
@@ -198,6 +198,7 @@ export function sleepBook(deps: LogDeps, kit: DayKit): SleepBook {
             () => change((state) => homeSwitch(state, 'sleep', deps.now())),
             'logSleepDelete',
             homeWords(deps.read(), 'sleep'),
+            holds(deps.read(), 'sleep'),
           )
         : kit.deleteSheet(props(LOG.deleteData), S.name, sleep.deleteNights);
     },

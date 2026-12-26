@@ -106,7 +106,7 @@ describe('the door', () => {
     expect(text).toContain('References');
     expect(text).toContain('These references have not been checked against the originals.');
     expect(text).toContain('Reviewed September 2026. Next review September 2027.');
-    expect(nameOf($(m, 'p-head'))).toBe('About this tool: Medication');
+    expect(nameOf($(m, 'p-head'))).toBe('Medication');
   });
 
   it('is on Home from Yes, and not before', async () => {

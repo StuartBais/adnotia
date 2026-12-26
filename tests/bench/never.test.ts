@@ -74,7 +74,7 @@ const NEVER: readonly [RegExp, string][] = [
 const OF_ANYBODY = NEVER.filter(([, what]) => /greeting|cheering|exclamation/.test(what));
 
 /** What a study is said to have found, which speaks of nobody's own days. */
-const EVIDENCE = /About this tool|^Learn, /;
+const EVIDENCE = /What the evidence says|^Learn, /;
 
 function holdsNothing(m: Mounted, where: string): void {
   // An example of the kind of thing to write down, in somebody's own words,

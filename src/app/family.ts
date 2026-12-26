@@ -19,7 +19,7 @@ import { clearTyped, freshId, removeEntry, routineOf, saved } from './kit';
 import { LOG } from './log-words';
 import { isChildPage, ofChild, type AppDomains } from './state';
 import { FAMILY_NAMES } from './strings';
-import { keep } from './tools';
+import { use } from './tools';
 
 export type Child = ChildProfile & { id: string };
 
@@ -51,7 +51,7 @@ export function addChild(
     modules: {},
   };
   const next = { ...state, children: { ...state.children, [id]: child } };
-  return { state: clearTyped(keep(next, 'family'), 'family'), id };
+  return { state: clearTyped(use(next, 'family'), 'family'), id };
 }
 
 const withChild = (state: AppDomains, id: string, change: Partial<ChildProfile>): AppDomains => {
@@ -148,7 +148,7 @@ export function withView(state: AppDomains, id: string, view: View): AppDomains 
     bench: { ...state.bench, drafts: { ...drafts, fields } },
   };
   // Writing in a tool puts it on Home, as it does for every other.
-  return written ? keep(done, 'family') : done;
+  return written ? use(done, 'family') : done;
 }
 
 // ---------------------------------------------------------------- what was noticed

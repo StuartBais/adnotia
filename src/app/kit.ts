@@ -13,7 +13,7 @@ import { dropEntry, entriesOn, putEntry, withEntries, type EntryTool } from './e
 import type { AppDomains, OpenTool } from './state';
 import { LOG } from './log-words';
 import { TOOLS } from './strings';
-import { has, keep, remove } from './tools';
+import { has, holds, keep, remove, use } from './tools';
 import { KIT, PLANS, ROUTINES } from './tool-words';
 
 /** The tools whose pages are here. Sleep and Medication keep days, and have rules of their own. */
@@ -65,8 +65,8 @@ export function clearTyped(state: AppDomains, prefix: string): AppDomains {
   return { ...state, bench: { ...state.bench, drafts: { ...state.bench.drafts, fields } } };
 }
 
-/** Starting a clock is using the tool, so it is on Home from then on. */
-export const keepTool = (state: AppDomains, id: KitTool): AppDomains => keep(state, id);
+/** Starting a clock is using the tool, though nothing is written until it stops. */
+export const keepTool = (state: AppDomains, id: KitTool): AppDomains => use(state, id);
 
 // ---------------------------------------------------------------- if-then plans
 
@@ -92,7 +92,7 @@ export function addPlan(state: AppDomains, cue: string, action: string, now: Dat
     ...state,
     plans: [...(state.plans ?? []), { id, ...plan, createdAt: now.toISOString() }],
   };
-  return saved(clearTyped(keep(next, 'plans'), 'plan'), plan.cue, (later) => ({
+  return saved(clearTyped(use(next, 'plans'), 'plan'), plan.cue, (later) => ({
     ...later,
     plans: (later.plans ?? []).filter(isOther(id)),
   }));
@@ -135,7 +135,7 @@ function write<E extends { id: string }>(
     .map((held) => (held as { id?: string } | undefined)?.id ?? '');
   const whole = { ...entry, id: freshId(taken, now) } as E;
   const was = state[tool];
-  return saved(keep(putEntry(state, tool, date, whole, now), tool), what, (later) => {
+  return saved(use(putEntry(state, tool, date, whole, now), tool), what, (later) => {
     const next = dropEntry(later, tool, date, whole.id);
     const left = next[tool];
     // The first thing ever written in it, taken back, leaves nothing behind.
@@ -229,7 +229,7 @@ export const childhoodOf = (state: AppDomains): string => {
 
 export function typeChildhood(state: AppDomains, text: string): AppDomains {
   if (childhoodOf(state) === text) return state;
-  return keep({ ...state, preparation: { ...state.preparation, childhood: text } }, 'preparation');
+  return use({ ...state, preparation: { ...state.preparation, childhood: text } }, 'preparation');
 }
 
 // ---------------------------------------------------------------- routines
@@ -262,7 +262,7 @@ export function makeRoutine(
   const made = routines.create(state.routines.routines, name, now);
   const id = made[made.length - 1]!.id;
   return {
-    state: clearTyped(keep(withShelf(state, { routines: made }), 'routines'), 'routine'),
+    state: clearTyped(use(withShelf(state, { routines: made }), 'routines'), 'routine'),
     id,
   };
 }
@@ -477,21 +477,36 @@ export function finishRoutine(state: AppDomains, id: string, now: Date): Changed
 
 // ---------------------------------------------------------------- the whole tool
 
-/** What its "⋯" offers: off Home with everything in it kept, or back on. */
-export const homeWords = (state: AppDomains, id: OpenTool): { off: string; line: string } =>
-  has(state, id)
-    ? { off: TOOLS.takeOff, line: TOOLS.takeOffLine }
-    : { off: TOOLS.putOn, line: TOOLS.putOnLine };
+/** What its "⋯" offers: off Home with everything in it kept, or on it. */
+export function homeWords(state: AppDomains, id: OpenTool): { off: string; line: string } {
+  const held = holds(state, id);
+  return has(state, id)
+    ? { off: TOOLS.takeOff, line: held ? TOOLS.takeOffLine : TOOLS.takeOffEmpty }
+    : { off: TOOLS.putOn, line: held ? TOOLS.putOnLine : '' };
+}
 
 export function homeSwitch(state: AppDomains, id: OpenTool, now: Date): Changed {
-  if (!has(state, id)) return { state: keep(state, id), announce: LOG.saved };
+  const on = !has(state, id);
+  const said = on ? TOOLS.isOn : TOOLS.takenOff;
+  const line = on || !holds(state, id) ? '' : ` ${TOOLS.takeOffLine}`;
+  const { tools, off } = state.bench;
   return {
-    state: remove(state, id, now),
-    announce: `${TOOLS.takenOff}. ${TOOLS.takeOffLine}`,
+    state: on ? keep(state, id) : remove(state, id, now),
+    announce: `${said}.${line}`,
     undo: {
-      lines: { line1: TOOLS.takenOff, line2: TOOLS.names[id] },
-      name: LOG.undo(TOOLS.takenOff),
-      inverse: (later) => keep(later, id),
+      lines: { line1: said, line2: TOOLS.names[id] },
+      name: LOG.undo(said),
+      inverse(later) {
+        const { tools: _tools, off: _off, ...bench } = later.bench;
+        return {
+          ...later,
+          bench: {
+            ...bench,
+            ...(tools === undefined ? {} : { tools }),
+            ...(off === undefined ? {} : { off }),
+          },
+        } as AppDomains;
+      },
       about: [],
     },
   };

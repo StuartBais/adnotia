@@ -25,6 +25,7 @@ export const TIMER = {
   start: 'Start',
   stop: 'Stop',
   stopped: 'Stopped',
+  finished: 'Finished',
   ends: (at: Date) => `ends ${clock24(at)}`,
   upLine: 'Carry on if you are in the middle of something.',
   takeBreak: 'Take 5 minutes',

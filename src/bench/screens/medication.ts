@@ -465,7 +465,7 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
     return pageOf(
       'log-sheet',
       header(LOG.medication),
-      titleOf(page.kind === 'logAbout' ? LOG.aboutTool : LOG.sheet),
+      titleOf(page.kind === 'logAbout' ? LOG.medication : LOG.sheet),
       ...(failed ? [h('p', { class: 't-meta soft', text: NOT_LOADED })] : []),
     );
   }

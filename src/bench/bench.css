@@ -415,6 +415,33 @@ svg.i28 {
     rgba(34, 38, 36, 0) 100%
   );
 }
+/* Every other tool has the same light, at rest, behind what it asks now and behind
+   what is running in it: Home, a tool's opening question, and a clock, a routine or
+   a practice under way (ADR-064). Not behind records, reading or settings. */
+.screen:has(
+    .body:is(.home, .running),
+    .body.log > .page-title ~ :is(.kitform, .eligible, .takerow, .questions)
+  )::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  --ly: 300px;
+  background: radial-gradient(
+    ellipse 360px 300px at 170px var(--ly),
+    #323634 0%,
+    rgba(50, 54, 52, 0.66) 38%,
+    rgba(50, 54, 52, 0.22) 72%,
+    rgba(34, 38, 36, 0) 100%
+  );
+}
+.screen:has(.body.home)::before {
+  --ly: 170px;
+}
+.app[data-places='white'][data-ground='place'] .screen::before {
+  display: none;
+}
 /* In the motion's layer it lies over the canvas and under what travels. */
 .morph > .mlight {
   z-index: auto;
@@ -3860,7 +3887,12 @@ svg.i28 {
     .disc,
     .fdisc,
     .hit,
-    .tab
+    .tab,
+    .need,
+    .helprow,
+    .morerow,
+    .qremove,
+    .pick
   ):active {
   background-color: var(--press);
 }
@@ -3884,7 +3916,8 @@ svg.i28 {
 .app:not([data-travel]) :is(.pill.white, .page .start.first):active {
   background: var(--stone);
 }
-.app:not([data-travel]) :is(.pill.ash, .pill.quiet, .me, .hpill, .circ):active,
+.app:not([data-travel])
+  :is(.pill.ash, .pill.quiet, .me, .hpill, .circ, .chip, .toolcard, .takerow):active,
 .app:not([data-travel]) .page .start.instead:active {
   background: var(--ash-30);
 }
@@ -3910,7 +3943,8 @@ svg.i28 {
 .app:not([data-travel]) :is(.drawer .me, .undo):active,
 .app:not([data-travel]) .ts-panel .pill.quiet:active,
 .app:not([data-travel])[data-places='white'][data-ground='place']
-  :is(.page .start.instead, .screen .pill.quiet, .screen .pill.ash):active {
+  .screen
+  :is(.page .start.instead, .pill.quiet, .pill.ash, .chip, .toolcard, .takerow):active {
   background: var(--press-tint) var(--tint-stone);
 }
 .app:not([data-travel])[data-places='white'][data-ground='place']
@@ -4004,7 +4038,7 @@ svg.i28 {
   --lip-b: var(--hair-b);
 }
 .app[data-bare][data-drawer='lip'] {
-  --dock-b: calc(var(--hair-b) + 12px);
+  --dock-b: calc(var(--hair-b) + 8px);
 }
 .app[data-bare][data-drawer='lip'] .drawer {
   visibility: hidden;
@@ -4013,21 +4047,105 @@ svg.i28 {
   bottom: var(--hair-b);
   padding-bottom: 32px;
 }
+/* One edge, where the tabs begin, and no empty band over them. With something
+   running, the edge is over that instead. */
 .app[data-bare] .fade {
-  height: calc(var(--hair-b) + 20px);
+  height: calc(var(--hair-b) + 1px);
+  border-top-color: transparent;
+  box-shadow: none;
 }
 .app[data-bare]:has(.dock > :not([hidden])) .body {
-  padding-bottom: calc(var(--cap) + 44px);
+  padding-bottom: calc(var(--cap) + 40px);
 }
 .app[data-bare]:has(.dock > :not([hidden])) .fade {
-  height: calc(var(--hair-b) + var(--cap) + 44px);
+  height: calc(var(--hair-b) + var(--cap) + 20px);
+  border-top-color: var(--hair-dark);
+}
+.app[data-bare][data-places='white'][data-ground='place']:has(.dock > :not([hidden])) .fade {
+  border-top-color: var(--hair-light);
+}
+
+/* Stone is the rest of today, and there is none here: the tabs are the canvas. */
+.app[data-bare]:not([data-places='white'][data-ground='place']) .tabs {
+  background: var(--charcoal);
+  --ring: var(--white);
+  --press: var(--ash-8);
+}
+.app[data-bare]:not([data-places='white'][data-ground='place']) .tabs .hair {
+  display: block;
+  left: 0;
+  right: 0;
+  background: var(--hair-dark);
+}
+.app[data-bare]:not([data-places='white'][data-ground='place']) .tabs .tab {
+  color: var(--ash);
+}
+.app[data-bare]:not([data-places='white'][data-ground='place']) .tabs .tab[aria-current='page'] {
+  background: var(--ash-20);
+  color: var(--white);
+  box-shadow: none;
+}
+
+/* What was just done, with Undo: a card over the tabs. Nothing here can be pulled. */
+.app[data-bare][data-drawer='folded'] {
+  --said: calc(28px + 40 * var(--pt));
+  /* What is running stands over it, for as long as it is there. */
+  --dock-b: calc(var(--hair-b) + var(--said) + 18px);
+}
+.app[data-bare][data-drawer='folded'] .drawer {
+  left: 12px;
+  right: 12px;
+  top: auto;
+  bottom: calc(var(--hair-b) + 10px);
+  height: auto;
+  border-radius: 24px;
+  transform: none;
+}
+.said {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--said);
+  padding: 10px 12px 10px 20px;
+}
+.said .sw {
+  flex: 1;
+  min-width: 0;
+}
+.said .sw > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.said .s1 {
+  color: var(--muted);
+}
+.said .undo {
+  position: static;
+  flex: none;
+}
+/* Nothing shows between it and the tabs. */
+.app[data-bare][data-drawer='folded'] .fade {
+  height: calc(var(--hair-b) + var(--said) / 2);
+  border-top-color: transparent;
+}
+.app[data-bare][data-drawer='folded']:has(.dock > :not([hidden])) .fade {
+  height: calc(var(--dock-b) + var(--cap) + 12px);
+}
+.app[data-bare][data-drawer='folded'] .body {
+  padding-bottom: calc(var(--said) + 32px);
+}
+.app[data-bare][data-drawer='folded']:has(.dock > :not([hidden])) .body {
+  padding-bottom: calc(var(--said) + var(--cap) + 50px);
 }
 .app[data-bare] .dock > .capsule {
   width: 100%;
 }
 
 .home .page-title {
-  margin-bottom: 16px;
+  margin: 8px 0 14px;
+  text-wrap: balance;
 }
 .needs,
 .toolcards {
@@ -4037,21 +4155,29 @@ svg.i28 {
   padding: 0;
   list-style: none;
 }
-/* One thing somebody might say, and what opens for it. */
+/* One thing somebody might say, and what opens for it: a row, with a round glyph. */
+.needs {
+  gap: 0;
+}
 .need {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   width: 100%;
-  min-height: 68px;
-  padding: 11px 18px;
+  min-height: 60px;
+  padding: 8px 0;
+  border-radius: 16px;
+  color: inherit;
+  text-align: left;
+}
+.need > svg,
+.tools .lrow .rowbtn > svg:first-child {
+  flex: none;
+  box-sizing: content-box;
+  padding: 8px;
   border-radius: 20px;
   background: var(--ash-20);
   color: var(--white);
-  text-align: left;
-}
-.need > svg {
-  flex: none;
 }
 .need .rt {
   min-width: 0;
@@ -4061,18 +4187,38 @@ svg.i28 {
 }
 .need small {
   display: block;
-  margin-top: 2px;
+  margin-top: 1px;
   color: var(--ash);
   font-size: calc(15 * var(--pt));
   line-height: calc(20 * var(--pt));
   font-weight: 500;
+}
+/* Once there are tools on Home, what would help is one line each, so both are in sight. */
+.home.kept .page-title {
+  margin: 4px 0 8px;
+  font-size: calc(24 * var(--pt));
+  line-height: calc(30 * var(--pt));
+}
+.home.kept .need {
+  min-height: 50px;
+  padding: 5px 0;
 }
 .yours {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  margin-top: 20px;
+  margin-top: 16px;
+}
+.yours h2 {
+  margin: 0;
+}
+.yours .textbtn {
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+}
+.home .soft {
+  color: var(--ash);
 }
 .toolcards {
   grid-template-columns: repeat(2, 1fr);
@@ -4080,22 +4226,26 @@ svg.i28 {
 /* The tools are one size and one colour: nothing says which was used, or when. */
 .toolcard {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   width: 100%;
   height: 100%;
-  min-height: 92px;
-  padding: 14px 16px;
-  border-radius: 20px;
-  box-shadow: inset 0 0 0 1px rgba(169, 175, 171, 0.36);
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 18px;
+  background: var(--ash-20);
+  color: var(--white);
   text-align: left;
-  font-size: calc(17 * var(--pt));
-  line-height: calc(22 * var(--pt));
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
   font-weight: 600;
 }
 .toolcard svg {
-  color: var(--ash);
+  flex: none;
+}
+.toolcard span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .helprow {
   display: flex;
@@ -4103,7 +4253,7 @@ svg.i28 {
   gap: 14px;
   width: 100%;
   min-height: 52px;
-  margin-top: 16px;
+  margin-top: 4px;
   text-align: left;
   font-size: calc(17 * var(--pt));
   line-height: calc(22 * var(--pt));
@@ -4116,12 +4266,16 @@ svg.i28 {
   flex: none;
   color: var(--ash);
 }
+/* In line with the glyphs over it. */
+.helprow > svg:first-child {
+  margin: 0 8px;
+}
 .helprow > svg:last-child {
   margin-right: -4px;
 }
 
 .tools .lrow .rowbtn {
-  gap: 16px;
+  gap: 14px;
 }
 .tools .lrow .rowbtn > svg:first-child {
   margin-right: 0;
@@ -4181,10 +4335,12 @@ svg.i28 {
 
 .app[data-places='white'][data-ground='place']
   .screen
-  :is(.tickbox, .need small, .toolcard svg, .helprow svg) {
+  :is(.tickbox, .home .soft, .need small, .helprow svg) {
   color: var(--muted);
 }
-.app[data-places='white'][data-ground='place'] .screen :is(.need, .takerow) {
+.app[data-places='white'][data-ground='place']
+  .screen
+  :is(.need > svg, .tools .lrow .rowbtn > svg:first-child, .toolcard, .takerow) {
   background: var(--stone);
   color: var(--charcoal);
 }
@@ -4204,23 +4360,46 @@ svg.i28 {
 .body.log .page-title {
   margin-bottom: 0;
 }
+/* Distances, in every tool: 8 inside a thing, 24 between things, 36 before a new part. */
 .log .soft {
   margin-top: 12px;
   color: var(--ash);
 }
+.body.log > .page-title {
+  text-wrap: balance;
+}
+.body.log > .page-title + .soft {
+  margin-top: 8px;
+}
+/* How sure anybody is: the word, then its sentence. A note under what is done here. */
+.log .tier {
+  margin-top: 28px;
+}
+.log .tier b {
+  display: block;
+}
 .log .proposed {
-  margin-top: 4px;
+  margin-top: 6px;
+  font-size: calc(13 * var(--pt));
+  line-height: calc(18 * var(--pt));
 }
 .log .soft b {
   font-weight: 650;
   color: var(--white);
 }
-.log .eligible {
-  margin-top: 32px;
+/* The first thing a tool asks: the one large sentence after its name. */
+.log .eligible,
+.body.log > .page-title ~ .kitform > :first-child .qlabel {
   font-size: calc(22 * var(--pt));
   line-height: calc(28 * var(--pt));
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.log .eligible {
+  margin-top: 28px;
+}
+.log .eligible + .soft {
+  margin-top: 6px;
 }
 .yesno {
   display: flex;
@@ -4252,8 +4431,14 @@ svg.i28 {
   margin: 0;
 }
 .log .lrow .rowbtn {
-  min-height: 64px;
+  min-height: 52px;
   padding: 11px 0;
+}
+.log .lrow .rowbtn:has(small) {
+  min-height: 64px;
+}
+.log .soft:not(.t-label) + .llist {
+  margin-top: 20px;
 }
 .log .lrow .rt small {
   white-space: normal;
@@ -4306,11 +4491,15 @@ svg.i28 {
   border-radius: 22px;
 }
 
-/* The entry's questions: 14 apart, 5 between a label and its control. */
+/* The entry's questions: 24 apart, 8 between a question and its answers. A question is
+   read before its answers and before any help, so it is set larger than either. */
 .questions {
   display: grid;
-  gap: 14px;
+  gap: 24px;
   margin-top: 6px;
+}
+.body.log > .page-title ~ .questions:not(.inside) {
+  margin-top: 24px;
 }
 .questions[hidden],
 .follow[hidden] {
@@ -4322,26 +4511,33 @@ svg.i28 {
 }
 .qlabel {
   display: block;
-  margin-bottom: 5px;
+  margin-bottom: 8px;
+}
+.qlabel,
+.vrow > label {
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 600;
+  letter-spacing: -0.005em;
 }
 .qgroup,
 .qgroups {
   display: grid;
-  gap: 14px;
+  gap: 20px;
 }
 .qgroups,
 .qgroup.named {
-  margin-top: 14px;
+  margin-top: 20px;
 }
 .qgroup.named > .soft {
-  margin-top: -10px;
+  margin-top: -14px;
 }
 .qgroups > .qgroup.named:first-child {
   margin-top: 0;
 }
 .follow {
   display: grid;
-  gap: 14px;
+  gap: 20px;
   padding-left: 12px;
   border-left: 2px solid var(--ash-30);
   margin-left: 14px;
@@ -4357,39 +4553,35 @@ svg.i28 {
   align-items: center;
   gap: 8px;
   max-width: 100%;
+  position: relative;
   min-height: 44px;
-  padding: 4px 16px 4px 12px;
+  padding: 4px 22px;
   border-radius: 22px;
-  box-shadow: inset 0 0 0 1px rgba(169, 175, 171, 0.36);
+  background: var(--ash-20);
   font-size: calc(15 * var(--pt));
   line-height: calc(20 * var(--pt));
   font-weight: 600;
   text-align: left;
   color: var(--white);
 }
-/* The glyph's place: a ring, or the check once the chip is chosen. */
+/* Chosen: a check before the words, a light edge and a step lighter. The words move 6
+   to make room for it inside the same width, so no other chip moves. */
 .chip .g {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1.5px var(--ash);
-}
-.chip .g svg {
-  visibility: hidden;
+  display: none;
 }
 .chip[aria-checked='true'] {
-  background: var(--ash-20);
-  box-shadow: none;
+  padding: 4px 16px 4px 28px;
+  background: var(--ash-30);
+  box-shadow: inset 0 0 0 1.5px var(--white);
   font-weight: 700;
 }
 .chip[aria-checked='true'] .g {
-  box-shadow: none;
-}
-.chip[aria-checked='true'] .g svg {
-  visibility: visible;
+  position: absolute;
+  left: 9px;
+  top: calc(50% - 8px);
+  display: block;
+  width: 16px;
+  height: 16px;
 }
 /* The words keep their room at 700, so nothing moves with the choice. */
 .chip .ct {
@@ -4405,6 +4597,14 @@ svg.i28 {
 
 .seg.five {
   display: grid;
+  background: var(--ash-20);
+}
+.seg.five .seg-part {
+  color: var(--white);
+}
+.seg.five .seg-part[aria-checked='true']::before {
+  background: var(--ash-30);
+  box-shadow: inset 0 0 0 1.5px var(--white);
 }
 .seg.five .seg-part {
   min-width: 44px;
@@ -4453,9 +4653,8 @@ svg.i28 {
   justify-content: center;
   padding: 0 16px;
   border: 0;
-  border-radius: 22px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px rgba(169, 175, 171, 0.36);
+  border-radius: 16px;
+  background: var(--ash-20);
   font-family: inherit;
   font-size: calc(15 * var(--pt));
   line-height: calc(20 * var(--pt));
@@ -4483,16 +4682,16 @@ svg.i28 {
   color: var(--ash);
 }
 
-/* The person's own words, on ash-8, growing with them. */
+/* The person's own words, on ash-20, growing with them. */
 .words {
   display: block;
   width: 100%;
-  min-height: 48px;
+  min-height: 52px;
   margin: 0;
-  padding: 12px 14px;
+  padding: 14px 16px;
   border: 0;
   border-radius: 16px;
-  background: var(--ash-8);
+  background: var(--ash-20);
   color: var(--white);
   caret-color: currentColor;
   font-family: inherit;
@@ -4511,7 +4710,7 @@ svg.i28 {
 
 /* Four rows that say what they hold (ADR-059): the chevron turns up when one is open. */
 .folds {
-  margin-top: 4px;
+  margin-top: 12px;
 }
 .morerow .rt {
   flex: 1;
@@ -4521,6 +4720,7 @@ svg.i28 {
   display: block;
   font-size: calc(15 * var(--pt));
   line-height: calc(20 * var(--pt));
+  font-weight: 500;
   color: var(--ash);
 }
 .inside {
@@ -4531,14 +4731,28 @@ svg.i28 {
   margin-top: -4px;
 }
 /* A part of a page, over what is in it. */
-.log .part {
-  margin-top: 24px;
+.log .part,
+.log .sofar {
+  margin-top: 36px;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  color: inherit;
 }
-.questions > .part {
-  margin-top: 14px;
+.log .part + .soft,
+.log .sofar + .soft {
+  margin-top: 6px;
 }
-.questions > .part + .soft {
-  margin-top: -10px;
+.log .part + .llist,
+.log .sofar + .llist {
+  margin-top: 0;
+}
+.log .questions > .part {
+  margin-top: 12px;
+}
+.log .questions > .part + .soft {
+  margin-top: -18px;
 }
 /* What you take: the first thing on the page, and a button whether it is set or not. */
 .takerow {
@@ -4547,7 +4761,7 @@ svg.i28 {
   gap: 16px;
   width: 100%;
   min-height: 64px;
-  margin-top: 16px;
+  margin-top: 24px;
   padding: 11px 18px;
   border-radius: 20px;
   background: var(--ash-20);
@@ -4579,8 +4793,8 @@ svg.i28 {
   line-height: calc(20 * var(--pt));
   font-weight: 600;
 }
-.takerow + .questions {
-  margin-top: 20px;
+.body.log > .takerow + .questions {
+  margin-top: 28px;
 }
 .morerow {
   display: flex;
@@ -4588,11 +4802,11 @@ svg.i28 {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  min-height: 64px;
+  min-height: 56px;
   padding: 9px 0;
   font-size: calc(17 * var(--pt));
   line-height: calc(22 * var(--pt));
-  font-weight: 500;
+  font-weight: 600;
   text-align: left;
   color: var(--white);
 }
@@ -4736,18 +4950,24 @@ svg.i28 {
 .app[data-places='white'][data-ground='place'] .screen .vpill:not(.unset) > span {
   color: var(--charcoal);
 }
-.app[data-places='white'][data-ground='place'] .screen .chip .g {
-  box-shadow: inset 0 0 0 1.5px var(--muted);
+.app[data-places='white'][data-ground='place']
+  .screen
+  :is(.chip, .words, .vnum, .vpill > span, .seg.five) {
+  background: var(--stone);
 }
 .app[data-places='white'][data-ground='place'] .screen .chip[aria-checked='true'] {
-  background: var(--stone);
-  box-shadow: inset 0 0 0 1px var(--hair-light);
+  background: var(--tint-white);
+  box-shadow: inset 0 0 0 1.5px var(--charcoal);
 }
-.app[data-places='white'][data-ground='place'] .screen .chip[aria-checked='true'] .g {
-  box-shadow: none;
+.app[data-places='white'][data-ground='place'] .screen .seg.five .seg-part {
+  color: var(--charcoal);
 }
-.app[data-places='white'][data-ground='place'] .screen .words {
-  background: var(--stone);
+.app[data-places='white'][data-ground='place']
+  .screen
+  .seg.five
+  .seg-part[aria-checked='true']::before {
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--charcoal);
 }
 .app[data-places='white'][data-ground='place'] .screen .words::placeholder {
   color: var(--muted);

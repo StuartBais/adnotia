@@ -4,23 +4,8 @@
 import * as model from '../domains/tasks';
 import type { AdnotiaDocument } from '../kernel/store';
 import { apart, held } from './held';
-import { migrateApp, openSession, OPEN_TOOLS, type AppDomains, type OpenTool } from './state';
-
-/** Whether anything has been written in a tool. */
-export function holds(state: AppDomains, id: OpenTool): boolean {
-  if (id === 'family') return state.children !== undefined;
-  if (id === 'tasks') return state.tasks.length > 0;
-  if (id === 'routines') return state.routines.routines.length > 0;
-  if (id === 'plans') return (state.plans?.length ?? 0) > 0;
-  const log = state[id];
-  if (log === undefined) return false;
-  // Preparation keeps its notes on childhood beside its days.
-  const { days, ...rest } = log as { days?: Record<string, unknown> };
-  return (
-    Object.keys(days ?? {}).length > 0 ||
-    Object.values(rest).some((value) => typeof value === 'string' && value !== '')
-  );
-}
+import { migrateApp, openSession, OPEN_TOOLS, type AppDomains } from './state';
+import { holds } from './tools';
 
 /**
  * The merged document, as the app opens it. This device keeps its display,
@@ -46,7 +31,8 @@ export function restored(
   const bench: AppDomains['bench'] = {
     ...(theirs?.logCover === undefined ? {} : { logCover: theirs.logCover }),
     ...live.bench,
-    tools: OPEN_TOOLS.filter((id) => tools.includes(id)),
+    // One taken off here stays off.
+    tools: OPEN_TOOLS.filter((id) => tools.includes(id) && !live.bench.off?.includes(id)),
     ...(medication ? { medicationOn: true } : {}),
   };
   // A task being worked on here goes on being. One that was running when the file was

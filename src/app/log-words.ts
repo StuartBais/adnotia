@@ -40,9 +40,7 @@ export const LOG = {
   medication: 'Medication',
   yes: 'Yes',
   no: 'No',
-  aboutTool: 'About this tool',
-  aboutToolLine: 'What it is, what the evidence says, and what it will not do',
-  aboutToolSpoken: (name: string) => `About this tool: ${name}`,
+  aboutTool: 'What the evidence says',
   tierProposed: LOG_NAMES.tierProposed,
   tierNotice:
     'Every tier here is a proposal. The rubric requires that a tier is assigned by someone ' +

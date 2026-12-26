@@ -13,7 +13,7 @@ import type { KitTool } from '../../app/kit';
 import type { Clock, KitPage } from '../../app/state';
 import { LOG } from '../../app/log-words';
 import { CLOCK, T, TOOLS, startInsteadSentence } from '../../app/strings';
-import { TIER_OF, has } from '../../app/tools';
+import { TIER_OF, used } from '../../app/tools';
 import { KIT, MOVE, PLANS, PREP, SIT, TIMER } from '../../app/tool-words';
 import { running } from '../../domains/tasks';
 import { isIsoDate, type IsoDate } from '../../kernel/dates';
@@ -62,7 +62,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
 
   /** How sure anybody is, on a tool's page until it has been used. */
   const sure = (id: KitTool): HTMLElement[] =>
-    has(deps.read(), id) ? [] : tierLines(TIER_OF[id], LOG.tierProposed);
+    used(deps.read(), id) ? [] : tierLines(TIER_OF[id], LOG.tierProposed);
 
   /** A tool's own page: its name, what to do with it, and the doing of it. */
   function toolPage(id: KitTool, line: string, ...body: Node[]): Built {
@@ -227,28 +227,51 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
     deps.onTitle();
   }
 
-  /** How long is left, large, over the bar and when it ends. */
-  function clockBlock(first: ClockFacts): { el: HTMLElement; patch: () => void } {
+  /**
+   * What is running, as Tasks sets a running task (ADR-064): "Now", the words, the bar,
+   * and the minutes with when it ends. With no words given, the minutes are the words.
+   */
+  function clockBlock(
+    first: ClockFacts,
+    what?: string,
+    large = true,
+  ): { el: HTMLElement; patch: () => void } {
     const look = (now: ClockFacts) => ({
       state: now.over ? ('over' as const) : ('burn' as const),
       p: deps.byMinute() ? now.left / now.clock.minutes : now.p,
       frozen: false,
     });
     const words = (now: ClockFacts) => (now.over ? CLOCK.up : CLOCK.left(now.left));
-    const left = h('strong', { text: words(first) });
-    const theBar = bar('page', look(first));
+    const alone = what === undefined && large;
+    const left = h('strong', {
+      class: alone ? 't-step' : first.over ? 't-min still' : 't-min',
+      text: words(first),
+    });
+    const theBar = bar('today', look(first));
+    const ends = h('span', {
+      class: 'rest t-meta',
+      text: first.over ? TIMER.upLine : TIMER.ends(first.ends),
+    });
     return {
       el: h(
         'div',
-        { class: 'clockbox' },
-        h('p', { class: 'cleft' }, left),
+        { class: 'nowblock' },
+        h(
+          'p',
+          { class: 'nowline' },
+          first.over
+            ? h('b', { text: TIMER.finished })
+            : h('span', { class: 'nowtag', text: T.now }),
+        ),
+        what === undefined ? null : h('h2', { class: 't-step', id: 'k-what', text: what }),
+        alone ? h('p', { class: 'mins' }, left) : null,
         theBar,
-        h('p', { class: 't-meta soft', text: first.over ? TIMER.upLine : TIMER.ends(first.ends) }),
+        h('p', { class: 'mins' }, alone ? null : left, ends),
       ),
       patch() {
         const now = facts();
         if (!now) return;
-        patchBar(theBar, 'page', look(now));
+        patchBar(theBar, 'today', look(now));
         if (left.textContent !== words(now)) left.textContent = words(now);
       },
     };
@@ -287,16 +310,15 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       const { clock } = own;
       const what = clock.what === undefined ? {} : { what: clock.what };
       const again = clock.rest ? length : clock.minutes;
-      const block = clockBlock(own);
+      const block = clockBlock(own, clock.rest ? CLOCK.rest : clock.what);
       const more = () => start({ tool: 'timer', minutes: again, ...what });
       const rest = () => start({ tool: 'timer', minutes: BREAK, rest: true, ...what });
       length = again;
-      const built = toolPage(
+      const built = kit.litPage(
+        'kit-timer',
+        kit.header(deps.from(), 'logToolMore'),
         'timer',
-        clock.rest ? FOCUS_STRINGS.onBreak : TOOLS.lines.timer,
-        ...(clock.what === undefined
-          ? []
-          : [h('h2', { class: 'eligible', id: 'k-what', text: clock.what })]),
+        TOOLS.names.timer,
         block.el,
         h(
           'div',
@@ -463,35 +485,46 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
   function practicePage(one: Practice): Built {
     const now = facts();
     const own = now?.clock.practice === one.id ? now : undefined;
-    const block = own && clockBlock(own);
-    const built = kit.pageOf(
+    const steps = h('ol', { class: 'kitsteps' }, ...one.steps.map((text) => h('li', { text })));
+    if (own) {
+      const block = clockBlock(own, undefined, false);
+      return {
+        ...kit.litPage(
+          'practice',
+          kit.header(deps.from()),
+          'mindfulness',
+          one.name,
+          block.el,
+          steps,
+          h(
+            'div',
+            { class: 'acts' },
+            button('pill white', 'k-did', SAT.log, () => did(one)),
+            button('pill ash', 'k-stop', TIMER.stop, stop),
+          ),
+        ),
+        patch: block.patch,
+      };
+    }
+    return kit.pageOf(
       'practice',
       kit.header(deps.from()),
       kit.titleOf(one.name),
       helper(one.about),
-      h('ol', { class: 'kitsteps' }, ...one.steps.map((text) => h('li', { text }))),
-      ...(block ? [block.el] : []),
+      steps,
       h(
         'div',
         { class: 'acts' },
-        ...(own
-          ? [
-              button('pill white', 'k-did', SAT.log, () => did(one)),
-              button('pill ash', 'k-stop', TIMER.stop, stop),
-            ]
-          : [
-              button('pill white', 'k-start', SIT.start, () => {
-                deps.write(rules.keepTool(deps.read(), 'mindfulness'));
-                start({ tool: 'mindfulness', minutes: one.minutes, practice: one.id });
-              }),
-              button('textbtn', 'k-did', SIT.already, () => did(one)),
-            ]),
+        button('pill white', 'k-start', SIT.start, () => {
+          deps.write(rules.keepTool(deps.read(), 'mindfulness'));
+          start({ tool: 'mindfulness', minutes: one.minutes, practice: one.id });
+        }),
+        button('textbtn', 'k-did', SIT.already, () => did(one)),
       ),
-      ...(own ? [] : [instead()].filter((node): node is HTMLElement => node !== null)),
+      ...[instead()].filter((node): node is HTMLElement => node !== null),
       helper(SIT.record),
       helper(SIT_LIMIT),
     );
-    return block ? { ...built, patch: block.patch } : built;
   }
 
   function did(one: Practice): void {
@@ -790,22 +823,22 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       switch (page.kind) {
         case 'timer':
           return [
-            has(state, 'timer'),
+            used(state, 'timer'),
             clock,
             task,
             kit.today(),
             entriesOn(state, 'timer', kit.today()),
           ];
         case 'plans':
-          return [has(state, 'plans'), state.plans];
+          return [used(state, 'plans'), state.plans];
         case 'mindfulness':
-          return [has(state, 'mindfulness'), kit.today(), state.mindfulness];
+          return [used(state, 'mindfulness'), kit.today(), state.mindfulness];
         case 'practice':
           return [clock, task];
         case 'exercise':
-          return [has(state, 'exercise'), kit.today(), state.exercise];
+          return [used(state, 'exercise'), kit.today(), state.exercise];
         case 'preparation':
-          return [has(state, 'preparation'), kit.today(), state.preparation?.days];
+          return [used(state, 'preparation'), kit.today(), state.preparation?.days];
         case 'childhood':
           return null;
       }

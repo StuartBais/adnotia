@@ -310,6 +310,10 @@ export interface AppState {
    * puts it there and nothing else does but the person (ADR-058).
    */
   tools?: readonly OpenTool[];
+  /** Those the person took off Home, which using them does not put back (ADR-064). */
+  off?: readonly OpenTool[];
+  /** Those that have been started or written in, whether or not anything is held now. */
+  used?: readonly OpenTool[];
   /** The Focus timer's clock or a practice's, while there is one. */
   clock?: Clock;
   /** The days the clinician's sheet covers. Absent is the last 30. */
@@ -1494,9 +1498,11 @@ function readApp(value: unknown): AppState {
   if (cover !== 'since' && cover !== 'all' && !(isCount(cover) && cover >= 1)) {
     delete bench['logCover'];
   }
-  const tools = value['tools'];
-  if (Array.isArray(tools)) bench['tools'] = OPEN_TOOLS.filter((id) => tools.includes(id));
-  else delete bench['tools'];
+  for (const list of ['tools', 'off', 'used']) {
+    const held = value[list];
+    if (Array.isArray(held)) bench[list] = OPEN_TOOLS.filter((id) => held.includes(id));
+    else delete bench[list];
+  }
   if (!isClock(value['clock'])) delete bench['clock'];
   const ui = readUi(value['ui']);
   if (ui) bench['ui'] = ui;

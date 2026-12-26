@@ -26,7 +26,12 @@ const NEED_ICON: Readonly<Record<Need, IconName>> = {
   sleep: 'sleep',
 };
 
+/**
+ * What would help, then where to turn, then the tools this person uses. With tools on
+ * Home the five are one line each, so that both are in sight at once (ADR-064).
+ */
 export function homeScreen(date: string, kept: readonly ToolId[], actions: HomeActions): Built {
+  const settled = kept.length > 0;
   const need = (id: Need) =>
     h(
       'li',
@@ -39,9 +44,7 @@ export function homeScreen(date: string, kept: readonly ToolId[], actions: HomeA
           'span',
           { class: 'rt' },
           h('span', { text: HOME.needs[id].say }),
-          spoken(','),
-          ' ',
-          h('small', { text: HOME.needs[id].line }),
+          ...(settled ? [] : [spoken(','), ' ', h('small', { text: HOME.needs[id].line })]),
         ),
       ),
     );
@@ -66,30 +69,9 @@ export function homeScreen(date: string, kept: readonly ToolId[], actions: HomeA
       ),
       h(
         'div',
-        { class: 'body home', 'data-scroll-key': 'home' },
+        { class: settled ? 'body home kept' : 'body home', 'data-scroll-key': 'home' },
         h('h1', { class: 'page-title t-idle', ...TITLE, text: HOME.question }),
         h('ul', { class: 'needs', 'data-list': true }, ...NEEDS.map(need)),
-        h(
-          'div',
-          { class: 'yours' },
-          h('h2', { class: 't-label soft', id: 'h-yours', text: HOME.yours }),
-          kept.length === 0
-            ? null
-            : h('button', {
-                class: 'textbtn',
-                type: 'button',
-                id: 'm-kept',
-                text: HOME.change,
-                onclick: () => actions.onPush({ kind: 'kept' }),
-              }),
-        ),
-        kept.length === 0
-          ? h('p', { class: 't-meta soft', text: HOME.none })
-          : h(
-              'ul',
-              { class: 'toolcards', 'data-list': true, 'aria-labelledby': 'h-yours' },
-              ...kept.map(card),
-            ),
         h(
           'button',
           {
@@ -102,6 +84,38 @@ export function homeScreen(date: string, kept: readonly ToolId[], actions: HomeA
           h('span', { class: 'rt', text: T.crisis }),
           icon('right', 20),
         ),
+        h(
+          'div',
+          { class: 'yours' },
+          h('h2', { class: 't-control', id: 'h-yours', text: HOME.yours }),
+          h('button', {
+            class: 'textbtn',
+            type: 'button',
+            id: 'm-kept',
+            'aria-label': HOME.changeSpoken,
+            text: HOME.change,
+            onclick: () => actions.onPush({ kind: 'kept' }),
+          }),
+        ),
+        ...(settled
+          ? [
+              h(
+                'ul',
+                { class: 'toolcards', 'data-list': true, 'aria-labelledby': 'h-yours' },
+                ...kept.map(card),
+              ),
+            ]
+          : [
+              h('p', { class: 't-meta soft', text: HOME.none }),
+              // Nothing in the five is for somebody here about a child.
+              h(
+                'ul',
+                { class: 'llist', 'data-list': true, 'aria-labelledby': 'h-yours' },
+                row('tl-family', TOOLS.groups.child, HOME.childLine, () =>
+                  actions.onOpen('family'),
+                ),
+              ),
+            ]),
       ),
     ],
   };

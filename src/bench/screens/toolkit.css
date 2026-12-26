@@ -1,14 +1,20 @@
 /* The tools' own pages (docs/decisions/ADR-058). Loaded with them. */
 
 .kitform {
-  gap: 18px;
-  margin-top: 20px;
+  gap: 24px;
+  margin-top: 24px;
 }
 .acts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  margin-top: 28px;
+}
+.folds + .acts {
+  margin-top: 16px;
+}
+.acts + .llist {
   margin-top: 20px;
 }
 .acts .pill {
@@ -45,7 +51,7 @@
 .log .qlist {
   display: grid;
   gap: 4px;
-  margin: 12px 0 0;
+  margin: 2px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -90,24 +96,67 @@
   color: var(--muted);
 }
 
-/* ═════════════ A clock on its own page ═════════════ */
+/* ═════════════ What is running (ADR-064), set as Tasks sets a running task ═════════════ */
 
-.clockbox {
-  margin-top: 20px;
+.running > .page-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--ash);
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 600;
+  letter-spacing: 0;
 }
-.clockbox .cleft {
-  font-size: calc(34 * var(--pt));
-  line-height: calc(40 * var(--pt));
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
+.nowblock {
+  margin-top: clamp(20px, 11vh, 104px);
 }
-.clockbox .bar {
-  display: block;
+.nowblock .nowline {
+  margin: 0;
+}
+.nowblock .t-step {
+  margin: 10px 0 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.nowblock .bar {
+  margin-top: 28px;
+}
+.nowblock .bar-page {
   width: 100%;
+}
+.nowblock .mins {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  height: auto;
   margin-top: 14px;
 }
-.log #k-what {
-  margin-top: 24px;
+.nowblock > .soft {
+  margin-top: 10px;
+}
+.running > .acts {
+  margin-top: 28px;
+}
+/* A practice is read while it runs: what to do is as large as reading allows. */
+.running .kitsteps {
+  margin-top: 28px;
+  font-size: calc(20 * var(--pt));
+  line-height: calc(28 * var(--pt));
+}
+.running:has(.kitsteps) .nowblock {
+  margin-top: 20px;
+}
+@media (max-height: 599px) {
+  .nowblock {
+    margin-top: 16px;
+  }
+  .nowblock .bar {
+    margin-top: 16px;
+  }
 }
 
 /* ═════════════ A routine ═════════════ */
@@ -169,19 +218,19 @@
   :is(.rsteps .sm, .rsteps .mk, .rsteps .done .s) {
   color: var(--muted);
 }
-.runstep {
-  margin-top: 24px;
+/* The step it is at: the weight, and the disc filled. Said with aria-current. */
+.rsteps li[aria-current] .s,
+.rsteps [aria-current] .s {
+  font-weight: 700;
 }
-.runstep .soft {
-  margin-top: 0;
+.rsteps [aria-current] .mk {
+  background: var(--white);
+  box-shadow: none;
+  color: var(--charcoal);
 }
-.runnow {
-  margin-top: 4px;
-  font-size: calc(34 * var(--pt));
-  line-height: calc(40 * var(--pt));
-  letter-spacing: -0.02em;
-  font-weight: 650;
-  overflow-wrap: anywhere;
+.app[data-places='white'][data-ground='place'] .screen .rsteps [aria-current] .mk {
+  background: var(--charcoal);
+  color: var(--white);
 }
 .editstep {
   display: grid;

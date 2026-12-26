@@ -36,18 +36,54 @@ export function withMedication(state: AppDomains, on: boolean): AppDomains {
   return { ...state, bench: on ? { ...bench, medicationOn: true } : bench } as AppDomains;
 }
 
-export const kept = (state: AppDomains): ToolId[] => TOOLS.filter((id) => has(state, id));
-
-function withTools(state: AppDomains, tools: readonly OpenTool[]): AppDomains {
-  return {
-    ...state,
-    bench: { ...state.bench, tools: OPEN_TOOLS.filter((id) => tools.includes(id)) },
-  };
+/** Whether anything has been written in a tool. */
+export function holds(state: AppDomains, id: OpenTool): boolean {
+  if (id === 'family') return state.children !== undefined;
+  if (id === 'tasks') return state.tasks.length > 0;
+  if (id === 'routines') return state.routines.routines.length > 0;
+  if (id === 'plans') return (state.plans?.length ?? 0) > 0;
+  const log = state[id];
+  if (log === undefined) return false;
+  // Preparation keeps its notes on childhood beside its days.
+  const { days, ...rest } = log as { days?: Record<string, unknown> };
+  return (
+    Object.keys(days ?? {}).length > 0 ||
+    Object.values(rest).some((value) => typeof value === 'string' && value !== '')
+  );
 }
 
-/** Puts a tool on Home, where it stays. Using one does this. */
+/**
+ * Whether a tool has been used: something is held in it, or it was started. Being on
+ * Home is not using it, so a tool only chosen still says how sure anybody is (ADR-064).
+ */
+export const used = (state: AppDomains, id: OpenTool): boolean =>
+  holds(state, id) || (state.bench.used ?? []).includes(id);
+
+export const kept = (state: AppDomains): ToolId[] => TOOLS.filter((id) => has(state, id));
+
+const inOrder = (tools: readonly OpenTool[]): OpenTool[] =>
+  OPEN_TOOLS.filter((id) => tools.includes(id));
+
+/** On Home or off it, by the person's own hand. Off, using it does not put it back. */
+function placed(state: AppDomains, id: OpenTool, on: boolean): AppDomains {
+  const others = (list: readonly OpenTool[] = []) => list.filter((held) => held !== id);
+  const { off: _off, ...bench } = state.bench;
+  const off = on ? others(state.bench.off) : inOrder([...(state.bench.off ?? []), id]);
+  const tools = on ? inOrder([...(bench.tools ?? []), id]) : others(bench.tools);
+  return { ...state, bench: { ...bench, tools, ...(off.length === 0 ? {} : { off }) } };
+}
+
+/** Puts a tool on Home, because the person said so. */
 export const keep = (state: AppDomains, id: OpenTool): AppDomains =>
-  has(state, id) ? state : withTools(state, [...(state.bench.tools ?? []), id]);
+  has(state, id) ? state : placed(state, id, true);
+
+/** A tool is used, which puts it on Home unless the person took it off. */
+export function use(state: AppDomains, id: OpenTool): AppDomains {
+  const marked = (state.bench.used ?? []).includes(id)
+    ? state
+    : { ...state, bench: { ...state.bench, used: inOrder([...(state.bench.used ?? []), id]) } };
+  return (marked.bench.off ?? []).includes(id) ? marked : keep(marked, id);
+}
 
 /**
  * Takes a tool off Home and leaves what is in it. A clock should not run on for a
@@ -60,10 +96,7 @@ export function remove(state: AppDomains, id: ToolId, now: Date): AppDomains {
     current && current.kind !== 'none'
       ? setAside(pause(state, current.task.id, now).state, current.task.id, now).state
       : state;
-  return withTools(
-    still,
-    (still.bench.tools ?? []).filter((held) => held !== id),
-  );
+  return placed(still, id, false);
 }
 
 /**
