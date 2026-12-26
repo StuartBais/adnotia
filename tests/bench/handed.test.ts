@@ -424,7 +424,6 @@ describe('handing the phone over, and getting it back', () => {
     type(at, 'ts-field', CODE);
     type(at, 'k-two', CODE);
     press(at, 'k-go');
-    await until(at, 'k-lock');
   }
   const toSam = (at: HTMLElement) => press(at, 't-tools', 'tl-family', 'c-c_1');
   /** With a passcode, on Sam's page. */
@@ -432,6 +431,7 @@ describe('handing the phone over, and getting it back', () => {
     const at = await open(adapter);
     press(at, 'b-me', 'm-settings', 'k-passcode');
     await setCode(at);
+    await until(at, 'k-lock');
     toSam(at);
     return at;
   }
@@ -454,8 +454,10 @@ describe('handing the phone over, and getting it back', () => {
     press(at, 'm-passcode');
     expect(at.querySelector('h1')!.textContent).toBe('Passcode');
     await setCode(at);
-    press(at, 'b-back');
-    await vi.waitFor(() => expect(nameOf(maybe(at, 'k-hand')!)).toBe('Hand to Sam'));
+    // Set, it is back where it was asked for.
+    await until(at, 'k-hand');
+    expect(at.querySelector('h1')!.textContent).toBe('Sam');
+    expect(nameOf(maybe(at, 'k-hand')!)).toBe('Hand to Sam');
     expect(at.textContent).not.toContain(FAMILY.needCode);
     expect(at.textContent).toContain(FAMILY.handLine);
   });

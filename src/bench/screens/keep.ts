@@ -144,6 +144,7 @@ export function keepBook(deps: LogDeps, kit: DayKit) {
             reading(PASS.what),
             reading(PASS.noWayBack),
             meta(PASS.strength),
+            safe.first() ? meta(FIRST.passcode) : null,
             h(
               'div',
               { class: 'acts' },
@@ -419,7 +420,13 @@ export function keepBook(deps: LogDeps, kit: DayKit) {
   function finish(page: KeepPage['kind'], text: string): undefined {
     deps.onCloseSheet('close');
     say(page, text);
+    landed();
     return undefined;
+  }
+
+  /** What opened the sheet can have gone with what was done, and focus with it. */
+  function landed(): void {
+    if (document.activeElement === document.body) deps.onTitle();
   }
 
   const digits = (text: string): boolean => /^\d{6,}$/.test(text);
@@ -440,6 +447,10 @@ export function keepBook(deps: LogDeps, kit: DayKit) {
         deps.onCloseSheet('close');
         deps.announce(PASS.wasSet);
         deps.refresh();
+        landed();
+        // Set so that a phone can be handed over: back to where that is done.
+        const [under, page] = deps.pages().slice(-2);
+        if (page?.kind === 'passcode' && under?.kind === 'familyChild') deps.onBack();
         return undefined;
       },
     });

@@ -22,7 +22,7 @@ import {
 import type { Children } from '../../app/held';
 import { FAMILY_NAMES, HOME, KEEP, LEARN, LOG_NAMES, T, TOOLS, UNSAVED } from '../../app/strings';
 import { TITLE, backPill, meButton, type Built } from '../frame';
-import { h, icon } from '../ui';
+import { h, icon, spoken } from '../ui';
 
 export interface PlaceActions {
   onMe: () => void;
@@ -225,30 +225,37 @@ export function crisisScreen(actions: PlaceActions, withChild: boolean): Built {
   return { nodes: [pageHeader(T.me, actions), crisisBody(withChild)] };
 }
 
+/**
+ * One line. Where it has a number the whole row rings it, so that a thumb that shakes
+ * lands on it wherever it comes down, and the row's name is everything it shows.
+ */
+function crisisLine({ where, who, contact, dial, note }: CrisisLine): HTMLElement {
+  const words = [
+    h('span', { class: 'dial-at', text: where }),
+    spoken(','),
+    ' ',
+    h('span', { class: 'dial-who', text: who }),
+    spoken(','),
+    ' ',
+    h('b', { text: contact }),
+    ...(note === undefined
+      ? []
+      : [spoken('.'), ' ', h('span', { class: 'dial-note', text: note })]),
+  ];
+  return h(
+    'li',
+    { class: 'line' },
+    dial === undefined
+      ? h('p', { class: 'dial' }, ...words)
+      : h('a', { class: 'dial', href: `tel:${dial}` }, ...words),
+  );
+}
+
 /** The dial links are one list, so they count as one choice (SPEC 3). */
 const crisisLines = (title: string, sub: string, lines: readonly CrisisLine[]): HTMLElement[] => [
   h('h2', { class: 't-label', text: title }),
   h('p', { class: 't-meta', text: sub }),
-  h(
-    'ul',
-    { class: 'lines', 'data-list': true },
-    ...lines.map((line) =>
-      h(
-        'li',
-        { class: 'line t-meta' },
-        h('p', { class: 't-label', text: line.where }),
-        h(
-          'p',
-          {},
-          `${line.who} · `,
-          line.dial === undefined
-            ? h('b', { text: line.contact })
-            : h('a', { href: `tel:${line.dial}` }, h('b', { text: line.contact })),
-        ),
-        line.note === undefined ? null : h('p', { text: line.note }),
-      ),
-    ),
-  ),
+  h('ul', { class: 'lines', 'data-list': true }, ...lines.map(crisisLine)),
 ];
 
 /** What a parent may need, once a child has been added (answer 111). */
