@@ -595,6 +595,48 @@ describe('the Focus timer', () => {
     expect($(m, 'k-start')).toBeDefined();
   });
 
+  it('has Start straight after the lengths, before anything there may be a lot of', async () => {
+    const m = await mount(AT, 'example');
+    tap(m, 't-tools', 'tl-timer');
+    const start = $(m, 'k-start');
+    expect($(m, 'k-length-45').compareDocumentPosition(start) & 4).toBe(4);
+    const tasks = m.container.querySelector('[id^="k-task-"][role="radio"]')!;
+    expect(start.compareDocumentPosition(tasks) & 4).toBe(4);
+    // What it says under Start is heard with Start.
+    const under = $(m, start.getAttribute('aria-describedby')!).textContent;
+    expect(under).toContain('It makes no sound at the end.');
+    expect(under).toContain('Starting this stops the timer on Write the school email.');
+  });
+
+  it('goes on to Start from a task that is tapped, and not from one the arrows pass', async () => {
+    const m = await mount(AT, 'example');
+    tap(m, 't-tools', 'tl-timer');
+    const ids = idsOf(m, '[id^="k-task-"][role="radio"]');
+    tap(m, ids[1]!);
+    expect(document.activeElement?.id).toBe('k-start');
+    $(m, ids[1]!).focus();
+    const right = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true });
+    $(m, ids[1]!).dispatchEvent(right);
+    expect(document.activeElement?.id).toBe(ids[2]);
+    expect(($(m, 'k-timer-what') as HTMLTextAreaElement).value).toBe($(m, ids[2]!).textContent);
+    // Taken back, there is nothing to start on, so it stays where it is.
+    tap(m, ids[2]!);
+    expect(document.activeElement?.id).toBe(ids[2]);
+  });
+
+  it('starts again with no Undo left up for what was stopped before it', async () => {
+    const m = await open('timer');
+    write(m, 'k-timer-what', 'Open the letter');
+    tap(m, 'k-start');
+    advance(m, 4);
+    tap(m, 'k-stop');
+    expect(m.container.querySelector('.said')).not.toBeNull();
+    tap(m, 'k-redo');
+    expect(m.container.querySelector('.said')).toBeNull();
+    expect(maybe(m, 'b-undo')).toBeUndefined();
+    expect(domains(m).timer?.days?.[DAY]?.['stretches']).toHaveLength(1);
+  });
+
   it('keeps nothing under a minute, and puts its words back in the box', async () => {
     const m = await open('timer');
     write(m, 'k-timer-what', 'Open the letter');
@@ -678,6 +720,7 @@ describe('the Focus timer', () => {
     tap(m, 'k-start');
     advance(m, 4);
     tap(m, 'k-stop');
+    expect(title(m)).toBe('Stopped');
     expect(shown(m)).toContain('Kept: 4 minutes.');
     expect(said(m)).toBe('Stopped.');
     expect(shown(m)).not.toMatch(/\bof 10\b|left|only|early/);
@@ -692,6 +735,37 @@ describe('the Focus timer', () => {
     expect(shown(m)).toContain('Starting this stops the timer on Write the school email.');
     tap(m, 'k-start');
     expect(domains(m).tasks.some((task) => task.sessions.some((one) => !one.stop))).toBe(false);
+  });
+
+  it('is named for what it is where a practice would stop it, and not once its time is up', async () => {
+    const m = await open('timer');
+    const would = () => {
+      tap(m, 't-tools', 'tl-mindfulness', `pr-${PRACTICES[0]!.id}`);
+      return shown(m).match(/Starting this[^.]*\./)?.[0];
+    };
+    tap(m, 'k-start');
+    expect(would()).toBe('Starting this stops the Focus timer.');
+    advance(m, 10);
+    expect(would()).toBeUndefined();
+    tap(m, 't-tools', 'tl-timer', 'k-rest');
+    expect(would()).toBe('Starting this ends the break.');
+    tap(m, 'k-start', 't-tools', 'tl-timer');
+    expect(shown(m)).toContain('Starting this ends the practice.');
+  });
+
+  it('is what Resume would stop, in Tasks and on the task’s own page', async () => {
+    const m = await mount(AT, 'example');
+    tap(m, 't-tools', 'tl-tasks');
+    press(m.container, 'Pause');
+    tap(m, 't-tools', 'tl-timer', 'k-start', 't-tools', 'tl-tasks');
+    expect($(m, 'b-ends').textContent).toBe('Resuming this stops the Focus timer.');
+    expect(shown(m)).not.toContain('Starting this');
+    tap(m, 'm-lists');
+    press(m.container, 'Today');
+    settle(m);
+    press(m.container, /^Paused: Write the school email/);
+    settle(m);
+    expect(shown(m)).toContain('Resuming this stops the Focus timer.');
   });
 });
 
@@ -745,6 +819,24 @@ describe('If-then plans', () => {
     expect(domains(m).plans).toEqual([first, second]);
     // Nothing asks how one went.
     expect(shown(m)).not.toMatch(/did it|work\?|worked/i);
+  });
+
+  it('are left as they were by a way out that says so, with nothing half changed kept', async () => {
+    const m = await open('plans');
+    add(m, 'I put the kettle on', 'I open the post');
+    const before = domains(m).plans!;
+    const { id } = before[0]!;
+    tap(m, `pl-${id}`);
+    write(m, `k-plan:${id}:cue`, 'I make the t');
+    expect(nameOf($(m, 'k-leave'))).toBe('Leave it as it was');
+    tap(m, 'k-leave');
+    expect(document.activeElement?.id).toBe(`pl-${id}`);
+    expect(domains(m).plans).toEqual(before);
+    expect(domains(m).bench.drafts.fields).toEqual({});
+    tap(m, 't-home', 'tl-plans');
+    expect(cards(m)).toEqual(['Change: If I put the kettle on, then I open the post']);
+    tap(m, `pl-${id}`);
+    expect(($(m, `k-plan:${id}:cue`) as HTMLInputElement).value).toBe('I put the kettle on');
   });
 
   it('are removed from inside, and six seconds bring one back where it was', async () => {
@@ -808,6 +900,27 @@ describe('Mindfulness', () => {
     back(m);
     expect(shown(m)).toContain('24 Nov, Tue');
     expect(domains(m).mindfulness?.days?.[DAY]?.['sessions']).toHaveLength(1);
+  });
+});
+
+describe('a practice under way', () => {
+  it('goes by its own name in the bar and in what is said of it', async () => {
+    const m = await open('mindfulness');
+    const noting = PRACTICES.find(({ name }) => name === 'Noting')!;
+    tap(m, `pr-${noting.id}`, 'k-start', 't-home');
+    expect(nameOf($(m, 'b-clock'))).toMatch(/^Now: Noting\. 5 minutes left/);
+    tap(m, 'b-clock', 'k-stop');
+    expect(m.container.querySelector('.said')?.textContent).toBe('Stopped NotingUndo');
+  });
+
+  it('leaves the words waiting in the Focus timer alone, stopped or taken back', async () => {
+    const m = await open('timer');
+    write(m, 'k-timer-what', 'Write to the landlord');
+    tap(m, 't-tools', 'tl-mindfulness', `pr-${PRACTICES[0]!.id}`, 'k-start', 'k-stop');
+    press(m.container, /^Undo/);
+    expect(domains(m).bench.clock).toMatchObject({ practice: PRACTICES[0]!.id });
+    tap(m, 't-tools', 'tl-timer');
+    expect(($(m, 'k-timer-what') as HTMLTextAreaElement).value).toBe('Write to the landlord');
   });
 });
 
@@ -1166,8 +1279,42 @@ describe('Routines', () => {
     expect(nameOf($(m, 'r-finish'))).toBe('Stop here');
     tap(m, 'r-finish');
     expect(said(m)).toBe('Stopped: Leaving the house.');
+    expect(title(m)).toBe('Stopped');
     expect(shown(m)).toContain('Kept: Leaving the house, ran today.');
     expect(shown(m)).not.toMatch(/skipped|left|of 4/);
+  });
+
+  it('stopped with nothing ticked is as it was before it was started', async () => {
+    const m = await house();
+    const before = routines(m);
+    tap(m, 'r-start', 'r-finish');
+    expect(title(m)).toBe('Leaving the house');
+    expect(document.activeElement?.id).toBe('p-head');
+    expect(shown(m)).not.toMatch(/ran today|kept|all of it/i);
+    expect(nameOf($(m, 'r-start'))).toBe('Start');
+    expect(routines(m)).toEqual(before);
+    press(m.container, /^Undo/);
+    expect(m.container.querySelector('.nowline')?.textContent).toContain('step 1 of 4');
+    tap(m, 'r-finish');
+    back(m);
+    expect(shown(m)).toContain('Leaving the house, 4 steps');
+    expect(shown(m).match(/Ran today/g)).toHaveLength(1);
+  });
+
+  it('goes on after 04:00 with the page still open, from the tap that turns the day', async () => {
+    const m = await mount('2026-11-25T03:50:00', 'nothing');
+    tap(m, 't-tools', 'tl-routines', 'st-down', 'r-start', 'r-done', 'r-done');
+    advance(m, 12);
+    const done = $(m, 'r-done');
+    done.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    settle(m);
+    expect($(m, 'r-done')).toBe(done);
+    done.click();
+    settle(m);
+    expect(m.container.querySelector('.nowline')?.textContent).toContain('step 4 of 4');
+    expect(routines(m).runs[0]?.ticked).toHaveLength(3);
+    tap(m, 'r-done');
+    expect(shown(m)).toContain('ran today');
   });
 
   it('is changed in place: its name, and a step’s words, minutes, order and place', async () => {
