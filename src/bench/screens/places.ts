@@ -3,9 +3,24 @@
 // About this prototype, where the scenario buttons are.
 
 import { CRISIS_LINK } from '../../app/strings';
-import { CRISIS_LINES, CRISIS_REVIEWED, CRISIS_STRINGS } from '../../kernel/shell/crisis-words';
-import { isMedicationPage, isSleepPage, type Page, type Tab } from '../../app/state';
-import { HOME, KEEP, LEARN, LOG_NAMES, T, TOOLS } from '../../app/strings';
+import {
+  CRISIS_LINES,
+  CRISIS_REVIEWED,
+  CRISIS_STRINGS,
+  FAMILY_CRISIS_LINES,
+  FAMILY_CRISIS_STRINGS as FAMILY,
+  type CrisisLine,
+} from '../../kernel/shell/crisis-words';
+import {
+  isFamilyPage,
+  isMedicationPage,
+  isSleepPage,
+  type FamilyPage,
+  type Page,
+  type Tab,
+} from '../../app/state';
+import type { Children } from '../../app/held';
+import { FAMILY_NAMES, HOME, KEEP, LEARN, LOG_NAMES, T, TOOLS } from '../../app/strings';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, icon } from '../ui';
 
@@ -24,8 +39,39 @@ export const PLACE: Readonly<Record<Tab, string>> = {
   learn: LEARN.name,
 };
 
+/** A child's own page is called what the child is. */
+function familyName(page: FamilyPage, children?: Children): string | undefined {
+  switch (page.kind) {
+    case 'family':
+      return TOOLS.names.family;
+    case 'familyNew':
+      return FAMILY_NAMES.newChild;
+    case 'familyChild':
+      return children?.[page.id]?.nickname;
+    case 'familyNotes':
+    case 'familyNote':
+      return FAMILY_NAMES.notes;
+    case 'familySheet':
+      return FAMILY_NAMES.sheet;
+    case 'familyRoutines':
+    case 'familyRoutine':
+    case 'familyNewRoutine':
+      return FAMILY_NAMES.routines;
+    case 'familySchedule':
+      return FAMILY_NAMES.schedule;
+    case 'familyPair':
+      return FAMILY_NAMES.pair;
+    case 'familyChart':
+      return FAMILY_NAMES.chart;
+    case 'familyRead':
+      if (page.id === 'before') return FAMILY_NAMES.before;
+      return page.id === 'about' ? FAMILY_NAMES.about : undefined;
+  }
+}
+
 /** What a back pill calls a page: its tool's name, or its own. Undefined for one named by the person. */
-export function pageName(page: Page): string | undefined {
+export function pageName(page: Page, children?: Children): string | undefined {
+  if (isFamilyPage(page)) return familyName(page, children);
   if (page.kind === 'sleepRecords') return LOG_NAMES.nights;
   if (page.kind === 'logRecords') return LOG_NAMES.records;
   if (page.kind === 'logSheet') return LOG_NAMES.sheet;
@@ -107,9 +153,8 @@ function row(text: string, onOpen: () => void, id: string): HTMLElement {
  * Me: a place, pushed over the current tab. No tab is current on it; its own
  * pill is, drawn at the right as on every screen (answer 72). Its first row
  * is the crisis page, so help is two taps from any screen; then Settings,
- * and About this prototype. Medication is with the other tools (ADR-057).
- * Family, which SPEC 12 puts here too, is left out of the prototype, and About
- * says so. `line` is the one about backups, on the day it is due (answer 135).
+ * and About this prototype. Medication is with the other tools (ADR-057), and so
+ * is Family (ADR-061). `line` is the one about backups, on the day it is due (answer 135).
  */
 export function meScreen(actions: PlaceActions, line?: string): Built {
   return {
@@ -168,12 +213,56 @@ export function meScreen(actions: PlaceActions, line?: string): Built {
  * takes the person to another site when they tap it; the prototype itself
  * still fetches nothing. No capsule and no timer of any kind; capture stays.
  */
-export function crisisScreen(actions: PlaceActions): Built {
-  return { nodes: [pageHeader(T.me, actions), crisisBody()] };
+export function crisisScreen(actions: PlaceActions, withChild: boolean): Built {
+  return { nodes: [pageHeader(T.me, actions), crisisBody(withChild)] };
 }
 
-/** The page itself, which the lock shows as well: it holds nothing of the person's. */
-export function crisisBody(): HTMLElement {
+/** The dial links are one list, so they count as one choice (SPEC 3). */
+const crisisLines = (title: string, sub: string, lines: readonly CrisisLine[]): HTMLElement[] => [
+  h('h2', { class: 't-label', text: title }),
+  h('p', { class: 't-meta', text: sub }),
+  h(
+    'ul',
+    { class: 'lines', 'data-list': true },
+    ...lines.map((line) =>
+      h(
+        'li',
+        { class: 'line t-meta' },
+        h('p', { class: 't-label', text: line.where }),
+        h(
+          'p',
+          {},
+          `${line.who} · `,
+          line.dial === undefined
+            ? h('b', { text: line.contact })
+            : h('a', { href: `tel:${line.dial}` }, h('b', { text: line.contact })),
+        ),
+        line.note === undefined ? null : h('p', { text: line.note }),
+      ),
+    ),
+  ),
+];
+
+/** What a parent may need, once a child has been added (answer 111). */
+const FAMILY_LINES = [
+  ['parent', FAMILY.parentTitle, FAMILY.parentSub],
+  ['worried', FAMILY.worriedTitle, FAMILY.worriedSub],
+  // The first sentence there is about the screen a parent hands over, which is not here.
+  [
+    'child',
+    FAMILY.childTitle,
+    FAMILY.childSub
+      .split(/(?<=\.) /)
+      .slice(1)
+      .join(' '),
+  ],
+] as const;
+
+/**
+ * The page itself, which the lock shows as well: it holds nothing of the person's. The
+ * lock never says there is a child, so there only the general lines are shown.
+ */
+export function crisisBody(withChild = false): HTMLElement {
   return h(
     'div',
     { class: 'body', 'data-scroll-key': 'crisis' },
@@ -183,29 +272,16 @@ export function crisisBody(): HTMLElement {
       { class: 'prose' },
       h('p', { class: 'lead', text: CRISIS_STRINGS.emergency }),
       h('p', { class: 'reading', text: CRISIS_STRINGS.emergencyNote }),
-      h('h2', { class: 't-label', text: CRISIS_STRINGS.linesTitle }),
-      h('p', { class: 't-meta', text: CRISIS_STRINGS.linesSub }),
-      // The dial links are one list, so they count as one choice (SPEC 3).
-      h(
-        'ul',
-        { class: 'lines', 'data-list': true },
-        ...CRISIS_LINES.map((line) =>
-          h(
-            'li',
-            { class: 'line t-meta' },
-            h('p', { class: 't-label', text: line.where }),
-            h(
-              'p',
-              {},
-              `${line.who} · `,
-              line.dial === undefined
-                ? h('b', { text: line.contact })
-                : h('a', { href: `tel:${line.dial}` }, h('b', { text: line.contact })),
+      ...crisisLines(CRISIS_STRINGS.linesTitle, CRISIS_STRINGS.linesSub, CRISIS_LINES),
+      ...(withChild
+        ? FAMILY_LINES.flatMap(([group, title, sub]) =>
+            crisisLines(
+              title,
+              sub,
+              FAMILY_CRISIS_LINES.filter((line) => line.group === group),
             ),
-            line.note === undefined ? null : h('p', { text: line.note }),
-          ),
-        ),
-      ),
+          )
+        : []),
       h('h2', { class: 't-label', text: CRISIS_STRINGS.elsewhere }),
       h('p', { class: 't-meta', text: CRISIS_STRINGS.elsewhereBody }),
       h(
@@ -221,6 +297,7 @@ export function crisisBody(): HTMLElement {
         }),
       ),
       h('p', { class: 'reading cannot', text: CRISIS_STRINGS.cannotHelp }),
+      withChild ? h('p', { class: 't-meta', text: FAMILY.neverReads }) : null,
       h('p', { class: 't-meta', text: CRISIS_STRINGS.reviewed(CRISIS_REVIEWED) }),
       h('p', { class: 't-meta', text: CRISIS_STRINGS.unchecked }),
     ),

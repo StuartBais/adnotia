@@ -1,6 +1,6 @@
 # Review packet: crisis lines
 
-Generated 2026-11-24 by `node scripts/review-packet.mjs` from the source at commit `9b80bb3`. If the source has changed since, regenerate it before reviewing.
+Generated 2026-12-26 by `node scripts/review-packet.mjs` from the source at commit `fd9888d`. If the source has changed since, regenerate it before reviewing.
 
 **For whoever confirms the numbers.** Every line on the "if things are bad right
 now" pages, as the app shows it. Confirm each against the organisation's own

@@ -422,7 +422,12 @@ export const HOME = {
 /** The tools, by name, wherever they are listed (ADR-058). */
 export const TOOLS = {
   free: 'All of these are free, and you can open any of them now.',
-  groups: { going: 'Getting going', body: 'Body and mind', care: 'Appointments' },
+  groups: {
+    going: 'Getting going',
+    body: 'Body and mind',
+    care: 'Appointments',
+    child: 'For a child you look after',
+  },
   /** Tasks, before it is first used: how it goes, and two ways in (ADR-059). */
   tasksHow: [
     'Write down one thing for today.',
@@ -442,6 +447,7 @@ export const TOOLS = {
     sleep: 'Sleep',
     medication: 'Medication',
     preparation: 'Preparing for an assessment',
+    family: 'Family',
   },
   lines: {
     timer: 'One thing, for a few minutes, with the time where you can see it',
@@ -453,6 +459,7 @@ export const TOOLS = {
     sleep: 'When you went to bed, when you woke, and how the night went',
     medication: 'A daily record to take to your prescriber',
     preparation: 'Write down examples while they are fresh',
+    family: 'Notes for an appointment, routines, and a star chart',
   },
   /** On a tool's "⋯": what turning it off is, now that every tool is always there. */
   takeOff: 'Take it off Home',
@@ -472,6 +479,19 @@ export const CLOCK = {
   running: (name: string, left: number, at: Date) =>
     `Now: ${name}. ${left === 1 ? '1 minute' : `${left} minutes`} left, ends ${clock24(at)}.`,
   over: (name: string) => `${name}. Time is up.`,
+} as const;
+
+/** What Family's pages are called, for a back pill and a page that is on its way. */
+export const FAMILY_NAMES = {
+  newChild: 'Add a child',
+  notes: 'What we have noticed',
+  sheet: 'For the appointment',
+  routines: 'Routines',
+  schedule: 'Print the schedule',
+  pair: 'First and then',
+  chart: 'Star chart',
+  before: 'Before a form',
+  about: 'About these tools',
 } as const;
 
 /** Learn (ADR-058, design/lantern/app/library.md section 4). */

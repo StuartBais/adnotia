@@ -1,5 +1,6 @@
 // What a tool writes down by the day when a day can hold several: the Focus timer's
-// stretches, practices, movement, and examples for an assessment. Pure, as
+// stretches, practices, movement, examples for an assessment, and what a parent has
+// noticed about one child (family.ts puts that child's log on the state). Pure, as
 // actions.ts is. Nothing here counts anything, or knows which days have nothing.
 
 import type { IsoDate } from '../kernel/dates';
@@ -12,6 +13,7 @@ const LIST = {
   mindfulness: 'sessions',
   exercise: 'moved',
   preparation: 'entries',
+  observations: 'entries',
 } as const;
 
 export type EntryTool = keyof typeof LIST;

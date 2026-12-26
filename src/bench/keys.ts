@@ -3,7 +3,7 @@
 // of each in the words the app uses (src/app/safe.ts).
 
 import { restored } from '../app/restore';
-import type { AppDomains } from '../app/state';
+import { held } from '../app/held';
 import type { BackupFile, Restored } from '../app/safe';
 import { backupIsEncrypted, exportBackup, restoreBackup } from '../kernel/backup';
 import {
@@ -71,9 +71,13 @@ export async function readBackup(
   if (encrypted && passphrase === '') return { said: { kind: 'needsPassphrase' } };
   try {
     const { document, file, counts } = await restoreBackup(current, text, { passphrase, now });
-    const domains = restored(current().domains as AppDomains, document, file, now);
-    return { said: { kind: 'restored', counts }, document: { ...document, domains } };
-  } catch {
-    return { said: { kind: encrypted ? 'wrong' : 'notBackup' } };
+    return {
+      said: { kind: 'restored', counts },
+      document: restored(held(current()), document, file, now),
+    };
+  } catch (error) {
+    // The passphrase is only in question where it is what did not open the file.
+    if (error instanceof WrongKeyError) return { said: { kind: 'wrong' } };
+    return { said: { kind: encrypted ? 'unreadable' : 'notBackup' } };
   }
 }

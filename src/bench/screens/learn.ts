@@ -26,7 +26,7 @@ import { h } from '../ui';
 import type { DayKit, LogDeps } from './daykit';
 import { aboutPage, reference } from './tool-about';
 
-const ENTRIES: Readonly<Record<ToolId, ToolEntry>> = {
+const ENTRIES: Readonly<Record<Exclude<ToolId, 'family'>, ToolEntry>> = {
   timer: TIMER_ENTRY,
   tasks: TASKS_ENTRY,
   routines: ROUTINES_ENTRY,
@@ -39,7 +39,7 @@ const ENTRIES: Readonly<Record<ToolId, ToolEntry>> = {
 };
 
 /** The page about a child's medication, which has no parts and claims nothing. */
-const CHILD = 'child-medication';
+export const CHILD = 'child-medication';
 
 export function learnBook(deps: LogDeps, kit: DayKit) {
   const { header, titleOf, pageOf, row } = kit;

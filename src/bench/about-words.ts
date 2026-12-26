@@ -82,7 +82,7 @@ export const ABOUT = {
   ],
   leftOutTitle: 'Left out',
   leftOut:
-    'Family and a sheet for thinking a problem through are not in the prototype yet. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
+    'The screens you would hand to a child, and a sheet for thinking a problem through, are not in the prototype yet. Nor is anything a web page cannot draw: the Lock Screen, the Dynamic Island, widgets and haptics. On an iPhone its type follows the phone’s text size, but the layout around the type does not yet: at the larger sizes words are cut or crowd each other, and that is still to do. It needs a connection to open, even from the home screen.',
   /** The first build keeps its own address and everything recorded in it (ADR-056). */
   firstTitle: 'The first version',
   first:

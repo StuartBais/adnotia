@@ -1,6 +1,6 @@
 # Review packet: claims
 
-Generated 2026-11-24 by `node scripts/review-packet.mjs` from the source at commit `9b80bb3`. If the source has changed since, regenerate it before reviewing.
+Generated 2026-12-26 by `node scripts/review-packet.mjs` from the source at commit `fd9888d`. If the source has changed since, regenerate it before reviewing.
 
 **For the second reader.** Each row is one sentence the app shows, quoted
 exactly from the source. Check it against the references listed for its entry,
@@ -13,6 +13,48 @@ abbreviation can occasionally cut a sentence in two; read across the rows.
 
 Tiers are shown as the build has them. Every one of them is a proposal until
 someone other than its author confirms it (`docs/02-evidence-rubric.md`).
+
+## First: Routines and the chart
+
+This entry comes first because what it prints is changing. The first build
+prints one tier over everything in it. The documents propose a tier for each
+part (`docs/04-family-space.md`, the tier table, and ADR-044, decision 6).
+None of them settles one: that is the second reader's.
+
+| Part, as `04-family-space.md` names it | The first build prints | Proposed, and printed in the prototype | Tier confirmed | Checked by | Date |
+|---|---|---|---|---|---|
+| Visual schedule, first / then board, visual timer and reward chart, as aids on their own | Established | **Plausible.** No trial has tested any of them alone in children with ADHD. | | | |
+| Sleep routine | Established, not separated out | **Promising.** Two trials of a brief behavioural sleep intervention improved sleep. Benefit beyond sleep was parent-reported in the first and absent in the second. | | | |
+| Routines, clear instructions, praise and rewards, as parent-training techniques | Established | **Established** for parenting and conduct outcomes. Blinded effects on core symptoms are small. | | | |
+
+### Routines and the chart (`family-routines`)
+
+Tier: **Established** · audience: parent · references checked against the originals: not yet · reviewed 2026-09, next 2027-09
+
+1. Daley D, et al. (2014). Behavioral interventions in attention-deficit/hyperactivity disorder: a meta-analysis of randomized controlled trials across multiple outcome domains. *Journal of the American Academy of Child and Adolescent Psychiatry*. doi:10.1016/j.jaac.2014.05.013
+2. Dekkers TJ, et al. (2022). Meta-analysis: which components of parent training work for children with attention-deficit/hyperactivity disorder?. *Journal of the American Academy of Child and Adolescent Psychiatry*. PMID 34224837
+3. Doffer DPA, et al. (2023). Sustained improvements by behavioural parent training for children with attention-deficit/hyperactivity disorder: a meta-analytic review of longer-term child and parental outcomes. *JCPP Advances*. PMC10501699
+4. Hiscock H, et al. (2015). Impact of a behavioural sleep intervention on symptoms and sleep in children with attention deficit hyperactivity disorder, and parental mental health: randomised controlled trial. *BMJ*. doi:10.1136/bmj.h68
+5. Hiscock H, et al. (2019). Impact of a behavioral intervention, delivered by pediatricians or psychologists, on sleep problems in children with ADHD: a cluster-randomized, translational trial. *Journal of Child Psychology and Psychiatry*. doi:10.1111/jcpp.13083
+
+| # | Part | Claim, quoted exactly | Checked by | Date | Verdict |
+|---|---|---|---|---|---|
+| 1 | What it is | Routines you build for a part of the day, a first/then pair for a difficult moment, a star chart you run yourself, and worked examples of saying what you noticed. | | | |
+| 2 | What it is | The routines, the pair and the chart all appear on the screen you hand to your child. | | | |
+| 3 | What the evidence says | Parent training reliably improves parenting and reduces children’s conduct problems, including when the people rating the outcome do not know which families had the training. | | | |
+| 4 | What the evidence says | Its effect on core ADHD symptoms is smaller, and in the short term largely disappears when only blinded ratings are counted, though modest effects appear at longer follow-up. | | | |
+| 5 | What the evidence says | In plain terms: these tools help the household, and they help behaviour. | | | |
+| 6 | What the evidence says | They are not a treatment for the attention and impulsivity themselves. | | | |
+| 7 | What the evidence says | ADHD is not caused by parenting, and parenting approaches still measurably help. | | | |
+| 8 | What the evidence says | The two components most associated with less negative parenting are the ones here: arranging what comes before a difficult moment, and noticing out loud what you want more of. | | | |
+| 9 | What the evidence says | For bedtime, two trials of a short sleep programme helped children with ADHD to sleep better. | | | |
+| 10 | What the evidence says | In the first, parents also reported fewer ADHD symptoms and teachers did not. | | | |
+| 11 | What the evidence says | The second, which was larger, found no benefit beyond sleep. | | | |
+| 12 | What the evidence says | A bedtime routine here is one you name Bedtime. | | | |
+| 13 | What it will not do | It will not treat ADHD and it will not make a child concentrate. | | | |
+| 14 | What it will not do | It does not run itself: no star is ever awarded by the app, nothing reminds you, and there is deliberately no button that takes a star back. | | | |
+| 15 | What it will not do | It keeps no streak and compares nothing between weeks. | | | |
+| 16 | What it will not do | It cannot tell you whether a routine is working; you can see that at the door in the morning better than an app can. | | | |
 
 ## Modules
 
@@ -163,35 +205,12 @@ Tier: **Established** · audience: parent · references checked against the orig
 | 3 | What the evidence says | The evidence is for assessment, not for this. | | | |
 | 4 | What the evidence says | A diagnosis in a child rests on evidence of difficulty in more than one setting, over months, with information from more than one adult — which is why clinicians ask for examples and why guidelines describe the process as taking time rather than an appointment. | | | |
 | 5 | What the evidence says | Parents arrive with impressions because impressions are what a month leaves behind. | | | |
-| 6 | What the evidence says | A dated record of specific things is what turns that into something a clinician can work with, and it is the same idea as the daily log this app offers adults. | | | |
+| 6 | What the evidence says | A dated record of specific things is what turns that into something a clinician can work with. | | | |
 | 7 | What the evidence says | Writing one down has not been trialled as an intervention and is not claimed as one. | | | |
 | 8 | What it will not do | It cannot tell you whether your child has ADHD, whether to seek an assessment, or whether what you have written down is a lot. | | | |
 | 9 | What it will not do | There is no score here and no total that means anything — fifteen entries does not indicate more than three, and the app has no view on which you should have. | | | |
 | 10 | What it will not do | It does not label anything: nothing you write becomes a category, a subscale or a suspected condition. | | | |
-| 11 | What it will not do | It will not shorten a waiting list, and it is not a screening questionnaire — those exist, they are filled in with a clinician, and the Library says which one is usually used. | | | |
-
-### Routines and the chart (`family-routines`)
-
-Tier: **Established** · audience: parent · references checked against the originals: not yet · reviewed 2026-09, next 2027-09
-
-1. Daley D, et al. (2014). Behavioral interventions in attention-deficit/hyperactivity disorder: a meta-analysis of randomized controlled trials across multiple outcome domains. *Journal of the American Academy of Child and Adolescent Psychiatry*. doi:10.1016/j.jaac.2014.05.013
-2. Dekkers TJ, et al. (2022). Meta-analysis: which components of parent training work for children with attention-deficit/hyperactivity disorder?. *Journal of the American Academy of Child and Adolescent Psychiatry*. PMID 34224837
-3. Doffer DPA, et al. (2023). Sustained improvements by behavioural parent training for children with attention-deficit/hyperactivity disorder: a meta-analytic review of longer-term child and parental outcomes. *JCPP Advances*. PMC10501699
-
-| # | Part | Claim, quoted exactly | Checked by | Date | Verdict |
-|---|---|---|---|---|---|
-| 1 | What it is | Routines you build for a part of the day, a first/then pair for a difficult moment, a star chart you run yourself, and worked examples of saying what you noticed. | | | |
-| 2 | What it is | The routines, the pair and the chart all appear on the screen you hand to your child. | | | |
-| 3 | What the evidence says | Parent training reliably improves parenting and reduces children’s conduct problems, including when the people rating the outcome do not know which families had the training. | | | |
-| 4 | What the evidence says | Its effect on core ADHD symptoms is smaller, and in the short term largely disappears when only blinded ratings are counted, though modest effects appear at longer follow-up. | | | |
-| 5 | What the evidence says | In plain terms: these tools help the household, and they help behaviour. | | | |
-| 6 | What the evidence says | They are not a treatment for the attention and impulsivity themselves. | | | |
-| 7 | What the evidence says | ADHD is not caused by parenting, and parenting approaches still measurably help. | | | |
-| 8 | What the evidence says | The two components most associated with things improving are the ones here: arranging what comes before a difficult moment, and noticing out loud what you want more of. | | | |
-| 9 | What it will not do | It will not treat ADHD and it will not make a child concentrate. | | | |
-| 10 | What it will not do | It does not run itself: no star is ever awarded by the app, nothing reminds you, and there is deliberately no button that takes a star back — charts that remove points work less well and feel worse. | | | |
-| 11 | What it will not do | It keeps no streak and compares nothing between weeks. | | | |
-| 12 | What it will not do | It cannot tell you whether a routine is working; you can see that at the door in the morning better than an app can. | | | |
+| 11 | What it will not do | It will not shorten a waiting list, and it is not a screening questionnaire — those exist, and they are filled in with a clinician. | | | |
 
 ### For your child (`child-tools`)
 
@@ -261,8 +280,9 @@ _No references._
 |---|---|---|---|---|---|
 | 1 | What it is | Quizzes that sort people into named types — inattentive, ring of fire, limbic, and so on — usually as the entry point to a paid programme. | | | |
 | 2 | Why it is not here | The types are not validated and most are not falsifiable: there is no result that would show one to be wrong. | | | |
-| 3 | Why it is not here | They also compete for attention with the one instrument here that is validated, the ASRS, which is why they are named rather than ignored. | | | |
-| 4 | What would change this | A typology with published validation and a stated way of being wrong. | | | |
+| 3 | Why it is not here | They also compete for attention with validated screening instruments such as the ASRS, which this app does not include. | | | |
+| 4 | Why it is not here | That is why they are named rather than ignored. | | | |
+| 5 | What would change this | A typology with published validation and a stated way of being wrong. | | | |
 
 ### Anything that says it rewires, retrains or cures
 
@@ -284,7 +304,7 @@ _No references._
 | 1 | What it is | Calculators, schedules and prompts that suggest how much to take, or when, or whether to take it today. | | | |
 | 2 | Why it is not here | This one is not about evidence. | | | |
 | 3 | Why it is not here | It is the first of the hard exclusions in the scope document, and it is what keeps this a record of what you reported rather than something that influences treatment. | | | |
-| 4 | Why it is not here | The medication log exists to bring your own record to the person who prescribes; it never stands in for them. | | | |
+| 4 | Why it is not here | Nothing here stands in for the person who prescribes. | | | |
 | 5 | What would change this | Nothing. | | | |
 | 6 | What would change this | Removing this would need a change to the scope document and a very good reason, written down. | | | |
 
@@ -339,7 +359,7 @@ Tier: **Promising** · references checked against the originals: not yet
 | 9 | raise[4] | Difficulty that has lasted, rather than arrived with a new baby, a house move, a bereavement or a change of setting. | | | |
 | 10 | describe | Specifics travel and impressions do not. | | | |
 | 11 | describe | "Cannot sit still" is hard to act on; "gets up eleven times during a fifteen-minute story session, every session, while the others stay" is something a health visitor or GP can do something with. | | | |
-| 12 | describe | The log in this space is for collecting exactly that. | | | |
+| 12 | describe | The log is for collecting exactly that. | | | |
 | 13 | who | A health visitor, a GP or family doctor, or the nursery or preschool SENCO where there is one. | | | |
 | 14 | who | Guidelines for this age generally start with support for parents rather than with an assessment of the child, and that is not a brush-off: it is what has the evidence behind it at this age. | | | |
 
@@ -353,10 +373,10 @@ Tier: **Promising** · references checked against the originals: not yet
 | # | Part | Claim, quoted exactly | Checked by | Date | Verdict |
 |---|---|---|---|---|---|
 | 1 | sub | The usual parent form stops being validated here, and this app will not pretend otherwise. | | | |
-| 2 | why | The parent rating scale most clinicians use is validated for ages six to twelve. | | | |
+| 2 | why | The parent rating scale many clinicians use is validated for ages six to twelve. | | | |
 | 3 | why | Past that, a score from it does not mean what the score is supposed to mean, and an app that handed you one anyway would be giving you a number instead of an answer. | | | |
-| 4 | why | The free self-report scales for adolescents are proprietary, and this app does not collect self-report from a child in any case. | | | |
-| 5 | instead[1] | The observation log in this space is the preparation tool for this age. | | | |
+| 4 | why | The self-report scales for adolescents are proprietary, and this app does not collect self-report from a child in any case. | | | |
+| 5 | instead[1] | The observation log is the preparation tool for this age. | | | |
 | 6 | instead[1] | Dated, specific examples from more than one setting are what an assessment asks for, and they do not stop being useful because a form has run out. | | | |
 | 7 | instead[2] | School is a stronger source at this age, not a weaker one. | | | |
 | 8 | instead[2] | Subject teachers see a narrow slice each, and several narrow slices that agree carry weight. | | | |

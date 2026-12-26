@@ -7,10 +7,14 @@ import { pause, setAside } from './actions';
 import { OPEN_TOOLS, present, type AppDomains, type OpenTool, type ToolId } from './state';
 
 /** Every tool under what it is for, in the one order they are ever listed in. */
-export const GROUPS: readonly { id: 'going' | 'body' | 'care'; tools: readonly ToolId[] }[] = [
+export const GROUPS: readonly {
+  id: 'going' | 'body' | 'care' | 'child';
+  tools: readonly ToolId[];
+}[] = [
   { id: 'going', tools: ['timer', 'tasks', 'routines', 'plans'] },
   { id: 'body', tools: ['mindfulness', 'exercise', 'sleep'] },
   { id: 'care', tools: ['medication', 'preparation'] },
+  { id: 'child', tools: ['family'] },
 ];
 
 export const TOOLS: readonly ToolId[] = GROUPS.flatMap((group) => group.tools);
@@ -67,9 +71,10 @@ export function remove(state: AppDomains, id: ToolId, now: Date): AppDomains {
  * its own, that is the entry's (a test holds them to it). The Focus timer, Tasks
  * and If-then plans take the tier the rubric gives timers, task-breaking and
  * implementation-intention prompts. Nobody has given adult routines one, and a
- * tier is not this file's to give, so there is none.
+ * tier is not this file's to give, so there is none. Family has several tools in
+ * it, and each says its own on its own page.
  */
-export const TIER_OF: Readonly<Record<ToolId, Tier | undefined>> = {
+export const TIER_OF: Readonly<Record<Exclude<ToolId, 'family'>, Tier | undefined>> = {
   timer: 'C',
   tasks: 'C',
   routines: undefined,

@@ -43,6 +43,7 @@ import { toIsoDate } from '../kernel/dates';
 import { mountBench, type Bench, type BenchPlace } from './app';
 import { loadKeys } from './keys-load';
 import type { LockScreen } from './keys';
+import { held as heldOf, type Children } from '../app/held';
 import { lockDue, type LockRule, type Safe } from '../app/safe';
 import {
   draftsSince,
@@ -73,6 +74,7 @@ function sealOf(raw: string | null): string | undefined {
 
 /** What two tabs are set against each other by. */
 interface Copy {
+  /** The domains, and the children with them (src/app/held.ts). */
   domains: DomainsState;
   /** The last backup, and when the line about it was put away. */
   dates: string;
@@ -148,7 +150,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
 
   /**
    * Whether what is stored differs from this tab's last save only in where
-   * the other tab's person was. The prototype writes nothing but the domains.
+   * the other tab's person was. The prototype writes the domains and the children.
    */
   async function onlyMoved(stored: string | null): Promise<boolean> {
     const base = await copyOf(seen);
@@ -165,11 +167,16 @@ export async function startBench(options: StartOptions): Promise<Started> {
       const codec = seal === undefined ? migratingCodec : held!.codec;
       const read = (await codec.decode(raw)) as {
         domains?: DomainsState;
+        family?: { children?: Children };
         kernel?: Record<string, unknown>;
       } | null;
       if (typeof read?.domains !== 'object' || read.domains === null) return undefined;
       const dates = [read.kernel?.['lastBackup'], read.kernel?.['lastBackupNagDismissed']];
-      return { domains: read.domains, dates: JSON.stringify(dates), seal };
+      return {
+        domains: heldOf({ ...read, domains: read.domains }),
+        dates: JSON.stringify(dates),
+        seal,
+      };
     } catch {
       return undefined;
     }
@@ -286,7 +293,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
     const theirs = stored?.domains;
     // What is in an open field counts as this tab's, typed a moment ago or not.
     if (!held) bench?.keepTyped();
-    const mine = held ?? at.document().domains;
+    const mine = held ?? heldOf(at.document());
     // The second covers what the prototype does by itself as time passes (a
     // slot passing, the day turning at 04:00): the newer copy is put in order
     // the same way as it opens. The third covers two tabs that made the same
@@ -646,7 +653,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
     // Before anything is drawn: the prototype's own wake is after this on the same event.
     if (held && locks) return void shut();
     bench?.keepTyped();
-    const domains = at.document().domains;
+    const domains = heldOf(at.document());
     void adapter
       .read(KEY)
       .catch(() => seen)

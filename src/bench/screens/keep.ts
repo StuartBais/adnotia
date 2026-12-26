@@ -34,8 +34,9 @@ export type KeepSheet =
   | 'logKeepAll';
 
 /** The tools whose data goes from Your data. The others' goes where it is kept (answer 144). */
-type Listed = Exclude<OpenTool, 'tasks' | 'routines'>;
-const LISTED = OPEN_TOOLS.filter((id): id is Listed => id !== 'tasks' && id !== 'routines');
+type Listed = Exclude<OpenTool, 'tasks' | 'routines' | 'family'>;
+const ELSEWHERE: readonly OpenTool[] = ['tasks', 'routines', 'family'];
+const LISTED = OPEN_TOOLS.filter((id): id is Listed => !ELSEWHERE.includes(id));
 
 export function keepBook(deps: LogDeps, kit: DayKit) {
   const { safe } = deps;
@@ -247,7 +248,7 @@ export function keepBook(deps: LogDeps, kit: DayKit) {
 
   function dataPage(): Built {
     const tools = listed();
-    const rest = DATA.elsewhere(deps.read().bench.medicationOn === true);
+    const rest = DATA.elsewhere(deps.read().bench.medicationOn === true, safe.aboutChild());
     return pageOf(
       'data',
       KEEP.data,
@@ -520,6 +521,7 @@ export function keepBook(deps: LogDeps, kit: DayKit) {
     const words: Record<Exclude<Restored['kind'], 'restored'>, string> = {
       wrong: BACK.notOpened,
       notBackup: BACK.notBackup,
+      unreadable: BACK.unreadable,
       needsPassphrase: BACK.needs,
       notSaved: BACK.notSaved,
     };
@@ -530,7 +532,7 @@ export function keepBook(deps: LogDeps, kit: DayKit) {
         input,
       ],
       secrets: [{ id: 'k-one', label: BACK.theirs }],
-      hint: BACK.adds,
+      hint: safe.aboutChild() ? `${BACK.adds} ${BACK.addsChild}` : BACK.adds,
       action: BACK.restore,
       working: BACK.reading,
       run: async ([passphrase = '']) => {

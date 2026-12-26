@@ -3,10 +3,12 @@
 
 import * as model from '../domains/tasks';
 import type { AdnotiaDocument } from '../kernel/store';
+import { apart, held } from './held';
 import { migrateApp, openSession, OPEN_TOOLS, type AppDomains, type OpenTool } from './state';
 
 /** Whether anything has been written in a tool. */
 export function holds(state: AppDomains, id: OpenTool): boolean {
+  if (id === 'family') return state.children !== undefined;
   if (id === 'tasks') return state.tasks.length > 0;
   if (id === 'routines') return state.routines.routines.length > 0;
   if (id === 'plans') return (state.plans?.length ?? 0) > 0;
@@ -21,7 +23,7 @@ export function holds(state: AppDomains, id: OpenTool): boolean {
 }
 
 /**
- * The merged document's domains, as the app opens them. This device keeps its display,
+ * The merged document, as the app opens it. This device keeps its display,
  * its lock, its place, any clock running and any words half typed; Home has the tools
  * of both. A file from the first build says which tools it had by what is in them.
  */
@@ -30,10 +32,10 @@ export function restored(
   merged: Readonly<AdnotiaDocument>,
   file: Readonly<AdnotiaDocument>,
   now: Date,
-): AppDomains {
-  const domains = merged.domains as AppDomains;
+): AdnotiaDocument {
+  const domains = held(merged);
   const theirs = file.domains['bench'] as Partial<AppDomains['bench']> | undefined;
-  const from = file.domains as AppDomains;
+  const from = held(file);
   const tools: readonly unknown[] = [
     ...(live.bench.tools ?? []),
     ...(theirs?.tools ?? OPEN_TOOLS.filter((id) => holds(from, id))),
@@ -58,5 +60,5 @@ export function restored(
     if (Number.isNaN(started)) return task;
     return model.stopWork([task], task.id, new Date(left >= started ? left : started))[0]!;
   });
-  return migrateApp({ ...domains, tasks, bench }, now);
+  return { ...merged, ...apart(migrateApp({ ...domains, tasks, bench }, now), merged.family) };
 }

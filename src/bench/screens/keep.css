@@ -12,7 +12,7 @@
 .log .choices .opt > svg {
   color: inherit;
 }
-.log .choices .opt[aria-checked='false'] > svg {
+.choices .opt[aria-checked='false'] > svg {
   visibility: hidden;
 }
 

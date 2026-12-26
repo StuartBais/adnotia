@@ -27,7 +27,7 @@ export type Handed = 'handedOver' | 'cancelled' | 'unknown' | 'waiting';
 
 export type Restored =
   | { kind: 'restored'; counts: RestoreCounts }
-  | { kind: 'wrong' | 'notBackup' | 'needsPassphrase' | 'notSaved' };
+  | { kind: 'wrong' | 'notBackup' | 'unreadable' | 'needsPassphrase' | 'notSaved' };
 
 export interface Safe {
   /** Whether a passcode can be set here, and if not, why. */
@@ -72,12 +72,15 @@ const daysOf = (log: unknown): number =>
 
 /** How much there is to lose: things written down, and days with something in them. */
 function heldIn(state: AppDomains): number {
+  const children = Object.values(state.children ?? {}).map(
+    (child) => 1 + daysOf(child.observations) + (child.routines?.routines.length ?? 0),
+  );
   const logs = ['medication', 'sleep', 'exercise', 'mindfulness', 'preparation', 'timer'];
   return (
     state.tasks.length +
     state.routines.routines.length +
     (state.plans?.length ?? 0) +
-    logs.reduce((sum, id) => sum + daysOf(state[id]), 0)
+    [...children, ...logs.map((id) => daysOf(state[id]))].reduce((sum, n) => sum + n, 0)
   );
 }
 

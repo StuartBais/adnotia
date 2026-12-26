@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { exportBackup } from '../../src/kernel/backup';
 import { BACK, DATA, FIRST, PASS } from '../../src/app/keep-words';
 import { LOCK } from '../../src/app/lock-words';
 import { HOME, KEEP } from '../../src/app/strings';
@@ -636,6 +637,23 @@ describe('a backup', () => {
     expect(open_).toEqual([]);
     expect((is.domains as AppDomains).bench.tools).toContain('tasks');
     expect(titleOf(phone)).toBe(KEEP.backups);
+  });
+
+  it('whose passphrase was right is not said to have the wrong one', async () => {
+    const adapter = await holding();
+    const app = await open(adapter);
+    const odd = {
+      ...createDocument({ now: clock }),
+      family: { children: { c_1: { nickname: 7, ageBand: '4-11', modules: {} } } },
+    } as unknown as AdnotiaDocument;
+    const { content } = await exportBackup(odd, { passphrase: PHRASE, iterations: 1000 });
+    to(app, 'backups');
+    const before = await stored(adapter);
+    await choose(app, content);
+    type(app, 'ts-field', PHRASE);
+    press(app, 'k-go');
+    await told(app, BACK.unreadable);
+    expect(await stored(adapter)).toBe(before);
   });
 
   it('that is not one is said to be not one', async () => {

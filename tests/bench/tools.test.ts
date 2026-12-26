@@ -300,8 +300,10 @@ describe('Learn', () => {
     expect(shown(m)).toContain('What the evidence says');
     back(m);
     back(m);
-    for (const id of TOOL_IDS) {
-      tap(m, `ev-${id}`);
+    // Family is several tools, each with an entry of its own, so its row opens the list.
+    for (const id of [...TOOL_IDS.filter((tool) => tool !== 'family'), 'notes', 'routines']) {
+      if (id === 'notes') tap(m, 'ev-family');
+      tap(m, maybe(m, `ev-${id}`) ? `ev-${id}` : `fr-${id}`);
       expect(shown(m), id).toContain('What it will not do');
       expect(shown(m), id).toContain('References');
       expect(shown(m), id).toContain('not been checked against the originals');

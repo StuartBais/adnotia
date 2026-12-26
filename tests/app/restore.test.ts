@@ -14,7 +14,8 @@ const holding = (domains: AppDomains): AdnotiaDocument => ({
   domains,
 });
 function restore(live: AppDomains, file: AdnotiaDocument): AppDomains {
-  return restored(live, mergeDocuments(holding(live), file).document, file, NOW);
+  const { document } = mergeDocuments(holding(live), file);
+  return restored(live, document, file, NOW).domains as AppDomains;
 }
 const running = (state: AppDomains) =>
   state.tasks.filter((task) => task.sessions.some((session) => session.stop === undefined));

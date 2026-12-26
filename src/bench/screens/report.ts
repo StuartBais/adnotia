@@ -21,6 +21,7 @@ import { optionRows } from '../controls';
 import { shell, type ShellProps } from './sheets';
 import './report.css';
 
+export { notesSheet } from './notes-sheet';
 export { prepSheet } from './prep-sheet';
 
 export type ReportPage = Extract<

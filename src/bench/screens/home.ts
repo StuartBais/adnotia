@@ -186,7 +186,9 @@ export function learnScreen(actions: { onMe: () => void; onPush: (page: Page) =>
           { class: 'llist', 'data-list': true, 'aria-labelledby': 'g-each' },
           ...TOOL_IDS.map((id) =>
             row(`ev-${id}`, TOOLS.names[id], undefined, () =>
-              actions.onPush({ kind: 'evidence', id }),
+              actions.onPush(
+                id === 'family' ? { kind: 'familyRead', id: 'about' } : { kind: 'evidence', id },
+              ),
             ),
           ),
         ),
@@ -198,7 +200,10 @@ export function learnScreen(actions: { onMe: () => void; onPush: (page: Page) =>
 // ---------------------------------------------------------------- how sure we are
 
 /** A tool's tier in the rubric's words, or that nobody has looked, before it is used. */
-export function sureness(id: ToolId, notice: string = LOG_NAMES.tierProposed): HTMLElement[] {
+export function sureness(
+  id: Exclude<ToolId, 'family'>,
+  notice: string = LOG_NAMES.tierProposed,
+): HTMLElement[] {
   const tier = TIER_OF[id];
   if (tier === undefined) return [h('p', { class: 't-meta soft tier', text: TOOLS.noTier })];
   const [first = '', ...rest] = tierWording(tier, 'adult').split(' ');

@@ -3,12 +3,14 @@
 
 import * as rules from '../../app/kit';
 import {
+  isFamilyPage,
   isKeepPage,
   isKitPage,
   isLearnPage,
   isMedicationPage,
   isSleepPage,
   type BookPage,
+  type FamilyPage,
   type KitPage,
 } from '../../app/state';
 import { LOG } from '../../app/log-words';
@@ -19,12 +21,15 @@ import type { Built } from '../frame';
 import { h } from '../ui';
 import { aboutScreen } from './about';
 import { dayKit, type LogDeps } from './daykit';
+import type { FamilyBook, FamilySheet } from './family';
+import { loadFamily, loadedFamily } from './family-load';
 import { keepBook, type KeepSheet } from './keep';
 import { learnBook } from './learn';
 import { medicationBook, type MedicationSheet } from './medication';
 import { loadReport, loadedReport } from './report-load';
 import { routinesBook, type RoutinePage } from './routines';
 import { sleepBook, type SleepSheet } from './sleep';
+import { pageName } from './places';
 import type { ShellProps } from './sheets';
 import { toolkit } from './toolkit';
 import { NOT_LOADED } from '../words';
@@ -33,10 +38,11 @@ import { NOT_LOADED } from '../words';
 type KitSheet = 'logToolMore' | 'logToolDelete';
 
 /** The sheets these tools raise. Each begins "log", which is how they are told apart. */
-export type LogSheetKind = MedicationSheet | SleepSheet | KitSheet | KeepSheet;
+export type LogSheetKind = MedicationSheet | SleepSheet | KitSheet | KeepSheet | FamilySheet;
 
 const isSleepSheet = (kind: LogSheetKind): kind is SleepSheet => kind.startsWith('logSleep');
 const isKeepSheet = (kind: LogSheetKind): kind is KeepSheet => kind.startsWith('logKeep');
+const isFamilySheet = (kind: LogSheetKind): kind is FamilySheet => kind.startsWith('logFamily');
 const isKitSheet = (kind: LogSheetKind): kind is KitSheet => kind.startsWith('logTool');
 
 export interface LogBooks {
@@ -86,6 +92,30 @@ export function logBooks(deps: LogDeps): LogBooks {
       ...(failed ? [h('p', { class: 't-meta soft', text: NOT_LOADED })] : []),
     );
 
+  // ------------------------------------------------------------ Family
+
+  let family: FamilyBook | undefined;
+  let familyLost = false;
+  const children = () => (family ??= loadedFamily()?.familyBook(deps));
+
+  function bringFamily(): void {
+    if (loadedFamily()) return;
+    const came = (lost: boolean) => () => {
+      familyLost = lost;
+      deps.refresh();
+    };
+    void loadFamily().then(came(false), came(true));
+  }
+
+  /** Its own name over nothing yet, which is the page's own title once it is here. */
+  const familyWaiting = (page: FamilyPage): Built =>
+    kit.pageOf(
+      'family',
+      kit.header(deps.from()),
+      kit.titleOf(pageName(page, deps.read().children) ?? TOOLS.names.family),
+      ...(familyLost ? [h('p', { class: 't-meta soft', text: NOT_LOADED })] : []),
+    );
+
   function kitPage(page: KitPage): Built {
     if (isRoutinePage(page)) return routines.page(page);
     if (page.kind === 'prepSheet') return prep()?.page() ?? waiting();
@@ -125,6 +155,11 @@ export function logBooks(deps: LogDeps): LogBooks {
       if (isLearnPage(page) || page.kind === 'about') return null;
       if (isKitPage(page)) return kitKey(page);
       if (isKeepPage(page)) return keep.pageKey(page);
+      if (isFamilyPage(page)) {
+        // Some pages' own key is nothing at all, which is not the key of a page still waiting.
+        const book = children();
+        return book ? ['here', book.pageKey(page)] : ['waiting', familyLost];
+      }
       return isSleepPage(page) ? sleep.pageKey(page) : medication.pageKey(page);
     },
     page(page) {
@@ -132,20 +167,27 @@ export function logBooks(deps: LogDeps): LogBooks {
       if (isLearnPage(page)) return learn.page(page);
       if (isKitPage(page)) return kitPage(page);
       if (isKeepPage(page)) return keep.page(page);
+      if (isFamilyPage(page)) return children()?.page(page) ?? familyWaiting(page);
       return isSleepPage(page) ? sleep.page(page) : medication.page(page);
     },
     sheet(kind, date, props) {
       if (isKitSheet(kind)) return kitSheet(kind, props);
       if (isKeepSheet(kind)) return keep.sheet(kind, date, props);
+      if (isFamilySheet(kind)) return children()!.sheet(kind, props);
       return isSleepSheet(kind) ? sleep.sheet(kind, props) : medication.sheet(kind, date, props);
     },
-    flush: kit.flush,
+    flush() {
+      kit.flush();
+      family?.flush();
+    },
     closed: keep.closed,
     onPage(page) {
       const arrived = page?.kind !== on?.kind;
       on = page;
       const own = page && isKitPage(page) ? page : undefined;
       if (arrived && own?.kind === 'prepSheet') bringReport();
+      if (arrived && page && isFamilyPage(page)) bringFamily();
+      children()?.onPage(page && isFamilyPage(page) ? page : undefined);
       medication.onPage(page && isMedicationPage(page) ? page : undefined);
       keep.onPage(page && isKeepPage(page) ? page : undefined);
       prep()?.onPaper(own?.kind === 'prepSheet');

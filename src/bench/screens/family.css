@@ -1,0 +1,161 @@
+/* Family's own pages (ADR-061). Loaded with them. */
+
+.folds,
+.llist.after {
+  margin-top: 20px;
+}
+.llist.under {
+  margin-top: 8px;
+}
+.notes .ln {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+/* ═════════════ First and then ═════════════ */
+
+.pair {
+  display: grid;
+  gap: 16px;
+  margin: 20px 0 0;
+}
+.pair dt {
+  color: var(--ash);
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+}
+.pair dd {
+  margin: 2px 0 0;
+  font-size: calc(28 * var(--pt));
+  line-height: calc(34 * var(--pt));
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+/* ═════════════ The star chart ═════════════ */
+
+.starbox {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+}
+.starbox h2 {
+  font-size: calc(22 * var(--pt));
+  line-height: calc(28 * var(--pt));
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.starbox > p {
+  margin: 0;
+}
+.stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.star {
+  width: 28px;
+  height: 28px;
+  background: var(--terra);
+  clip-path: polygon(
+    50% 4%,
+    63% 36%,
+    97% 38%,
+    71% 60%,
+    80% 94%,
+    50% 75%,
+    20% 94%,
+    29% 60%,
+    3% 38%,
+    37% 36%
+  );
+}
+.starcount {
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═════════════ Pages to read ═════════════ */
+
+.rule {
+  height: 1px;
+  margin: 28px 0 0;
+  border: 0;
+  background: var(--hair-dark);
+}
+.soft.of {
+  margin-top: 20px;
+}
+.instead {
+  display: grid;
+  gap: 14px;
+  margin: 4px 0 0;
+}
+.instead dt {
+  color: var(--ash);
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+}
+.instead dd {
+  margin: 2px 0 0;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(24 * var(--pt));
+  font-weight: 500;
+}
+.app[data-places='white'][data-ground='place'] .screen :is(.pair dt, .instead dt) {
+  color: var(--muted);
+}
+.app[data-places='white'][data-ground='place'] .screen .rule {
+  background: var(--hair-light);
+}
+
+/* ═════════════ The schedule, as it prints ═════════════ */
+
+.plain {
+  margin: 20px -8px 0;
+  padding: 24px 20px 28px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 0 0 1px var(--hair-light);
+  overflow-wrap: anywhere;
+}
+.plain h2 {
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  font-weight: 600;
+}
+.plain section {
+  margin-top: 20px;
+}
+.plain h3 {
+  font-size: calc(26 * var(--pt));
+  line-height: calc(32 * var(--pt));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.plain ul {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.plain li {
+  font-size: calc(21 * var(--pt));
+  line-height: calc(26 * var(--pt));
+  font-weight: 600;
+}
+@media (forced-colors: active) {
+  .star {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+/* Which days, over the sheet's own bar, which reaches a little above its place. */
+.vrow.which {
+  margin: 16px 0;
+}

@@ -13,6 +13,7 @@ import { T, TOOLS } from '../../app/strings';
 import { isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
 import { tierWording } from '../../kernel/library/tiers';
 import type { Tier } from '../../kernel/registry/types';
+import type { Space } from '../../kernel/store/document';
 import { numberField, openPicker, timePill, valueRow } from '../controls';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, icon, sep, spoken } from '../ui';
@@ -89,9 +90,18 @@ export function partNodes(parts: readonly { text: string; typed: boolean }[]): (
 }
 
 /** The tier in the rubric's words, its first one marked, and what it is worth yet. */
-export function tierLines(tier: Tier | undefined, notice: string): HTMLElement[] {
+export function tierLines(
+  tier: Tier | undefined,
+  notice: string,
+  space: Space = 'adult',
+): HTMLElement[] {
   if (tier === undefined) return [h('p', { class: 't-meta soft tier', text: TOOLS.noTier })];
-  const [first = '', ...rest] = tierWording(tier, 'adult').split(' ');
+  return sureLines(tierWording(tier, space), notice);
+}
+
+/** The same for a sentence that is not one of the three. */
+export function sureLines(sentence: string, notice: string): HTMLElement[] {
+  const [first = '', ...rest] = sentence.split(' ');
   return [
     h('p', { class: 't-meta soft tier' }, h('b', { text: first }), ` ${rest.join(' ')}`),
     h('p', { class: 't-meta soft proposed', text: notice }),

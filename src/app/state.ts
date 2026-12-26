@@ -24,7 +24,7 @@ import {
   toMinutes,
   type IsoDate,
 } from '../kernel/dates';
-import type { DomainsState } from '../kernel/store';
+import type { ChildProfile, DomainsState } from '../kernel/store';
 import { lastInstantOf, loggingDayStart } from './day';
 import {
   clock24,
@@ -36,6 +36,7 @@ import {
   minutesSoFar,
   ofEstimate,
 } from './format';
+import type { Children } from './held';
 import { LOCK_RULES, type LockRule } from './safe';
 import { T } from './strings';
 
@@ -75,12 +76,44 @@ export type Page =
 
 /** The tools (ADR-058), in the order they are listed. */
 export type ToolId = OpenTool | 'medication';
-/** Those that are kept by using them. Medication asks its own question first. */
+/**
+ * Those that are kept by using them. Medication asks its own question first. Family is
+ * a place with tools of its own in it, listed as one (ADR-061).
+ */
 export type OpenTool =
-  'timer' | 'tasks' | 'routines' | 'plans' | 'mindfulness' | 'exercise' | 'sleep' | 'preparation';
+  | 'timer'
+  | 'tasks'
+  | 'routines'
+  | 'plans'
+  | 'mindfulness'
+  | 'exercise'
+  | 'sleep'
+  | 'preparation'
+  | 'family';
 
 /** Every tool's pages but Tasks', Learn's, and Settings. Their code comes after the app has opened. */
-export type BookPage = LogPage | KitPage | LearnPage | KeepPage | { kind: 'about' };
+export type BookPage = LogPage | KitPage | LearnPage | KeepPage | FamilyPage | { kind: 'about' };
+
+/**
+ * Family (ADR-061): the children, each child's own pages, and what there is to read.
+ * `id` is the child's, and `of` a note's or a routine's. Every kind begins "family".
+ */
+export type FamilyPage =
+  | { kind: 'family' }
+  | { kind: 'familyNew' }
+  | { kind: ChildPageKind; id: string }
+  | { kind: 'familyNote' | 'familyRoutine'; id: string; of: string }
+  | { kind: 'familyRead'; id: string };
+
+export type ChildPageKind =
+  | 'familyChild'
+  | 'familyNotes'
+  | 'familySheet'
+  | 'familyRoutines'
+  | 'familyNewRoutine'
+  | 'familySchedule'
+  | 'familyPair'
+  | 'familyChart';
 
 /** Settings and the pages under it (ADR-060). */
 export type KeepPage =
@@ -111,7 +144,7 @@ export type LearnPage =
   | { kind: 'notHere' }
   | { kind: 'excluded'; id: string }
   | { kind: 'assessing' }
-  | { kind: 'evidence'; id: ToolId };
+  | { kind: 'evidence'; id: Exclude<ToolId, 'family'> };
 
 /** The pages of the tools that keep a day. Their code comes when it is wanted. */
 export type LogPage = MedicationPage | SleepPage;
@@ -186,11 +219,16 @@ const KEEP_PAGES: readonly string[] = [
 export const isKitPage = (page: Page): page is KitPage => KIT_PAGES.includes(page.kind);
 export const isLearnPage = (page: Page): page is LearnPage => LEARN_PAGES.includes(page.kind);
 export const isKeepPage = (page: Page): page is KeepPage => KEEP_PAGES.includes(page.kind);
+export const isFamilyPage = (page: Page): page is FamilyPage => page.kind.startsWith('family');
+/** One child's: it goes when they do. */
+export const isChildPage = (page: Page): page is Extract<FamilyPage, { id: string }> =>
+  isFamilyPage(page) && 'id' in page && page.kind !== 'familyRead';
 export const isBookPage = (page: Page): page is BookPage =>
   isLogPage(page) ||
   isKitPage(page) ||
   isLearnPage(page) ||
   isKeepPage(page) ||
+  isFamilyPage(page) ||
   page.kind === 'about';
 
 /** Whether the page is Tasks' own, where its drawer and capture are (ADR-058). */
@@ -278,7 +316,16 @@ export interface AppState {
   logCover?: LogCover;
 }
 
-export type AppDomains = DomainsState & { bench: AppState };
+/**
+ * `children` is not one of the domains: held.ts puts it beside them as they are read,
+ * and back in the children's own profiles as they are written. Absent with no child.
+ * `observations` is there only in the view of one child that family.ts makes.
+ */
+export type AppDomains = DomainsState & {
+  bench: AppState;
+  children?: Children;
+  observations?: ChildProfile['observations'];
+};
 
 export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
   places: 'charcoal',
@@ -1294,12 +1341,27 @@ export const OPEN_TOOLS: readonly OpenTool[] = [
   'exercise',
   'sleep',
   'preparation',
+  'family',
 ];
 const TOOL_IDS: readonly string[] = [...OPEN_TOOLS, 'medication'];
 const LISTS: readonly TaskList[] = ['inbox', 'today', 'coming', 'done'];
 
+const CHILD_PAGES: readonly string[] = [
+  'familyChild',
+  'familyNotes',
+  'familySheet',
+  'familyRoutines',
+  'familyNewRoutine',
+  'familySchedule',
+  'familyPair',
+  'familyChart',
+  'familyRead',
+];
+
 /** Pages that are only what they are, with nothing said about which. */
 const PLAIN_PAGES: readonly string[] = [
+  'family',
+  'familyNew',
   'day',
   'lists',
   'tasks',
@@ -1327,8 +1389,13 @@ function isPage(value: unknown): value is Page {
     case 'logDay':
     case 'sleepDay':
       return isIsoDate(value['date']);
+    case 'familyNote':
+    case 'familyRoutine':
+      return typeof value['id'] === 'string' && typeof value['of'] === 'string';
     default:
-      return PLAIN_PAGES.includes(value['kind'] as string);
+      return CHILD_PAGES.includes(value['kind'] as string)
+        ? typeof value['id'] === 'string'
+        : PLAIN_PAGES.includes(value['kind'] as string);
   }
 }
 
@@ -1627,24 +1694,79 @@ function readRecords(domains: DomainsState, now: Date): DomainsState {
   if (domains.plans !== undefined && !Array.isArray(domains.plans)) {
     throw new TypeError('The stored plans are not a list.');
   }
-  const shelf: unknown = domains.routines;
-  if (isRecord(shelf)) {
-    const routines = listOr(shelf['routines']);
-    const stored = listOr(shelf['runs']);
-    const runs = Array.isArray(stored) ? stored : [];
-    // Said here, as the copy opens, not when Routines is tapped.
-    if (!Array.isArray(routines)) {
-      throw new TypeError('The stored routines are not a list.');
-    }
-    const read = {
-      routines: readList(routines, (routine) => readRoutine(routine, now)),
-      runs: readList(runs, readRun),
-    };
-    if (read.routines !== shelf['routines'] || read.runs !== shelf['runs']) {
-      next = { ...next, routines: { ...shelf, ...read } as Shelf };
-    }
+  const shelf = readShelf(domains.routines, now);
+  if (shelf !== domains.routines) next = { ...next, routines: shelf as Shelf };
+  const stored = domains['children'];
+  if (stored === undefined) return next;
+  const children = isRecord(stored)
+    ? Object.entries(stored).map(([id, child]) => [id, readChild(child, now)] as const)
+    : unreadable('children');
+  return children.every(([id, child]) => child === (stored as Children)[id])
+    ? next
+    : { ...next, children: Object.fromEntries(children) };
+}
+
+function unreadable(what: string): never {
+  throw new TypeError(`The stored ${what} are not whole.`);
+}
+
+/** The routines and runs on one shelf, each read. Something that is no shelf is left as it is. */
+function readShelf(shelf: unknown, now: Date): unknown {
+  if (!isRecord(shelf)) return shelf;
+  const routines = listOr(shelf['routines']);
+  const stored = listOr(shelf['runs']);
+  const runs = Array.isArray(stored) ? stored : [];
+  // Said here, as the copy opens, not when Routines is tapped.
+  if (!Array.isArray(routines)) unreadable('routines');
+  const read = {
+    routines: readList(routines as unknown[], (routine) => readRoutine(routine, now)),
+    runs: readList(runs, readRun),
+  };
+  return read.routines === shelf['routines'] && read.runs === shelf['runs']
+    ? shelf
+    : { ...shelf, ...read };
+}
+
+/**
+ * One child. What a parent wrote down may be handed to a clinician, so it is never made
+ * whole by guessing. The chart, the pair and the routines are, and a chart that cannot
+ * be read keeps whatever of it can.
+ */
+function readChild(value: unknown, now: Date): ChildProfile {
+  const kept = isRecord(value) && (value['observations'] ?? {});
+  const days = isRecord(kept) && (kept['days'] ?? {});
+  if (!isRecord(value) || !isText(value['nickname']) || !isRecord(days)) unreadable('children');
+  const child = value as Record<string, unknown>;
+  for (const day of Object.values(days as Record<string, unknown>)) {
+    const entries = isRecord(day) ? (day['entries'] ?? []) : undefined;
+    const whole = (one: unknown) => isRecord(one) && isName(one['id']) && isText(one['what']);
+    if (!Array.isArray(entries) || !entries.every(whole)) unreadable('notes about a child');
   }
-  return next;
+
+  const set: Record<string, unknown> = {};
+  const drop: string[] = [];
+  if (!isMoment(child['createdAt'])) set['createdAt'] = now.toISOString();
+  if (!isText(child['ageBand'])) set['ageBand'] = '';
+  if (!isRecord(child['modules'])) set['modules'] = {};
+  const shelf = readShelf(child['routines'], now);
+  if (shelf !== undefined && !isRecord(shelf)) drop.push('routines');
+  else if (shelf !== child['routines']) set['routines'] = shelf;
+  const pair = child['firstThen'];
+  if (!(isRecord(pair) && isText(pair['first']) && isText(pair['then']))) drop.push('firstThen');
+  const chart = child['chart'];
+  if (!isRecord(chart)) drop.push('chart');
+  else {
+    const fixed: Record<string, unknown> = {};
+    if (!isText(chart['earns'])) fixed['earns'] = '';
+    if (!isCount(chart['points'])) fixed['points'] = 0;
+    const out = [
+      ...(isCount(chart['goal']) && chart['goal'] > 0 ? [] : ['goal']),
+      ...(isText(chart['reward']) ? [] : ['reward']),
+    ];
+    const read = repaired(chart, fixed, out);
+    if (read !== chart) set['chart'] = read;
+  }
+  return repaired<ChildProfile>(child, set, drop);
 }
 
 /**
@@ -1662,8 +1784,28 @@ function readRecords(domains: DomainsState, now: Date): DomainsState {
  */
 export function migrateApp(domains: DomainsState, now: Date): AppDomains {
   const { focus: _focus, ...rest } = readRecords(domains, now);
-  const read = keepTools({ ...rest, bench: readApp(domains['bench']) } as AppDomains);
+  const read = keepTools(
+    ofChildrenHere({ ...rest, bench: readApp(domains['bench']) } as AppDomains),
+  );
   return dayBoundary(closeForgotten(read, now).state, now);
+}
+
+/** What a draft about a child is kept under begins with whose it is. */
+export const ofChild = (id: string): string => `child:${id}:`;
+
+/**
+ * Words half typed about a child go with the child. Another tab can have removed them
+ * while this one had the words, which are then put into the copy that has no child.
+ */
+function ofChildrenHere(state: AppDomains): AppDomains {
+  const { drafts } = state.bench;
+  const here = Object.keys(state.children ?? {}).map(ofChild);
+  const fields = Object.fromEntries(
+    Object.entries(drafts.fields).filter(
+      ([key]) => !key.startsWith('child:') || here.some((own) => key.startsWith(own)),
+    ),
+  );
+  return { ...state, bench: { ...state.bench, drafts: { ...drafts, fields } } };
 }
 
 /**

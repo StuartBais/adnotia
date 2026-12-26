@@ -1,0 +1,60 @@
+/* What a child's schedule prints as (design/lantern/app/family.md, P3). It is put on the
+   page with the copy that prints and goes with it, so its @page never reaches the
+   clinician's sheet, nor that one's page numbers this. */
+
+@media screen {
+  .print-plain {
+    display: none;
+  }
+}
+@media print {
+  @page {
+    size: portrait;
+    margin: 17mm 18mm;
+  }
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+    color: #000;
+    color-scheme: light;
+  }
+  .print-plain {
+    font-family: 'Instrument Sans', sans-serif;
+    color: #000;
+    overflow-wrap: anywhere;
+  }
+  .print-plain h2 {
+    margin: 0;
+    font-size: 22pt;
+    line-height: 28pt;
+    font-weight: 600;
+  }
+  .print-plain section {
+    margin-top: 26pt;
+    break-inside: avoid;
+  }
+  .print-plain h3 {
+    margin: 0;
+    font-size: 36pt;
+    line-height: 42pt;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    break-after: avoid;
+  }
+  .print-plain ul {
+    margin: 14pt 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .print-plain li {
+    font-size: 30pt;
+    line-height: 36pt;
+    font-weight: 600;
+    break-inside: avoid;
+  }
+  .print-plain li + li {
+    margin-top: 14pt;
+  }
+}

@@ -11,8 +11,16 @@ import { TITLE, type Built } from '../frame';
 import { h, spoken } from '../ui';
 import type { DayKit, LogDeps } from './daykit';
 
-export function paperOf(deps: LogDeps, kit: DayKit) {
-  function page(key: string, back: string, name: string, sheet: Report): Built {
+/** `copied` is said once its text is on the clipboard: where to put it depends on who has it. */
+export function paperOf(deps: LogDeps, kit: DayKit, copied: string = REPORT.copied) {
+  function page(
+    key: string,
+    back: string,
+    name: string,
+    sheet: Report,
+    /** A title that is seen, and what is chosen about the sheet under it. */
+    top?: { title: string; choice: HTMLElement },
+  ): Built {
     const said = h('p', { class: 't-meta soft copied', hidden: true });
     const say = (text: string): void => {
       said.textContent = text;
@@ -24,7 +32,8 @@ export function paperOf(deps: LogDeps, kit: DayKit) {
     return kit.pageOf(
       key,
       kit.header(back),
-      h('h1', { ...TITLE }, spoken(name)),
+      top ? kit.titleOf(top.title) : h('h1', { ...TITLE }, spoken(name)),
+      ...(top ? [top.choice] : []),
       h(
         'div',
         { class: 'sheetbar' },
@@ -42,7 +51,7 @@ export function paperOf(deps: LogDeps, kit: DayKit) {
           text: REPORT.copy,
           onclick: () =>
             void writeToClipboard(sheet.text).then(
-              () => say(REPORT.copied),
+              () => say(copied),
               () => say(REPORT.copyFailed),
             ),
         }),

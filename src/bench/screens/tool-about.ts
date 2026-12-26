@@ -10,7 +10,7 @@ import { h } from '../ui';
 import { tierLines, type DayKit } from './daykit';
 
 /** "2026-09" as "September 2026" (answer 78). */
-const monthWords = (month: string): string =>
+export const monthWords = (month: string): string =>
   new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1).toLocaleDateString('en-GB', {
     month: 'long',
     year: 'numeric',
@@ -29,10 +29,12 @@ export function aboutPage(
   name: string,
   back: string,
   library: ToolEntry,
+  /** How sure anybody is, where the entry's own tier is not what is said (Family's). */
+  sure?: HTMLElement[],
 ): Built {
   const L = LIBRARY_STRINGS;
-  const title = titleOf(LOG.aboutTool);
-  title.setAttribute('aria-label', LOG.aboutToolSpoken(name));
+  const title = titleOf(sure ? name : LOG.aboutTool);
+  if (!sure) title.setAttribute('aria-label', LOG.aboutToolSpoken(name));
   const part = (heading: string, text: string) => [
     h('h2', { text: heading }),
     h('p', { class: 'reading', text }),
@@ -41,8 +43,10 @@ export function aboutPage(
     key,
     header(back),
     title,
-    h('p', { class: 't-meta soft', 'aria-hidden': 'true', text: name }),
-    ...tierLines(library.tier, LOG.tierNotice),
+    ...(sure ?? [
+      h('p', { class: 't-meta soft', 'aria-hidden': 'true', text: name }),
+      ...tierLines(library.tier, LOG.tierNotice),
+    ]),
     h(
       'div',
       { class: 'prose entry' },

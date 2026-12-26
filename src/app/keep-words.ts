@@ -109,10 +109,13 @@ export const BACK = {
 
   fileLabel: 'Backup file',
   theirs: 'The passphrase that backup was made with',
-  adds: 'Restoring adds to what is here rather than replacing it. Where the same day or the same task is in both, the backup’s is the one kept.',
+  adds: 'Restoring adds to what is here rather than replacing it. Where the same day’s answers or the same task are in both, the backup’s are the ones kept. Things added to a day one at a time, such as a note, are kept from both.',
+  /** Added once there is a child here (ADR-061). */
+  addsChild: 'A child’s name, age, first and then, and star chart stay as they are here.',
   reading: 'Reading the file.',
   notOpened: 'That file could not be opened. Nothing has changed. Check the passphrase.',
   notBackup: 'That file is not an Adnotia backup.',
+  unreadable: 'Something in that backup could not be read. Nothing has changed.',
   needs: 'This backup is encrypted. It needs the passphrase it was made with.',
   notSaved: 'What is in that backup could not be saved in this browser. Nothing has changed.',
   restored: (added: number, updated: number, profiles: number) =>
@@ -128,10 +131,12 @@ export const DATA = {
     'A browser extension you have allowed to read the pages you visit can read this one as well. Adnotia cannot tell whether you have one.',
   each: 'Delete what one tool holds',
   /** Tasks and routines go where they live (answer 144), and so does the log. */
-  elsewhere: (log: boolean) =>
-    log
-      ? 'Tasks, routines and the medication log are deleted on their own pages.'
-      : 'Tasks and routines are deleted on their own pages.',
+  elsewhere: (log: boolean, child: boolean) =>
+    `${
+      log
+        ? 'Tasks, routines and the medication log are deleted on their own pages.'
+        : 'Tasks and routines are deleted on their own pages.'
+    }${child ? ' What is written about a child is deleted on the child’s page, in Family.' : ''}`,
   notListed: 'A tool with nothing recorded is not listed.',
   none: 'None of the tools that can be emptied here has anything recorded.',
   all: 'Delete everything',
