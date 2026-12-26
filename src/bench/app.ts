@@ -851,6 +851,9 @@ export function mountBench(options: BenchOptions): Bench {
     }
   }
 
+  /** The page is outside Tasks, where nothing of the drawer can be seen or take focus. */
+  const handleAway = (): boolean => container.dataset['bare'] !== undefined;
+
   /** Nothing has focus, or what had it is no longer on the page. */
   function focusLost(): boolean {
     const active = document.activeElement;
@@ -870,7 +873,10 @@ export function mountBench(options: BenchOptions): Bench {
     if (arrival) return focusOn(arrival, quiet);
     const homes = [
       ...container.querySelectorAll<HTMLElement>('[data-focus-home]'),
-      ...layer.drawer.querySelectorAll<HTMLElement>('#b-handle'),
+      // Outside Tasks the handle is put away, and the page's title is what there is.
+      ...(handleAway()
+        ? layer.screen.querySelectorAll<HTMLElement>('[data-focus-title]')
+        : layer.drawer.querySelectorAll<HTMLElement>('#b-handle')),
     ];
     const home = homes.find((node) => !node.closest('[inert]'));
     if (home) focusOn(home, quiet);
@@ -2597,10 +2603,12 @@ export function mountBench(options: BenchOptions): Bench {
     announce(ANNOUNCE.undoneThen(view ? `${view.lead}: ${view.step}` : T.nothingRunning));
     // After Save: the item is gone and the sheet is back, the text in it.
     if (reopen) return openCapture();
-    // Where the pill was: Focus's foot, or the handle.
+    // Where the pill was: Focus's foot, or the handle, or the page there is no handle under.
     const spot = focusShown
       ? layer.focusFoot.querySelector<HTMLElement>('#f-foot')
-      : container.querySelector<HTMLElement>('#b-handle');
+      : handleAway()
+        ? null
+        : container.querySelector<HTMLElement>('#b-handle');
     if (spot) spot.focus({ preventScroll: true });
     else landFocus();
   }
