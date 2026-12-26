@@ -626,7 +626,7 @@ export function taskPageView(state: AppDomains, now: Date, id: string): TaskPage
       hint: say.startInsteadHint(other.title, step),
     };
   } else if (clock && !clock.over) {
-    const sentence = startEnds(clock.clock);
+    const sentence = startEnds(clock.clock, own?.kind === 'paused');
     instead = { sentence, hint: sentence };
   }
   return {
