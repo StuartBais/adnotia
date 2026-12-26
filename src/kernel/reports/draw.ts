@@ -49,7 +49,7 @@ export function drawHtml(data: ReportData, sections: readonly ReportSection[]): 
   return (
     headerHtml(data.header) +
     drawn(data.sections, sections, (section, own) => section.render(own)).join('') +
-    aboutHtml(data.about) +
+    (data.about.length === 0 ? '' : aboutHtml(data.about)) +
     questionsHtml(data.questions)
   );
 }
@@ -64,7 +64,7 @@ export function drawText(data: ReportData, sections: readonly ReportSection[]): 
       '',
       one,
     ]),
-    ...aboutText(data.about),
+    ...(data.about.length === 0 ? [] : aboutText(data.about)),
     ...questionsText(data.questions),
   ].join('\n');
 }

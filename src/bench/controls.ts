@@ -5,7 +5,7 @@
 // rebuilds the page under a finger, a picker or a keyboard.
 
 import { formatClockTime } from '../kernel/dates';
-import { LOG } from '../app/strings';
+import { LOG } from '../app/log-words';
 import { h, icon } from './ui';
 
 export interface Control<V> {
@@ -287,6 +287,16 @@ export const valueRow = (id: string, text: string, pill: HTMLElement): HTMLEleme
   h('div', { class: 'vrow' }, h('label', { class: 't-label', for: id, id: `${id}-l`, text }), pill);
 
 /** A few lines of the person's own words, on ash-8. It grows and never cuts them. */
+/**
+ * For words that are never kept empty: left empty, the field takes back the ones that are
+ * kept. Staying blank, it would say that they had gone.
+ */
+export function neverEmpty(at: HTMLElement, back: () => void): void {
+  at.addEventListener('focusout', ({ target }) => {
+    if ((target as HTMLInputElement).value?.trim() === '') back();
+  });
+}
+
 export function wordsField(
   props: { id: string; label: string; placeholder?: string },
   onInput: (text: string) => void,

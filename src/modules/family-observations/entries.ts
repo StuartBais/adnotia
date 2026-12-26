@@ -8,7 +8,13 @@
 // describe the record — how many, over how long, from where — and are never
 // followed by an interpretation of it.
 
-import { daysBetween, el, formatShortDate, formatWeekday, type IsoDate } from '../../kernel/index';
+import {
+  daysBetween,
+  formatShortDate,
+  formatWeekday,
+  type IsoDate,
+} from '../../kernel/dates/index';
+import { el } from '../../kernel/ui/dom';
 import { TOOL_STRINGS, WHERE_LABELS } from './strings';
 
 export interface Observation {

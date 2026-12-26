@@ -82,7 +82,7 @@ for that reason.
 
 Five places. Nothing else is top-level.
 
-**Changed, 23 December 2026.** Three places: Home, Tools and Learn, with Me at the top of each. Home asks what would help right now and opens the one tool for it. Tools holds every tool, free and open from the start, and Tasks is one of nine. Learn says how sure we are of each. There is no first question. The table and rules below are as first written, and what they say of Today is now the Tasks tool's own page. See `docs/decisions/ADR-058-help-first-and-tasks-one-tool-among-many.md`.
+**Changed, 23 December 2026.** Three places: Home, Tools and Learn, with Me at the top of each. Home asks what would help right now and opens the one tool for it. Tools holds every tool, free and open from the start, and Tasks is one of ten (nine until Family joined them, ADR-061). Learn says how sure we are of each. There is no first question. The table and rules below are as first written, and what they say of Today is now the Tasks tool's own page. See `docs/decisions/ADR-058-help-first-and-tasks-one-tool-among-many.md`.
 
 | Place | Holds |
 |---|---|

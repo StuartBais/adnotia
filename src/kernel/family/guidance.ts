@@ -134,8 +134,8 @@ export const UNDER_SIX_STRINGS = {
   describe:
     'Specifics travel and impressions do not. "Cannot sit still" is hard to act on; "gets up ' +
     'eleven times during a fifteen-minute story session, every session, while the others ' +
-    'stay" is something a health visitor or GP can do something with. The log in this space ' +
-    'is for collecting exactly that.',
+    'stay" is something a health visitor or GP can do something with. The log is for ' +
+    'collecting exactly that.',
   whoTitle: 'Who to talk to',
   who:
     'A health visitor, a GP or family doctor, or the nursery or preschool SENCO where there ' +
@@ -149,14 +149,14 @@ export const THIRTEEN_PLUS_STRINGS = {
   sub: 'The usual parent form stops being validated here, and this app will not pretend otherwise.',
   whyTitle: 'Why there is no form here',
   why:
-    'The parent rating scale most clinicians use is validated for ages six to twelve. Past ' +
+    'The parent rating scale many clinicians use is validated for ages six to twelve. Past ' +
     'that, a score from it does not mean what the score is supposed to mean, and an app that ' +
-    'handed you one anyway would be giving you a number instead of an answer. The free ' +
+    'handed you one anyway would be giving you a number instead of an answer. The ' +
     'self-report scales for adolescents are proprietary, and this app does not collect ' +
     'self-report from a child in any case.',
   insteadTitle: 'What to do instead',
   instead: [
-    'The observation log in this space is the preparation tool for this age. Dated, specific ' +
+    'The observation log is the preparation tool for this age. Dated, specific ' +
       'examples from more than one setting are what an assessment asks for, and they do not ' +
       'stop being useful because a form has run out.',
     'School is a stronger source at this age, not a weaker one. Subject teachers see a ' +
@@ -246,6 +246,12 @@ export interface GuidanceListing extends GuidanceEvidence {
   title: string;
   page: () => OffTabPage;
 }
+
+/** What the pages are together, over the list of them. */
+export const GUIDANCE_STRINGS = {
+  title: 'Before a form, or instead of one',
+  sub: 'What an assessment actually involves, and what to do at the ages no validated form covers.',
+} as const;
 
 /**
  * Every guidance page, for the Library to list.

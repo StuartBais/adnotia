@@ -100,7 +100,7 @@ describe('thirteen and older', () => {
   });
 
   it('points at the observation log rather than at nothing', () => {
-    expect(text).toContain('observation log in this space is the preparation tool');
+    expect(text).toContain('observation log is the preparation tool');
   });
 
   it('collects no self-report from the child, and says so', () => {

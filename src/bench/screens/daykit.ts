@@ -8,10 +8,12 @@ import type { Changed, Undo } from '../../app/actions';
 import { mayOpen, type DayRecord, type DayRules } from '../../app/daylog';
 import { longDate, shortDate } from '../../app/format';
 import type { AppDomains, Page } from '../../app/state';
-import { LOG, T, TOOLS } from '../../app/strings';
+import { LOG } from '../../app/log-words';
+import { T, TOOLS } from '../../app/strings';
 import { isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
 import { tierWording } from '../../kernel/library/tiers';
 import type { Tier } from '../../kernel/registry/types';
+import type { Space } from '../../kernel/store/document';
 import { numberField, openPicker, timePill, valueRow } from '../controls';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, icon, sep, spoken } from '../ui';
@@ -56,6 +58,8 @@ export interface LogDeps {
   onSettings: (change: Partial<SettingsView>) => void;
   /** Everything goes, and the app is at Home. True once it has gone from storage. */
   onDeleteAll: () => Promise<boolean>;
+  /** An example day in place of what is here, from About. */
+  onScenario: (load: (state: AppDomains, now: Date) => AppDomains) => void;
 }
 
 /** What is typed is kept this soon after it stops (ms), as capture's draft is. */
@@ -86,9 +90,18 @@ export function partNodes(parts: readonly { text: string; typed: boolean }[]): (
 }
 
 /** The tier in the rubric's words, its first one marked, and what it is worth yet. */
-export function tierLines(tier: Tier | undefined, notice: string): HTMLElement[] {
+export function tierLines(
+  tier: Tier | undefined,
+  notice: string,
+  space: Space = 'adult',
+): HTMLElement[] {
   if (tier === undefined) return [h('p', { class: 't-meta soft tier', text: TOOLS.noTier })];
-  const [first = '', ...rest] = tierWording(tier, 'adult').split(' ');
+  return sureLines(tierWording(tier, space), notice);
+}
+
+/** The same for a sentence that is not one of the three. */
+export function sureLines(sentence: string, notice: string): HTMLElement[] {
+  const [first = '', ...rest] = sentence.split(' ');
   return [
     h('p', { class: 't-meta soft tier' }, h('b', { text: first }), ` ${rest.join(' ')}`),
     h('p', { class: 't-meta soft proposed', text: notice }),

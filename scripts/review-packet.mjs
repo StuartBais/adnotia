@@ -102,6 +102,32 @@ function leaves(object, prefix = '') {
   return out;
 }
 
+/** One entry: its tier as the build has it, its references and its sentences. */
+function entryOf(manifest) {
+  const lib = manifest.contributes?.library;
+  if (!lib) return '';
+  let entry = `
+### ${manifest.name} (\`${manifest.id}\`)
+
+Tier: **${src.tierName(lib.tier)}** · audience: ${manifest.audience} · references checked against the originals: ${lib.citationsVerified ?? 'not yet'} · reviewed ${lib.reviewed}, next ${lib.nextReview}
+
+${citations(lib.citations)}
+${claimTable([
+  ['What it is', lib.whatItIs],
+  ['What the evidence says', lib.whatTheEvidenceSays],
+  ['What it will not do', lib.whatItWontDo],
+])}`;
+  const tools = (manifest.contributes?.tools ?? []).filter((t) => t.tier !== undefined);
+  if (tools.length > 0)
+    entry += `\nTools in this module that carry a tier of their own: ${tools
+      .map((t) => `${t.title ?? t.id} (${src.tierName(t.tier)})`)
+      .join('; ')}.\n`;
+  return entry;
+}
+
+/** First in the packet: the entry whose tier the documents have moved (answer 125). */
+const routines = src.MODULES.find((manifest) => manifest.id === 'family-routines');
+
 let claims = `# Review packet: claims
 
 ${stamp}
@@ -118,29 +144,23 @@ abbreviation can occasionally cut a sentence in two; read across the rows.
 Tiers are shown as the build has them. Every one of them is a proposal until
 someone other than its author confirms it (\`docs/02-evidence-rubric.md\`).
 
+## First: ${routines.name}
+
+This entry comes first because what it prints is changing. The first build
+prints one tier over everything in it. The documents propose a tier for each
+part (\`docs/04-family-space.md\`, the tier table, and ADR-044, decision 6).
+None of them settles one: that is the second reader's.
+
+| Part, as \`04-family-space.md\` names it | The first build prints | Proposed, and printed in the prototype | Tier confirmed | Checked by | Date |
+|---|---|---|---|---|---|
+| Visual schedule, first / then board, visual timer and reward chart, as aids on their own | Established | **Plausible.** No trial has tested any of them alone in children with ADHD. | | | |
+| Sleep routine | Established, not separated out | **Promising.** Two trials of a brief behavioural sleep intervention improved sleep. Benefit beyond sleep was parent-reported in the first and absent in the second. | | | |
+| Routines, clear instructions, praise and rewards, as parent-training techniques | Established | **Established** for parenting and conduct outcomes. Blinded effects on core symptoms are small. | | | |
+${entryOf(routines)}
 ## Modules
 `;
 
-for (const manifest of src.MODULES) {
-  const lib = manifest.contributes?.library;
-  if (!lib) continue;
-  claims += `
-### ${manifest.name} (\`${manifest.id}\`)
-
-Tier: **${src.tierName(lib.tier)}** · audience: ${manifest.audience} · references checked against the originals: ${lib.citationsVerified ?? 'not yet'} · reviewed ${lib.reviewed}, next ${lib.nextReview}
-
-${citations(lib.citations)}
-${claimTable([
-  ['What it is', lib.whatItIs],
-  ['What the evidence says', lib.whatTheEvidenceSays],
-  ['What it will not do', lib.whatItWontDo],
-])}`;
-  const tools = (manifest.contributes?.tools ?? []).filter((t) => t.tier !== undefined);
-  if (tools.length > 0)
-    claims += `\nTools in this module that carry a tier of their own: ${tools
-      .map((t) => `${t.title ?? t.id} (${src.tierName(t.tier)})`)
-      .join('; ')}.\n`;
-}
+for (const manifest of src.MODULES) if (manifest !== routines) claims += entryOf(manifest);
 
 claims += `\n## Things the Library says Adnotia will not build\n`;
 for (const ex of src.EXCLUSIONS) {

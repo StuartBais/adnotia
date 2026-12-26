@@ -115,3 +115,47 @@ describe('the report as data', () => {
     expect(() => drawHtml(data, included.slice(1))).toThrow(/medication\.standing/);
   });
 });
+
+describe('the observations sheet (ADR-052)', () => {
+  const { html, text, mirror } = build({
+    fixture: 'thirtyDays',
+    report: 'observations',
+    choice: 'all',
+  });
+  const read = (html.replace(/<[^>]+>/g, ' ') + text).replace(/\s+/g, ' ');
+
+  it('prints the range, when it was made, what is in it and nothing else around the entries', () => {
+    const lines = text.split('\n');
+    expect(lines[2]).toMatch(/^\w+, \w+ \d+, 2026 to \w+, \w+ \d+, 2026$/);
+    expect(lines[3]).toBe('Generated Wednesday, September 30, 2026 from a self-kept log.');
+    expect(text).toMatch(/\d+ entries across \d+ weeks: /);
+    expect(lines.at(-1)).toBe(
+      'Nothing here is scored or rated, and the entries are chosen by the parent rather than ' +
+        'prompted by the app.',
+    );
+  });
+
+  it('says nothing back about how many days have an entry, on screen either', () => {
+    expect(mirror).toEqual([]);
+    expect(
+      build({ fixture: 'thirtyDays', report: 'clinical', choice: 'all' }).mirror.length,
+    ).toBeGreaterThan(0);
+  });
+
+  it.each([
+    'days logged',
+    '%',
+    'have no entry',
+    'partial record',
+    'About this record',
+    'pre-date',
+    'patient',
+    'daily',
+    'Ratings',
+    'at the time or shortly after',
+    'from at home',
+    'Sam',
+  ])('no longer says "%s"', (gone) => {
+    expect(read).not.toContain(gone);
+  });
+});

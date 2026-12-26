@@ -190,6 +190,23 @@ export default defineConfig(({ mode }) => {
               // opens: `/` sends everybody here (ADR-056).
               bench: resolve('bench/index.html'),
             },
+        /*
+         * What only the prototype can hold is named for it, whichever chunk the
+         * bundler puts it in, so that one pattern keeps it all out of the app's
+         * worker (globIgnores, below).
+         */
+        output: single
+          ? {}
+          : {
+              chunkFileNames: (chunk) =>
+                chunk.moduleIds.some((id) => /[\\/]src[\\/](?:bench|app)[\\/]/.test(id))
+                  ? 'assets/bench-[name]-[hash].js'
+                  : 'assets/[name]-[hash].js',
+              assetFileNames: (asset) =>
+                asset.originalFileNames.some((name) => /^src\/(?:bench|app)\//.test(name))
+                  ? 'assets/bench-[name]-[hash][extname]'
+                  : 'assets/[name]-[hash][extname]',
+            },
       },
       target: 'es2022',
       cssCodeSplit: !single,
@@ -265,15 +282,7 @@ export default defineConfig(({ mode }) => {
                * it. The first entry is Workbox's default, kept because setting
                * this replaces it.
                */
-              globIgnores: [
-                '**/node_modules/**/*',
-                'assets/bench-*',
-                'assets/report-*',
-                'assets/logs-*',
-                'assets/keys-*',
-                'assets/sheets-*',
-                'assets/restore-*',
-              ],
+              globIgnores: ['**/node_modules/**/*', 'assets/bench-*'],
               navigateFallback: 'app/index.html',
               /*
                * The reason the welcome page survives at all.

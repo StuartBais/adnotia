@@ -12,7 +12,7 @@
 import { longDate } from '../../app/format';
 import * as log from '../../app/medication';
 import type { AppDomains, MedicationPage } from '../../app/state';
-import { LOG } from '../../app/strings';
+import { LOG } from '../../app/log-words';
 import type { IsoDate } from '../../kernel/dates';
 import {
   BASELINE_STRINGS,

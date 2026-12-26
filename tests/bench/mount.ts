@@ -1,6 +1,7 @@
 // Mounting the prototype in a test, and reading it the way a person and a
 // screen reader do. Shared by screens.test.ts and never.test.ts.
 
+import { loadFamily } from '../../src/bench/screens/family-load';
 import { loadLogs } from '../../src/bench/screens/logs-load';
 import { loadReport } from '../../src/bench/screens/report-load';
 import { loadScenario } from '../../src/bench/scenario';
@@ -93,7 +94,7 @@ function pretendSafe(store: KernelStore, clock: { now: Date }): Safe {
     restore: async () => ({ kind: 'notBackup' }),
     outside: () => {},
     first: () => false,
-    aboutChild: () => false,
+    aboutChild: () => Object.keys(store.document().family.children).length > 0,
     clear: async () => {
       store.replaceDocument({
         ...createDocument({ now: clock.now }),
@@ -126,9 +127,10 @@ export async function reload(
   return start(at, (state) => (edit ? edit(state as AppDomains) : undefined), mounted.storage);
 }
 
-// The clinician's sheet is loaded when Medication is opened. Here it is loaded
-// already, so a test can tap through it; report.test.ts holds the waiting.
-await Promise.all([loadReport(), loadLogs()]);
+// The clinician's sheet is loaded when Medication is opened, and Family's pages when
+// Family is. Here they are loaded already, so a test can tap through them;
+// report-load.test.ts and family-load.test.ts hold the waiting.
+await Promise.all([loadReport(), loadLogs(), loadFamily()]);
 
 async function start(
   at: Date,

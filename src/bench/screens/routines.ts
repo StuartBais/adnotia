@@ -5,11 +5,12 @@
 import { currentRun, nextStep, type Routine } from '../../domains/routines';
 import { stepCount } from '../../app/format';
 import * as rules from '../../app/kit';
-import type { KitPage } from '../../app/state';
-import { LOG, T } from '../../app/strings';
+import type { KitPage, Page } from '../../app/state';
+import { LOG } from '../../app/log-words';
+import { T } from '../../app/strings';
 import { KIT, ROUTINES as R } from '../../app/tool-words';
 import { loggingDay } from '../../kernel/dates';
-import { numberField } from '../controls';
+import { neverEmpty, numberField } from '../controls';
 import type { Built } from '../frame';
 import { composing, h, icon } from '../ui';
 import type { DayKit, LogDeps } from './daykit';
@@ -20,12 +21,255 @@ export type RoutinePage = Extract<
   { kind: 'routines' } | { kind: 'routine' } | { kind: 'newRoutine' }
 >;
 
-export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
+/** What an adult's routines and a child's say differently while one is being written. */
+export interface RoutineWords {
+  name: string;
+  placeholder: string;
+  adding: string;
+  naming: string;
+  /** The page one is on. */
+  page: (id: string) => Page;
+  /** Under its name, where it is put away with it. */
+  more?: (routine: Routine) => HTMLElement[];
+}
+
+/** Writing a routine: its name first, then its steps, on the page it stays on. */
+export function routineEditor(deps: LogDeps, kit: DayKit, tools: Toolkit, own: RoutineWords) {
   const { button, helper } = tools;
   /** The routine being changed on its page, if one is. */
   let changing: string | undefined;
   /** The step there whose minutes, place and Remove are showing. */
   let step: string | undefined;
+
+  function newPage(): Built {
+    const name = tools.draft('routine-name', own.name, own.placeholder);
+    const make = (): void => {
+      kit.flush();
+      const made = rules.makeRoutine(deps.read(), name.read(), deps.now());
+      if (!made) return name.focus();
+      deps.write(made.state);
+      changing = made.id;
+      deps.onReplace(own.page(made.id));
+      deps.announce(LOG.saved);
+      // The name is written: what is written next is its first step.
+      document.getElementById('k-step-title')?.focus();
+    };
+    name.el.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || composing(event)) return;
+      event.preventDefault();
+      make();
+    });
+    const built = kit.pageOf(
+      'new-routine',
+      kit.header(deps.from()),
+      kit.titleOf(T.newRoutine),
+      h('div', { class: 'questions kitform' }, name.el),
+      h('div', { class: 'acts' }, button('pill white', 'r-make', R.make, make)),
+    );
+    kit.watchTyping(built.nodes[1] as HTMLElement, () => {});
+    return built;
+  }
+
+  /**
+   * Being changed: its steps, a step to add, and Done. What can be done to one step
+   * shows under it once it is tapped, and its name and Delete are put away at the
+   * foot, so that adding steps is all there is to do at first.
+   */
+  function changePage(routine: Routine): Built {
+    const { id, steps } = routine;
+    const input = (
+      field: string,
+      label: string,
+      kept: () => string,
+      take: (text: string) => void,
+    ): HTMLInputElement => {
+      const node = h('input', {
+        class: 'words',
+        type: 'text',
+        id: field,
+        'aria-label': label,
+        autocomplete: 'off',
+        autocapitalize: 'sentences',
+        enterkeyhint: 'done',
+        'data-typed': true,
+        value: kept(),
+        oninput: () => take(node.value),
+        onkeydown: (event: KeyboardEvent) => {
+          if (event.key === 'Enter' && !composing(event)) node.blur();
+        },
+      }) as HTMLInputElement;
+      neverEmpty(node, () => (node.value = kept()));
+      return node;
+    };
+    const now = (): Routine => rules.routineOf(deps.read(), id) ?? routine;
+    const add = tools.draft('step-title', steps.length === 0 ? R.firstStep : R.nextStep);
+    const take = (): void => {
+      if (add.read() === '') return add.focus();
+      const title = add.read();
+      kit.flush();
+      deps.write(rules.addStep(deps.read(), id, title, deps.now()));
+      deps.announce(LOG.saved);
+      // The next step is most often another step.
+      document.getElementById('k-step-title')?.focus();
+    };
+    add.el.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || composing(event)) return;
+      event.preventDefault();
+      take();
+    });
+
+    const rows = steps.map((one, index) => {
+      const n = index + 1;
+      const minutes = numberField(
+        { id: `rm-${one.id}`, class: 'vnum', name: R.stepMinutes(n) },
+        (text) => kit.later(`rm-${one.id}`, (state) => rules.timeStep(state, id, one.id, text)),
+      );
+      minutes.set(one.minutes === undefined ? '' : String(one.minutes));
+      (minutes.el as HTMLInputElement).placeholder = R.minutes;
+      const extras = h(
+        'div',
+        { class: 'editrow', hidden: step !== one.id },
+        minutes.el,
+        index === 0
+          ? null
+          : h(
+              'button',
+              {
+                class: 'circ',
+                type: 'button',
+                id: `ru-${one.id}`,
+                'aria-label': R.up(n),
+                onclick: () => {
+                  kit.flush();
+                  deps.write(rules.moveStepUp(deps.read(), id, one.id));
+                  const at = document.getElementById(`ru-${one.id}`);
+                  (at ?? document.getElementById(`rn-${one.id}`))?.focus();
+                },
+              },
+              icon('up', 20),
+            ),
+        h('button', {
+          class: 'qremove',
+          type: 'button',
+          id: `x-${one.id}`,
+          'aria-label': R.removeStep(n),
+          text: KIT.remove,
+          onclick: () => {
+            step = undefined;
+            kit.change((state) => rules.removeStep(state, id, one.id));
+            document.getElementById('k-step-title')?.focus({ preventScroll: true });
+          },
+        }),
+      );
+      const el = h(
+        'div',
+        { class: 'editstep' },
+        input(
+          `rn-${one.id}`,
+          R.step(n),
+          () => now().steps.find((held) => held.id === one.id)?.title ?? one.title,
+          (text) => kit.later(`rn-${one.id}`, (state) => rules.nameStep(state, id, one.id, text)),
+        ),
+        extras,
+      );
+      el.addEventListener('focusin', () => {
+        step = one.id;
+        for (const row of rows) row.extras.hidden = row.extras !== extras;
+      });
+      return { el, extras };
+    });
+
+    const title = kit.titleOf(routine.title);
+    const built = kit.pageOf(
+      'routine',
+      kit.header(deps.from()),
+      title,
+      helper(own.adding),
+      h(
+        'div',
+        { class: 'questions kitform', 'data-list': 'steps' },
+        ...rows.map((row) => row.el),
+        steps.length === 0 ? null : helper(R.tools),
+        add.el,
+      ),
+      h(
+        'div',
+        { class: 'acts' },
+        button(steps.length === 0 ? 'pill white' : 'pill ash', 'r-add', R.addStep, take),
+        steps.length === 0
+          ? null
+          : button('pill white', 'r-changed', R.changed, () => {
+              kit.flush();
+              // Words left in the field are a step that nobody pressed Add for.
+              if (add.read() !== '') {
+                deps.write(rules.addStep(deps.read(), id, add.read(), deps.now()));
+              }
+              changing = undefined;
+              deps.refresh();
+              deps.onTitle();
+            }),
+      ),
+      h(
+        'div',
+        { class: 'folds', 'data-list': 'steps' },
+        ...kit.fold({
+          id: 'name',
+          title: own.naming,
+          open: false,
+          parts: [
+            h(
+              'div',
+              { class: 'q' },
+              h('label', { class: 'qlabel t-label', for: 'r-name', text: own.name }),
+              input(
+                'r-name',
+                own.name,
+                () => now().title,
+                (text) => {
+                  title.textContent = text.trim() === '' ? now().title : text;
+                  kit.later('r-name', (state) => rules.nameRoutine(state, id, text));
+                },
+              ),
+            ),
+            ...(own.more?.(routine) ?? []),
+            button('textbtn', 'r-delete', R.remove, () => {
+              changing = undefined;
+              kit.change((state) => rules.removeRoutine(state, id));
+            }),
+          ],
+        }),
+      ),
+    );
+    kit.watchTyping(built.nodes[1] as HTMLElement, () => {});
+    return built;
+  }
+
+  return {
+    newPage,
+    changePage,
+    changing: (id: string) => changing === id,
+    change(id: string): void {
+      changing = id;
+      step = undefined;
+      deps.refresh();
+      deps.onTitle();
+    },
+    /** Said at each draw: leaving a routine leaves changing it too. */
+    onPage(id: string | undefined): void {
+      if (id !== changing) changing = undefined;
+    },
+  };
+}
+
+export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
+  const { button, helper } = tools;
+  const editor = routineEditor(deps, kit, tools, {
+    name: R.name,
+    placeholder: R.namePlaceholder,
+    adding: R.adding,
+    naming: R.naming,
+    page: (id) => ({ kind: 'routine', id }),
+  });
 
   const run = (id: string) => rules.runOf(deps.read(), id, deps.now());
 
@@ -95,35 +339,6 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
     );
   }
 
-  function newPage(): Built {
-    const name = tools.draft('routine-name', R.name, R.namePlaceholder);
-    const make = (): void => {
-      kit.flush();
-      const made = rules.makeRoutine(deps.read(), name.read(), deps.now());
-      if (!made) return name.focus();
-      deps.write(made.state);
-      changing = made.id;
-      deps.onReplace({ kind: 'routine', id: made.id });
-      deps.announce(LOG.saved);
-      // The name is written: what is written next is its first step.
-      document.getElementById('k-step-title')?.focus();
-    };
-    name.el.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' || composing(event)) return;
-      event.preventDefault();
-      make();
-    });
-    const built = kit.pageOf(
-      'new-routine',
-      kit.header(deps.from()),
-      kit.titleOf(T.newRoutine),
-      h('div', { class: 'questions kitform' }, name.el),
-      h('div', { class: 'acts' }, button('pill white', 'r-make', R.make, make)),
-    );
-    kit.watchTyping(built.nodes[1] as HTMLElement, () => {});
-    return built;
-  }
-
   // ------------------------------------------------------------ one of them
 
   /** Not running: its steps, and Start. */
@@ -163,12 +378,9 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
                 deps.onTitle();
               }),
             ]),
-        button(steps.length === 0 ? 'pill white' : 'textbtn', 'r-change', R.change, () => {
-          changing = id;
-          step = undefined;
-          deps.refresh();
-          deps.onTitle();
-        }),
+        button(steps.length === 0 ? 'pill white' : 'textbtn', 'r-change', R.change, () =>
+          editor.change(id),
+        ),
       ),
     );
   }
@@ -237,169 +449,6 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
     );
   }
 
-  /**
-   * Being changed: its steps, a step to add, and Done. What can be done to one step
-   * shows under it once it is tapped, and its name and Delete are put away at the
-   * foot, so that adding steps is all there is to do at first.
-   */
-  function changePage(routine: Routine): Built {
-    const { id, steps } = routine;
-    const input = (
-      field: string,
-      label: string,
-      value: string,
-      take: (text: string) => void,
-    ): HTMLInputElement => {
-      const node = h('input', {
-        class: 'words',
-        type: 'text',
-        id: field,
-        'aria-label': label,
-        autocomplete: 'off',
-        autocapitalize: 'sentences',
-        enterkeyhint: 'done',
-        'data-typed': true,
-        value,
-        oninput: () => take(node.value),
-        onkeydown: (event: KeyboardEvent) => {
-          if (event.key === 'Enter' && !composing(event)) node.blur();
-        },
-      }) as HTMLInputElement;
-      return node;
-    };
-    const add = tools.draft('step-title', steps.length === 0 ? R.firstStep : R.nextStep);
-    const take = (): void => {
-      if (add.read() === '') return add.focus();
-      const title = add.read();
-      kit.flush();
-      deps.write(rules.addStep(deps.read(), id, title, deps.now()));
-      deps.announce(LOG.saved);
-      // The next step is most often another step.
-      document.getElementById('k-step-title')?.focus();
-    };
-    add.el.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' || composing(event)) return;
-      event.preventDefault();
-      take();
-    });
-
-    const rows = steps.map((one, index) => {
-      const n = index + 1;
-      const minutes = numberField(
-        { id: `rm-${one.id}`, class: 'vnum', name: R.stepMinutes(n) },
-        (text) => kit.later(`rm-${one.id}`, (state) => rules.timeStep(state, id, one.id, text)),
-      );
-      minutes.set(one.minutes === undefined ? '' : String(one.minutes));
-      (minutes.el as HTMLInputElement).placeholder = R.minutes;
-      const extras = h(
-        'div',
-        { class: 'editrow', hidden: step !== one.id },
-        minutes.el,
-        index === 0
-          ? null
-          : h(
-              'button',
-              {
-                class: 'circ',
-                type: 'button',
-                id: `ru-${one.id}`,
-                'aria-label': R.up(n),
-                onclick: () => {
-                  kit.flush();
-                  deps.write(rules.moveStepUp(deps.read(), id, one.id));
-                  const at = document.getElementById(`ru-${one.id}`);
-                  (at ?? document.getElementById(`rn-${one.id}`))?.focus();
-                },
-              },
-              icon('up', 20),
-            ),
-        h('button', {
-          class: 'qremove',
-          type: 'button',
-          id: `x-${one.id}`,
-          'aria-label': R.removeStep(n),
-          text: KIT.remove,
-          onclick: () => {
-            step = undefined;
-            kit.change((state) => rules.removeStep(state, id, one.id));
-            document.getElementById('k-step-title')?.focus({ preventScroll: true });
-          },
-        }),
-      );
-      const el = h(
-        'div',
-        { class: 'editstep' },
-        input(`rn-${one.id}`, R.step(n), one.title, (text) =>
-          kit.later(`rn-${one.id}`, (state) => rules.nameStep(state, id, one.id, text)),
-        ),
-        extras,
-      );
-      el.addEventListener('focusin', () => {
-        step = one.id;
-        for (const row of rows) row.extras.hidden = row.extras !== extras;
-      });
-      return { el, extras };
-    });
-
-    const title = kit.titleOf(routine.title);
-    const built = kit.pageOf(
-      'routine',
-      kit.header(deps.from()),
-      title,
-      helper(R.adding),
-      h(
-        'div',
-        { class: 'questions kitform', 'data-list': 'steps' },
-        ...rows.map((row) => row.el),
-        steps.length === 0 ? null : helper(R.tools),
-        add.el,
-      ),
-      h(
-        'div',
-        { class: 'acts' },
-        button(steps.length === 0 ? 'pill white' : 'pill ash', 'r-add', R.addStep, take),
-        steps.length === 0
-          ? null
-          : button('pill white', 'r-changed', R.changed, () => {
-              kit.flush();
-              // Words left in the field are a step that nobody pressed Add for.
-              if (add.read() !== '') {
-                deps.write(rules.addStep(deps.read(), id, add.read(), deps.now()));
-              }
-              changing = undefined;
-              deps.refresh();
-              deps.onTitle();
-            }),
-      ),
-      h(
-        'div',
-        { class: 'folds', 'data-list': 'steps' },
-        ...kit.fold({
-          id: 'name',
-          title: R.naming,
-          open: false,
-          parts: [
-            h(
-              'div',
-              { class: 'q' },
-              h('label', { class: 'qlabel t-label', for: 'r-name', text: R.name }),
-              input('r-name', R.name, routine.title, (text) => {
-                title.textContent = text.trim() === '' ? routine.title : text;
-                kit.later('r-name', (state) => rules.nameRoutine(state, id, text));
-              }),
-            ),
-            button('textbtn', 'r-delete', R.remove, () => {
-              changing = undefined;
-              kit.change((state) => rules.removeRoutine(state, id));
-            }),
-          ],
-        }),
-      ),
-    );
-    kit.watchTyping(built.nodes[1] as HTMLElement, () => {});
-    return built;
-  }
-
   return {
     pageKey(page: RoutinePage): unknown {
       const state = deps.read();
@@ -413,7 +462,7 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
           const routine = rules.routineOf(state, page.id);
           // What is typed on the page is already on it: only the steps there are and
           // their order make it another page.
-          if (changing === page.id) return ['change', routine?.steps.map((step) => step.id)];
+          if (editor.changing(page.id)) return ['change', routine?.steps.map((step) => step.id)];
           return [today, routine, state.routines.runs.filter((one) => one.routineId === page.id)];
         }
       }
@@ -423,20 +472,18 @@ export function routinesBook(deps: LogDeps, kit: DayKit, tools: Toolkit) {
         case 'routines':
           return listPage();
         case 'newRoutine':
-          return newPage();
+          return editor.newPage();
         case 'routine': {
           const routine = rules.routineOf(deps.read(), page.id);
           if (!routine) return listPage();
-          if (changing === page.id) return changePage(routine);
+          if (editor.changing(page.id)) return editor.changePage(routine);
           return run(page.id) && routine.steps.length > 0
             ? runningPage(routine)
             : restingPage(routine);
         }
       }
     },
-    /** Said at each draw: leaving a routine leaves changing it too. */
-    onPage(page: RoutinePage | undefined): void {
-      if (page?.kind !== 'routine' || page.id !== changing) changing = undefined;
-    },
+    onPage: (page: RoutinePage | undefined) =>
+      editor.onPage(page?.kind === 'routine' ? page.id : undefined),
   };
 }

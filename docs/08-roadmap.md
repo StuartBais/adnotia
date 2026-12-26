@@ -7,7 +7,7 @@ Status: draft 0.1 · September 2026 · Milestones are sequential. Each has a def
 **Superseded in direction, 14 November 2026.** ADR-043 and ADR-044 record the
 owner's decision to rebuild as a phone app around shared domains, and what the
 research settled. Everything below describes the first build and stays as its
-record. Where things stand now, refreshed 23 December 2026:
+record. Where things stand now, refreshed 26 December 2026:
 
 - Done: the decisions (ADR-043, ADR-044), the research report and its notes,
   the full licence text, and two corrections to the evidence documents.
@@ -118,8 +118,7 @@ record. Where things stand now, refreshed 23 December 2026:
   the Focus timer, If-then plans, Mindfulness, Exercise, Preparing for an assessment
   with its sheet, and making and running a routine. It was not drawn first, so the
   boards in `design/lantern/` show the earlier front. Not built: thinking through a
-  problem, which has no tier, and Family, which needs the owner to approve what a child
-  sees. Routines has no evidence tier for adults, and the app says so.
+  problem, which has no tier. (Family was not either, until ADR-061.) Routines has no evidence tier for adults, and the app says so.
 - Every tool gone over for somebody opening it for the first time, 23 December 2026
   (ADR-059), after the owner found each a little confusing and Medication the most.
   Each now opens on the thing done there. Medication asks what is taken once and then
@@ -129,7 +128,15 @@ record. Where things stand now, refreshed 23 December 2026:
   `design/lantern/app/first-run-lock-backup.md` draws them and on the kernel's own
   encryption. Tried in Chromium on charcoal and white at two phone sizes. Not tried on a
   phone: how long unlocking takes there, and whether iPhone's share sheet opens on the
-  first tap, are both unknown. What the prototype loads first is 149 kB of its 150.
+  first tap, are both unknown.
+- Family is in the prototype, the parent's side, 26 December 2026 (ADR-061): the children,
+  what was noticed and its sheet, routines and the printed schedule, first and then, the
+  star chart, and the pages to read. It is the tenth tool. **The screens a child is handed
+  are not in it.** They wait for the owner to see them and say yes. Everything new it says
+  to a parent is in `docs/review/family-wording.md`, as a proposal. A restored backup no
+  longer drops what was written since it was made, in both builds. Room was made in what
+  the prototype loads first. Looked at in Chromium at two phone sizes; not tried on a phone,
+  with a screen reader, or by anybody who looks after a child.
 - Next: the route. It needs the owner to try `/bench/` on the iPhone. The owner has
   said yes to a Capacitor trial for Android (149); it is on a branch of its own and
   builds, and has not been seen running: the only emulator available here cannot run

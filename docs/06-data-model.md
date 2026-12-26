@@ -141,7 +141,7 @@ against. Filename `adnotia-YYYY-MM-DD.json`. Content is either the raw document 
 
 1. Detect envelope; if present, ask for the passphrase and decrypt. Wrong passphrase changes nothing.
 2. Run kernel migration on the restored document to the current `schemaVersion`.
-3. **Merge, do not replace.** For each module slice and each child profile, day records and entries from the backup overwrite same-key records in the live document; everything else is unioned. Questions are deduplicated by text. `lastBackup`, `lastAppointment` and `baseline` take the more recent value where both exist.
+3. **Merge, do not replace.** For each module slice and each child profile, day records and entries from the backup overwrite same-key records in the live document; everything else is unioned. Questions are deduplicated by text. `lastBackup`, `lastAppointment` and `baseline` take the more recent value where both exist. Two exceptions since December 2026 (`decisions/ADR-061-family-in-the-prototype.md`): a day that holds a list of entries with ids is joined by id, so nothing written since the file was made is lost, and a child who is already here keeps the name, age band, first and then, and star chart they have here.
 4. Run every enabled module's `migrate`.
 5. Report counts: entries added, entries updated, profiles added.
 

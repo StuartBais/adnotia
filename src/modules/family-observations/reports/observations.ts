@@ -2,13 +2,13 @@
 //
 // Dated entries grouped by setting, and a coverage line. docs/04-family-space.md:
 // "The log prints as a dated list for the appointment, with a coverage line
-// ('14 entries across 6 weeks, from home and school') and the same
-// record-quality footer the adult report uses."
+// ('14 entries across 6 weeks: at home and at school') and a footer of its own".
 //
-// The footer comes free: it is the kernel's, and it is the same one, which is
-// the point of it being the kernel's.
+// The letterhead is the kernel's. The adult report's record-quality footer is
+// not printed here, and nothing counts a day without an entry (ADR-052).
 
-import { escapeHtml, formatShortDate, type IsoDate } from '../../../kernel/index';
+import { formatShortDate, type IsoDate } from '../../../kernel/dates/index';
+import { escapeHtml } from '../../../kernel/reports/html';
 import { reportSection } from '../../../kernel/reports/section';
 import { REPORT_STRINGS, WHERE_LABELS } from '../strings';
 import {

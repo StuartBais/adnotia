@@ -21,6 +21,11 @@ with lines taken out and no word added (answers 164 and 165). No evidence tier
 is assigned or changed here: the tiers drawn are the documents' standing
 proposals, each with the line that it is a proposal (answers 124 and 125).
 
+**Built, 26 December 2026:** the parent's side is in the prototype
+(`docs/decisions/ADR-061-family-in-the-prototype.md`), which says where it differs from
+this drawing: the door is in Tools, notes are written on their own page, and a fold at
+the foot of a page does the work of "⋯". The child's surface and the gate are not in it.
+
 ## 1. What this area is
 
 The part of the app a parent or carer uses about a child, and the small screen

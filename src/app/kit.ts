@@ -9,16 +9,17 @@ import type { Session } from '../modules/mindfulness/state';
 import type { Movement } from '../modules/exercise/state';
 import type { PreparationEntry } from '../modules/preparation/entries';
 import type { Changed } from './actions';
-import { dropEntry, putEntry, type EntryTool } from './entries';
+import { dropEntry, entriesOn, putEntry, withEntries, type EntryTool } from './entries';
 import type { AppDomains, OpenTool } from './state';
-import { LOG, TOOLS } from './strings';
+import { LOG } from './log-words';
+import { TOOLS } from './strings';
 import { has, keep, remove } from './tools';
 import { KIT, PLANS, ROUTINES } from './tool-words';
 
 /** The tools whose pages are here. Sleep and Medication keep days, and have rules of their own. */
-export type KitTool = Exclude<OpenTool, 'tasks' | 'sleep'>;
+export type KitTool = Exclude<OpenTool, 'tasks' | 'sleep' | 'family'>;
 
-function freshId(taken: Iterable<string>, now: Date): string {
+export function freshId(taken: Iterable<string>, now: Date): string {
   const held = new Set(taken);
   let id = String(now.getTime());
   while (held.has(id)) id += '+';
@@ -26,7 +27,11 @@ function freshId(taken: Iterable<string>, now: Date): string {
 }
 
 /** Something new, on the Next line for six seconds. */
-const saved = (state: AppDomains, what: string, inverse: (now: AppDomains) => AppDomains) => ({
+export const saved = (
+  state: AppDomains,
+  what: string,
+  inverse: (now: AppDomains) => AppDomains,
+) => ({
   state,
   announce: LOG.saved,
   undo: {
@@ -119,7 +124,7 @@ export function removePlan(state: AppDomains, id: string): Changed {
 
 function write<E extends { id: string }>(
   state: AppDomains,
-  tool: EntryTool,
+  tool: EntryTool & OpenTool,
   date: IsoDate,
   entry: Omit<E, 'id'>,
   what: string,
@@ -142,6 +147,36 @@ function write<E extends { id: string }>(
     }
     return next;
   });
+}
+
+/** One entry taken away, with six seconds to put it back where it was. */
+export function removeEntry(
+  state: AppDomains,
+  tool: EntryTool,
+  date: IsoDate,
+  id: string,
+  what: string,
+): Changed {
+  const before = entriesOn(state, tool, date);
+  const at = before.findIndex((entry) => entry.id === id);
+  const gone = before[at];
+  if (gone === undefined) return { state };
+  const made = state[tool]?.days?.[date]?.['createdAt'];
+  return {
+    state: dropEntry(state, tool, date, id),
+    announce: `${KIT.removed}.`,
+    undo: {
+      lines: { line1: KIT.removed, line2: what },
+      name: LOG.undo(KIT.removeWhat(what)),
+      inverse(now) {
+        const held = [...entriesOn(now, tool, date)];
+        if (held.some((entry) => entry.id === id)) return now;
+        held.splice(at, 0, gone);
+        return withEntries(now, tool, date, held, typeof made === 'string' ? made : undefined);
+      },
+      about: [],
+    },
+  };
 }
 
 /** "I did this one": the only way a practice is written down. Its clock is put away. */

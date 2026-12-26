@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OPEN_TOOLS, migrateApp, present, type AppDomains, type ToolId } from '../../src/app/state';
+import { OPEN_TOOLS, migrateApp, present, type AppDomains } from '../../src/app/state';
 import { TOOLS } from '../../src/app/strings';
 import { PLANS_ENTRY, ROUTINES_ENTRY, TASKS_ENTRY, TIMER_ENTRY } from '../../src/app/tool-library';
 import * as sleep from '../../src/app/sleep';
@@ -27,7 +27,7 @@ const fresh = () => migrateApp(emptyDomains(), NOW);
 
 describe('the tools (ADR-058)', () => {
   it('are each listed once, under one heading, and every one can be put on Home', () => {
-    expect(new Set(tools.TOOLS).size).toBe(9);
+    expect(new Set(tools.TOOLS).size).toBe(10);
     expect([...tools.TOOLS].sort()).toEqual([...OPEN_TOOLS, 'medication'].sort());
     expect(Object.keys(TOOLS.names).sort()).toEqual([...tools.TOOLS].sort());
   });
@@ -74,7 +74,7 @@ describe('the tools (ADR-058)', () => {
 
   it('say the tier each one’s own entry has, and none where nobody has given one', () => {
     for (const [id, entry] of Object.entries(ENTRIES)) {
-      expect(tools.TIER_OF[id as ToolId], id).toBe(entry.tier);
+      expect(tools.TIER_OF[id as keyof typeof tools.TIER_OF], id).toBe(entry.tier);
     }
     expect(tools.TIER_OF.routines).toBeUndefined();
     expect(ROUTINES_ENTRY.tier).toBeUndefined();

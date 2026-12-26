@@ -78,8 +78,12 @@ const EVIDENCE = /About this tool|^Learn, /;
 
 function holdsNothing(m: Mounted, where: string): void {
   // An example of the kind of thing to write down, in somebody's own words,
-  // is not said of the person reading it.
-  const said = everything(m).replace(/“I missed the deadline[^”]*”/, '');
+  // is not said of the person reading it, nor is what stands behind a tool, nor
+  // what a parent might say to a child, on the page about how to say it.
+  const said = everything(m).replace(
+    /“I missed the deadline[^”]*”|"asked three times[^"]*"|evidence behind it|Well done for being good in the shop|the bit we always forget/g,
+    '',
+  );
   // Something was read: a blank screen would pass every check below.
   expect(said.length, where).toBeGreaterThan(40);
   for (const [pattern, what] of EVIDENCE.test(where) ? OF_ANYBODY : NEVER) {
@@ -290,6 +294,62 @@ describe('never', () => {
     vi.advanceTimersByTime(1);
     settle(m);
     holdsNothing(m, 'Today, after back');
+  });
+
+  it('says none of it on a child’s pages, or after each thing done there', async () => {
+    const m = await mount('2026-11-24T10:05:00', 'nothing');
+    const byId = (id: string) => m.container.querySelector<HTMLElement>(`[id="${id}"]`)!;
+    const tap = (id: string, where: string) => {
+      byId(id).click();
+      vi.advanceTimersByTime(1);
+      settle(m);
+      said(m);
+      holdsNothing(m, where);
+    };
+    const write = (id: string, value: string) => {
+      (byId(id) as HTMLTextAreaElement).value = value;
+      for (const kind of ['input', 'change']) byId(id).dispatchEvent(new Event(kind));
+    };
+    const back = () => {
+      history.back();
+      vi.advanceTimersByTime(1);
+      settle(m);
+    };
+    press(m.container, 'Tools');
+    tap('tl-family', 'Family, with nobody');
+    tap('k-family-add', 'Family, a name asked for');
+    write('k-family-name', 'Sam');
+    tap('k-family-add', 'a child');
+    tap('m-familyNotes', 'notes, with none');
+    tap('k-add', 'notes, words asked for');
+    write('k-note-what', 'Threw both shoes');
+    tap('k-add', 'notes, one written');
+    m.clock.now = new Date('2026-12-14T09:12:00');
+    window.dispatchEvent(new Event('pageshow'));
+    press(m.container, 'Tools');
+    tap('tl-family', 'Family, weeks later');
+    byId(controls(m.container).find((node) => node.id.startsWith('c-'))!.id).click();
+    tap('m-familyNotes', 'notes, weeks later');
+    back();
+    tap('m-familyRoutines', 'routines, with none');
+    tap('r-new', 'a routine to name');
+    write('k-routine-name', 'Bedtime');
+    tap('r-make', 'a routine with no steps');
+    write('k-step-title', 'Teeth');
+    tap('r-add', 'a routine with one');
+    back();
+    back();
+    tap('m-familyPair', 'first and then, not set');
+    write('k-pair-first', 'Shoes');
+    write('k-pair-then', 'Tablet');
+    tap('k-pair', 'first and then, set');
+    back();
+    tap('m-familyChart', 'a chart to set up');
+    write('k-earns', 'Getting dressed');
+    write('k-goal', '1');
+    tap('k-chart', 'a chart with no stars');
+    tap('k-star', 'a chart, its goal reached');
+    tap('k-again', 'starting the chart again');
   });
 
   it('says none of it after weeks away with a clock left running', async () => {

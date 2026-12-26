@@ -21,7 +21,8 @@ import type { Changed } from './actions';
 import { dayRules, filled, type DayRecord } from './daylog';
 import { longDate } from './format';
 import type { AppDomains } from './state';
-import { LOG } from './strings';
+import { LOG } from './log-words';
+import { withMedication } from './tools';
 
 /** A day of the log: the module's fields, and the three texts its report reads. */
 export interface LogDay extends MedicationDay, DayRecord {
@@ -208,22 +209,17 @@ export function clearBaseline(state: AppDomains): Changed {
 
 // ---------------------------------------------------------------- on and off
 
-function withOn(state: AppDomains, on: boolean): AppDomains {
-  const { medicationOn: _was, ...bench } = state.bench;
-  return { ...state, bench: on ? { ...bench, medicationOn: true } : bench } as AppDomains;
-}
-
-export const turnOn = (state: AppDomains): AppDomains => withOn(state, true);
+export const turnOn = (state: AppDomains): AppDomains => withMedication(state, true);
 
 /** Off: the log's pages go behind the question again, and everything written stays. */
 export function turnOff(state: AppDomains): Changed {
   return {
-    state: withOn(state, false),
+    state: withMedication(state, false),
     announce: `${LOG.turnedOff} ${LOG.stillHere}`,
     undo: {
       lines: { line1: LOG.turnedOff, line2: LOG.stillHere },
       name: LOG.undo(LOG.turnOff),
-      inverse: (now) => withOn(now, true),
+      inverse: (now) => withMedication(now, true),
       about: [],
       log: true,
     },

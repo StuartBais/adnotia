@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 const root = resolve(import.meta.dirname, '../../src/bench');
 /** Tables, and the example day, whose words stand in for a person's own. */
-const TABLES = new Set(['words.ts', 'example.ts']);
+const TABLES = new Set(['words.ts', 'about-words.ts', 'example.ts']);
 
 const files = (readdirSync(root, { recursive: true }) as string[]).filter(
   (file) => file.endsWith('.ts') && !TABLES.has(file),

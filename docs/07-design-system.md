@@ -104,7 +104,7 @@ Almost none. Save confirmation fades its colour over 200 ms. Everything else is 
 
 ## Print
 
-`print.css` is part of the design system, not an afterthought. The `clinical`, `screening` and `observations` reports print. One other thing does, since December 2026: a child's schedule, which is not a report (below). Nothing else prints. One of the rules below is decided (ADR-052) and not yet in `print.css`: the child's schedule, which comes with Family.
+`print.css` is part of the design system, not an afterthought. The `clinical`, `screening` and `observations` reports print. One other thing does, since December 2026: a child's schedule, which is not a report (below). Nothing else prints. The schedule is in the phone app and not the first build, and has a stylesheet of its own (`src/bench/screens/schedule.css`, ADR-061).
 
 **The sheet opens with a letterhead**: the mark, the app name, the title, what the record is about with its date range and coverage, and the reviewed provenance line. Before that existed, a clinician was handed a page that opened straight into "Daily record" and a line of dates — nothing said what the document was or that it is self-report, and the app was named exactly once, in the last paragraph. Somebody reading top to bottom met every figure before they met the caveat. The wording did not change; where it sits did.
 

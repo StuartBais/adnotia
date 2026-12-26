@@ -31,6 +31,9 @@ export interface Store {
   subscribe(sliceId: string, listener: () => void): () => void;
 }
 
+/** The parts of a document that the phone app writes. */
+type Held = Pick<AdnotiaDocument, 'domains' | 'family'>;
+
 export interface KernelStore extends Store {
   /** The whole document, frozen. For the kernel, backups and reports. */
   document(): Readonly<AdnotiaDocument>;
@@ -66,6 +69,8 @@ export interface KernelStore extends Store {
     update: (domains: Readonly<DomainsState>) => DomainsState,
     options?: { persist?: boolean },
   ): void;
+  /** The same for the domains and the children together, as one write (ADR-061). */
+  updateHeld(update: (held: Readonly<Held>) => Held, options?: { persist?: boolean }): void;
   /** What the report reads beside the days, wherever this document keeps it. */
   log(): LogState;
   /** Kernel-only writes to the same. A key left out of the result is removed. */
@@ -179,6 +184,17 @@ export function createStore(options: CreateStoreOptions = {}): KernelStore {
     const child = doc.family.children[profileId];
     if (child === undefined) throw new Error(`No child profile ${profileId}.`);
     return child;
+  }
+
+  function updateHeld(
+    update: (held: Readonly<Held>) => Held,
+    options: { persist?: boolean } = {},
+  ): void {
+    const doc = clone(document);
+    const { domains, family } = update(doc);
+    replace({ ...doc, domains, family });
+    notify('domains');
+    if (options.persist ?? true) schedulePersist();
   }
 
   function replace(next: AdnotiaDocument): void {
@@ -343,13 +359,11 @@ export function createStore(options: CreateStoreOptions = {}): KernelStore {
       schedulePersist();
     },
 
-    updateDomains(update, options = {}) {
-      const doc = clone(document);
-      doc.domains = update(doc.domains);
-      replace(doc);
-      notify('domains');
-      if (options.persist ?? true) schedulePersist();
+    updateDomains(update, options) {
+      updateHeld((held) => ({ family: held.family, domains: update(held.domains) }), options);
     },
+
+    updateHeld,
 
     updateKernel(update) {
       const doc = clone(document);

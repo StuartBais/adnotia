@@ -49,6 +49,7 @@ describe('the icon set', () => {
       'sleep',
       'medication',
       'preparation',
+      'family',
       'help',
     ]);
   });

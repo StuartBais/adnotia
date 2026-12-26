@@ -6,12 +6,13 @@
 
 import type { Changed } from '../../app/actions';
 import { clockFacts, startClock, stopClock, type ClockFacts, type Stretch } from '../../app/clocks';
-import { allEntries, entriesOn, removeEntry } from '../../app/entries';
+import { allEntries, entriesOn } from '../../app/entries';
 import { clock24 } from '../../app/format';
 import * as rules from '../../app/kit';
 import type { KitTool } from '../../app/kit';
 import type { Clock, KitPage } from '../../app/state';
-import { CLOCK, LOG, T, TOOLS, startInsteadSentence } from '../../app/strings';
+import { LOG } from '../../app/log-words';
+import { CLOCK, T, TOOLS, startInsteadSentence } from '../../app/strings';
 import { TIER_OF, has } from '../../app/tools';
 import { KIT, MOVE, PLANS, PREP, SIT, TIMER } from '../../app/tool-words';
 import { running } from '../../domains/tasks';
@@ -126,14 +127,18 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
     );
   }
 
-  /** A field whose words are kept as they are typed, until they are added. */
+  /**
+   * A field whose words are kept as they are typed, until they are added. It begins with
+   * what is `held` already, where it is for changing that.
+   */
   function draft(
     field: string,
     label: string,
     placeholder?: string,
+    held = '',
   ): { el: HTMLElement; read: () => string; focus: () => void } {
     const id = `k-${field}`;
-    let text = rules.typedIn(deps.read(), field);
+    let text = rules.typedIn(deps.read(), field) || held;
     const built = wordsField(
       { id, label, ...(placeholder === undefined ? {} : { placeholder }) },
       (typed) => {
@@ -160,6 +165,10 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       },
     };
   }
+
+  /** A day already gone by, or today. A year being typed is a date at each of its digits. */
+  const mayHaveBeen = (value: string, today: IsoDate): value is IsoDate =>
+    isIsoDate(value) && value >= '1900' && value <= today;
 
   // ------------------------------------------------------------ the clock
 
@@ -266,7 +275,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
                   id: one.id,
                   lines: [what, clock24(new Date(one.at))],
                   spoken: what,
-                  gone: () => removeEntry(deps.read(), 'timer', kit.today(), one.id, what),
+                  gone: () => rules.removeEntry(deps.read(), 'timer', kit.today(), one.id, what),
                 };
               }),
               own ? 'k-stop' : 'k-start',
@@ -411,7 +420,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
             shortDated(date, kit.today()),
           ],
           spoken: `${what}, ${shortDated(date, kit.today())}`,
-          gone: () => removeEntry(deps.read(), tool, date, id, what),
+          gone: () => rules.removeEntry(deps.read(), tool, date, id, what),
         })),
         after,
         'g-had',
@@ -590,34 +599,57 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
   // ------------------------------------------------------------ Preparing
 
   /** The day something happened: today until another is picked, and never one to come. */
-  function dayField(): { el: HTMLElement; read: () => IsoDate } {
+  function dayField(
+    label: string,
+    from: IsoDate = kit.today(),
+    onDay?: (date: IsoDate) => void,
+  ): { el: HTMLElement; read: () => IsoDate; show: (date: IsoDate) => void } {
     const today = kit.today();
-    let date = today;
+    let date = from;
     const text = h('span', { 'aria-hidden': 'true', text: dated(date, today) });
     const input = h('input', {
       type: 'date',
       id: 'k-when',
-      'aria-label': WRITTEN.when,
+      'aria-label': label,
       max: today,
       onclick: openPicker,
       onchange: () => {
         const { value } = input;
-        if (!isIsoDate(value) || value < '1900' || value > today) return;
+        if (!mayHaveBeen(value, today)) return;
         date = value;
         text.textContent = dated(date, today);
+        onDay?.(date);
       },
     }) as HTMLInputElement;
     input.value = date;
     return {
-      el: valueRow('k-when', WRITTEN.when, h('span', { class: 'vpill' }, text, input)),
+      el: valueRow('k-when', label, h('span', { class: 'vpill' }, text, input)),
       read: () => date,
+      // Left alone where it says this already: a date can be half typed in it.
+      show(to) {
+        if (to === date) return;
+        date = to;
+        input.value = to;
+        text.textContent = dated(to, today);
+      },
     };
+  }
+
+  /**
+   * The same, for something not saved yet: the day is kept with the words half typed, and
+   * only with them, so that a day chosen last week is never waiting for today's.
+   */
+  function draftDay(field: string, label: string, begun: boolean): ReturnType<typeof dayField> {
+    const kept = rules.typedIn(deps.read(), field);
+    const today = kit.today();
+    return dayField(label, begun && mayHaveBeen(kept, today) ? kept : today, (date) =>
+      choose(field, date),
+    );
   }
 
   function preparationPage(): Built {
     const entries = allEntries<PreparationEntry>(deps.read(), 'preparation');
     const typed = (field: string) => rules.typedIn(deps.read(), field);
-    const when = dayField();
     const what = draft('prep-what', WRITTEN.what, WRITTEN.whatHint);
     const where = chips({ id: 'k-where', label: WRITTEN.where, options: WHERE }, (value) => {
       choose('prep-where', value ?? '');
@@ -629,6 +661,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
       cost: draft('prep-cost', WRITTEN.cost, WRITTEN.costHint),
     };
     const begun = more.before.read() !== '' || more.cost.read() !== '';
+    const when = draftDay('prep-when', WRITTEN.when, begun || what.read() !== '');
     const rest = [more.before.el, more.cost.el];
     const need = needs('k-need', WRITTEN.needWhat);
     return toolPage(
@@ -688,7 +721,13 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
               ],
               spoken: one.what,
               gone: () =>
-                removeEntry(deps.read(), 'preparation', one.date, one.id, TOOLS.names.preparation),
+                rules.removeEntry(
+                  deps.read(),
+                  'preparation',
+                  one.date,
+                  one.id,
+                  TOOLS.names.preparation,
+                ),
             })),
             'k-add',
             'g-had',
@@ -739,6 +778,9 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
     itemList,
     draft,
     needs,
+    dayField,
+    draftDay,
+    choose,
 
     pageKey(page: ToolkitPage): unknown {
       const state = deps.read();

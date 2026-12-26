@@ -261,7 +261,7 @@ describe('five choices at most, on every screen (SPEC 3)', () => {
           count('kept, all of them');
         });
         count('home, every tool on it');
-        expect(ids(m, '.toolcard')).toHaveLength(9);
+        expect(ids(m, '.toolcard')).toHaveLength(10);
 
         // The walk reached what it set out to: a page that silently failed
         // to open would otherwise pass by being skipped.

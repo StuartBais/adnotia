@@ -21,6 +21,19 @@ waiting on a person.
 
 ### Changed
 
+- Restoring a backup keeps what was written after the backup was made, on the same day as well as
+  on others. A child who is already here keeps the name, age, first and then, and star chart they
+  have here. Before, a day in the file replaced the whole of that day here, and an older backup
+  could take stars back. Both versions of the app. See ADR-061.
+- A backup that opens and turns out to hold something unreadable says so, rather than that the
+  passphrase is wrong.
+- A tap on Save straight after typing no longer lands on nothing in the prototype. The page moved
+  under it as the keyboard's room was taken away.
+- The sheet of what a parent has noticed no longer counts the days without an entry, says
+  "patient", or has the footer about record quality. See ADR-052.
+- What the star chart and "Saying what you noticed" say about the evidence no longer goes further
+  than the evidence does, and the routines entry says what is known about sleep.
+- The prototype loads less before it opens.
 - The prototype has a passcode and backups, under Me, Settings. With a passcode set, what is
   stored in the browser is encrypted, and the app asks for it after five minutes away, each time
   you leave, or only when you choose Lock now. A backup is one encrypted file you keep where you
@@ -51,6 +64,10 @@ waiting on a person.
 
 ### Added
 
+- The prototype has Family, for a child you look after: dated notes of what you have noticed, with
+  a sheet for the appointment; routines, and a schedule to print for the fridge; first and then; a
+  star chart you run; and pages to read about assessment, school and praise. The screens to hand to
+  a child are not in it yet. See ADR-061.
 - The prototype has a Focus timer, If-then plans, three short mindfulness practices, a note of
   exercise, and a notebook for an assessment with a sheet to print or save. Routines can be made,
   changed and run, one step at a time.

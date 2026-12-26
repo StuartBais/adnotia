@@ -69,16 +69,14 @@ export const CHART_STRINGS = {
     'setting the next one. It is not a way of taking stars back.',
   reached: 'The goal has been reached.',
   none: 'No chart set up yet.',
-  neverTakes:
-    'There is no button here that removes a star, on purpose. Charts that take points away ' +
-    'work less well and feel worse, so this one only ever adds.',
+  neverTakes: 'There is no button here that removes a star, on purpose. This chart only ever adds.',
 } as const;
 
 export const PRAISE_STRINGS = {
   title: 'Saying what you noticed',
   sub:
-    'The other half of a chart, and the half that does the work. Reinforcing what you want ' +
-    'more of is one of the two components most strongly associated with things improving.',
+    'The other half of a chart. Reinforcing what you want more of is one of the two parts of ' +
+    'parent training most associated with less negative parenting.',
   howTitle: 'What makes it land',
   how: [
     'Name the thing, not the child. "You put your shoes on the first time I asked" does more ' +

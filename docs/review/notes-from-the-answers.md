@@ -3,8 +3,9 @@
 Written by hand, 22 December 2026. `claims.md` and `crisis-numbers.md` beside it
 are generated from the source and quote what the app shows today. This page
 holds what the owner's delegated answers (ADR-049) propose to show instead, so
-that a reviewer sees both. Nothing here is in the app yet. Nothing here assigns
-a tier or confirms a number: that is what the reviewers are for.
+that a reviewer sees both. Since 26 December 2026 the prototype shows what parts 1, 2
+and 6 propose, still as proposals (ADR-061), and the first build does not. Nothing here
+assigns a tier or confirms a number: that is what the reviewers are for.
 
 The numbers in brackets are the questions in `design/lantern/QUESTIONS.md`.
 

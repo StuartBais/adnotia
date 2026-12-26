@@ -23,13 +23,16 @@ export const library: LibraryEntry = {
     'follow-up. In plain terms: these tools help the household, and they help behaviour. They ' +
     'are not a treatment for the attention and impulsivity themselves. ADHD is not caused by ' +
     'parenting, and parenting approaches still measurably help. The two components most ' +
-    'associated with things improving are the ones here: arranging what comes before a ' +
-    'difficult moment, and noticing out loud what you want more of.',
+    'associated with less negative parenting are the ones here: arranging what comes before a ' +
+    'difficult moment, and noticing out loud what you want more of. For bedtime, two trials ' +
+    'of a short sleep programme helped children with ADHD to sleep better. In the first, ' +
+    'parents also reported fewer ADHD symptoms and teachers did not. The second, which was ' +
+    'larger, found no benefit beyond sleep. A bedtime routine here is one you name Bedtime.',
 
   whatItWontDo:
     'It will not treat ADHD and it will not make a child concentrate. It does not run itself: ' +
     'no star is ever awarded by the app, nothing reminds you, and there is deliberately no ' +
-    'button that takes a star back — charts that remove points work less well and feel worse. ' +
+    'button that takes a star back. ' +
     'It keeps no streak and compares nothing between weeks. It cannot tell you whether a ' +
     'routine is working; you can see that at the door in the morning better than an app can.',
 
@@ -61,6 +64,25 @@ export const library: LibraryEntry = {
       year: 2023,
       venue: 'JCPP Advances',
       doi_or_url: 'PMC10501699',
+    },
+    {
+      title:
+        'Impact of a behavioural sleep intervention on symptoms and sleep in children with ' +
+        'attention deficit hyperactivity disorder, and parental mental health: randomised ' +
+        'controlled trial',
+      authors: 'Hiscock H, et al.',
+      year: 2015,
+      venue: 'BMJ',
+      doi_or_url: 'doi:10.1136/bmj.h68',
+    },
+    {
+      title:
+        'Impact of a behavioral intervention, delivered by pediatricians or psychologists, on ' +
+        'sleep problems in children with ADHD: a cluster-randomized, translational trial',
+      authors: 'Hiscock H, et al.',
+      year: 2019,
+      venue: 'Journal of Child Psychology and Psychiatry',
+      doi_or_url: 'doi:10.1111/jcpp.13083',
     },
   ],
 

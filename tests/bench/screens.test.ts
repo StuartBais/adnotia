@@ -1,6 +1,6 @@
 import { BACK, DATA, INDEX, NOT_DONE } from '../../src/app/keep-words';
 import { HOME, KEEP } from '../../src/app/strings';
-import { ABOUT } from '../../src/bench/words';
+import { ABOUT } from '../../src/bench/about-words';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as model from '../../src/domains/tasks';
 import { setOption } from '../../src/domains/options';

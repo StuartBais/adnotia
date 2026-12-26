@@ -8,7 +8,7 @@
 // what the site opens (ADR-056), and it keeps its data under its own storage
 // key, `adnotia-bench`, so it cannot touch the first build's. It opens on
 // Home, which asks what would help and opens the one tool for it; Tools lists
-// them all, and Tasks, with Today, Focus and the drawer, is one of nine
+// them all, and Tasks, with Today, Focus and the drawer, is one of them
 // (ADR-058). What is left out is in About, under "Left out", and what it
 // leaves for the owner is in design/lantern/QUESTIONS.md.
 //
@@ -75,12 +75,11 @@
 //   the page, go         hidden and shown, and moving between places
 
 import { NOT_LOADED } from './words';
-import { loadScenario } from './scenario';
 import type { DomainsState, KernelStore } from '../kernel/store';
 import * as act from '../app/actions';
 import { clockFacts, clockTurns, oneThing, settleClock } from '../app/clocks';
+import { apart, held } from '../app/held';
 import { has, keep, kept, remove, type Need } from '../app/tools';
-import type { ScenarioId } from './example';
 import {
   capsuleLook,
   capsuleMode,
@@ -90,6 +89,8 @@ import {
   handleLabel,
   handleLines,
   isBookPage,
+  isChildPage,
+  isFamilyPage,
   isLogPage,
   isTasksPage,
   isMedicationPage,
@@ -135,7 +136,7 @@ import {
   type DockProps,
 } from './frame';
 import { lampOf, todayScreen } from './screens/today';
-import { PLACE, aboutScreen, crisisScreen, meScreen, pageName } from './screens/places';
+import { PLACE, crisisScreen, meScreen, pageHeader, pageName } from './screens/places';
 import { aboutTasks, homeScreen, keptScreen, learnScreen, toolsScreen } from './screens/home';
 import type { LogDeps } from './screens/daykit';
 import { listScrollKey, tasksScreen } from './screens/tasks';
@@ -193,8 +194,6 @@ export interface BenchOptions {
    * the comparison harness fixes, so the guard runs out there as on a phone.
    */
   monotonic?: () => number;
-  /** The browser lets nothing be kept: what is done here lasts until the page goes. */
-  keepsNothing?: boolean;
   /**
    * Where this tab was, when it is opening another tab's newer copy in place
    * of its own (boot.ts, ADR-016). It opens there, not where the other tab
@@ -259,6 +258,9 @@ export const MORPH_MS = springDuration();
 
 /** How long an undoable tap can be taken back (SPEC 9.8; an owner decision, SPEC 14). */
 export const UNDO_MS = 6000;
+
+/** What ends a press, whether or not it was a tap. */
+const RELEASES = ['mouseup', 'dragend'] as const;
 
 /** How long after it began a touch on the settling drawer is still that tap (answer 3). */
 const FLIGHT_TAP_MS = 700;
@@ -390,6 +392,23 @@ interface WakeLockApi {
   request(type: 'screen'): Promise<WakeLockLike>;
 }
 
+/** Whether what a page is about is there: a task, a routine, a child or a note about one. */
+function stillThere(state: Readonly<DomainsState>): (page: Page) => boolean {
+  const has = (list: readonly { id: string }[] | undefined, id: string) =>
+    list?.some((one) => one.id === id) === true;
+  return (page) => {
+    if (page.kind === 'task') return has(state.tasks, page.id);
+    if (page.kind === 'routine') return has(state.routines.routines, page.id);
+    if (!isChildPage(page)) return true;
+    const child = (state as AppDomains).children?.[page.id];
+    if (page.kind === 'familyRoutine') return has(child?.routines?.routines, page.of);
+    if (page.kind !== 'familyNote') return child !== undefined;
+    return Object.values(child?.observations?.days ?? {}).some((day) =>
+      has(day['entries'] as { id: string }[] | undefined, page.of),
+    );
+  };
+}
+
 /**
  * A stored copy with this tab's own place in place of the one it holds, which
  * is another tab's. The place is as of now, with no record of going away, so
@@ -399,13 +418,7 @@ interface WakeLockApi {
 function placed(stored: Readonly<DomainsState>, place: BenchPlace | undefined, t: Date) {
   const bench = stored['bench'];
   if (!place || typeof bench !== 'object' || bench === null) return stored;
-  const tasks = new Set(stored.tasks.map((task) => task.id));
-  const routines = new Set(stored.routines.routines.map((routine) => routine.id));
-  const here = place.ui.stack.every((page) => {
-    if (page.kind === 'task') return tasks.has(page.id);
-    if (page.kind === 'routine') return routines.has(page.id);
-    return true;
-  });
+  const here = place.ui.stack.every(stillThere(stored));
   const at = t.toISOString();
   const ui: AppUi = here
     ? { ...place.ui, at }
@@ -447,9 +460,17 @@ export function mountBench(options: BenchOptions): Bench {
   };
   const monotonic = options.monotonic ?? (() => performance.now());
 
-  const read = () => store.document().domains as AppDomains;
+  let last: { document: unknown; state: AppDomains } | undefined;
+  /** The domains and the children, the same object until something is written. */
+  const read = (): AppDomains => {
+    const document = store.document();
+    if (last?.document !== document) last = { document, state: held(document) };
+    return last.state;
+  };
+  const write = (next: DomainsState, persist = true) =>
+    store.updateHeld(({ family }) => apart(next, family), { persist });
   const commit = (next: AppDomains) => {
-    if (next !== read()) store.updateDomains(() => next);
+    if (next !== read()) write(next);
   };
 
   // ---------------------------------------------------------------- boot
@@ -462,12 +483,11 @@ export function mountBench(options: BenchOptions): Bench {
   let quietBoot = false;
   {
     const t = now();
-    const stored = store.document().domains;
+    const stored = read();
     // Nothing stored at all: an empty day, because this is what the site opens
     // (ADR-056), at Home. The board's day is a button in About this prototype.
     const firstOpen = stored['bench'] === undefined && stored.tasks.length === 0;
-    let state = migrateApp(placed(stored, options.place, t), t);
-    if (firstOpen) state = loadScenario(state, 'empty', t);
+    const state = migrateApp(placed(stored, options.place, t), t);
     const awake = wake(state, t, { boot: true });
     const woken = { ...awake, state: settleClock(awake.state, t) };
     // Home draws none of the day, and one that cannot be read has to be found out
@@ -478,7 +498,7 @@ export function mountBench(options: BenchOptions): Bench {
     // looked at stale (ADR-016). Where the person was is held in memory, and
     // goes with the next save.
     quietBoot = !firstOpen && sameButPlace(stored, woken.state);
-    store.updateDomains(() => woken.state, { persist: !quietBoot });
+    write(woken.state, !quietBoot);
     const ui = woken.state.bench.ui;
     if (!firstOpen && woken.restore === 'exact' && ui) {
       nav = { tab: ui.tab, stack: [...ui.stack], list: ui.list };
@@ -860,11 +880,23 @@ export function mountBench(options: BenchOptions): Bench {
       case 'routines':
       case 'sleep':
       case 'medication':
+      case 'family':
         return nav.stack.length === 0 && through ? `n-${through}` : `tl-${page.kind}`;
       // A day that is not today's is opened from the list of them.
       case 'sleepDay':
       case 'logDay':
         return `ld-${page.date}`;
+      case 'newRoutine':
+      case 'familyNewRoutine':
+        return 'r-new';
+      case 'familyChild':
+        return `c-${page.id}`;
+      case 'familyNote':
+        return `n-${page.of}`;
+      case 'familyRoutine':
+        return `rt-${page.of}`;
+      case 'familyRead':
+        return nav.stack.length === 0 ? 'ev-family' : `fr-${page.id}`;
       default:
         return `m-${page.kind}`;
     }
@@ -985,7 +1017,7 @@ export function mountBench(options: BenchOptions): Bench {
   function placeName(depth: 0 | 1): string {
     for (let at = nav.stack.length - 1 - depth; at >= 0; at--) {
       const page = nav.stack[at];
-      const name = page && pageName(page);
+      const name = page && pageName(page, read().children);
       if (name !== undefined) return name;
     }
     return PLACE[nav.tab];
@@ -1004,11 +1036,9 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** A page whose task or routine has gone (deleted, or from an old restore) is not shown. */
   function tidyNav(state: AppDomains): void {
-    const ids = new Set(state.tasks.map((task) => task.id));
-    const routines = new Set(state.routines.routines.map((routine) => routine.id));
+    const there = stillThere(state);
     const still = nav.stack.filter((page) => {
-      if (page.kind === 'task') return ids.has(page.id);
-      if (page.kind === 'routine') return routines.has(page.id);
+      if (!there(page)) return false;
       // With the log off, all that is left of it is its door and its evidence.
       if (isMedicationPage(page)) {
         return page.kind === 'medication' || page.kind === 'logAbout' || has(state, 'medication');
@@ -1042,10 +1072,9 @@ export function mountBench(options: BenchOptions): Bench {
       if (title) focusOn(title, true);
     },
     onTyping: (on) => {
-      if (on) {
-        container.dataset['typing'] = '';
-        keepFieldInView();
-      } else delete container.dataset['typing'];
+      if (!on) return lendRoom(false);
+      lendRoom(true);
+      keepFieldInView();
     },
     refresh: () => {
       if (!destroyed) render();
@@ -1054,6 +1083,7 @@ export function mountBench(options: BenchOptions): Bench {
     settings: () => settingsView(read()),
     onSettings: changeSettings,
     onDeleteAll: deleteAll,
+    onScenario: scenario,
   };
 
   let logsAsked = false;
@@ -1075,20 +1105,24 @@ export function mountBench(options: BenchOptions): Bench {
   /** The page's name, and that it did not come if it did not. */
   const waitingPage = (page: BookPage): Built => ({
     nodes: [
-      h(
-        'header',
-        { class: 'hdr' },
-        backPill(placeName(1), back),
-        h('span', { class: 'grow' }),
-        meButton(openMe),
-      ),
+      placeName(1) === T.me
+        ? pageHeader(T.me, { onBack: back, onMe: openMe })
+        : h(
+            'header',
+            { class: 'hdr' },
+            backPill(placeName(1), back),
+            h('span', { class: 'grow' }),
+            meButton(openMe),
+          ),
       h(
         'div',
         { class: 'body page log', 'data-scroll-key': 'waiting' },
         h('h1', {
           class: 'page-title t-idle',
           ...TITLE,
-          text: pageName(page) ?? TOOLS.names.routines,
+          text:
+            pageName(page, read().children) ??
+            TOOLS.names[isFamilyPage(page) ? 'family' : 'routines'],
         }),
         notLoaded ? h('p', { class: 't-meta soft', text: NOT_LOADED }) : null,
       ),
@@ -1793,7 +1827,6 @@ export function mountBench(options: BenchOptions): Bench {
       onMe: openMe,
       onBack: back,
       onPush: push,
-      onScenario: scenario,
       onNotNow: () => {
         safe.notNow();
         render();
@@ -1807,9 +1840,7 @@ export function mountBench(options: BenchOptions): Bench {
         case 'me':
           return meScreen(actions, backupLine());
         case 'crisis':
-          return crisisScreen(actions);
-        case 'about':
-          return aboutScreen(actions, options.keepsNothing === true);
+          return crisisScreen(actions, safe.aboutChild());
         case 'kept':
           return keptScreen(placeName(1), () => kept(read()), {
             onBack: back,
@@ -3134,7 +3165,7 @@ export function mountBench(options: BenchOptions): Bench {
   // commit's own render drops a page whose task has gone, and Today drops the
   // rest; two moves back in one task are two traversals the browser may run,
   // merge or drop as it likes.
-  function scenario(id: ScenarioId): void {
+  function scenario(load: (state: AppDomains, now: Date) => AppDomains): void {
     together(() => {
       dropSheet();
       dropPageEdits();
@@ -3142,7 +3173,7 @@ export function mountBench(options: BenchOptions): Bench {
       focusOpen = false;
       moves.endAll();
       moves.quietly(() => {
-        commit(loadScenario(read(), id, now()));
+        commit(load(read(), now()));
         ticked.clear();
         go({ ...HOME });
       });
@@ -3478,10 +3509,31 @@ export function mountBench(options: BenchOptions): Bench {
     return read().bench.drafts.fields[act.stepDraftKey(id)] ?? '';
   }
 
+  /**
+   * The room under the content while a field has the keyboard. A press can be what left
+   * the field, and the room is kept until the tap has landed: taken away between the press
+   * and the release, the page moves and the tap lands on nothing.
+   */
+  let pressing = false;
+  let roomSpent = false;
+  function lendRoom(on: boolean): void {
+    roomSpent = !on && pressing;
+    if (on) container.dataset['typing'] = '';
+    else if (!roomSpent) delete container.dataset['typing'];
+  }
+  const onPress = (): void => {
+    pressing = true;
+  };
+  /** A click follows its release at once, so the wait is for that and no longer. */
+  const onRelease = (): void => {
+    pressing = false;
+    if (roomSpent) setTimeout(() => roomSpent && !destroyed && lendRoom(false));
+  };
+
   /** The field has the keyboard: the content makes room under it and scrolls it up. */
   function stepFocused(id: string): void {
     stepField = id;
-    container.dataset['typing'] = '';
+    lendRoom(true);
     keepFieldInView();
   }
 
@@ -3539,7 +3591,7 @@ export function mountBench(options: BenchOptions): Bench {
       if (destroyed || stepField !== id) return;
       if (document.activeElement?.id === 'p-stepfield') return;
       stepField = undefined;
-      delete container.dataset['typing'];
+      lendRoom(false);
       keepFieldDraft(id, text);
     });
   }
@@ -4180,6 +4232,8 @@ export function mountBench(options: BenchOptions): Bench {
   container.addEventListener('keydown', turnHeldDay, true);
   container.addEventListener('click', turnHeldDay, true);
   container.addEventListener('pointerdown', noteFlightTap, true);
+  container.addEventListener('mousedown', onPress, true);
+  for (const kind of RELEASES) window.addEventListener(kind, onRelease, true);
   container.addEventListener('click', landDrawer, true);
   // Scroll events do not bubble: caught on the way down, from every list.
   container.addEventListener('scroll', onScroll, true);
@@ -4266,6 +4320,8 @@ export function mountBench(options: BenchOptions): Bench {
     container.removeEventListener('keydown', turnHeldDay, true);
     container.removeEventListener('click', turnHeldDay, true);
     container.removeEventListener('pointerdown', noteFlightTap, true);
+    container.removeEventListener('mousedown', onPress, true);
+    for (const kind of RELEASES) window.removeEventListener(kind, onRelease, true);
     container.removeEventListener('click', landDrawer, true);
     container.removeEventListener('scroll', onScroll, true);
     ticker?.destroy();
