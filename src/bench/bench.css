@@ -3892,7 +3892,9 @@ svg.i28 {
     .helprow,
     .morerow,
     .qremove,
-    .pick
+    .pick,
+    .ticks button,
+    a[href^='tel:']
   ):active {
   background-color: var(--press);
 }
@@ -3921,9 +3923,27 @@ svg.i28 {
 .app:not([data-travel]) .page .start.instead:active {
   background: var(--ash-30);
 }
-/* The current tab is white on stone: it goes to its tint. */
+/* Me, where it is the page, is white on charcoal and charcoal on white. */
+.app:not([data-travel]) .me[aria-current='page']:active {
+  background: var(--stone);
+}
+.app:not([data-travel])[data-places='white'][data-ground='place']
+  .screen
+  .me[aria-current='page']:active {
+  background: var(--ash-20);
+}
+/* What is chosen is at ash-30 already, so it goes back a step. */
+.app:not([data-travel]) .chip[aria-checked='true']:active {
+  background: var(--ash-20);
+}
+/* The current tab is white on stone: it goes to its tint. On charcoal, a step up. */
 .app:not([data-travel]) .tab[aria-current='page']:active {
   background: var(--tint-white);
+}
+.app[data-bare]:not([data-travel]):not([data-places='white'][data-ground='place'])
+  .tabs
+  .tab[aria-current='page']:active {
+  background: var(--ash-30);
 }
 .app:not([data-travel]) :is(.capsule, .pill.present):active {
   background: var(--ash-15);
@@ -3931,7 +3951,7 @@ svg.i28 {
 .app:not([data-travel]) .capsule.lift:active {
   background: var(--ash-8);
 }
-.app:not([data-travel]) .notecard:active {
+.app:not([data-travel]) :is(.notecard, .hrow):active {
   background: var(--ash-15);
 }
 .app:not([data-travel])[data-places='white'][data-ground='place']
@@ -3957,6 +3977,10 @@ svg.i28 {
 .app:not([data-travel]) :is(.capture, .c-save):active {
   background: var(--press-terra) var(--terra);
 }
+/* With nothing to save yet it is a tint, and stays one. */
+.app:not([data-travel]) .c-save[aria-disabled='true']:active {
+  background: var(--press-tint) var(--tint-stone);
+}
 
 /* Me over a sheet: what is drawn under it shows, a step lighter or darker. */
 .app:not([data-travel]) .c-me:active {
@@ -3979,16 +4003,23 @@ svg.i28 {
   :is(.seg-part[aria-checked='true'], .tswitch-part[aria-selected='true']):active::before {
   background: var(--ash-30);
 }
-.app:not([data-travel]) .c-row .seg-part:not([aria-checked='true']):active::before,
+.app:not([data-travel]) .seg.five .seg-part[aria-checked='true']:active::before {
+  background: var(--ash-20);
+}
+.app:not([data-travel]) :is(.c-row, .ts-scroll) .seg-part:not([aria-checked='true']):active::before,
 .app:not([data-travel])[data-places='white'][data-ground='place']
   :is(.seg-part, .tswitch-part):not([aria-checked='true']):not(
     [aria-selected='true']
   ):active::before {
   background: rgba(255, 255, 255, 0.5);
 }
-.app:not([data-travel]) .c-row .seg-part[aria-checked='true']:active::before,
+.app:not([data-travel]) :is(.c-row, .ts-scroll) .seg-part[aria-checked='true']:active::before,
 .app:not([data-travel])[data-places='white'][data-ground='place']
-  :is(.seg-part[aria-checked='true'], .tswitch-part[aria-selected='true']):active::before {
+  :is(.seg-part[aria-checked='true'], .tswitch-part[aria-selected='true']):active::before,
+.app:not([data-travel])[data-places='white'][data-ground='place']
+  .screen
+  .seg.five
+  .seg-part[aria-checked='true']:active::before {
   background: var(--tint-white);
 }
 
