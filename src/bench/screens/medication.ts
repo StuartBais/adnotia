@@ -914,8 +914,12 @@ export function medicationBook(deps: LogDeps, kit: DayKit): MedicationBook {
       switch (kind) {
         case 'logTake':
           return takeSheet(date, props(LOG.takeTitle));
-        case 'logMore':
-          return kit.moreSheet(props(LOG.medication), () => change(log.turnOff), 'logDelete');
+        case 'logMore': {
+          const held = log.isWritten(deps.read());
+          const says = { off: LOG.turnOff, line: held ? LOG.turnOffLine : '' };
+          const off = () => change(log.turnOff);
+          return kit.moreSheet(props(LOG.medication), off, 'logDelete', says, held);
+        }
         case 'logDelete':
           return kit.deleteSheet(props(LOG.deleteData), LOG.medication, log.deleteLog);
       }

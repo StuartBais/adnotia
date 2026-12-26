@@ -539,9 +539,9 @@ export function dayKit(deps: LogDeps) {
     props: ShellProps,
     off: () => void,
     confirm: LogSheetKind,
-    words: { off: string; line: string } = { off: LOG.turnOff, line: LOG.turnOffLine },
+    words: { off: string; line: string },
     /** Whether anything is written in it: with nothing there, there is nothing to delete. */
-    held = true,
+    held: boolean,
   ): Built {
     return shell(props, 'logmore', [
       h(

@@ -411,6 +411,13 @@ export function turnOff(state: AppDomains): Changed {
 /** Where the words of a question not added yet are kept. */
 export const QUESTION_DRAFT = 'log:question';
 
+/** Whether there is anything in it: a day, a question, how things were before, or an answer. */
+export function isWritten(state: AppDomains): boolean {
+  const { days: _days, ...rest } = state.medication ?? {};
+  const typed = state.bench.drafts.fields[QUESTION_DRAFT];
+  return writtenDays(state).length > 0 || filled(rest) || filled(typed);
+}
+
 /** Everything the log holds goes. It stays on, empty, and there is no Undo. */
 export function deleteLog(state: AppDomains): Changed {
   const { medication: _gone, ...rest } = state;

@@ -874,6 +874,30 @@ describe('off, and deleted', () => {
     expect(shown(m)).toContain('Did you take it?');
   });
 
+  it('offers Delete data only where something is written', async () => {
+    const m = await on();
+    const offered = () => {
+      tap(m, 'b-more');
+      const text = shown(m);
+      tap(m, 'ts-close');
+      outlastSheet();
+      return /Delete data/.test(text);
+    };
+    expect(offered()).toBe(false);
+    tap(m, 'b-more');
+    expect(shown(m)).not.toContain('Its data is still here');
+    tap(m, 'ts-close');
+    outlastSheet();
+    tap(m, 'l-focus-4');
+    expect(offered()).toBe(true);
+    // Tapped away again, there is nothing in the day.
+    tap(m, 'l-focus-4');
+    expect(offered()).toBe(false);
+    tap(m, 'm-logBefore', 'l-b-focus-2');
+    goBack();
+    expect(offered()).toBe(true);
+  });
+
   it('deletes only after a second, plain question', async () => {
     const m = await on();
     tap(m, 'l-focus-4');
