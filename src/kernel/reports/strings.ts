@@ -43,8 +43,7 @@ export const EXPORT_STRINGS = {
   sub: 'What you logged, set out for your prescriber to read.',
   rangeLabel: 'Cover',
   overallLabel: 'Overall, compared with before you started',
-  overallHint:
-    'Prescribers record this at every titration visit. Yours goes at the top of the report.',
+  overallHint: 'Your own answer, for the top of the sheet.',
   print: 'Print or save as PDF',
   copy: 'Copy as text',
   copied: 'Copied. Paste it into an email or your patient portal.',
@@ -53,12 +52,12 @@ export const EXPORT_STRINGS = {
 
 export const QUESTION_STRINGS = {
   heading: 'Questions to ask',
-  sub: 'Add them as they occur to you. They print at the end of the report.',
-  placeholder: 'Could we try splitting the dose?',
+  sub: 'Add them as they occur to you. They print at the end of the sheet.',
+  placeholder: 'In your own words',
   inputLabel: 'New question',
   add: 'Add',
   remove: 'Remove question',
   appointmentDone: 'I have had the appointment',
   confirm:
-    'Mark today as your appointment? Your current questions will be cleared and the report will start covering the time since today.',
+    'Mark today as your appointment? Your current questions will be cleared and the sheet will start covering the time since today.',
 } as const;

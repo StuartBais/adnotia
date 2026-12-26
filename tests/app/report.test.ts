@@ -234,7 +234,7 @@ describe('the appointment', () => {
   it('is asked in the first build’s words, cut at its own full stop', () => {
     expect(REPORT.appointmentAsk).toBe('Mark today as your appointment?');
     expect(REPORT.appointmentLine).toBe(
-      'Your current questions will be cleared and the report will start covering the time since today.',
+      'Your current questions will be cleared and the sheet will start covering the time since today.',
     );
   });
 });

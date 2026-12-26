@@ -5,12 +5,12 @@
 // counts days, or marks one that is missing.
 
 import type { Changed, Undo } from '../../app/actions';
-import { mayOpen, type DayRecord, type DayRules } from '../../app/daylog';
+import { mayOpen, type DayRecord, type DayRules, type Said } from '../../app/daylog';
 import { longDate, shortDate } from '../../app/format';
 import type { AppDomains, Page } from '../../app/state';
 import { LOG } from '../../app/log-words';
 import { T, TOOLS } from '../../app/strings';
-import { isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
+import { formatClockTime, isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
 import { tierWording } from '../../kernel/library/tiers';
 import type { Tier } from '../../kernel/registry/types';
 import type { Space } from '../../kernel/store/document';
@@ -65,6 +65,9 @@ export interface LogDeps {
   onScenario: (load: (state: AppDomains, now: Date) => AppDomains) => void;
 }
 
+/** How far what has just opened stays from the notice under it and the header over it (px). */
+const CLEAR = 16;
+
 /** What is typed is kept this soon after it stops (ms), as capture's draft is. */
 const TYPED_AFTER = 300;
 
@@ -110,6 +113,13 @@ export function sureLines(sentence: string, notice: string): HTMLElement[] {
     h('p', { class: 't-meta soft proposed', text: notice }),
   ];
 }
+
+/** A time set, or taken away, in the words the notice has for it. */
+export const saidTime = (
+  time: string,
+  was: string | undefined,
+  words: (time: string) => string,
+): Said => (time === '' ? { gone: words(formatClockTime(was)) } : words(formatClockTime(time)));
 
 /** One question on a page: what is drawn, and how it takes the day as it is. */
 export interface Part<D> {
@@ -262,6 +272,47 @@ export function dayKit(deps: LogDeps) {
     );
   }
 
+  /** Which day this is, and beside it a way to the one before. It says nothing about that day. */
+  const dayLine = (text: string, id: string, before: string, onBefore: () => void): HTMLElement =>
+    h(
+      'div',
+      { class: 'dayline' },
+      h('p', { class: 't-meta soft', text }),
+      h('button', { class: 'pill ash p44', type: 'button', id, text: before, onclick: onBefore }),
+    );
+
+  /** Where something stands on the screen, less any movement it is part way through. */
+  function restsAt(node: HTMLElement): number {
+    let top = 0;
+    for (let at: Element | null = node; at instanceof HTMLElement; at = at.offsetParent) {
+      top += at.offsetTop;
+    }
+    return top;
+  }
+
+  /**
+   * A question that has just opened under a chip, and the chip, brought clear of the
+   * notice at the foot: once, as it opens, and no further than that takes.
+   */
+  function bringUp(chip: HTMLElement | undefined, more: HTMLElement): void {
+    if (chip === undefined) return;
+    if (typeof requestAnimationFrame !== 'function') return;
+    requestAnimationFrame(() => {
+      const body = chip.closest<HTMLElement>('.body');
+      if (!body || more.hidden) return;
+      const frame = body.getBoundingClientRect();
+      // The notice, and the edge over what is running where something is. The notice may
+      // still be on its way up, so this is where it comes to rest and not where it is.
+      const over = [...document.querySelectorAll<HTMLElement>('.said, .fade')].map(restsAt);
+      const foot = Math.min(frame.bottom, ...over) - CLEAR;
+      const under = more.getBoundingClientRect().bottom - foot;
+      // The chip stays in sight, below what fades under the header, whatever its follow-up needs.
+      const room = chip.getBoundingClientRect().top - frame.top - CLEAR;
+      const by = Math.min(under, room);
+      if (by > 0) body.scrollBy({ top: by, behavior: deps.byMinute() ? 'instant' : 'smooth' });
+    });
+  }
+
   const aboutRow = (id: string, onOpen: () => void): HTMLElement =>
     row(id, LOG.aboutTool, undefined, onOpen);
 
@@ -286,13 +337,11 @@ export function dayKit(deps: LogDeps) {
     const answer = (
       date: IsoDate,
       what: Readonly<Partial<D>>,
-      question: string,
+      /** The answer in words, for the notice to name. */
+      said: Said,
       options: ChangeOptions = {},
     ): void =>
-      change(
-        (state, since) => rules.answer(state, date, what, question, deps.now(), since),
-        options,
-      );
+      change((state, since) => rules.answer(state, date, what, said, deps.now(), since), options);
 
     const typed = (date: IsoDate, id: string, what: (day: D) => Partial<D>): void =>
       later(id, (state) => rules.type(state, date, what(rules.dayOf(state, date)), deps.now()));
@@ -304,27 +353,35 @@ export function dayKit(deps: LogDeps) {
       text: string,
       read: (day: D) => string | undefined,
       write: (day: D, time: string) => Partial<D>,
+      words: (time: string) => string,
     ): Part<D> {
-      const pill = timePill(`l-${id}`, text, (time) =>
-        answer(date, write(rules.dayOf(deps.read(), date), time), text, { key: `${date} ${id}` }),
-      );
+      const pill = timePill(`l-${id}`, text, (time) => {
+        const day = rules.dayOf(deps.read(), date);
+        answer(date, write(day, time), saidTime(time, read(day), words), {
+          key: `${date} ${id}`,
+        });
+      });
       return { el: valueRow(`l-${id}`, text, pill.el), show: (day) => pill.set(read(day)) };
     }
 
-    /** Hours asleep, filled in from the two times until a figure is typed. */
-    function hoursPart(date: IsoDate, text: string, hint: string): Part<D> {
+    /** Hours asleep, beside what the two times say. Each tool gives what it shows, and the line. */
+    function hoursPart(
+      date: IsoDate,
+      text: string,
+      shows: (day: D) => { hours: string; line: string },
+    ): Part<D> {
+      const line = h('p', { class: 'hint13', id: 'l-hours-h' });
       const field = numberField({ id: 'l-hours', class: 'vnum' }, (hours) =>
         typed(date, 'hours', () => ({ hours }) as unknown as Partial<D>),
       );
       field.el.setAttribute('aria-describedby', 'l-hours-h');
       return {
-        el: h(
-          'div',
-          {},
-          valueRow('l-hours', text, field.el),
-          h('p', { class: 'hint13', id: 'l-hours-h', text: hint }),
-        ),
-        show: (day) => field.set(day['hours'] as string | undefined),
+        el: h('div', {}, valueRow('l-hours', text, field.el), field.note, line),
+        show(day) {
+          const { hours, line: words } = shows(day);
+          field.set(hours);
+          line.textContent = words;
+        },
       };
     }
 
@@ -373,7 +430,7 @@ export function dayKit(deps: LogDeps) {
     return [turn, inside];
   }
 
-  /** Every day with something in it, the newest first, and a way to add one. */
+  /** A way to add a day, and every one with something in it, the newest first. */
   function recordsPage(page: {
     key: string;
     back: string;
@@ -421,13 +478,13 @@ export function dayKit(deps: LogDeps) {
       page.key,
       header(page.back),
       titleOf(page.title),
+      h('label', { class: 'addstep over' }, icon('plus', 24), h('span', { text: page.add }), input),
       ...(rows.length > 0
         ? [h('ul', { class: 'llist', 'data-list': true }, ...rows)]
         : [
             h('p', { class: 'none', text: LOG.noRecords }),
             h('p', { class: 't-meta soft', text: page.empty }),
           ]),
-      h('label', { class: 'addstep over' }, icon('plus', 24), h('span', { text: page.add }), input),
     );
   }
 
@@ -501,6 +558,8 @@ export function dayKit(deps: LogDeps) {
     pageOf,
     litPage,
     row,
+    dayLine,
+    bringUp,
     aboutRow,
     change,
     later,

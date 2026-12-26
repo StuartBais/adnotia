@@ -83,7 +83,8 @@ describe('For your prescriber', () => {
     const m = await daily();
     expect(screen(m)).toContain('What you logged, set out for your prescriber to read.');
     expect(screen(m)).toContain('Nothing to summarise yet');
-    expect(screen(m)).toContain('Aim for at least a week at each dose');
+    expect(screen(m)).toContain('Log a few days first.');
+    expect(screen(m)).not.toMatch(/week|aim|titration/i);
     expect(has(m, 'd-read')).toBe(false);
     expect(rows(m)).toEqual(['d-questions']);
   });
@@ -165,6 +166,65 @@ describe('Overall', () => {
     expect(domains(m).medication!.overall).toBe('mi');
     tap(m, 'o-none');
     expect('overall' in domains(m).medication!).toBe(false);
+  });
+});
+
+describe('the words around the sheet', () => {
+  it('say when the overall answer shows, until it does', async () => {
+    let m = await daily({ days: days(2) });
+    tap(m, 'd-overall');
+    expect(screen(m)).toContain('Your own answer, for the top of the sheet.');
+    expect(screen(m)).toContain('It shows once three days are written down at this dose.');
+    unmount();
+    m = await daily({ days: days(3), overall: 'mi' });
+    tap(m, 'd-overall');
+    expect(screen(m)).toContain('Your own answer, for the top of the sheet.');
+    expect(screen(m)).not.toContain('It shows once');
+    goBack();
+    tap(m, 'd-read');
+    expect(m.container.querySelector('.paper')!.textContent).toContain('Self-rated much better');
+  });
+
+  it('call it the sheet, and suggest no question about a dose', async () => {
+    const m = await daily({ days: days(10), baseline: { focus: 2, mood: 2, sleep: '', note: '' } });
+    const read = () => {
+      const fields = [...m.container.querySelectorAll('textarea, input')];
+      const hints = fields.map((field) => field.getAttribute('placeholder') ?? '');
+      return `${screen(m)} ${m.container.querySelector('[role="dialog"]')?.textContent ?? ''} ${hints.join(' ')}`;
+    };
+    const seen = [read()];
+    for (const id of ['d-overall', 'd-notes', 'd-questions']) {
+      tap(m, id);
+      seen.push(read());
+      if (id === 'd-questions') {
+        tap(m, 'q-had');
+        seen.push(read());
+        tap(m, 'ts-close');
+        vi.advanceTimersByTime(1);
+        tap(m, 'q-new');
+        seen.push(read());
+        expect($<HTMLTextAreaElement>(m, 'ts-field').placeholder).toBe('In your own words');
+        tap(m, 'ts-close');
+        vi.advanceTimersByTime(1);
+      }
+      goBack();
+    }
+    goBack();
+    expect(title(m)).toBe('Medication');
+    tap(m, 'm-logBefore');
+    seen.push(read());
+    tap(m, 'l-clear');
+    seen.push(m.container.textContent ?? '');
+    for (const text of seen) expect(text).not.toMatch(/titration|the report|splitting|aim for/i);
+  });
+
+  it('say how the sheet is read on a phone, outside the sheet and not on paper', async () => {
+    const m = await daily({ days: days(10) });
+    tap(m, 'd-read');
+    const line = 'The tables slide sideways. All of it prints.';
+    expect(screen(m)).toContain(line);
+    expect(m.container.querySelector('.paper')!.textContent).not.toContain(line);
+    expect(printed()!.textContent).not.toContain(line);
   });
 });
 
@@ -260,12 +320,12 @@ describe('Before you go', () => {
     const m = await daily({ days: days(10) });
     tap(m, 'd-notes');
     const body = m.container.querySelector('.log-notes')!;
-    expect(body.textContent).toContain('What the report is for');
+    expect(body.textContent).toContain('What the sheet is for');
     expect(body.querySelectorAll('button, a, input')).toHaveLength(0);
     expect(printed()).toBeNull();
     goBack();
     tap(m, 'd-read');
-    expect(printed()!.textContent).not.toContain('What the report is for');
+    expect(printed()!.textContent).not.toContain('What the sheet is for');
   });
 });
 

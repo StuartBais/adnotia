@@ -1,0 +1,131 @@
+Daily record
+============
+Elvanse · Sunday, October 25, 2026 to Monday, November 23, 2026 · 27 of 30 days logged (90%)
+Generated Tuesday, November 24, 2026 from a self-kept daily log.
+
+Where things stand on Elvanse 50mg
+----------------------------------
+Efficacy | Focus 2.9/5, mood 2.7/5, against a self-rated 2/5 before medication.
+Duration | About 7h of cover across a 15h 37m waking day, running out around 4:30pm. Rebound on 3 of 19 days.
+Tolerability | Moderate or worse: Dry mouth on 2 of 19.
+Adherence | Taken as prescribed on 17 of 19 days at this dose.
+Overall | Self-rated much better than before medication.
+Day 19 at this dose.
+
+Dose over time
+--------------
+[dose chart — see the printed or PDF version]
+27 days from Oct 25 to Nov 23, across 2 dose levels: 30, 50.
+Solid line: daily dose (left scale). Dots: each day's focus rating (right scale). Bars below the axis: rough crash days.
+
+Cover across the day
+--------------------
+[cover across the day — see the printed or PDF version]
+27 days drawn. Each row is one day, running from 6pm to 6pm. Grey: asleep. Solid: hours the medication was working. Vertical ticks: doses taken. Dots: rebound, larger where it was rough.
+
+How each dose performed
+-----------------------
+
+Before medication, self-rated baseline:
+Focus 2 · mood 2 · sleep 6h
+Foggy
+
+Elvanse 30mg — Oct 25–Nov 3, 8 days:
+Focus 3.1 · mood 2.3 · crash on 0 of 8 days
+Cover: 9:30am to 3pm, about 5h 30m of a 15h 31m waking day
+Sleep 8.5h, asleep around 10:41pm, up around 7:11am · first dose 0h 49m after waking
+Reported: Ate less 2/8, Dry mouth 2/8 (around 11am)
+
+Elvanse 50mg — Nov 4–Nov 23, 19 days:
+Focus 2.9 · mood 2.7 · crash on 3 of 19 days
+Cover: 9:30am to 4:30pm, about 7h of a 15h 37m waking day
+Sleep 8.4h, asleep around 10:40pm, up around 7:03am · first dose 0h 57m after waking
+Reported: Ate less 7/19, Dry mouth 5/19 (around 11am)
+
+Sleep
+-----
+25 of 30 nights recorded.
+Typically 10:40pm to 7:05am, 8.5h asleep.
+
+Side effects over time
+----------------------
+27 of 30 days recorded.
+[severity grid — see the printed or PDF version]
+One column per day. Darker means more severe; the palest shade is a day it was reported without a severity rating.
+Reported | Days | Worst rated | Moderate or worse
+Dry mouth | 7 of 27 | moderate | 3
+
+Effect | First half (Oct 25–Nov 8) | Second half (Nov 9–Nov 23)
+Ate less | 4 of 13 days, unrated | 5 of 14 days, unrated
+Dry mouth | 3 of 13 days, mild | 4 of 14 days, moderate
+The range split in two. Severity is the average of the days it was rated, in the words the person chose.
+
+What changed in daily life
+--------------------------
+
+Went better than usual:
+Nov 21 Sent the form (24)
+Nov 18 Sent the form (21)
+Nov 14 Sent the form (18)
+Nov 11 Sent the form (15)
+Nov 8 Sent the form (12)
+Nov 5 Sent the form (9)
+Nov 2 Sent the form (6)
+Oct 28 Sent the form (3)
+
+Still fell apart:
+Nov 21 Lost the keys (24)
+Nov 17 Lost the keys (20)
+Nov 12 Lost the keys (16)
+Nov 8 Lost the keys (12)
+Nov 4 Lost the keys (8)
+Oct 29 Lost the keys (4)
+Oct 25 Lost the keys (0)
+
+Day by day
+----------
+Day | Dose | Taken | Focus | Mood | Onset–off | Crash | Sleep | Side effects
+Nov 23 | 50mg | 8am, 2pm | 1 | 3 | 9:30am–4:30pm | — | 8.75h (9:30pm–6:15am) | Ate less
+Nov 22 | 50mg | 8am, 2pm | 5 | 2 | 9:30am–4:30pm | — | 8h (11:50pm–7:45am) | —
+Nov 21 | 50mg | 8am, 2pm | 4 | 1 | 9:30am–4:30pm | Mild 5pm | 8.25h (10:30pm–6:45am) | Dry mouth (mild) at 11am
+Nov 20 | 50mg | 8am, 2pm (took it late) | 3 | 4 | 9:30am–4:30pm | — | 9.5h (9:50pm–7:15am) | Ate less
+Nov 19 | 50mg | 8am, 2pm | 2 | 3 | 9:30am–4:30pm | — | 7.25h (11:30pm–6:45am) | —
+Nov 18 | 50mg | 8am, 2pm | 1 | 2 | 9:30am–4:30pm | — | 9h (10:50pm–7:45am) | —
+Nov 17 | 50mg | 8am, 2pm | 5 | 1 | 9:30am–4:30pm | — | 8.75h (9:30pm–6:15am) | Ate less; Dry mouth (moderate) at 11am
+Nov 16 | 50mg | 8am, 2pm | 4 | 4 | 9:30am–4:30pm | — | 8h (11:50pm–7:45am) | —
+Nov 14 | 50mg | 8am, 2pm | 2 | 2 | 9:30am–4:30pm | Mild 5pm | 9.5h (9:50pm–7:15am) | Ate less
+Nov 13 | 50mg | 8am, 2pm | 1 | 1 | 9:30am–4:30pm | — | 7.25h (11:30pm–6:45am) | Dry mouth (mild) at 11am
+Nov 12 | 50mg | 8am | 5 | 4 | 9:30am–4:30pm | — | — | —
+Nov 11 | 50mg | 8am (took it late) | 3 | 3 | 9:30am–4:30pm | — | 8.75h (9:30pm–6:15am) | Ate less
+Nov 10 | 50mg | 8am | 3 | 3 | 9:30am–4:30pm | — | 8h (11:50pm–7:45am) | —
+Nov 9 | 50mg | 8am | 3 | 3 | 9:30am–4:30pm | — | 8.25h (10:30pm–6:45am) | Dry mouth (moderate) at 11am
+Nov 8 | 50mg | 8am | 3 | 3 | 9:30am–4:30pm | — | 9.5h (9:50pm–7:15am) | Ate less
+Nov 7 | 50mg | 8am | 3 | 3 | 9:30am–4:30pm | Mild 5pm | 7.25h (11:30pm–6:45am) | —
+Nov 6 | 50mg | 8am | 3 | 3 | 9:30am–4:30pm | — | 9h (10:50pm–7:45am) | —
+Nov 5 | 50mg | 8am | 3 | 3 | 9:30am–4:30pm | — | 8.75h (9:30pm–6:15am) | Ate less; Dry mouth (mild) at 11am
+Nov 4 | 50mg | 8am | 2 | 4 | 9:30am–4:30pm | — | 8h (11:50pm–7:45am) | —
+Nov 3 | 30mg | 8am | 1 | 3 | 9:30am–3pm | — | 8.25h (10:30pm–6:45am) | —
+Nov 2 | 30mg | 8am (took it late) | 5 | 2 | 9:30am–3pm | — | 9.5h (9:50pm–7:15am) | Ate less
+Nov 1 | 30mg | 8am | 4 | 1 | 9:30am–3pm | — | — | Dry mouth (moderate) at 11am
+Oct 29 | 30mg | 8am | 1 | 2 | 9:30am–3pm | — | 8h (11:50pm–7:45am) | —
+Oct 28 | 30mg | 8am | 5 | 1 | 9:30am–3pm | — | 8.25h (10:30pm–6:45am) | Dry mouth (mild) at 11am
+Oct 27 | 30mg | 8am | 4 | 4 | 9:30am–3pm | — | 9.5h (9:50pm–7:15am) | Ate less
+Oct 26 | 30mg | 8am | 3 | 3 | 9:30am–3pm | — | 7.25h (11:30pm–6:45am) | —
+Oct 25 | 30mg | 8am | 2 | 2 | 9:30am–3pm | — | 9h (10:50pm–7:45am) | —
+Focus and mood are self-rated 1 to 5, where 5 is best. Side effects show severity in brackets where it was rated.
+
+In their words
+--------------
+Nov 18 Slow start <21>
+Nov 10 Slow start <14>
+Nov 3 Slow start <7>
+Oct 25 Slow start <0>
+
+About this record
+-----------------
+27 of 27 entries were written the same day or the next morning. Entries were made across 27 separate sittings. Focus was rated between 1 and 5 across 5 different values.
+Kept in Adnotia, a self-managed daily log on the patient's phone, unverified. Ratings are self-reported and recalled at the end of each day. This section is shown to the patient too.
+
+Questions for this appointment
+------------------------------
+1. What about the afternoons?

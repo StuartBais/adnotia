@@ -20,6 +20,8 @@ export function paperOf(deps: LogDeps, kit: DayKit, copied: string = REPORT.copi
     sheet: Report,
     /** A title that is seen, and what is chosen about the sheet under it. */
     top?: { title: string; choice: HTMLElement },
+    /** A line over the sheet and outside it, for somebody reading it on a phone. */
+    over?: string,
   ): Built {
     const said = h('p', { class: 't-meta soft copied', hidden: true });
     const say = (text: string): void => {
@@ -57,6 +59,7 @@ export function paperOf(deps: LogDeps, kit: DayKit, copied: string = REPORT.copi
         }),
         said,
       ),
+      ...(over === undefined ? [] : [h('p', { class: 't-meta soft slides', text: over })]),
       paper,
     );
   }

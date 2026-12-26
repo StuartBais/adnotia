@@ -165,8 +165,6 @@ export const REPORTS: Readonly<Record<string, ReportDefinition>> = {
     audience: 'adult',
     blurb: 'What you logged, set out for your prescriber to read.',
     emptyTitle: 'Nothing to summarise yet',
-    emptyBody:
-      'Log a few days first. Aim for at least a week at each dose before the appointment — ' +
-      'that is usually the shortest stretch a prescriber can read a pattern from.',
+    emptyBody: 'Log a few days first.',
   },
 };

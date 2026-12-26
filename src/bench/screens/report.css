@@ -71,6 +71,11 @@
   background: var(--white);
 }
 
+/* About the sheet, and outside it. */
+.log .slides {
+  margin: 0 0 12px;
+}
+
 /* ═════════════ The sheet ═════════════
    The first build's sheet in print's greys, the same on the phone and on paper.
    Every selector here weighs nothing for its `.sheet`, so that print.css, which

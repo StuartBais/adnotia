@@ -19,6 +19,11 @@ export interface Option {
   l: string;
 }
 
+/** Named answers, each a part of its own: to be left out, or for what follows to open under. */
+export interface Choice extends Control<string | undefined> {
+  part: (value: string) => HTMLElement | undefined;
+}
+
 const STEP: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
 
 interface GroupProps {
@@ -39,7 +44,7 @@ function group(
   className: string,
   part: (option: Option) => Node[],
   onChoose: (value: string | undefined) => void,
-): Control<string | undefined> {
+): Choice {
   let chosen: string | undefined;
   const parts = props.options.map((option) =>
     h(
@@ -66,23 +71,29 @@ function group(
   );
   el.addEventListener('keydown', (event) => {
     const step = STEP[event.key];
-    const at = parts.indexOf(event.target as HTMLElement);
+    const offered = parts.filter((part) => !part.hidden);
+    const at = offered.indexOf(event.target as HTMLElement);
     if (step === undefined || at === -1) return;
     event.preventDefault();
-    const next = (at + step + parts.length) % parts.length;
-    parts[next]?.focus();
-    onChoose(props.options[next]?.v);
+    const next = offered[(at + step + offered.length) % offered.length];
+    next?.focus();
+    onChoose(props.options[parts.indexOf(next as HTMLElement)]?.v);
   });
   const set = (value: string | undefined): void => {
     chosen = props.options.some((option) => option.v === value) ? value : undefined;
+    const first = parts.find((part) => !part.hidden);
     parts.forEach((node, index) => {
       const on = props.options[index]?.v === chosen;
       node.setAttribute('aria-checked', String(on));
-      node.setAttribute('tabindex', on || (chosen === undefined && index === 0) ? '0' : '-1');
+      node.setAttribute('tabindex', on || (chosen === undefined && node === first) ? '0' : '-1');
     });
   };
   set(undefined);
-  return { el, set };
+  return {
+    el,
+    set,
+    part: (value) => parts[props.options.findIndex((option) => option.v === value)],
+  };
 }
 
 /** A chip's ring or check, then its words, which keep their room at 700. */
@@ -95,19 +106,16 @@ export const label = (id: string, text: string): HTMLElement =>
   h('h2', { class: 'qlabel t-label', id: `${id}-l`, text });
 
 /** A question with a few named answers, one of which may be chosen. */
-export function chips(
-  props: GroupProps,
-  onChoose: (value: string | undefined) => void,
-): Control<string | undefined> {
+export function chips(props: GroupProps, onChoose: (value: string | undefined) => void): Choice {
   const built = group(props, 'chip', chipParts, onChoose);
-  return { el: h('div', { class: 'q' }, label(props.id, props.label), built.el), set: built.set };
+  return { ...built, el: h('div', { class: 'q' }, label(props.id, props.label), built.el) };
 }
 
 /** The same chips where any number may be ticked. */
 export function chipsMany(
   props: GroupProps,
   onTick: (value: string, on: boolean) => void,
-): Control<readonly string[]> {
+): Control<readonly string[]> & Pick<Choice, 'part'> {
   let ticked: readonly string[] = [];
   const parts = props.options.map((option) =>
     h(
@@ -135,6 +143,7 @@ export function chipsMany(
         node.setAttribute('aria-checked', String(value.includes(props.options[index]?.v ?? ''))),
       );
     },
+    part: (value) => parts[props.options.findIndex((option) => option.v === value)],
   };
 }
 
@@ -233,21 +242,34 @@ export function timePill(
   };
 }
 
-/** Digits and one point, however the keyboard writes it. */
-const figure = (text: string): string => {
-  const [whole = '', ...rest] = text
-    .replace(/,/g, '.')
-    .replace(/[^\d.]/g, '')
-    .split('.');
-  return rest.length === 0 ? whole : `${whole}.${rest.join('')}`;
-};
+/**
+ * The one number in what was typed, with the point however the keyboard writes it, and
+ * nothing where the field is empty. Undefined where there is none in it, or more than one:
+ * two figures run together would be a third that nobody wrote.
+ */
+export function oneNumber(text: string): string | undefined {
+  if (text.trim() === '') return '';
+  const found = text.replace(/,/g, '.').match(/\d+(?:\.\d*)?|\.\d+/g) ?? [];
+  return found.length === 1 ? found[0]?.replace(/\.$/, '') : undefined;
+}
 
-/** A field for a number, in the pill's shape or the sheet's. */
+/** A field for a number, and the line under it that says when there is not one in it. */
+export interface NumberField extends Control<string | undefined> {
+  note: HTMLElement;
+}
+
+/**
+ * A field for a number, in the pill's shape or the sheet's. The last one number that was
+ * typed is what is kept, and what the field shows again once it is left.
+ */
 export function numberField(
   attrs: { id: string; class: string; name?: string; labelledBy?: string },
   onInput: (text: string) => void,
-): Control<string | undefined> {
+): NumberField {
   let dirty = false;
+  let agreed = false;
+  let kept = '';
+  const note = h('p', { class: 'hint13 one', id: `${attrs.id}-n`, role: 'status' });
   const input = h('input', {
     class: attrs.class,
     type: 'text',
@@ -260,24 +282,34 @@ export function numberField(
     'aria-labelledby': attrs.labelledBy,
     oninput: () => {
       dirty = true;
-      const clean = figure(input.value);
-      if (clean !== input.value) input.value = clean;
-      onInput(clean);
+      const number = oneNumber(input.value);
+      note.textContent = number === undefined ? LOG.oneNumber : '';
+      if (number === undefined) return;
+      agreed = false;
+      kept = number;
+      onInput(number);
     },
     onkeydown: (event: KeyboardEvent) => {
       if (event.key === 'Enter') input.blur();
     },
     onblur: () => {
+      if (dirty && input.value !== kept) input.value = kept;
       dirty = false;
     },
   }) as HTMLInputElement;
   return {
     el: input,
+    note,
     set(value) {
-      // What is typed and not yet kept stands; once it is kept the two agree,
-      // and anything that changes the figure after that shows.
-      if (input.value === (value ?? '')) dirty = false;
-      else if (!dirty) input.value = value ?? '';
+      // What is typed and not yet kept stands. Once it is kept the two agree, and
+      // anything that changes the figure after that shows.
+      const next = value ?? '';
+      if (dirty && next === kept) agreed = true;
+      else if (!dirty || agreed) {
+        dirty = agreed = false;
+        kept = next;
+        if (input.value !== next) input.value = next;
+      }
     },
   };
 }
@@ -353,6 +385,48 @@ export function wordsField(
 /** What follows from a chip: inset behind a rail, there only while the chip is chosen. */
 export const followUps = (...children: HTMLElement[]): HTMLElement =>
   h('div', { class: 'follow', hidden: true }, ...children);
+
+/**
+ * Puts what follows from each chip under the line the chip stands on, among the chips.
+ * Where a line ends is the browser's to say, and moves with the width and the size of the
+ * text, so it is measured as one opens and again whenever the chips are laid out anew.
+ */
+export function opensUnder(
+  question: HTMLElement,
+  each: readonly { chip: () => HTMLElement | undefined; more: HTMLElement }[],
+): () => void {
+  const row = question.querySelector<HTMLElement>('.chips');
+  if (!row) return () => {};
+  row.append(...each.map(({ more }) => more));
+  const place = (): void => {
+    const all = [...row.children] as HTMLElement[];
+    const mores = new Set(each.map(({ more }) => more));
+    // Out of the way while the lines are measured, without leaving the page.
+    for (const more of mores) more.style.order = '1';
+    const seen = all.filter((node) => !mores.has(node) && !node.hidden);
+    const top = new Map(seen.map((node) => [node, node.offsetTop]));
+    for (const more of mores) more.style.order = '';
+    const under = each.map(({ chip, more }) => {
+      const at = chip();
+      return { more, last: seen.filter((node) => at && top.get(node) === top.get(at)).at(-1) };
+    });
+    const wanted = all
+      .filter((node) => !mores.has(node))
+      .flatMap((node) => [
+        node,
+        ...under.filter(({ last }) => last === node).map(({ more }) => more),
+      ]);
+    if (wanted.every((node, at) => node === all[at])) return;
+    const held = document.activeElement as HTMLElement | null;
+    for (const { more, last } of under.reverse()) last?.after(more);
+    // A field that was moved while it was being filled in has lost the keyboard.
+    if (held !== document.activeElement && held && row.contains(held)) {
+      held.focus({ preventScroll: true });
+    }
+  };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(place).observe(row);
+  return place;
+}
 
 /** One of a list of rows, where one is chosen. */
 export interface RowChoice {
