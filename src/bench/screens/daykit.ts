@@ -8,7 +8,8 @@ import type { Changed, Undo } from '../../app/actions';
 import { mayOpen, type DayRecord, type DayRules } from '../../app/daylog';
 import { longDate, shortDate } from '../../app/format';
 import type { AppDomains, Page } from '../../app/state';
-import { LOG, T, TOOLS } from '../../app/strings';
+import { LOG } from '../../app/log-words';
+import { T, TOOLS } from '../../app/strings';
 import { isIsoDate, loggingDay, type IsoDate } from '../../kernel/dates';
 import { tierWording } from '../../kernel/library/tiers';
 import type { Tier } from '../../kernel/registry/types';
@@ -56,6 +57,8 @@ export interface LogDeps {
   onSettings: (change: Partial<SettingsView>) => void;
   /** Everything goes, and the app is at Home. True once it has gone from storage. */
   onDeleteAll: () => Promise<boolean>;
+  /** An example day in place of what is here, from About. */
+  onScenario: (load: (state: AppDomains, now: Date) => AppDomains) => void;
 }
 
 /** What is typed is kept this soon after it stops (ms), as capture's draft is. */

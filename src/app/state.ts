@@ -71,7 +71,6 @@ export type Page =
   | { kind: 'tasks' }
   | { kind: 'me' }
   | { kind: 'crisis' }
-  | { kind: 'about' }
   | BookPage;
 
 /** The tools (ADR-058), in the order they are listed. */
@@ -81,7 +80,7 @@ export type OpenTool =
   'timer' | 'tasks' | 'routines' | 'plans' | 'mindfulness' | 'exercise' | 'sleep' | 'preparation';
 
 /** Every tool's pages but Tasks', Learn's, and Settings. Their code comes after the app has opened. */
-export type BookPage = LogPage | KitPage | LearnPage | KeepPage;
+export type BookPage = LogPage | KitPage | LearnPage | KeepPage | { kind: 'about' };
 
 /** Settings and the pages under it (ADR-060). */
 export type KeepPage =
@@ -188,7 +187,11 @@ export const isKitPage = (page: Page): page is KitPage => KIT_PAGES.includes(pag
 export const isLearnPage = (page: Page): page is LearnPage => LEARN_PAGES.includes(page.kind);
 export const isKeepPage = (page: Page): page is KeepPage => KEEP_PAGES.includes(page.kind);
 export const isBookPage = (page: Page): page is BookPage =>
-  isLogPage(page) || isKitPage(page) || isLearnPage(page) || isKeepPage(page);
+  isLogPage(page) ||
+  isKitPage(page) ||
+  isLearnPage(page) ||
+  isKeepPage(page) ||
+  page.kind === 'about';
 
 /** Whether the page is Tasks' own, where its drawer and capture are (ADR-058). */
 export const isTasksPage = (page: Page | undefined): boolean =>

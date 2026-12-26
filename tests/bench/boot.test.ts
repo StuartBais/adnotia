@@ -1,7 +1,9 @@
 import { DATA } from '../../src/app/keep-words';
-import { ABOUT, FAILED, CHANGED } from '../../src/bench/words';
+import { ABOUT } from '../../src/bench/about-words';
+import { FAILED, CHANGED } from '../../src/bench/words';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadScenario } from '../../src/bench/scenario';
+import { loadLogs } from '../../src/bench/screens/logs-load';
 import {
   SCHEMA_VERSION,
   createDocument,
@@ -15,6 +17,9 @@ import { migrateApp } from '../../src/app/state';
 // Starting the prototype (PROTOTYPE-PLAN.md section 5): its own key, a codec
 // that migrates what was stored, and one plain screen when what was stored
 // cannot be read, whose "Start again" clears that key and nothing else.
+
+// About comes with the tools' pages (screens/logs-load.ts). Here they have arrived.
+await loadLogs();
 
 let container: HTMLElement;
 let started: Started | undefined;

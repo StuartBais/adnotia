@@ -7,7 +7,7 @@ import { describeNight, type SleepDay } from '../modules/sleep/records';
 import type { Changed } from './actions';
 import { dayRules, filled, type DayRecord } from './daylog';
 import type { AppDomains } from './state';
-import { LOG } from './strings';
+import { LOG } from './log-words';
 import { keep } from './tools';
 
 export interface Night extends SleepDay, DayRecord {}

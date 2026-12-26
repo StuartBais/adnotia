@@ -3,11 +3,9 @@
 // About this prototype, where the scenario buttons are.
 
 import { CRISIS_LINK } from '../../app/strings';
-import { ABOUT } from '../words';
-import { CRISIS_LINES, CRISIS_REVIEWED, CRISIS_STRINGS } from '../../kernel/shell/crisis';
-import { SCENARIOS, type ScenarioId } from '../example';
+import { CRISIS_LINES, CRISIS_REVIEWED, CRISIS_STRINGS } from '../../kernel/shell/crisis-words';
 import { isMedicationPage, isSleepPage, type Page, type Tab } from '../../app/state';
-import { HOME, KEEP, LEARN, LOG, SLEEP, T, TOOLS } from '../../app/strings';
+import { HOME, KEEP, LEARN, LOG_NAMES, T, TOOLS } from '../../app/strings';
 import { TITLE, backPill, meButton, type Built } from '../frame';
 import { h, icon } from '../ui';
 
@@ -15,7 +13,6 @@ export interface PlaceActions {
   onMe: () => void;
   onBack: () => void;
   onPush: (page: Page) => void;
-  onScenario: (id: ScenarioId) => void;
   /** Puts Me's line about backups away for a fortnight. */
   onNotNow: () => void;
 }
@@ -29,9 +26,9 @@ export const PLACE: Readonly<Record<Tab, string>> = {
 
 /** What a back pill calls a page: its tool's name, or its own. Undefined for one named by the person. */
 export function pageName(page: Page): string | undefined {
-  if (page.kind === 'sleepRecords') return SLEEP.records;
-  if (page.kind === 'logRecords') return LOG.records;
-  if (page.kind === 'logSheet') return LOG.sheet;
+  if (page.kind === 'sleepRecords') return LOG_NAMES.nights;
+  if (page.kind === 'logRecords') return LOG_NAMES.records;
+  if (page.kind === 'logSheet') return LOG_NAMES.sheet;
   if (isSleepPage(page)) return TOOLS.names.sleep;
   if (isMedicationPage(page)) return TOOLS.names.medication;
   switch (page.kind) {
@@ -43,6 +40,8 @@ export function pageName(page: Page): string | undefined {
       return T.me;
     case 'settings':
       return T.settings;
+    case 'about':
+      return T.about;
     case 'passcode':
     case 'locks':
     case 'backups':
@@ -226,80 +225,4 @@ export function crisisBody(): HTMLElement {
       h('p', { class: 't-meta', text: CRISIS_STRINGS.unchecked }),
     ),
   );
-}
-
-/**
- * About this prototype (plan section 11): what it is, where its data is, how
- * to put it on the home screen, what to try on the phone, what is left out,
- * the face and its licence, and, under "Prototype", the scenario buttons.
- */
-export function aboutScreen(actions: PlaceActions, keepsNothing = false): Built {
-  return {
-    nodes: [
-      pageHeader(T.me, actions),
-      h(
-        'div',
-        { class: 'body', 'data-scroll-key': 'about' },
-        h('h1', { class: 'page-title t-idle', ...TITLE, text: T.about }),
-        h(
-          'div',
-          { class: 'prose' },
-          h('p', { class: 'lead', text: ABOUT.what }),
-          h('p', { class: 't-meta', text: keepsNothing ? ABOUT.keepsNothing : ABOUT.data }),
-          h('h2', { class: 't-label', text: ABOUT.homeTitle }),
-          h('p', { class: 't-meta', text: ABOUT.home }),
-          h('p', { class: 't-meta', text: ABOUT.statusBar }),
-          h('h2', { class: 't-label', text: ABOUT.tryTitle }),
-          h('p', { class: 't-meta', text: ABOUT.tryNote }),
-          ...ABOUT.tries.flatMap((group) => [
-            h('h3', { class: 't-meta', text: group.title }),
-            h(
-              'ul',
-              { class: 'tries' },
-              ...group.items.map((text) => h('li', { class: 't-meta', text })),
-            ),
-          ]),
-          h('h2', { class: 't-label', text: ABOUT.leftOutTitle }),
-          h('p', { class: 't-meta', text: ABOUT.leftOut }),
-          h('p', { class: 't-meta', text: ABOUT.zoom }),
-          h('p', { class: 't-meta', text: ABOUT.limits }),
-          h('p', { class: 't-meta', text: ABOUT.font }),
-          h('h2', { class: 't-label', text: ABOUT.firstTitle }),
-          h('p', { class: 't-meta', text: ABOUT.first }),
-          h(
-            'p',
-            { class: 'out' },
-            h('a', {
-              class: 'pill ash p44',
-              id: 'm-first',
-              href: '/app/',
-              text: ABOUT.firstAction,
-            }),
-          ),
-          h('h2', { class: 't-label', text: ABOUT.prototype }),
-          h(
-            'div',
-            { class: 'scenarios' },
-            // One list of like buttons, which SPEC 3 counts as one choice.
-            h(
-              'ul',
-              { 'data-list': true },
-              ...SCENARIOS.map((scenario) =>
-                h(
-                  'li',
-                  {},
-                  h('button', {
-                    class: 'pill ash p44',
-                    type: 'button',
-                    text: scenario.label,
-                    onclick: () => actions.onScenario(scenario.id),
-                  }),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ],
-  };
 }

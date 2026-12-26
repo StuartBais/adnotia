@@ -1,7 +1,7 @@
 // A tool's evidence, in the reading page every tool has
 // (design/lantern/app/library.md 5.2).
 
-import { LOG } from '../../app/strings';
+import { LOG } from '../../app/log-words';
 import type { ToolEntry } from '../../app/tool-library';
 import type { Citation } from '../../kernel/registry/types';
 import { LIBRARY_STRINGS } from '../../kernel/library/page';

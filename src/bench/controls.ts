@@ -5,7 +5,7 @@
 // rebuilds the page under a finger, a picker or a keyboard.
 
 import { formatClockTime } from '../kernel/dates';
-import { LOG } from '../app/strings';
+import { LOG } from '../app/log-words';
 import { h, icon } from './ui';
 
 export interface Control<V> {

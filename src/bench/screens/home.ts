@@ -3,7 +3,7 @@
 // under that are the tools this person uses. Nothing here says whether a tool has
 // been used, how long ago, or how well founded it is beside another.
 
-import { HOME, LEARN, LOG, T, TOOLS } from '../../app/strings';
+import { HOME, LEARN, LOG_NAMES, T, TOOLS } from '../../app/strings';
 import { GROUPS, NEEDS, TIER_OF, TOOLS as TOOL_IDS, type Need } from '../../app/tools';
 import type { Page, ToolId } from '../../app/state';
 import { tierWording } from '../../kernel/library/tiers';
@@ -198,7 +198,7 @@ export function learnScreen(actions: { onMe: () => void; onPush: (page: Page) =>
 // ---------------------------------------------------------------- how sure we are
 
 /** A tool's tier in the rubric's words, or that nobody has looked, before it is used. */
-export function sureness(id: ToolId, notice: string = LOG.tierProposed): HTMLElement[] {
+export function sureness(id: ToolId, notice: string = LOG_NAMES.tierProposed): HTMLElement[] {
   const tier = TIER_OF[id];
   if (tier === undefined) return [h('p', { class: 't-meta soft tier', text: TOOLS.noTier })];
   const [first = '', ...rest] = tierWording(tier, 'adult').split(' ');

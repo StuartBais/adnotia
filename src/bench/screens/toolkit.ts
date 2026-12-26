@@ -6,12 +6,13 @@
 
 import type { Changed } from '../../app/actions';
 import { clockFacts, startClock, stopClock, type ClockFacts, type Stretch } from '../../app/clocks';
-import { allEntries, entriesOn, removeEntry } from '../../app/entries';
+import { allEntries, entriesOn } from '../../app/entries';
 import { clock24 } from '../../app/format';
 import * as rules from '../../app/kit';
 import type { KitTool } from '../../app/kit';
 import type { Clock, KitPage } from '../../app/state';
-import { CLOCK, LOG, T, TOOLS, startInsteadSentence } from '../../app/strings';
+import { LOG } from '../../app/log-words';
+import { CLOCK, T, TOOLS, startInsteadSentence } from '../../app/strings';
 import { TIER_OF, has } from '../../app/tools';
 import { KIT, MOVE, PLANS, PREP, SIT, TIMER } from '../../app/tool-words';
 import { running } from '../../domains/tasks';
@@ -266,7 +267,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
                   id: one.id,
                   lines: [what, clock24(new Date(one.at))],
                   spoken: what,
-                  gone: () => removeEntry(deps.read(), 'timer', kit.today(), one.id, what),
+                  gone: () => rules.removeEntry(deps.read(), 'timer', kit.today(), one.id, what),
                 };
               }),
               own ? 'k-stop' : 'k-start',
@@ -411,7 +412,7 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
             shortDated(date, kit.today()),
           ],
           spoken: `${what}, ${shortDated(date, kit.today())}`,
-          gone: () => removeEntry(deps.read(), tool, date, id, what),
+          gone: () => rules.removeEntry(deps.read(), tool, date, id, what),
         })),
         after,
         'g-had',
@@ -688,7 +689,13 @@ export function toolkit(deps: LogDeps, kit: DayKit) {
               ],
               spoken: one.what,
               gone: () =>
-                removeEntry(deps.read(), 'preparation', one.date, one.id, TOOLS.names.preparation),
+                rules.removeEntry(
+                  deps.read(),
+                  'preparation',
+                  one.date,
+                  one.id,
+                  TOOLS.names.preparation,
+                ),
             })),
             'k-add',
             'g-had',

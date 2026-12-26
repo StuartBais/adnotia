@@ -226,7 +226,6 @@ export async function startBench(options: StartOptions): Promise<Started> {
         store: candidate,
         container,
         now,
-        keepsNothing: !keeps,
         safe,
         ...(place ? { place } : {}),
       });

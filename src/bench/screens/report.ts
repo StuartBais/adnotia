@@ -9,7 +9,7 @@
 import * as report from '../../app/report';
 import { REPORT } from '../../app/report-strings';
 import type { AppDomains, LogPage } from '../../app/state';
-import { LOG } from '../../app/strings';
+import { LOG } from '../../app/log-words';
 import { writtenDays } from '../../app/medication';
 import { library } from '../../modules/medication/library';
 import { TITLE, type Built } from '../frame';

@@ -18,7 +18,8 @@ import { longDate, shortDate } from './format';
 import { QUESTION_DRAFT, dayOf, writtenDays } from './medication';
 import { REPORT } from './report-strings';
 import type { AppDomains, LogCover } from './state';
-import { LOG, T } from './strings';
+import { LOG } from './log-words';
+import { T } from './strings';
 
 /** Fewer days than this and "Before you go" has nothing to say, so it is not there. */
 const NOTES_FROM = 7;

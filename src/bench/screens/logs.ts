@@ -11,11 +11,13 @@ import {
   type BookPage,
   type KitPage,
 } from '../../app/state';
-import { LOG, TOOLS } from '../../app/strings';
+import { LOG } from '../../app/log-words';
+import { TOOLS } from '../../app/strings';
 import { PREP } from '../../app/tool-words';
 import type { IsoDate } from '../../kernel/dates';
 import type { Built } from '../frame';
 import { h } from '../ui';
+import { aboutScreen } from './about';
 import { dayKit, type LogDeps } from './daykit';
 import { keepBook, type KeepSheet } from './keep';
 import { learnBook } from './learn';
@@ -120,12 +122,13 @@ export function logBooks(deps: LogDeps): LogBooks {
 
   return {
     pageKey(page) {
-      if (isLearnPage(page)) return null;
+      if (isLearnPage(page) || page.kind === 'about') return null;
       if (isKitPage(page)) return kitKey(page);
       if (isKeepPage(page)) return keep.pageKey(page);
       return isSleepPage(page) ? sleep.pageKey(page) : medication.pageKey(page);
     },
     page(page) {
+      if (page.kind === 'about') return aboutScreen(deps);
       if (isLearnPage(page)) return learn.page(page);
       if (isKitPage(page)) return kitPage(page);
       if (isKeepPage(page)) return keep.page(page);

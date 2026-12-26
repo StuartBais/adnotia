@@ -6,7 +6,7 @@
 // The page is one list, each row a setting with its own switch, which is what SPEC 3
 // counts once however many rows it has.
 
-import { SETTINGS } from '../../app/strings';
+import { SETTINGS } from '../../app/log-words';
 import { h, segmented, type SegmentOption } from '../ui';
 import type { AppSettings } from '../../app/state';
 

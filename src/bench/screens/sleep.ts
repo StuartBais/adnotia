@@ -5,7 +5,7 @@
 import * as sleep from '../../app/sleep';
 import type { SleepPage } from '../../app/state';
 import { homeSwitch, homeWords } from '../../app/kit';
-import { LOG, SLEEP } from '../../app/strings';
+import { LOG, SLEEP } from '../../app/log-words';
 import { has } from '../../app/tools';
 import type { IsoDate } from '../../kernel/dates';
 import { library } from '../../modules/sleep/library';

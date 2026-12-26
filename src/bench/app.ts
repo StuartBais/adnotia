@@ -75,12 +75,10 @@
 //   the page, go         hidden and shown, and moving between places
 
 import { NOT_LOADED } from './words';
-import { loadScenario } from './scenario';
 import type { DomainsState, KernelStore } from '../kernel/store';
 import * as act from '../app/actions';
 import { clockFacts, clockTurns, oneThing, settleClock } from '../app/clocks';
 import { has, keep, kept, remove, type Need } from '../app/tools';
-import type { ScenarioId } from './example';
 import {
   capsuleLook,
   capsuleMode,
@@ -135,7 +133,7 @@ import {
   type DockProps,
 } from './frame';
 import { lampOf, todayScreen } from './screens/today';
-import { PLACE, aboutScreen, crisisScreen, meScreen, pageName } from './screens/places';
+import { PLACE, crisisScreen, meScreen, pageHeader, pageName } from './screens/places';
 import { aboutTasks, homeScreen, keptScreen, learnScreen, toolsScreen } from './screens/home';
 import type { LogDeps } from './screens/daykit';
 import { listScrollKey, tasksScreen } from './screens/tasks';
@@ -193,8 +191,6 @@ export interface BenchOptions {
    * the comparison harness fixes, so the guard runs out there as on a phone.
    */
   monotonic?: () => number;
-  /** The browser lets nothing be kept: what is done here lasts until the page goes. */
-  keepsNothing?: boolean;
   /**
    * Where this tab was, when it is opening another tab's newer copy in place
    * of its own (boot.ts, ADR-016). It opens there, not where the other tab
@@ -466,8 +462,7 @@ export function mountBench(options: BenchOptions): Bench {
     // Nothing stored at all: an empty day, because this is what the site opens
     // (ADR-056), at Home. The board's day is a button in About this prototype.
     const firstOpen = stored['bench'] === undefined && stored.tasks.length === 0;
-    let state = migrateApp(placed(stored, options.place, t), t);
-    if (firstOpen) state = loadScenario(state, 'empty', t);
+    const state = migrateApp(placed(stored, options.place, t), t);
     const awake = wake(state, t, { boot: true });
     const woken = { ...awake, state: settleClock(awake.state, t) };
     // Home draws none of the day, and one that cannot be read has to be found out
@@ -1054,6 +1049,7 @@ export function mountBench(options: BenchOptions): Bench {
     settings: () => settingsView(read()),
     onSettings: changeSettings,
     onDeleteAll: deleteAll,
+    onScenario: scenario,
   };
 
   let logsAsked = false;
@@ -1075,13 +1071,15 @@ export function mountBench(options: BenchOptions): Bench {
   /** The page's name, and that it did not come if it did not. */
   const waitingPage = (page: BookPage): Built => ({
     nodes: [
-      h(
-        'header',
-        { class: 'hdr' },
-        backPill(placeName(1), back),
-        h('span', { class: 'grow' }),
-        meButton(openMe),
-      ),
+      placeName(1) === T.me
+        ? pageHeader(T.me, { onBack: back, onMe: openMe })
+        : h(
+            'header',
+            { class: 'hdr' },
+            backPill(placeName(1), back),
+            h('span', { class: 'grow' }),
+            meButton(openMe),
+          ),
       h(
         'div',
         { class: 'body page log', 'data-scroll-key': 'waiting' },
@@ -1793,7 +1791,6 @@ export function mountBench(options: BenchOptions): Bench {
       onMe: openMe,
       onBack: back,
       onPush: push,
-      onScenario: scenario,
       onNotNow: () => {
         safe.notNow();
         render();
@@ -1808,8 +1805,6 @@ export function mountBench(options: BenchOptions): Bench {
           return meScreen(actions, backupLine());
         case 'crisis':
           return crisisScreen(actions);
-        case 'about':
-          return aboutScreen(actions, options.keepsNothing === true);
         case 'kept':
           return keptScreen(placeName(1), () => kept(read()), {
             onBack: back,
@@ -3134,7 +3129,7 @@ export function mountBench(options: BenchOptions): Bench {
   // commit's own render drops a page whose task has gone, and Today drops the
   // rest; two moves back in one task are two traversals the browser may run,
   // merge or drop as it likes.
-  function scenario(id: ScenarioId): void {
+  function scenario(load: (state: AppDomains, now: Date) => AppDomains): void {
     together(() => {
       dropSheet();
       dropPageEdits();
@@ -3142,7 +3137,7 @@ export function mountBench(options: BenchOptions): Bench {
       focusOpen = false;
       moves.endAll();
       moves.quietly(() => {
-        commit(loadScenario(read(), id, now()));
+        commit(load(read(), now()));
         ticked.clear();
         go({ ...HOME });
       });

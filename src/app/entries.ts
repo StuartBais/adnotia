@@ -4,10 +4,7 @@
 
 import type { IsoDate } from '../kernel/dates';
 import type { DayLog } from '../kernel/store/domains';
-import type { Changed } from './actions';
 import type { AppDomains } from './state';
-import { LOG } from './strings';
-import { KIT } from './tool-words';
 
 /** Which list each keeps in its day: the first build's own names. */
 const LIST = {
@@ -51,7 +48,7 @@ export const allEntries = <E extends Entry>(
       })),
     );
 
-function withEntries(
+export function withEntries(
   state: AppDomains,
   tool: EntryTool,
   date: IsoDate,
@@ -93,33 +90,3 @@ export const dropEntry = (
     date,
     entriesOn(state, tool, date).filter((entry) => entry.id !== id),
   );
-
-/** One entry taken away, with six seconds to put it back where it was. */
-export function removeEntry(
-  state: AppDomains,
-  tool: EntryTool,
-  date: IsoDate,
-  id: string,
-  what: string,
-): Changed {
-  const before = entriesOn(state, tool, date);
-  const at = before.findIndex((entry) => entry.id === id);
-  const gone = before[at];
-  if (gone === undefined) return { state };
-  const made = state[tool]?.days?.[date]?.['createdAt'];
-  return {
-    state: dropEntry(state, tool, date, id),
-    announce: `${KIT.removed}.`,
-    undo: {
-      lines: { line1: KIT.removed, line2: what },
-      name: LOG.undo(KIT.removeWhat(what)),
-      inverse(now) {
-        const held = [...entriesOn(now, tool, date)];
-        if (held.some((entry) => entry.id === id)) return now;
-        held.splice(at, 0, gone);
-        return withEntries(now, tool, date, held, typeof made === 'string' ? made : undefined);
-      },
-      about: [],
-    },
-  };
-}

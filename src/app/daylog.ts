@@ -6,7 +6,7 @@ import { hoursBetween, sortIsoDates, compareIsoDates, type IsoDate } from '../ke
 import type { DayLog } from '../kernel/store/domains';
 import type { Changed, Undo } from './actions';
 import type { AppDomains } from './state';
-import { LOG } from './strings';
+import { LOG } from './log-words';
 
 /** A day: whatever its tool asks about, and when it was begun. */
 export interface DayRecord {

@@ -12,7 +12,7 @@ import {
   stopClock,
   type Stretch,
 } from '../../src/app/clocks';
-import { allEntries, entriesOn, removeEntry } from '../../src/app/entries';
+import { allEntries, entriesOn } from '../../src/app/entries';
 import * as kit from '../../src/app/kit';
 import { start as startTask, type Changed } from '../../src/app/actions';
 import { migrateApp, type AppDomains } from '../../src/app/state';
@@ -116,11 +116,11 @@ describe('what is written down by the day', () => {
     let { state } = moved();
     state = kit.noteMovement(state, { kind: 'run', minutes: 5 }, 'x', later(1)).state;
     const [first] = entriesOn(state, 'exercise', DAY);
-    const less = removeEntry(state, 'exercise', DAY, first!.id, 'A walk');
+    const less = kit.removeEntry(state, 'exercise', DAY, first!.id, 'A walk');
     expect(entriesOn(less.state, 'exercise', DAY)).toHaveLength(1);
     expect(undone(less)).toEqual(state);
     const only = moved().state;
-    const none = removeEntry(
+    const none = kit.removeEntry(
       only,
       'exercise',
       DAY,
