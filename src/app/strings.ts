@@ -509,12 +509,12 @@ export const CLOCK = {
 export const FAMILY_NAMES = {
   newChild: 'Add a child',
   notes: 'What we have noticed',
-  sheet: 'For the appointment',
+  sheet: 'Your notes on one sheet',
   routines: 'Routines',
   schedule: 'Print the schedule',
   pair: 'First and then',
   chart: 'Star chart',
-  before: 'Before a form',
+  before: 'Asking for an assessment',
   about: 'About these tools',
 } as const;
 

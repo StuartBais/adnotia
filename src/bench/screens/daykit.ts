@@ -40,6 +40,8 @@ export interface LogDeps {
   root: () => string | undefined;
   /** What the back pill goes to, by name: the page underneath, or the tab. */
   from: () => string;
+  /** The pages open one on another over the tab. The last is the one in view. */
+  pages: () => readonly Page[];
   /** Bars step once a minute, under Reduce Motion. */
   byMinute: () => boolean;
   onPush: (page: Page) => void;

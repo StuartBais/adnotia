@@ -1100,6 +1100,7 @@ export function mountBench(options: BenchOptions): Bench {
     onBack: back,
     root: () => (nav.stack.length <= 1 ? PLACE[nav.tab] : undefined),
     from: () => placeName(1),
+    pages: () => nav.stack,
     byMinute: () => motion(read()) === 'reduced',
     onPush: push,
     onReplace: (page) => go({ ...nav, stack: [...nav.stack.slice(0, -1), page] }),

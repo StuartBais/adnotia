@@ -16,17 +16,44 @@ nothing here is printed for a clinician.
 | A child's page, the fold at the foot | Their name and age, or remove them · Remove Sam |
 | A child's page, under What we have noticed | Dated, specific notes about your child, for an appointment |
 | What we have noticed, the fold | What came before, and what helped · Only if there is something to say |
-| For the appointment | Which days · Nothing is written down in these days. · Copied. Paste it into an email, or wherever it needs to go. |
+| The sheet made of the notes, over it on the phone | Your notes about Sam |
+| The same | Which days · Nothing is written down in these days. · Copied. Paste it into an email, or wherever it needs to go. |
 | Routines | Make a routine · No steps yet · Add the first step, and the rest in the order they happen. |
 | A routine, the fold | Its name and when, or delete it |
 | A routine, when it happens | When does it happen? · At a time · After something else · What time? · After what? · After tea (an example) |
 | The printed schedule's row | Print the schedule · On paper, for the fridge or the bedroom door. |
 | First and then | Something to get done, then something they want. |
+| A child of 12 to 17, over First and then and the star chart, in one row | First and then, and the star chart |
 | Star chart | No stars yet. · The reward: Choosing Friday's film · Change the chart · What earns a star, how many, and the reward |
 | Adding a child | A nickname is fine. It labels their tools, and it is on the schedule if you print one. · A nickname and an age band, and nothing else. |
 | Restoring a backup (`keep-words.ts`) | Restoring adds to what is here rather than replacing it. Where the same day's answers or the same task are in both, the backup's are the ones kept. Things added to a day one at a time, such as a note, are kept from both. · With a child here: A child's name, age, first and then, and star chart stay as they are here. |
 | Restoring, when the file opened and could not be read | Something in that backup could not be read. Nothing has changed. |
 | Settings, Your data (`keep-words.ts`) | What is written about a child is deleted on the child's page, in Family. |
+
+## Names that are plainer
+
+Three pages have new names on the phone. The first build keeps its own, and nothing under
+the names has changed.
+
+| Where | It said | It says |
+|---|---|---|
+| Family, To read | Before a form, or instead of one (Before a form, on a back button) | Asking for an assessment |
+| Family, To read | Saying what you noticed | What to say when it goes well |
+| Under What we have noticed | For the appointment | Your notes on one sheet |
+
+## What is where, on the parent's pages
+
+No words of these are new. They are said in another place, or left out:
+
+- A child's page has its own rows first, and handing the phone over under them.
+- The page of a child of 12 to 17 has "If they are thirteen or older" among its rows. It is
+  the same page as under Asking for an assessment.
+- First and then shows the pair once, and the two fields are under "Change it".
+- A note's Save is under "When did it happen?", above what came before and what helped.
+- A routine with steps has "Print the schedule" on its own page as well.
+- At the star chart's goal it says how many stars there are, as "10 stars", and no longer
+  "10 of 10 so far." "Start again at zero" is the main button there. It asks first, as
+  before, and the child's own screen is as it was.
 
 ## Sentences of the first build that were cut short
 
@@ -54,8 +81,9 @@ both builds, and a second reader has not seen the new ones either.
 | The same entry | A tier for a sleep routine, with nothing about sleep | What the two trials of a short sleep programme found, with both references, and that a bedtime routine is one you name Bedtime |
 | If they are thirteen or older | The free self-report scales for adolescents are proprietary · most clinicians use | The self-report scales for adolescents are proprietary · many clinicians use |
 
-"Saying what you noticed" also shows its tier and its reference now, as the other pages
-to read do. Neither is new: both are the entry's.
+"Saying what you noticed", which the phone now calls "What to say when it goes well", also
+shows its tier and its reference now, as the other pages to read do. Neither is new: both
+are the entry's.
 
 In the first build, four mentions of "in this space" and of the adult log and the Library's
 form are taken out of the guidance pages and the notes' entry (answer 78). Nothing was
@@ -65,7 +93,8 @@ added to them.
 
 It follows ADR-052, by deletion only (answers 164 and 165): no "patient", no count of days
 without an entry, no footer about record quality, and "a self-kept log" where it said
-"daily log". It carries no name and no age.
+"daily log". It carries no name and no age: the child's name is over it on the phone, and is
+not on the paper or in the copied text.
 
 ## Still for a person
 
