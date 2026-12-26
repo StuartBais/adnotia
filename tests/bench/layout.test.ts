@@ -68,6 +68,8 @@ function paddingBottom(selector: string): number {
 }
 
 const RING = 4;
+/** An upright phone too short to pin the whole of Focus in. */
+const UPRIGHT = '(min-height: 500px) and (max-height: 739px)';
 
 describe('a focused control stops clear of what covers a scroller’s foot', () => {
   it('on the places, above the dock line with its ring', () => {
@@ -255,11 +257,13 @@ describe('the phone turned sideways (answer 25)', () => {
     expect(declared('.lantern', 'max-height', SHORT)).toContain('var(--content-t)');
   });
 
-  it('Focus’s content scrolls from its top there: the clock is pinned only from 600 pt up', () => {
+  it('Focus’s content scrolls from its top there: the whole of it is pinned only from 740 pt up', () => {
     expect(declared('.fbody', 'overflow-y')).toBe('auto');
-    expect(declared('.fbody', 'overflow', '(min-height: 600px)')).toBe('hidden');
-    expect(declared('.fbody', 'overflow', SHORT)).toBeUndefined();
-    expect(declared('.fbody', 'display', SHORT)).toBeUndefined();
+    expect(declared('.fbody', 'overflow', '(min-height: 740px)')).toBe('hidden');
+    for (const lower of ['(max-height: 739px)', SHORT]) {
+      expect(declared('.fbody', 'overflow', lower)).toBeUndefined();
+      expect(declared('.fbody', 'display', lower)).toBeUndefined();
+    }
   });
 
   it('nothing holds the screen upright or asks for it to be turned', () => {
@@ -309,6 +313,7 @@ describe('under 360 pt wide', () => {
 
 describe('under 600 pt high', () => {
   const SHORT = '(max-height: 599px)';
+  const COMPACT = '(max-height: 739px)';
   // Display Zoom on a small phone: 320 × 568, a 20 pt status bar and no home
   // indicator, with the compact handle every screen under 740 has.
   const ZOOMED: Screen = {
@@ -354,18 +359,20 @@ describe('under 600 pt high', () => {
     // With 8 pt to spare above the drawn edge the content ends on: no fade
     // lies over it (answer 68).
     expect(top + content).toBeLessThanOrEqual(foot - 8);
-    expect(declared('.fbody', 'box-shadow', SHORT)).toBe('0 1px 0 var(--hair-dark)');
+    expect(declared('.fbody', 'box-shadow', COMPACT)).toBe('0 1px 0 var(--hair-dark)');
+    expect(declared('.fbody', 'box-shadow', SHORT)).toBeUndefined();
     expect(declared('.fbody', 'mask-image', SHORT)).toBeUndefined();
   });
 
   it('a long step takes no more room than that, and scrolls in it (answer 27)', () => {
-    const UPRIGHT = '(min-height: 500px) and (max-height: 599px)';
     const top = px('var(--content-t)', ZOOMED);
     const foot = 568 - px(declared('.fbody', 'bottom')!, ZOOMED);
     // The step's most is a share of the content box: the space less its padding.
     const box = foot - top - at('.fbody', 'padding-top') - at('.fbody', 'padding-bottom');
     const most = px(
-      declared('.fbody > .fstep', 'max-height', UPRIGHT)!.replace('100%', `${box}px`),
+      declared('.fbody > .fstep', 'max-height', UPRIGHT)!
+        .replace('100%', `${box}px`)
+        .replace('var(--around)', declared('.fbody', '--around', SHORT)!),
     );
     const around =
       at('.fbody', 'padding-top') +
@@ -387,8 +394,46 @@ describe('under 600 pt high', () => {
   });
 });
 
+describe('from 600 to 739 pt high, as a phone’s browser leaves it', () => {
+  const COMPACT = '(max-height: 739px)';
+  const handle = { '--handle': declared(':root', '--handle', COMPACT)! };
+  const at = (selector: string, property: string) => px(declared(selector, property, COMPACT)!);
+  const line = 50; // the step at 44/50
+
+  it.each([
+    // An iPhone in Safari, one with a home button, and a small Android phone.
+    { top: 47, bottom: 34, height: 664, tokens: handle },
+    { top: 20, bottom: 0, height: 667, tokens: handle },
+    { top: 47, bottom: 34, height: 640, tokens: handle },
+  ])('Focus shows a two-line step whole, with a note on the task, at $height', (screen) => {
+    const top = px('var(--content-t)', screen);
+    const foot = screen.height - px(declared('.fbody', 'bottom')!, screen);
+    const box = foot - top - at('.fbody', 'padding-top') - at('.fbody', 'padding-bottom');
+    const most = px(
+      declared('.fbody > .fstep', 'max-height', UPRIGHT)!
+        .replace('100%', `${box}px`)
+        .replace('var(--around)', `(${declared('.fbody', '--around', COMPACT)!})`),
+      screen,
+    );
+    expect(most).toBeGreaterThanOrEqual(2 * line);
+    // The bar and the minutes are above the drawn edge, whatever the step's length.
+    const around =
+      at('.fbody', 'padding-top') +
+      20 +
+      (at('.fdone', 'margin-top') + 24) +
+      at('.fstep', 'margin-top') +
+      (at('.fafter', 'margin-top') + 22) +
+      (at('.fbody > .bar', 'margin-top') + 12) +
+      (at('.frow', 'margin-top') + 50);
+    expect(top + around + most).toBeLessThanOrEqual(foot);
+    // The note comes after them, so it takes nothing from the step.
+    expect(declared('.fbody', 'overflow', COMPACT)).toBeUndefined();
+    expect(declared('.fbody > .note', 'display', COMPACT)).toBeUndefined();
+  });
+});
+
 describe('Focus’s next step, too long for its line (answer 27)', () => {
-  const PINNED = '(min-height: 600px)';
+  const PINNED = '(min-height: 740px)';
 
   it('is kept to two lines, so only the step gives way above the pinned clock', () => {
     // Where the clock is pinned nothing scrolls but the step, and everything
@@ -402,5 +447,122 @@ describe('Focus’s next step, too long for its line (answer 27)', () => {
     expect(declared('.fafter', 'overflow')).toBe('hidden');
     // One line still stands at its drawn height, 366–388.
     expect(declared('.fafter', 'min-height')).toBe('22px');
+  });
+});
+
+describe('the unlit lantern, with a long title on it', () => {
+  const SHORTEST = '(max-height: 599px)';
+
+  it('scrolls between the header and the drawer, at every size', () => {
+    expect(declared('.idle', 'overflow-y')).toBe('auto');
+    expect(declared('.idle', 'bottom')).toBe('var(--fold-b)');
+    expect(declared('.idle > *', 'flex')).toBe('none');
+    // What is last in it comes to rest over the disc, which stands 14 above the drawer.
+    const foot = declared('.idle', 'padding')!.replace(/^8px 24px /, '');
+    expect(px(foot)).toBeGreaterThanOrEqual(px('var(--dock-b)') - px('var(--fold-b)') + 64 + RING);
+  });
+
+  it('keeps what starting would stop clear of the disc, on a very short screen', () => {
+    // The disc is 64 wide in the page's own 24, and 8 is between them.
+    const clear = declared('.app:not([data-large]) .idle .ends', 'margin-right', SHORTEST)!;
+    expect(px(clear)).toBe(64 + 8);
+  });
+
+  it('with nothing planned, stands on its foot and never rises past the header', () => {
+    expect(declared('.planned', 'top')).toBe('var(--content-t)');
+    expect(declared('.planned', 'bottom')).toBe('var(--lit-b)');
+    expect(declared('.planned h1', 'margin-top')).toBe('auto');
+  });
+});
+
+describe('a sheet that has grown to the top', () => {
+  it('stands over the clear button that is Me, so Done is Done', () => {
+    expect(Number(declared('.c-panel', 'z-index'))).toBeGreaterThan(0);
+    expect(declared('.c-me', 'z-index')).toBeUndefined();
+  });
+
+  it('on its side, lets its button come after the field and not over it', () => {
+    const SIDE = '(max-height: 420px)';
+    expect(declared('.ts-take .ts-scroll > .pill:last-child', 'position')).toBe('sticky');
+    expect(declared('.ts-take .ts-scroll > .pill:last-child', 'position', SIDE)).toBe('static');
+  });
+
+  it('shows what was just written a whole line at a time', () => {
+    // One with no room wraps into a column beside, which is out of sight.
+    expect(declared('.c-wrote', 'flex-flow')).toBe('column wrap');
+    expect(declared('.c-wrote', 'overflow')).toBe('hidden');
+    expect(declared('.c-wrote li', 'width')).toBe('100%');
+    expect(declared('.c-wrote li', 'flex')).toBe('none');
+  });
+});
+
+describe('a notice outside Tasks', () => {
+  it('has its room kept at a page’s foot, so nothing moves when it goes', () => {
+    expect(declared('.app[data-bare] .body', 'padding-bottom')).toContain('var(--said-room)');
+    expect(
+      declared('.app[data-bare]:has(.dock > :not([hidden])) .body', 'padding-bottom'),
+    ).toContain('var(--said-room)');
+    // Nothing gives another figure for while it shows.
+    for (const { selector, body } of sheet)
+      if (selector.includes("[data-drawer='folded']") && selector.endsWith(' .body'))
+        expect(body, selector).not.toContain('padding');
+  });
+
+  it('gives the answer the whole width at large text, with Undo over it', () => {
+    expect(declared('.app[data-large] .said', 'flex-wrap')).toBe('wrap');
+    expect(declared('.app[data-large] .said .sw > .s2', 'flex')).toBe('1 0 100%');
+    // Over what is running too it has two lines, and the bar gives way for them.
+    const over = '.app[data-large]:has(.dock > :not([hidden])) .said .sw > .s2';
+    expect(declared(over, '-webkit-line-clamp')).toBe('2');
+    expect(px(declared('.app[data-large][data-bare]', '--said-room')!)).toBeGreaterThanOrEqual(
+      10 + 44 + 2 * 22 + 10,
+    );
+  });
+});
+
+describe('a word longer than its line', () => {
+  it('breaks where the line ends, wherever a task is named', () => {
+    for (const name of [
+      '.t-idle',
+      '.t-step',
+      '.t-step-focus',
+      '.rrow .rt',
+      '.trow .ti',
+      '.rail .s',
+    ])
+      expect(declared(name, 'overflow-wrap'), name).toBe('anywhere');
+  });
+
+  it('a tool’s card takes the width its longest name needs, or the whole row', () => {
+    // "Mindfulness" at 15/20 is 85 wide, beside a 20 glyph, a 10 gap and 28 of padding.
+    const least = /minmax\(min\(100%, (calc\(.*\))\), 1fr\)/.exec(
+      declared('.toolcards', 'grid-template-columns')!.replace(/\s+/g, ' ').replace('( ', '('),
+    )![1]!;
+    expect(px(least)).toBeGreaterThanOrEqual(85 + 20 + 10 + 28);
+    // Two of them still stand side by side on a 360 pt screen.
+    expect(2 * px(least) + 8).toBeLessThanOrEqual(360 - 48);
+  });
+});
+
+describe('at large text', () => {
+  it('a task’s page and a long date take a second line and not the page’s edge', () => {
+    expect(declared('.app[data-large] .page .timerow', 'flex-wrap')).toBe('wrap');
+    expect(declared('.app[data-large] .page .when', 'flex-wrap')).toBe('wrap');
+    expect(declared('.app[data-large] .page .tmeta', 'white-space')).toBe('normal');
+    expect(declared('.app[data-large] .vpill', 'max-width')).toBe('100%');
+    expect(declared('.app[data-large] .vpill > span', 'white-space')).toBe('normal');
+  });
+
+  it('what runs is named on a line of its own, under its time', () => {
+    expect(declared('.app[data-large] .clockline .cl-name', 'flex')).toBe('1 0 100%');
+  });
+});
+
+describe('white places', () => {
+  it('a heading over what was written stays black, as every heading there is', () => {
+    const muted = sheet.find(
+      ({ selector, body }) => selector.includes('.log .soft') && body.includes('var(--muted)'),
+    )!;
+    expect(muted.selector).toContain('.log .soft:not(.sofar)');
   });
 });

@@ -335,6 +335,15 @@ svg.i28 {
 .fstep {
   --pt: var(--pt-big);
 }
+/* A web address somebody pasted in breaks where the line ends, and is not sliced there. */
+.t-step-focus,
+.t-step,
+.t-idle,
+.rrow .rt,
+.trow .ti,
+.rail .s {
+  overflow-wrap: anywhere;
+}
 .hpill,
 .me,
 .hdr > .date {
@@ -796,14 +805,24 @@ svg.i28 {
 
 /* ═════════════ The unlit lantern (5.7) and nothing planned (5.7b) ═════════════ */
 
+/* It runs from the header's foot to the drawer and scrolls in that room, so a long title
+   never puts Start out of reach: what is last in it comes to rest over the disc. */
 .idle {
   position: absolute;
-  left: 24px;
-  right: 24px;
-  top: var(--content-t);
+  left: 0;
+  right: 0;
+  top: calc(var(--content-t) - 8px);
+  bottom: var(--fold-b);
+  padding: 8px 24px calc(var(--cap) + 22px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 8px 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+}
+.idle > * {
+  flex: none;
 }
 .idle-status {
   height: calc(22 * var(--pt));
@@ -867,16 +886,20 @@ svg.i28 {
   padding: 0;
 }
 
+/* It stands on its foot, as the lantern does, and starts under the header where it is
+   taller than the room between them. */
 .planned {
   position: absolute;
   left: 24px;
   right: 24px;
+  top: var(--content-t);
   bottom: var(--lit-b);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
 }
 .planned h1 {
+  margin-top: auto;
   color: var(--white);
   text-wrap: balance;
 }
@@ -932,6 +955,13 @@ button.clockline {
 }
 .overlit .ends {
   margin-top: 2px;
+}
+/* On a very short screen the disc stands beside this line, which stops 8 short of it.
+   Larger text needs the whole width, and scrolls clear. */
+@media (max-height: 599px) {
+  .app:not([data-large]) .idle .ends {
+    margin-right: 72px;
+  }
 }
 
 /* What was written down, with nothing on today: the first three, then See all. */
@@ -1621,9 +1651,10 @@ button.clockline {
    32/38 (`small`, set by fitStep in focus.ts), and if it is still too long
    for its space it scrolls there, under a drawn edge (`long`), with the bar,
    the minutes, "+5 min", the note line and the dock line fixed below it.
-   Under 600 pt high, and sideways, there is no space to pin them in: there
-   the whole content scrolls from its top, as before (answer 25). */
-@media (min-height: 600px) {
+   Under 740 pt high there is no space to pin the note in as well: there the
+   whole content scrolls, and the step has a most (below). Sideways it
+   scrolls from its top with nothing pinned, as before (answer 25). */
+@media (min-height: 740px) {
   .fbody {
     display: flex;
     flex-direction: column;
@@ -1651,28 +1682,41 @@ button.clockline {
 }
 /* Compact heights: the dock line sits higher, so the lamp's gap and the gaps
    between the parts close up, and a two-line step still clears the dock line
-   on a 667 pt screen. Undrawn: a proposal, as the compact handle is (SPEC 3). */
+   on a 640 pt screen. Undrawn: a proposal, as the compact handle is (SPEC 3).
+   The step takes no more than what the bar, the minutes and "+5 min" leave it,
+   and the note comes after them: pinned with them, it took its line and the gap
+   over it out of the step, and a second line was sliced across the middle. */
 @media (max-height: 739px) {
   .fbody {
+    --around: calc(56px + 116 * var(--pt));
     padding-top: 12px;
+    padding-bottom: 8px;
+    box-shadow: 0 1px 0 var(--hair-dark);
   }
   .fdone {
-    margin-top: 16px;
+    margin-top: 12px;
   }
   .fstep {
-    margin-top: 14px;
+    margin-top: 8px;
   }
   .fafter {
-    margin-top: 10px;
+    margin-top: 8px;
   }
   .fbody > .bar {
-    margin-top: 22px;
+    margin-top: 16px;
   }
   .frow {
-    margin-top: 14px;
+    margin-top: 8px;
   }
   .fbody > .note {
-    margin-top: 16px;
+    margin-top: 8px;
+  }
+}
+/* Where there is not a line's room left under the minutes, the note starts below the
+   drawn edge and scrolls up whole, so the edge never runs through its words. */
+@media (max-height: 659px) {
+  .fbody > .note {
+    margin-top: 20px;
   }
 }
 /* Very short screens, under 600 pt high: the step at Today's 40/46 and the
@@ -1681,9 +1725,9 @@ button.clockline {
    the content ends there on a drawn edge: no fade lies over it (answer 68). */
 @media (max-height: 599px) {
   .fbody {
+    --around: 164px;
     padding-top: 4px;
     padding-bottom: 24px;
-    box-shadow: 0 1px 0 var(--hair-dark);
   }
   .fdone {
     margin-top: 10px;
@@ -1704,21 +1748,21 @@ button.clockline {
     margin-top: 10px;
   }
 }
-/* A short upright screen, 500 to 599 pt high (568 is the one checked): the
-   clock stays pinned here too (answer 27). The content still scrolls as a
-   whole, so the note can come up from under the dock line, but a long step
-   takes no more than the room that leaves the bar, the minutes and "+5 min"
-   whole above the dock line at rest, and scrolls there under its drawn edge.
-   What stands around the step is 164: 66 above it (the context line, the
-   done row and the gaps) and 114 below (the next step, the bar and the
-   minutes row), less 16 of the foot's padding, which leaves the minutes the
-   8 above the drawn edge that a two-line step leaves them. Sideways is lower
-   than 500 and keeps scrolling from its top with nothing pinned (answer 25).
+/* A short upright screen, 500 to 739 pt high: the clock stays pinned here too
+   (answer 27). The content still scrolls as a whole, so the note can come up
+   from under the dock line, but a long step takes no more than the room that
+   leaves the bar, the minutes and "+5 min" whole above the dock line at rest,
+   and scrolls there under its drawn edge. What stands around the step is
+   `--around`. At 568 it is 164: 66 above it (the context line, the done row and
+   the gaps) and 114 below (the next step, the bar and the minutes row), less 16
+   of the foot's padding, which leaves the minutes the 8 above the drawn edge
+   that a two-line step leaves them. Sideways is lower than 500 and keeps
+   scrolling from its top with nothing pinned (answer 25).
    The step's scrolling is let through at its ends, so a drag that starts on
    it still brings the note up. */
-@media (min-height: 500px) and (max-height: 599px) {
+@media (min-height: 500px) and (max-height: 739px) {
   .fbody > .fstep {
-    max-height: calc(100% - 164px);
+    max-height: calc(100% - var(--around));
     min-height: calc(38 * var(--pt));
     overflow-x: hidden;
     overflow-y: auto;
@@ -3724,6 +3768,7 @@ button.clockline {
 }
 .c-panel {
   position: absolute;
+  z-index: 1; /* over the clear Me, so a tall sheet's Done is Done */
   left: 0;
   right: 0;
   bottom: 0;
@@ -3819,17 +3864,22 @@ button.clockline {
   content: attr(data-text) ' ';
   visibility: hidden;
 }
-/* What was just written, the newest first: it gives way where the screen is short. */
+/* What was just written, the newest first: it gives way where the screen is short, a
+   whole line at a time. One with no room wraps into a column that is out of sight. */
 .c-wrote {
   flex: 0 1 auto;
+  display: flex;
+  flex-flow: column wrap;
   min-height: 44px;
   margin-top: 6px;
-  overflow-y: auto;
+  overflow: hidden;
 }
 .c-wrote:empty {
   display: none;
 }
 .c-wrote li {
+  flex: none;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4197,7 +4247,7 @@ button.clockline {
 .app:not([data-travel]) .capsule.lift:active {
   background: var(--ash-8);
 }
-.app:not([data-travel]) :is(.hrow, a.dial):active {
+.app:not([data-travel]) a.dial:active {
   background: var(--ash-15);
 }
 .app:not([data-travel])[data-places='white'][data-ground='place']
@@ -4320,9 +4370,16 @@ button.clockline {
 .app[data-bare][data-drawer='lip'] .drawer {
   visibility: hidden;
 }
+/* A notice is `--said` high at least, and a page keeps the room for one at its foot
+   whether there is one or not. Given back as it went, that foot dropped by as much, and
+   another button came under the finger. */
+.app[data-bare] {
+  --said: calc(28px + 40 * var(--pt));
+  --said-room: var(--said);
+}
 .app[data-bare] .body {
   bottom: var(--hair-b);
-  padding-bottom: 32px;
+  padding-bottom: calc(var(--said-room) + 32px);
 }
 /* One edge, where the tabs begin, and no empty band over them. With something
    running, the edge is over that instead. */
@@ -4332,7 +4389,7 @@ button.clockline {
   box-shadow: none;
 }
 .app[data-bare]:has(.dock > :not([hidden])) .body {
-  padding-bottom: calc(var(--cap) + 40px);
+  padding-bottom: calc(var(--said-room) + var(--cap) + 50px);
 }
 .app[data-bare]:has(.dock > :not([hidden])) .fade {
   height: calc(var(--hair-b) + var(--cap) + 20px);
@@ -4365,7 +4422,6 @@ button.clockline {
 
 /* What was just done, with Undo: a card over the tabs. Nothing here can be pulled. */
 .app[data-bare][data-drawer='folded'] {
-  --said: calc(28px + 40 * var(--pt));
   /* What is running stands over it, for as long as it is there. */
   --dock-b: calc(var(--hair-b) + var(--said) + 18px);
 }
@@ -4420,12 +4476,6 @@ button.clockline {
 }
 .app[data-bare][data-drawer='folded']:has(.dock > :not([hidden])) .fade {
   height: calc(var(--dock-b) + var(--cap) + 12px);
-}
-.app[data-bare][data-drawer='folded'] .body {
-  padding-bottom: calc(var(--said) + 32px);
-}
-.app[data-bare][data-drawer='folded']:has(.dock > :not([hidden])) .body {
-  padding-bottom: calc(var(--said) + var(--cap) + 50px);
 }
 .app[data-bare] .dock > .capsule {
   width: 100%;
@@ -4508,8 +4558,9 @@ button.clockline {
 .home .soft {
   color: var(--ash);
 }
+/* Two across where the longest word in a name fits beside its glyph, and one where not. */
 .toolcards {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(62px + 88 * var(--pt))), 1fr));
 }
 /* The tools are one size and one colour: nothing says which was used, or when. */
 .toolcard {
@@ -5194,6 +5245,15 @@ button.clockline {
     inset 0 0 0 1px var(--hair-light),
     0 0 0 14px var(--stone);
 }
+/* On its side a phone has no room for both over the keys: it comes after what is typed. */
+@media (max-height: 420px) {
+  .ts-take .ts-scroll {
+    scroll-padding-bottom: 8px;
+  }
+  .ts-take .ts-scroll > .pill:last-child {
+    position: static;
+  }
+}
 .ts-line[hidden] {
   display: none;
 }
@@ -5234,7 +5294,7 @@ button.clockline {
 .app[data-places='white'][data-ground='place']
   .screen
   :is(
-    .log .soft,
+    .log .soft:not(.sofar),
     .log .lrow .rowbtn > svg,
     .log .lrow .rt small,
     .hint13,
@@ -5337,7 +5397,7 @@ button.clockline {
 .app[data-large] .handle.folded .h-more .h-more-words {
   display: none;
 }
-/* The lantern and what stands unlit scroll in the room there is. */
+/* The lantern scrolls in the room there is. */
 .app[data-large]:not([data-sheet]) .lantern {
   left: 20px;
   right: 20px;
@@ -5354,12 +5414,6 @@ button.clockline {
   width: max-content;
   margin: 12px 0 0;
 }
-.app[data-large] .idle {
-  bottom: var(--fold-b);
-  padding-bottom: calc(var(--cap) + 22px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
 .app[data-large] .idle .pill.start {
   width: auto;
   padding: 0 22px 0 18px;
@@ -5371,6 +5425,21 @@ button.clockline {
 .app[data-large] .idle-status {
   height: auto;
   white-space: normal;
+}
+/* A task's own page: what stands on one line takes the lines it needs. */
+.app[data-large] .page .tmeta {
+  position: relative; /* what is only spoken in it widened the page */
+  white-space: normal;
+}
+.app[data-large] .page .timerow,
+.app[data-large] .page .when {
+  flex-wrap: wrap;
+  height: auto;
+  white-space: normal;
+}
+.app[data-large] .page .when {
+  min-height: 44px;
+  padding-block: 6px;
 }
 /* Focus: the gaps close, as they do on a compact height. */
 .app[data-large] .fbody {
@@ -5406,14 +5475,70 @@ button.clockline {
   overflow: visible;
 }
 @media (max-height: 739px) {
-  .app[data-large] .fbody {
-    overflow-y: auto;
-  }
   .app[data-large] .fbody > .fstep {
     flex: none;
     max-height: none;
     overflow: visible;
   }
+}
+/* A notice: Undo stands beside "Saved", and the answer takes the whole width under
+   them, on as many lines as it needs up to three. What is running gives way for two. */
+.app[data-large] .said {
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 0;
+}
+.app[data-large] .said .sw {
+  display: contents;
+}
+.app[data-large] .said .s1 {
+  flex: 1;
+}
+.app[data-large] .said .sw > .s2 {
+  order: 1;
+  flex: 1 0 100%;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.app[data-large][data-bare] {
+  --said-room: calc(64px + 44 * var(--pt));
+}
+.app[data-large][data-bare]:has(.dock > :not([hidden])) {
+  --said: var(--said-room);
+}
+.app[data-large]:has(.dock > :not([hidden])) .said .sw > .s2 {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* What runs, in Tasks: its time stays beside Now, and its name goes under them. */
+.app[data-large] :is(button.clockline, .cl-shown) {
+  flex-wrap: wrap;
+  margin: 0;
+}
+.app[data-large] .clockline .sep {
+  display: none;
+}
+.app[data-large] .clockline .cl-name {
+  order: 1;
+  flex: 1 0 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* A long date takes a second line and not the page's edge. */
+.app[data-large] .vpill {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.app[data-large] .vpill > span {
+  padding-block: 6px;
+  white-space: normal;
+  text-align: center;
 }
 /* The Next line: its chevron stays, its words go. */
 .app[data-large] .handle .h-l2 {
@@ -5491,5 +5616,11 @@ button.clockline {
 @media (max-height: 599px) {
   .app[data-larger] .c-help {
     display: none;
+  }
+  /* As over what was written down, so the button under it stands clear of the disc. */
+  .app[data-large] .planned h1 {
+    font-size: calc(22 * var(--pt));
+    line-height: calc(28 * var(--pt));
+    letter-spacing: -0.01em;
   }
 }
