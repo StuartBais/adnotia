@@ -912,7 +912,7 @@ svg.i28 {
   margin-top: 18px;
 }
 
-/* The Focus timer or a practice, on the day's page: "Now  Make tea · 8 min left". */
+/* The Focus timer, a practice or a routine, on the day's page: "Now  Make tea · 8 min left". */
 .clockline,
 .cl-shown {
   display: flex;

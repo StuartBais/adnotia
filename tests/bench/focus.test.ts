@@ -173,7 +173,7 @@ describe('Full screen on a paused task while a timer runs', () => {
         },
       },
     }));
-  const ENDS = 'Starting this stops the timer on Make tea.';
+  const ENDS = 'Resuming this stops the timer on Make tea.';
 
   it('says what Resume would stop, before it is tapped, and once on the page for its hint', async () => {
     const m = await paused();

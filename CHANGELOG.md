@@ -51,8 +51,10 @@ waiting on a person.
   finger down, and every button shows that it was pressed.
 - What you wrote down today comes first in Tasks. A tool taken off Home goes on with what is
   running in it. In Medication, a unit you choose is added to the other days with the same dose.
-  A timer or a routine that you stop part-way says "Stopped". After Undo on a note in Family, the
-  words are back where you typed them.
+  A timer or a routine that you stop part-way says "Stopped". In Family, what helped is asked
+  before Save, so it stays with its own note, and after Undo the words are back where you typed
+  them. A day marked late in an older version keeps its usual time on the days after it. The lines
+  under a field stay in view while you type, and larger text is no longer cut off.
 - A child can be handed the phone in the prototype. On a child's page, "Hand to" their name shows
   them a timer, your lists for them, first and then, and their stars, and nothing else. Everything
   else is locked until your passcode is typed, so it needs one set. Nothing they do is recorded.

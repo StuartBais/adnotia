@@ -113,7 +113,7 @@ export interface DockProps {
     mode: 'button' | 'picture';
     onOpen: () => void;
   };
-  /** The Focus timer or a practice, in the capsule's slot (ADR-058). */
+  /** The Focus timer, a practice or a routine, in the capsule's slot (ADR-058). */
   clock?: ClockPillProps;
   /** Capture sits on light: the half drawer under it, or a white place. */
   captureOnLight: boolean;

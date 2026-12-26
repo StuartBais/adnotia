@@ -2243,7 +2243,7 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** What Resume would stop, where a clock runs beside a paused task. */
   const resumeEnds = (view: PresentView, clock: ClockFacts | undefined): string | undefined =>
-    clock && !clock.over && view.kind === 'paused' ? startEnds(clock.clock) : undefined;
+    clock && !clock.over && view.kind === 'paused' ? startEnds(clock.clock, true) : undefined;
 
   /** Step done, Pause and Resume on the dock line: Today's, and Focus's the same. */
   function presentButtons(

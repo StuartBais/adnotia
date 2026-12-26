@@ -105,8 +105,9 @@ no length. Tasks says what timer is running, and that Start would stop it.
 **A routine can be left.** "Skip" moves to the next step and is recorded nowhere. "Stop
 here" ends it. What was ticked stays ticked until 04:00, with nothing said about the rest.
 With nothing ticked it was not run, so nothing is kept and no page says that it was. One
-that is under way at 04:00 goes on, if it was begun in the last six hours, and a clock left
-on the screen counts on past it.
+that is under way at 04:00 goes on, if it was begun in the last six hours, and counts as run
+on the day it ended. The Focus timer and a practice left on the screen count on past 04:00
+too. A child's routines are as they were.
 
 **An ending is an ending.** A timer, a practice and a routine all finish on one kind of
 page: a title, one line on what was kept, the way back to Home, and a quiet "Again". The
@@ -120,7 +121,10 @@ Start. Directly under the button, and so before it is tapped, the page says that
 makes no sound (ADR-038). From "I can't get started" it opens at five minutes.
 
 **In Family the parent's own work comes first.** A child's page has its four tools, and
-handing over under them. For a child of 12 to 17 it leads with what fits that age.
+handing over under them. For a child of 12 to 17 it leads with what fits that age. A note
+keeps its own words, place and day: Save is under all of them, a place or a day tapped with
+nothing written is let go, and Undo puts the whole note back in the form unless another has
+been begun there.
 
 **Back returns to where the page was left,** at the same place and with the same parts
 open. It is held in memory and not kept. A page opened from more than one place names the

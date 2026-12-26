@@ -48,10 +48,12 @@ A builder can draw the board from this document alone.
 - **Back returns to the same place** in the page, with the same rows open (12). A page opened afresh starts at its top.
 - **New parts.** The plan card (stone on white, ash-20 on charcoal, radius 20). The ending: a page title, "Stopped" where it was stopped before its end, one line, "Back to Home", and a quiet "Again". Chips that fill a box, one line each. A follow-up under the line its chip is on, inset behind a rail. A crisis line with a number: one row to ring, 64 or taller, radius 18, the number at 22/28 at 700 on its right.
 - **Room at the foot of a page.** Outside Tasks a page always keeps the card's room under its last line, 100 at ordinary text, whether or not the card is there, so nothing moves when it goes. The card comes and goes at once on both motion paths.
+- **A clock at 04:00** (5.7, answer 4). With the app open and untouched, the Focus timer and a practice go on counting and say once that their time is up. The rest of the screen, a running task's minutes included, is held until the next touch, as it was.
+- **At larger text** (ADR-062). Undo stands beside "Saved" and the answer has the whole width under them. The running timer's name in Tasks, the lines on a task's own page and a long date take a second line. A long word breaks at the end of its line and is never cut off.
 - **Home's cards** stand in two columns where a name fits in two, and in one where it does not: at 320 wide, and on wider screens at larger text.
 - **The Focus timer's page** has its question, the lengths, Start, the line on sound and what Start would stop, and under those the tasks and what was timed before.
-- **5.4, Full screen.** Over a paused task with a timer or a practice running, what Resume would stop stands under the minutes, as it does on the day's page.
-- **5.5 and 5.7, where there is little room.** On a screen under 600 tall capture lists the last two things saved, not three. The first item of the day scrolls, at every text size, where its words and Start do not fit.
+- **5.4, Full screen.** Over a paused task with a timer or a practice running, what Resume would stop stands under the step, in place of "After this". On a screen under 740 tall the step keeps its lines and scrolls in its own place, and the note comes after the minutes.
+- **5.5 and 5.7, where there is little room.** Capture lists as many of the last three things saved as stand whole over the keyboard, and never part of one. The first item of the day scrolls, at every text size, where its words and Start do not fit.
 
 ---
 
