@@ -328,8 +328,6 @@ export const DRAFT_AFTER = 300;
 
 /** Room between what is raised above the capture sheet and the sheet's top. */
 const RAISED_GAP = 12;
-/** A capsule riding a sheet reaches this far above its top edge: 14, and its own 64. */
-const RIDE_REACH = 78;
 /** A riding capsule clears the header under the sheet by this much, or does not ride. */
 const RIDE_GAP = 8;
 
@@ -523,6 +521,8 @@ export function mountBench(options: BenchOptions): Bench {
   container.classList.add('app');
   container.replaceChildren();
   injectSprite(container);
+  /** 100 of the person's own points tall (fitText). */
+  const textProbe = h('span', { 'data-probe': 'text' });
   const layer = {
     screen: h('div', { class: 'screen' }),
     fade: h('div', { class: 'fade', 'aria-hidden': 'true', hidden: true }),
@@ -558,6 +558,7 @@ export function mountBench(options: BenchOptions): Bench {
       ),
       // The hairline over the tabs, where the half drawer's list ends.
       h('span', { 'data-probe': 'hair' }),
+      textProbe,
     ),
   };
   /** What is here could not be written to storage, and has not been since. */
@@ -752,16 +753,29 @@ export function mountBench(options: BenchOptions): Bench {
 
   /** The half drawer's top at least, below the safe area: y 366 on the board. */
   const HALF_LEAST = 312;
-  /** The half drawer's handle row. */
-  const HALF_HANDLE = 46;
-  /** A section's name (6 above, 18, 4 below) and two 44 pt rows under it. */
-  const HALF_ROWS = 28 + 2 * 44;
   /** How far above capture's disc its lane begins (SPEC 9.7: 582 for a disc at 606). */
   const LANE_MARGIN = 24;
   /** The half drawer's top as last laid out, from the frame's top (layout()). */
   let halfTop: number | undefined;
   /** What the last render took the fit test to say, for layout() to check. */
   let fitted = true;
+  /**
+   * How much larger than its own default the person's phone sets its text: 1
+   * at the default. Read from a probe 100 points tall.
+   */
+  function textScale(): number {
+    const size = textProbe.getBoundingClientRect().height;
+    return size > 0 ? size / 100 : 1;
+  }
+
+  /** The frame's width in the person's own points decides the larger layouts. */
+  function fitText(): void {
+    const width = container.getBoundingClientRect().width;
+    const points = width > 0 ? width / textScale() : 390;
+    container.toggleAttribute('data-large', textScale() > 1 && points < 300);
+    container.toggleAttribute('data-larger', textScale() > 1 && points < 250);
+  }
+
   /** A second render is under way because the fit changed: never a third. */
   let refitting = false;
 
@@ -775,6 +789,8 @@ export function mountBench(options: BenchOptions): Bench {
    * and the half drawer is allowed, as in a test.
    */
   function halfFits(): boolean {
+    fitText();
+    if (container.hasAttribute('data-large')) return false;
     const box = container.getBoundingClientRect();
     if (box.height === 0) return true;
     const hair = layer.probes.querySelector('[data-probe="hair"]');
@@ -783,7 +799,8 @@ export function mountBench(options: BenchOptions): Bench {
     const header = layer.screen.querySelector('.hdr');
     const saTop = header ? header.getBoundingClientRect().top - box.top - 4 : 20;
     const top = halfTop ?? saTop + HALF_LEAST;
-    return foot - (top + HALF_HANDLE) >= HALF_ROWS;
+    const s = textScale();
+    return foot - (top + 24 + 22 * s) >= 10 + 18 * s + 2 * Math.max(44, 22 + 22 * s);
   }
 
   /** Full motion, in a browser that can play it: the animated path (moves.ts). */
@@ -3497,7 +3514,8 @@ export function mountBench(options: BenchOptions): Bench {
       if (node.closest('.setting')) continue;
       line = Math.max(line, node.getBoundingClientRect().bottom);
     }
-    const room = panel.getBoundingClientRect().top - RIDE_REACH >= line + RIDE_GAP;
+    const reach = 36 + 42 * textScale();
+    const room = panel.getBoundingClientRect().top - reach >= line + RIDE_GAP;
     if (room) delete container.dataset['noride'];
     else container.dataset['noride'] = '';
   }
@@ -4310,6 +4328,17 @@ export function mountBench(options: BenchOptions): Bench {
   });
   // A resize can cross the compact height, which changes where the drawer may rest.
   const onResize = () => render();
+  // So can the phone's text size, changed over the app from Control Center.
+  let lastScale = textScale();
+  const onText =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+          if (textScale() === lastScale) return;
+          lastScale = textScale();
+          render();
+        })
+      : undefined;
+  onText?.observe(textProbe);
   // A stored document can read and still have the wrong shape inside, and the
   // first render is where that shows. What was built comes down again, so the
   // throw reaches boot.ts with nothing left listening, and it says so plainly.
@@ -4352,6 +4381,7 @@ export function mountBench(options: BenchOptions): Bench {
   };
 
   function teardown(): void {
+    onText?.disconnect();
     if (!destroyed) books?.flush();
     books?.onPage(undefined);
     destroyed = true;

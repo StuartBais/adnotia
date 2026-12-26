@@ -4,7 +4,8 @@
 .lock .body {
   top: var(--content-t);
   bottom: 0;
-  padding-bottom: calc(var(--sa-bot) + 24px);
+  /* What is under the keyboard can be scrolled to, "Unlock" among it. */
+  padding-bottom: calc(max(var(--kb, 0px), var(--sa-bot)) + 24px);
 }
 .lock .hdr {
   justify-content: flex-start;

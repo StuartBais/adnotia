@@ -353,8 +353,8 @@ Each with a test.
 - **Android.** A manifest for `/bench/` only, kept out of the main app's
   build, and a line in About's tries (54, 153).
 - **Trials for the route.** Root type size from Apple's system-font keyword,
-  with the larger-text layout still owed (148). State: the trial is built; the
-  larger-text layout is not, and is still owed.
+  with the larger-text layout still owed (148). State: both are built, the layout
+  on 26 December 2026 (ADR-062). Neither has been seen on a phone.
 - **After the phone checks, only if seen:** drop the Hide band's drag (14);
   skip the app's slide on a browser-driven back (31); VoiceOver fixes (32);
   stop the page scrolling under a sheet (34); a touch rule on text (35); drop

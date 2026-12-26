@@ -69,8 +69,9 @@ record. Where things stand now, refreshed 26 December 2026:
   settle, `QUESTIONS.md` says what has been built and which pictures have gone,
   and `docs/review/notes-from-the-answers.md` gives the reviewers what the
   answers add. The three faults this page listed as known and not corrected are
-  corrected too (below). Still owed from the list: the larger-text layout in
-  the prototype (148), which decides nothing until a phone has been tried.
+  corrected too (below). The last thing owed from the list, the larger-text layout in
+  the prototype (148), was built on 26 December. It decides nothing until a phone has
+  been tried.
 - Found in doing it, for the owner: on the clinician's sheet the system's
   sans and "four pages" do not both hold on every machine (answers 158 and
   159), so the page count wants taking from a real phone; answers 52 and 72
@@ -137,6 +138,10 @@ record. Where things stand now, refreshed 26 December 2026:
   longer drops what was written since it was made, in both builds. Room was made in what
   the prototype loads first. Looked at in Chromium at two phone sizes; not tried on a phone,
   with a screen reader, or by anybody who looks after a child.
+- The prototype's text and layout follow the phone's own text size, 26 December 2026
+  (ADR-062), up to about twice the ordinary size. Seen only in Chromium with the size set
+  by hand. Five faults were corrected the same day (the note on ADR-047): the one that
+  mattered is that the app now says so when the browser will not save what was entered.
 - Next: the route. It needs the owner to try `/bench/` on the iPhone. The owner has
   said yes to a Capacitor trial for Android (149); it is on a branch of its own and
   builds, and has not been seen running: the only emulator available here cannot run

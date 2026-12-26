@@ -1,6 +1,6 @@
 # Review packet: claims
 
-Generated 2026-12-26 by `node scripts/review-packet.mjs` from the source at commit `fd9888d`. If the source has changed since, regenerate it before reviewing.
+Generated 2026-12-26 by `node scripts/review-packet.mjs` from the source at commit `8e48fb0`. If the source has changed since, regenerate it before reviewing.
 
 **For the second reader.** Each row is one sentence the app shows, quoted
 exactly from the source. Check it against the references listed for its entry,
@@ -68,7 +68,7 @@ Tier: **Established** · audience: adult · references checked against the origi
 | # | Part | Claim, quoted exactly | Checked by | Date | Verdict |
 |---|---|---|---|---|---|
 | 1 | What it is | A daily record of what you take, how the day went, when the medication started and stopped working, and anything you noticed in your body. | | | |
-| 2 | What it is | It turns a fortnight of days into one page you can hand to your prescriber. | | | |
+| 2 | What it is | It turns a fortnight of days into a record you can print and hand to your prescriber. | | | |
 | 3 | What it is | It records what you tell it and nothing else: there is no measurement here, and no scoring. | | | |
 | 4 | What the evidence says | Medication has the strongest evidence base of any treatment for ADHD, across a large number of randomised trials in adults. | | | |
 | 5 | What the evidence says | That evidence is for the treatment, not for this log. | | | |
@@ -104,28 +104,32 @@ Tier: **Promising** · audience: adult · references checked against the origina
 
 Tier: **Established** · audience: adult · references checked against the originals: not yet · reviewed 2026-09, next 2027-09
 
-1. Yang X, Zhang L, Yu J, Wang M (2025). Short-term and long-term effect of non-pharmacotherapy for adults with ADHD: a systematic review and network meta-analysis. *Frontiers in Psychiatry*. doi:10.3389/fpsyt.2025.1516878
-2. Safren SA, et al. (2010). Cognitive behavioral therapy vs relaxation with educational support for medication-treated adults with ADHD and persistent symptoms. *JAMA*. doi:10.1001/jama.2010.1192
-3. Solanto MV, et al. (2010). Efficacy of meta-cognitive therapy for adult ADHD. *American Journal of Psychiatry*. doi:10.1176/appi.ajp.2009.09081123
+1. Ostinelli EG, et al. (2025). Comparative efficacy and acceptability of pharmacological, psychological, and neurostimulatory interventions for ADHD in adults: a systematic review and component network meta-analysis. *Lancet Psychiatry*. doi:10.1016/S2215-0366(24)00360-2
+2. Gosling CJ, et al. (2025). Benefits and harms of ADHD interventions: umbrella review and platform for shared decision making. *BMJ*. doi:10.1136/bmj-2025-085875
+3. Safren SA, et al. (2010). Cognitive behavioral therapy vs relaxation with educational support for medication-treated adults with ADHD and persistent symptoms. *JAMA*. doi:10.1001/jama.2010.1192
+4. Solanto MV, et al. (2010). Efficacy of meta-cognitive therapy for adult ADHD. *American Journal of Psychiatry*. doi:10.1176/appi.ajp.2009.09081123
 
 | # | Part | Claim, quoted exactly | Checked by | Date | Verdict |
 |---|---|---|---|---|---|
 | 1 | What it is | Five small tools, four of them taken from the cognitive-behavioural programmes written for adults with ADHD: a plan for the day, a way of breaking something down so the first step is small enough to start, a note of how long you thought a job would take against how long it did, and if–then prompts that decide in advance what will set something off. | | | |
 | 2 | What it is | The fifth is a timer that runs a stretch on one thing, then a break, then another, and it does not come from those programmes. | | | |
-| 3 | What the evidence says | Cognitive-behavioural therapy adapted for adult ADHD has repeated randomised support, and a 2025 network meta-analysis of 37 trials found it the most effective non-pharmacological approach on core symptoms, in the short term and at follow-up. | | | |
-| 4 | What the evidence says | Planning, task breakdown and time estimation are components of those programmes rather than additions to them. | | | |
-| 5 | What the evidence says | What the trials tested, though, was the programme: a course of sessions with a therapist, over weeks. | | | |
-| 6 | What the evidence says | They did not test four screens in an app. | | | |
-| 7 | What the evidence says | Two of these tools — breaking a task down, and if–then prompts — are named in this project’s own evidence rubric as examples of plausible-but-untested, and they say so on themselves. | | | |
-| 8 | What the evidence says | The estimation tool has the strongest claim of the four, because the correction it offers comes from your own recorded numbers rather than from the app having an opinion. | | | |
-| 9 | What the evidence says | The timer has the weakest claim of the five and is marked as such where it sits: timers of this kind have no trials behind them in adults with ADHD, and the familiar lengths — twenty-five minutes of work, five of break, a longer one after four — are a method somebody published in the nineteen-nineties rather than anything that was measured. | | | |
-| 10 | What the evidence says | They are offered as settings you can change, because that is what they are. | | | |
-| 11 | What the evidence says | What is reasonable about it is the mechanism rather than the numbers: putting time somewhere you can see it, and making starting a smaller decision than finishing. | | | |
-| 12 | What it will not do | It will not make you do any of it. | | | |
-| 13 | What it will not do | Nothing here counts what you finished, keeps a run going, or compares this week with last: there is no score to lose and nothing to be behind on. | | | |
-| 14 | What it will not do | The timer will not interrupt you and cannot — there is no sound and no notification anywhere in this app — so if a stretch ends while you are finally going, nothing stops you, and nothing counts the stretch you did not take. | | | |
-| 15 | What it will not do | It is not a therapy course, and using it is not the same as doing one — if the trials are what you are after, what they tested was a therapist. | | | |
-| 16 | What it will not do | It cannot tell you which things matter, and it will not decide anything for you. | | | |
+| 3 | What the evidence says | Cognitive behavioural therapy written for adults with ADHD has repeated trial support. | | | |
+| 4 | What the evidence says | A 2025 network meta-analysis of 113 trials found it better than placebo on symptoms rated by clinicians at about 12 weeks, and not on people’s own ratings of themselves. | | | |
+| 5 | What the evidence says | At about 52 weeks, from five studies, the benefit was on people’s own ratings only. | | | |
+| 6 | What the evidence says | A 2025 umbrella review put the certainty of its effect on clinicians’ ratings at moderate. | | | |
+| 7 | What the evidence says | Planning, task breakdown and time estimation are components of those programmes rather than additions to them. | | | |
+| 8 | What the evidence says | What the trials tested, though, was the programme: a course of sessions with a therapist, over weeks. | | | |
+| 9 | What the evidence says | They did not test four screens in an app. | | | |
+| 10 | What the evidence says | Two of these tools — breaking a task down, and if–then prompts — are named in this project’s own evidence rubric as examples of plausible-but-untested, and they say so on themselves. | | | |
+| 11 | What the evidence says | The estimation tool has the strongest claim of the four, because the correction it offers comes from your own recorded numbers rather than from the app having an opinion. | | | |
+| 12 | What the evidence says | The timer has the weakest claim of the five and is marked as such where it sits: timers of this kind have no trials behind them in adults with ADHD, and the familiar lengths — twenty-five minutes of work, five of break, a longer one after four — are a method somebody published in the nineteen-nineties rather than anything that was measured. | | | |
+| 13 | What the evidence says | They are offered as settings you can change, because that is what they are. | | | |
+| 14 | What the evidence says | What is reasonable about it is the mechanism rather than the numbers: putting time somewhere you can see it, and making starting a smaller decision than finishing. | | | |
+| 15 | What it will not do | It will not make you do any of it. | | | |
+| 16 | What it will not do | Nothing here counts what you finished, keeps a run going, or compares this week with last: there is no score to lose and nothing to be behind on. | | | |
+| 17 | What it will not do | The timer will not interrupt you and cannot — there is no sound and no notification anywhere in this app — so if a stretch ends while you are finally going, nothing stops you, and nothing counts the stretch you did not take. | | | |
+| 18 | What it will not do | It is not a therapy course, and using it is not the same as doing one — if the trials are what you are after, what they tested was a therapist. | | | |
+| 19 | What it will not do | It cannot tell you which things matter, and it will not decide anything for you. | | | |
 
 Tools in this module that carry a tier of their own: Break something down (Plausible); Focus for a while (Plausible); If this, then that (Plausible).
 

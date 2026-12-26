@@ -1303,10 +1303,9 @@ describe('Me, and Settings under it (SPEC 12; plan sections 4 and 11)', () => {
     // The first build is a link of its own, at its own address (ADR-056).
     expect(text).toContain(ABOUT.first);
     expect(id(m, 'm-first')?.getAttribute('href')).toBe('/app/');
-    // What this round leaves out: the layout at larger text sizes, where the
-    // type now follows the phone (answer 148), and offline use.
-    expect(ABOUT.leftOut).toMatch(/type follows the phone’s text size/);
-    expect(ABOUT.leftOut).toMatch(/at the larger sizes words are cut or crowd each other/);
+    // How far it follows the phone's text size (answer 148), and what this leaves
+    // out: offline use.
+    expect(ABOUT.leftOut).toMatch(/type and layout follow the phone’s text size/);
     expect(ABOUT.leftOut).toMatch(/needs a connection to open/);
     // And Safari's page zoom past 150% on every screen but three (answer 23).
     expect(ABOUT.zoom).toMatch(/Today, Focus and capture can be used up to 200%/);
