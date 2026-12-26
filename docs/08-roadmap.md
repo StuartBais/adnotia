@@ -151,9 +151,9 @@ record. Where things stand now, refreshed 26 December 2026:
   what is running is lit, and a timer, a practice and a routine end the same way. Medication
   asks for one dose for the day and what time a late one was taken; the sheet for a
   prescriber is held to what it was by a test. Tasks opens on what was written down. Back
-  returns to the place left. Seven people who had not built it went over it before it went
-  live. Seen in Chromium only: not tried on a phone, with a screen reader, on paper, or by
-  anybody new to it.
+  returns to the place left. AI agents that had not built it went over it before it went
+  live; no person has. Seen in Chromium only: not tried on a phone, with a screen reader, on
+  paper, or by anybody new to it.
 - Next: the route. It needs the owner to try `/bench/` on the iPhone. The owner has
   said yes to a Capacitor trial for Android (149); it is on a branch of its own and
   builds, and has not been seen running: the only emulator available here cannot run
