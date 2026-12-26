@@ -24,7 +24,16 @@ proposals, each with the line that it is a proposal (answers 124 and 125).
 **Built, 26 December 2026:** the parent's side is in the prototype
 (`docs/decisions/ADR-061-family-in-the-prototype.md`), which says where it differs from
 this drawing: the door is in Tools, notes are written on their own page, and a fold at
-the foot of a page does the work of "⋯". The child's surface and the gate are not in it.
+the foot of a page does the work of "⋯". The child's surface and the gate followed the same
+day (`docs/decisions/ADR-063-the-screens-a-child-is-handed.md`).
+
+**Changed, 26 December 2026 (ADR-064).** A child's page has the parent's four tools first and
+handing over under them, and for a child of 12 to 17 it leads with what was noticed, routines and
+the page for that age. First and then shows the pair, with its form folded under "Change it". A
+note's Save stands before the two optional questions. A routine with steps has its own way to
+the printed page. At its goal the star chart puts "Start again at zero" first. Three pages have
+plainer names, in `docs/review/family-wording.md`. Nothing a child sees has changed, and no word
+on the two printed pages.
 
 ## 1. What this area is
 

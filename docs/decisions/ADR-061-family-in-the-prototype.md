@@ -116,3 +116,9 @@ why a tool was hard to find.
   above are whole again with it.
 - Looked at in Chromium at two phone sizes, on charcoal and on white. Not tried on a
   phone or with a screen reader, and nobody who looks after a child has tried it.
+
+## Note, 26 December 2026
+
+A child's page now has the parent's four tools first and handing over under them, and a
+different order for a child of 12 to 17. Three pages have plainer names. The words are in
+`docs/review/family-wording.md`. See `ADR-064-the-light-is-for-every-tool.md`.

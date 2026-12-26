@@ -31,6 +31,23 @@ A builder can draw the board from this document alone.
 - **A page that asks** has its first question at 22/28 at 650, later ones at 17/22 at 600, 24 between questions and 8 from a question to its answers.
 - **Home** is as section 12's note says, with these changes: the five are rows with a 40 pt round glyph, 60 tall with their small line until a tool is kept, and 50 tall without it after, under the question at 24/30; "If things are bad right now" is directly under them; "Your tools" always has "Choose"; a card is 56 tall, its glyph left of its name.
 
+**Changed again, 26 December 2026** (ADR-064, the behaviour that came with that look). Where a section below disagrees, this note is what the app does.
+
+- **Names.** "Focus", the layer, is "Full screen" wherever it is read or heard. "Inbox" is "No date" for the list and the switch, and "Saved in Tasks" for the line after saving. Minutes always carry their unit: "of 25 min", "estimate 25 min" (4, 5.1, 5.4, 5.5, 5.6, 5.7c, 8, 9.6, 9.8, 11).
+- **No estimate, no bar** (4, 9.2). The capsule's two lines close up in the middle.
+- **5.1, a timer, practice or routine while a task is planned.** "Now Make tea · 8 min left" stands where "Nothing running" was. Start says under it what it stops. Undo of that Start runs the clock on from when it began.
+- **5.3 and 5.8, a task's own page.** When it is what runs, Step done and Pause are on the dock line in Today's places, and "Full screen" is a pill under the minutes. The note is read there and changed under "⋯".
+- **5.5, capture.** The field grows to four lines, or three on a screen under 600 tall, and line breaks become spaces. From "My head is full" the sheet stays open after Save, with the last three things listed newest first and Undo on the newest. Its Close is "Done". The disc no longer grows into the sheet.
+- **5.6, the lists.** "No date" shows what once had a day first, then the newest, and opens at its top. Each row has "Today". Titles take two lines. The header has "⋯".
+- **5.7 and 5.7b, nothing on today.** The page is headed "What you wrote down", over the first three, each with a tick and "Today", then "See all" where there are more. Only with nothing written down does it say "Nothing planned for today".
+- **The bar at the foot** (4, 9.3). One at a time, in this order: a timer or a practice, a task that is running, a routine, a task that is paused. A routine's is "Now" and the step over "Step 3 of 4 · Leaving the house", with no track. It is not shown on its own page, nor on the crisis page.
+- **9.8, the line after a tap.** Outside Tasks its second line names the answer and may take two lines. The last step's says "Done" over the task's title. After Undo, focus lands on the page's title outside Tasks and on the handle in Tasks.
+- **9.9 and 10, sheets.** With motion on a sheet rises whole and opaque from under the foot of the screen. Pulled, it goes on from the finger at its speed, or springs back from there. A field in any sheet lifts it above the keyboard, and the button at its foot stays in view.
+- **9.10, header.** Me has a back pill naming what it was opened over, and "Me" is a page title under it. The crisis page names Home when it was opened there; under Me it reads "Back", spoken "Back to Me".
+- **9.11 and 10, tabs.** They change at once on both motion paths; only the light behind the page fades, over 150 ms. A tab that is tapped again takes its page to the top. This replaces the fade of answer 30, and is provisional until it is tried on a phone.
+- **Back returns to the same place** in the page, with the same rows open (12). A page opened afresh starts at its top.
+- **New parts.** The plan card (stone on white, ash-20 on charcoal, radius 20). The ending: a page title, one line, "Back to Home", and a quiet "Again". Chips that fill a box, one line each. A follow-up under the line its chip is on, inset behind a rail. A crisis line with a number: one row to ring, 64 or taller, radius 18, the number at 22/28 at 700 on its right.
+
 ---
 
 ## 1. The idea

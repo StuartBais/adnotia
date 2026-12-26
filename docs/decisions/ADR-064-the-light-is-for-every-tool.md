@@ -64,25 +64,57 @@ word on its own line. The row under it reads "What the evidence says" and opens 
 named for the tool. "Every tier here is a proposal." stays as it is: its wording is the
 owner's.
 
-**The medication log keeps what was taken, once.** Two doses in one day are added
-together by the person and the page says that this is the figure on the sheet. The times
-are kept in order. "Took it late" opens "What time?", which writes that day only, and
-the time carried to a new day is taken from the nearest day that was not late.
-"Missed a dose" is not offered where there is one time a day, since "Skipped the day"
-says the same.
+**The medication log keeps what was taken.** The dose is one number for the whole day.
+With more than one time a day the page asks for all of them added together, and says that
+this is the figure on the sheet; the app does not add them. A dose with no unit is asked
+"mg or ml?" and none is chosen for anybody. The times are kept in order. "Took it late"
+opens "What time?", which writes that day only, and the time carried to a new day is the
+usual one, never a late one. "Missed a dose" is not offered where there is one time a
+day, since "Skipped the day" says the same; a day that already holds it still shows it.
 
-**Nothing on the sheet for a prescriber changes.** A test holds its text.
+**Nothing on the sheet for a prescriber changes.** `tests/app/sheet-words.test.ts` holds
+every word and figure of a thirty-day sheet, printed and copied, as they were before.
 
-**"Before you go" compares the same days.** Its two notes about ratings and examples are
-drawn from days that have both, need five of them, and say what is there and not that
-two things disagree. This continues ADR-019.
+**"Before you go" compares the same days.** Ratings and examples are both counted over the
+days at the current dose with a focus rating, and there have to be five. It says what is
+written down and not that two things disagree. This continues ADR-019.
+
+**A night says which night it is, and where it goes.** "Sunday night into Monday". One
+written in Medication is on the sheet; one written in Sleep is not. Neither is copied
+(ADR-044, ADR-051). Hours asleep are shown only where the person gave them.
+
+**What was written down stays in sight.** From "My head is full" the sheet stays open and
+shows the last three things, with Undo on the newest and no count. Tasks, with nothing on
+today, opens on "What you wrote down", each one tap from today. Those that once had a day
+come first and nothing says why. The list without dates is called "No date" everywhere;
+"Inbox" is gone. "Full screen" is the name of what was "Focus".
+
+**One bar at the foot, for whatever is running.** In order: a timer or a practice, a task
+that is running, a routine, a task that is paused. A routine's has no track, since it has
+no length. Tasks says what timer is running, and that Start would stop it.
+
+**A routine can be left.** "Skip" moves to the next step and is recorded nowhere. "Stop
+here" ends it. What was ticked stays ticked until 04:00, with nothing said about the rest.
 
 **An ending is an ending.** A timer, a practice and a routine all finish on one kind of
-page: that it is finished, one line on what was kept, the way back to Home, and a quiet
+page: "That is all of it.", one line on what was kept, the way back to Home, and a quiet
 "Again". It has no praise in it and no count.
 
-**Back returns to where the page was left,** at the same place in the page and with the
-same parts open. A page opened from more than one place names the one it was opened from.
+**The timer starts from what is already written:** up to three of the person's tasks, and
+the last five things they timed, with no total. It says before Start that it makes no
+sound (ADR-038). From "I can't get started" it opens at five minutes.
+
+**In Family the parent's own work comes first.** A child's page has its four tools, and
+handing over under them. For a child of 12 to 17 it leads with what fits that age.
+
+**Back returns to where the page was left,** at the same place and with the same parts
+open. It is held in memory and not kept. A page opened from more than one place names the
+one it was opened from, Me and the crisis page included. A tab that is tapped again goes
+to its top.
+
+**Tabs change at once, and a sheet is one solid thing** that follows the finger down and
+goes on from where it was let go. Every button answers a press, which a test holds. This
+replaces the fade in SPEC section 10, and is provisional until it is tried on a phone.
 
 ## What this does not decide
 
@@ -98,6 +130,11 @@ same parts open. A page opened from more than one place names the one it was ope
 
 ## Consequences
 
-- SPEC sections 2, 5.7, 5.8, 9.10, 9.11 and 10 carry a dated note pointing here.
+- `design/lantern/SPEC.md` has two dated notes near its top that say what changed, and
+  they win where a later section disagrees.
 - The boards in `design/lantern/` show the earlier look for everything outside Tasks.
 - No tier changes, no dependency is added, and nothing new leaves the device.
+- Four things may be kept that were not: which tools have been used or taken off Home,
+  which tasks once had a day, the usual time beside a late one, and the step a routine
+  under way has reached. All are optional, so nothing is migrated and an older backup
+  opens as it did (`docs/06-data-model.md`).

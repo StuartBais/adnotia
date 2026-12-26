@@ -87,7 +87,7 @@ Five places. Nothing else is top-level.
 | Place | Holds |
 |---|---|
 | **Today** | The running task, the rest of today as timed items plus an "anytime" group, what got done, and capture |
-| **Tasks** | The inbox and every task; a task opens to its steps, estimate and a way to start |
+| **Tasks** | What was written down and every task; a task opens to its steps, estimate and a way to start |
 | **Routines** | Ordered lists a person runs: morning, evening, night-before, and any they make |
 | **Library** | Everything else: sleep, exercise, mindfulness, if-then phrases, problem-solving, the evidence pages. New domains arrive here |
 | **Me** | Settings, lock, backup, and the doors to Medication and Family |
@@ -111,7 +111,7 @@ call the owning domain's functions; they never copy it.
 
 **Tasks** (`src/domains/tasks`, built). One list. A task has a title, optional
 steps, an optional estimate, work sessions stored as start and stop times, and
-a "when" that is one of: no date (inbox), anytime on a date, or at a time on a
+a "when" that is one of: no date, anytime on a date, or at a time on a
 date. Starting work on one task stops any other. Estimate sits beside time
 actually worked. There is no field for how long a task was put off.
 

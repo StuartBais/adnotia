@@ -6,6 +6,8 @@ Units are points on a 390 × 844 screen. Section numbers written "SPEC 9.7" poin
 
 **Changed, 23 December 2026 (ADR-059).** Medication opens on today's questions and Sleep on last night's, with no index in front of either. Yes on Medication's door raises "What do you take?", one sheet with the name, the dose, the times and Done; the sheet for the times is gone. Under "Did you take it?" and "How did today go?" are four rows, "When it worked", "Side effects", "Last night" and "What happened", each open when it holds an answer, in place of "12 more questions, if they apply". "Records" is "Past days", or "Past nights" in Sleep, and "Daily record" is "For your prescriber". The tier stands under the question or the fields. The questions, their choices and what is kept are as below. The board shows the earlier pages. See `docs/decisions/ADR-059-a-tool-opens-on-the-thing-you-do.md`.
 
+**Changed, 26 December 2026 (ADR-064).** "What do you take?" asks the name, then when, then one number for the whole day with its unit. The date line has "Yesterday" at its right, and Sleep's "The night before". A night is named by its two days, "Sunday night into Monday". "Took it late" opens "What time?" for that day only. What follows from a chip opens under the line that chip is on. Past days have the row to add one under the title. Sleep leaves hours asleep blank unless they are given, and says where a night kept there does not go. No word or figure on the sheet has changed. See `docs/decisions/ADR-064-the-light-is-for-every-tool.md`.
+
 ## 1. What this area is
 
 Two things that the documents keep apart, and that this design keeps apart:

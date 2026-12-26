@@ -146,6 +146,14 @@ record. Where things stand now, refreshed 26 December 2026:
   (ADR-062), up to about twice the ordinary size. Seen only in Chromium with the size set
   by hand. Five faults were corrected the same day (the note on ADR-047): the one that
   mattered is that the app now says so when the browser will not save what was entered.
+- Every tool in the prototype has one look and one way of behaving, 26 December 2026
+  (ADR-064), after the owner asked for it to be improved. Each opens on its first question,
+  what is running is lit, and a timer, a practice and a routine end the same way. Medication
+  asks for one dose for the day and what time a late one was taken; the sheet for a
+  prescriber is held to what it was by a test. Tasks opens on what was written down. Back
+  returns to the place left. Seven people who had not built it went over it before it went
+  live. Seen in Chromium only: not tried on a phone, with a screen reader, on paper, or by
+  anybody new to it.
 - Next: the route. It needs the owner to try `/bench/` on the iPhone. The owner has
   said yes to a Capacitor trial for Android (149); it is on a branch of its own and
   builds, and has not been seen running: the only emulator available here cannot run

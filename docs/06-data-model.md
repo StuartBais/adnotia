@@ -213,6 +213,11 @@ too, and `modules` is no longer where anything new is written.
   (ADR-058), with no migration: both are absent until something is written.
   `timer.days[<date>].stretches` lists what each stretch came to. A clock still
   running is not in the document's domains and not in a backup.
+- **Optional since 26 December 2026** (ADR-064), with no migration. A day in
+  `medication.days` marked late may hold `late: [{ usual, at }]`: `usual` is the time
+  carried to other days, `at` the time given, empty until it is. `times` on that day is
+  still what was taken, and still what the sheet prints. A routine's run may hold `place`,
+  the step it has moved on to; it goes when the run ends.
 - **Everything about a child is directly in the child's profile:**
   `family.children[<id>].observations`, `.firstThen` and `.chart`, beside
   `.routines`. Deleting the profile still removes all of it.

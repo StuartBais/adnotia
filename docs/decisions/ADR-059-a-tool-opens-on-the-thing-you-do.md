@@ -111,3 +111,7 @@ estimate says how long it has been once, not twice.
 the medication log is taken from the nearest day that was not late, and "Took it late"
 asks what time. The row for a tool's evidence reads "What the evidence says", not "About
 this tool". And a question that follows from an answer opens directly under that answer.
+
+It also changes two things in the note above. A day with nothing on it opens on what was
+written down, each one tap from today, and no longer offers the inbox. The + saves in
+Tasks with no date, and "Inbox" is not a word the app uses.
