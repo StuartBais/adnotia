@@ -203,3 +203,18 @@ For this record they mean:
 
 The owner has still not tried it on a phone, and may overturn any of this with
 a dated note here and on ADR-049.
+
+## Note, 26 December 2026: five faults corrected in the prototype
+
+- **When storage refuses what was entered, the app says so on every screen** until it has been
+  saved: "Not saved yet. Keep this open." Where the browser keeps nothing at all it says
+  "Nothing here is being saved." Me offers to try again, and a backup. Before, a full or
+  blocked browser lost what was typed and said "Saved". Storage that is only full is
+  recognised as holding what is already in it.
+- **Beside Undo, a bare "Saved" says what was saved** on a short screen (the note on answer 63).
+- **The choice between Inbox and Today in the capture sheet is whole** on a phone 320 wide.
+- **The entry for planning gives the evidence `docs/02-evidence-rubric.md` gives.** It had cited
+  another review, and more than that one supports.
+- **The clinician's record is no longer called one page.** It is several.
+
+The words of the first are proposals, and so are the sentences of the last two.

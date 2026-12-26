@@ -198,7 +198,7 @@ export function clearBaseline(state: AppDomains): Changed {
     state: withBaseline(state, undefined),
     announce: `${LOG.cleared} ${LOG.clearedNote}`,
     undo: {
-      lines: { line1: LOG.cleared, line2: LOG.clearedNote },
+      lines: { line1: LOG.cleared, line2: LOG.clearedNote, whole: true },
       name: LOG.undo(LOG.clearThis),
       inverse: (now) => withBaseline(now, was),
       about: [],
@@ -217,7 +217,7 @@ export function turnOff(state: AppDomains): Changed {
     state: withMedication(state, false),
     announce: `${LOG.turnedOff} ${LOG.stillHere}`,
     undo: {
-      lines: { line1: LOG.turnedOff, line2: LOG.stillHere },
+      lines: { line1: LOG.turnedOff, line2: LOG.stillHere, whole: true },
       name: LOG.undo(LOG.turnOff),
       inverse: (now) => withMedication(now, true),
       about: [],

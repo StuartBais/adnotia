@@ -63,7 +63,8 @@
 
   /* ═════════════ The frame's rows (SPEC 3), from the safe areas ═════════════
      On 390 x 844 with insets of 54 and 34 these land on the board exactly. */
-  --sa-top: max(env(safe-area-inset-top, 0px), 20px);
+  --unsaved: 0px; /* the line that says what is here is not saved, when it shows */
+  --sa-top: max(calc(env(safe-area-inset-top, 0px) + var(--unsaved)), 20px);
   --sa-bot: env(safe-area-inset-bottom, 0px);
   --tabs-b: max(calc(var(--sa-bot) - 2px), 12px); /* tabs end at y 812 */
   --handle: 70px; /* the folded handle, 684–754 */
@@ -79,6 +80,10 @@
   --half-t: calc(var(--sa-top) + 312px); /* the half drawer's top at least, y 366 */
 }
 
+/* Everything steps down by the height of the line, so it covers nothing. */
+:root[data-unsaved] {
+  --unsaved: 28px;
+}
 /* Compact heights: the handle is one 52 pt line (SPEC 3). */
 @media (max-height: 739px) {
   :root {
@@ -1790,10 +1795,15 @@ svg.i28 {
   .handle.hide.with-undo {
     padding-right: 110px;
   }
-  /* Beside Undo the one line shows the first part only; the second is in the
-     spoken label (answer 63). */
-  .handle.with-undo .h-l2 > * {
+  /* Beside Undo a first part that says it all stands alone, and the second is in
+     the spoken label (answer 63). One that is a bare word, "Saved" or "Step done",
+     is followed by what it is about, cut once at its end. */
+  .handle.hide.with-undo .h-l2 > *,
+  .handle.folded.with-undo.whole .h-l2 > * {
     display: none;
+  }
+  .handle.folded.with-undo .h-title {
+    flex: 1 1 0;
   }
   /* On the one line it is the words themselves that give way. */
   .handle.with-undo .h-sec {
@@ -3562,6 +3572,7 @@ svg.i28 {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 /* Inbox or Today on stone: a tint-stone track, a white thumb with iOS's own
    shadow, charcoal at 700 and muted at 600; two equal parts, x 24–200. */
@@ -3924,6 +3935,23 @@ svg.i28 {
   .drawer .hpill {
     box-shadow: none;
   }
+}
+
+/* What is here could not be saved: one line over every screen until it is. */
+.unsaved {
+  position: absolute;
+  z-index: 50;
+  top: calc(var(--sa-top) - 28px);
+  left: 0;
+  right: 0;
+  height: 28px;
+  padding: 5px 24px;
+  background: var(--ash-20);
+  white-space: nowrap;
+}
+.app[data-places='white'][data-ground='place']:not([data-focus]) .unsaved {
+  background: var(--stone);
+  color: var(--charcoal);
 }
 
 /* ═════════════ Home, Tools and Learn (docs/decisions/ADR-058) ═════════════ */

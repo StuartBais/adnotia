@@ -138,7 +138,7 @@ export function start(state: AppDomains, id: string, now: Date): Changed {
       state: begun.state,
       announce: ANNOUNCE.started(task.title, begun.stopped.title, step),
       undo: {
-        lines: { line1: `${T.started} ${task.title}`, line2: kept },
+        lines: { line1: `${T.started} ${task.title}`, line2: kept, whole: true },
         name: say.undoStartInstead(kept),
         inverse: begun.inverse,
         about: begun.about,
@@ -352,7 +352,11 @@ export function save(state: AppDomains, text: string, to: 'inbox' | 'today', now
     state: { ...state, tasks, bench: { ...state.bench, drafts } },
     announce: to === 'inbox' ? ANNOUNCE.saved : ANNOUNCE.savedToday,
     undo: {
-      lines: { line1: to === 'inbox' ? T.savedToInbox : T.savedToToday, line2: title },
+      lines: {
+        line1: to === 'inbox' ? T.savedToInbox : T.savedToToday,
+        line2: title,
+        whole: true,
+      },
       name: say.undoSave(title, to),
       reopen: { text: title, to },
       about: [id],

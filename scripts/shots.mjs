@@ -65,7 +65,7 @@ const SHOTS = [
   },
   {
     name: 'sheet',
-    alt: 'The one-page record Adnotia prepares for an appointment, headed with the Adnotia mark, the dates it covers and how many days were logged, above a table of what was recorded.',
+    alt: 'The record Adnotia prepares for an appointment, headed with the Adnotia mark, the dates it covers and how many days were logged, above a table of what was recorded.',
     // Taller than the others: once the sheet is on its own it is a long
     // document, and Chromium captures exactly the window it is given.
     height: 1000,
@@ -73,7 +73,7 @@ const SHOTS = [
     // which is "Medication and body" and not, despite the name, "Preparing for
     // an appointment". See rowsFor() in src/kernel/shell/areaIndex.ts.
     drive: `press('*', 'Medication and body'); press('*', 'For an appointment');`,
-    // Then the sheet on its own, which is what "one page to take with you"
+    // Then the sheet on its own, which is what "a record to take with you"
     // means. src/styles/print.css already sets everything that is not the sheet
     // to display:none, so this is not a staged screen: it is the document as it
     // comes out, without the mirror and the export buttons that never print.

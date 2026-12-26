@@ -227,17 +227,21 @@ describe('Delete (answer 11)', () => {
 describe('Undo beside a one-line handle (answer 63)', () => {
   const sheet = SHEET;
 
-  it('shows only the first part on the compact handle, and speaks the second', async () => {
+  it('shows what a bare first part is about, and only the first part of a whole one', async () => {
     // jsdom lays nothing out: the rule is read from the stylesheet's compact block.
     const start = sheet.indexOf('@media (max-height: 739px)');
     const compact = sheet.slice(start, sheet.indexOf('.handle.half {', start));
-    expect(compact).toMatch(/\.handle\.with-undo \.h-l2 > \* \{\s*display: none;\s*\}/);
+    expect(compact).toMatch(
+      /\.handle\.folded\.with-undo\.whole \.h-l2 > \* \{\s*display: none;\s*\}/,
+    );
+    expect(compact).toMatch(/\.handle\.folded\.with-undo \.h-title \{\s*flex: 1 1 0;\s*\}/);
 
     const m = await mount(TUE_1005);
     press(m.container, 'Step done: Write the question');
     const handle = id(m, 'b-handle')!;
     expect(handle.classList.contains('with-undo')).toBe(true);
     expect(handle.querySelector('.h-l1')?.textContent).toBe('Step done');
+    expect(handle.classList.contains('whole')).toBe(false);
     expect(nameOf(handle)).toBe('Step done: Write the question. Rest of today');
   });
 });

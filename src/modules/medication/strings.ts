@@ -4,7 +4,7 @@
 export const strings = {
   name: 'Medication log',
   summary:
-    'A daily record of dose, cover, side effects and sleep, summarised into one page for your prescriber.',
+    'A daily record of dose, cover, side effects and sleep, set out for your prescriber to read.',
   eligibility: 'Are you currently taking medication for ADHD?',
   eligibilityNote: 'You can turn this on later if that changes.',
 
