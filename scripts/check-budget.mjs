@@ -293,9 +293,27 @@ if (existsSync(sw)) {
   // name, or its font if fonts were ever swept in, is caught too. A chunk the
   // two share stays, and files at the root (the icon, the manifest) are the
   // site's own.
+  // Everything either page can come to, by what its files name, so that a chunk
+  // loaded later is seen as well as one the page asks for as it opens.
+  const reached = (start) => {
+    const found = new Set(start);
+    for (const path of found) {
+      if (!/\.(?:js|css)$/.test(path) || !existsSync(path)) continue;
+      for (const [, name] of readFileSync(path, 'utf8').matchAll(
+        /["'`(/]([\w.-]+-[\w-]{8}\.(?:js|css|woff2))["'`)]/g,
+      )) {
+        const next = join(dist, 'assets', name);
+        if (existsSync(next)) found.add(next);
+      }
+    }
+    return found;
+  };
   const assets = join(dist, 'assets') + sep;
+  const apps = reached(seen);
   const benchOnly = new Set(
-    [...benchSeen, ...fontsSeen].filter((path) => path.startsWith(assets) && !seen.has(path)),
+    [...reached([...benchSeen, ...fontsSeen])].filter(
+      (path) => path.startsWith(assets) && !apps.has(path),
+    ),
   );
   const prototype = precached.filter(
     (url) =>
