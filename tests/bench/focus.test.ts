@@ -99,7 +99,7 @@ describe('the Reduce Motion fades (SPEC 10)', () => {
     for (const frame of frames) expect(frame).not.toMatch(/transform|translate|scale/);
   });
 
-  it('fades a new tab or page in over 200 ms, and lights Today on Start over 150 ms', () => {
+  it('fades a page pushed or popped in over 200 ms, and lights Today on Start over 150 ms', () => {
     expect(animationOf('.screen > .enter')).toBe('bench-fade-in 200ms ease-out both');
     expect(animationOf('.screen .lantern.lighting')).toBe('bench-fade-in 150ms ease-out both');
     // A task's page turning charcoal as it lights: a colour change, 150 ms
@@ -124,9 +124,9 @@ describe('the Reduce Motion fades (SPEC 10)', () => {
     expect(animationOf('.app:not([data-anim]) .sheet-layer[data-leaving]')).toBe(
       'bench-fade-out 200ms ease-in both',
     );
-    // A page's own sheets fade out on either path; only capture's drops.
-    expect(animationOf('.sheet-layer[data-leaving]:not([data-capture])')).toBe(
-      'bench-fade-out 200ms ease-in both',
+    // And a page's own sheet with them.
+    expect(animationOf('.app:not([data-anim])[data-tsheet] .csheet.enter')).toBe(
+      'bench-fade-in 200ms ease-out both',
     );
     expect(animationOf(".app:not([data-anim])[data-sheet='today'] .lantern")).toBe(
       'bench-fade-in 200ms ease-out both',
@@ -140,10 +140,10 @@ describe('the Reduce Motion fades (SPEC 10)', () => {
         expect(selector.replaceAll(':not([data-anim])', '')).not.toContain('[data-anim]');
       }
     }
-    // And with motion on only capture's own sheet stops fading out.
+    // And with motion on no sheet fades: it rises and drops, solid (moves.ts).
     for (const rule of rules.filter((item) => /animation:/.test(item.body))) {
-      for (const selector of rule.selectors.filter((s) => s.includes('[data-leaving]'))) {
-        expect(selector).toMatch(/:not\(\[data-anim\]\)|:not\(\[data-capture\]\)/);
+      for (const selector of rule.selectors.filter((s) => /\[data-leaving\]|csheet/.test(s))) {
+        expect(selector).toContain(':not([data-anim])');
       }
     }
     const back = /@keyframes bench-fade-back\s*\{([^@]*?\})\s*\}/.exec(css)?.[1] ?? '';

@@ -393,15 +393,12 @@ svg.i28 {
    never jumps and never travels (answer 30). Where it stands changes on
    Start, when capture raises the lantern, and when Today is left; the app
    then names where it stood (data-light-from) for 150 ms, and the light
-   fades out there (::after) and in where it now stands (::before). Leaving
-   Today by a tab with motion on, the closing canvas covers the screen, and
-   the same light fades inside it (.mlight, moves.ts). */
+   fades out there (::after) and in where it now stands (::before). */
 .screen.today {
   background: var(--charcoal);
 }
 .screen.today::before,
-.screen[data-light-from]::after,
-.mlight {
+.screen[data-light-from]::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -442,28 +439,20 @@ svg.i28 {
 .app[data-places='white'][data-ground='place'] .screen::before {
   display: none;
 }
-/* In the motion's layer it lies over the canvas and under what travels. */
-.morph > .mlight {
-  z-index: auto;
-}
 .screen.today[data-lamp='lit'],
-.screen[data-light-from='lit']::after,
-.mlight[data-lamp='lit'] {
+.screen[data-light-from='lit']::after {
   --ly: calc(100% - var(--lit-b) - 170px); /* (170, 380): Today and paused Today */
 }
 .screen.today[data-lamp='idle'],
-.screen[data-light-from='idle']::after,
-.mlight[data-lamp='idle'] {
+.screen[data-light-from='idle']::after {
   --ly: calc(var(--sa-top) + 166px); /* (170, 220): nothing running */
 }
 .screen.today[data-lamp='planned'],
-.screen[data-light-from='planned']::after,
-.mlight[data-lamp='planned'] {
+.screen[data-light-from='planned']::after {
   --ly: calc(100% - var(--lit-b) - 160px); /* (170, 390): nothing planned */
 }
 /* Raised above the capture sheet (set further down for the screen itself). */
-.screen[data-light-from='raised']::after,
-.mlight[data-lamp='raised'] {
+.screen[data-light-from='raised']::after {
   --ly: calc(var(--sa-top) + 136px);
 }
 .screen.today[data-light-from]::before {
@@ -1345,8 +1334,8 @@ svg.i28 {
 .app:not([data-anim]) .ffoot[data-leaving] {
   animation: bench-fade-out 200ms ease-in both;
 }
-/* A tab switch, or a page pushed or popped: the new screen fades in over the
-   canvas. Lighting on Start: Today's colours come up over 150 ms where the
+/* A page pushed or popped: the new screen fades in over the canvas. Another tab
+   is there at once. Lighting on Start: Today's colours come up over 150 ms where the
    unlit sentence stood. */
 .screen > .enter {
   animation: bench-fade-in 200ms ease-out both;
@@ -3446,7 +3435,7 @@ svg.i28 {
 .ts-panel {
   min-height: calc(var(--dock-b) + 80px);
 }
-.app[data-tsheet] .csheet.enter {
+.app:not([data-anim])[data-tsheet] .csheet.enter {
   animation: bench-fade-in 200ms ease-out both;
 }
 .ts-ride {
@@ -3594,16 +3583,15 @@ svg.i28 {
   position: absolute;
   inset: 0;
 }
-/* Reduce Motion: the sheet fades in and out. With motion on the disc grows
-   into it, and it drops (moves.ts). */
+/* Reduce Motion: the sheet fades in and out. With motion on it rises whole and
+   drops, from where a finger left it if one did (moves.ts, pull.ts). */
 .app:not([data-anim])[data-sheet] .csheet {
   animation: bench-fade-in 200ms ease-out both;
 }
 .sheet-layer[data-leaving] {
   pointer-events: none;
 }
-.app:not([data-anim]) .sheet-layer[data-leaving],
-.sheet-layer[data-leaving]:not([data-capture]) {
+.app:not([data-anim]) .sheet-layer[data-leaving] {
   animation: bench-fade-out 200ms ease-in both;
 }
 /* Above the sheet: a tap closes it. Nothing is drawn; the screen shows through.
@@ -3941,7 +3929,9 @@ svg.i28 {
     .helprow,
     .morerow,
     .qremove,
-    .pick
+    .pick,
+    .ticks button,
+    a[href^='tel:']
   ):active {
   background-color: var(--press);
 }
@@ -3970,9 +3960,27 @@ svg.i28 {
 .app:not([data-travel]) .page .start.instead:active {
   background: var(--ash-30);
 }
-/* The current tab is white on stone: it goes to its tint. */
+/* Me, where it is the page, is white on charcoal and charcoal on white. */
+.app:not([data-travel]) .me[aria-current='page']:active {
+  background: var(--stone);
+}
+.app:not([data-travel])[data-places='white'][data-ground='place']
+  .screen
+  .me[aria-current='page']:active {
+  background: var(--ash-20);
+}
+/* What is chosen is at ash-30 already, so it goes back a step. */
+.app:not([data-travel]) .chip[aria-checked='true']:active {
+  background: var(--ash-20);
+}
+/* The current tab is white on stone: it goes to its tint. On charcoal, a step up. */
 .app:not([data-travel]) .tab[aria-current='page']:active {
   background: var(--tint-white);
+}
+.app[data-bare]:not([data-travel]):not([data-places='white'][data-ground='place'])
+  .tabs
+  .tab[aria-current='page']:active {
+  background: var(--ash-30);
 }
 .app:not([data-travel]) :is(.capsule, .pill.present):active {
   background: var(--ash-15);
@@ -3980,7 +3988,7 @@ svg.i28 {
 .app:not([data-travel]) .capsule.lift:active {
   background: var(--ash-8);
 }
-.app:not([data-travel]) :is(.notecard, a.dial):active {
+.app:not([data-travel]) :is(.notecard, .hrow, a.dial):active {
   background: var(--ash-15);
 }
 .app:not([data-travel])[data-places='white'][data-ground='place']
@@ -4006,6 +4014,10 @@ svg.i28 {
 .app:not([data-travel]) :is(.capture, .c-save):active {
   background: var(--press-terra) var(--terra);
 }
+/* With nothing to save yet it is a tint, and stays one. */
+.app:not([data-travel]) .c-save[aria-disabled='true']:active {
+  background: var(--press-tint) var(--tint-stone);
+}
 
 /* Me over a sheet: what is drawn under it shows, a step lighter or darker. */
 .app:not([data-travel]) .c-me:active {
@@ -4028,16 +4040,23 @@ svg.i28 {
   :is(.seg-part[aria-checked='true'], .tswitch-part[aria-selected='true']):active::before {
   background: var(--ash-30);
 }
-.app:not([data-travel]) .c-row .seg-part:not([aria-checked='true']):active::before,
+.app:not([data-travel]) .seg.five .seg-part[aria-checked='true']:active::before {
+  background: var(--ash-20);
+}
+.app:not([data-travel]) :is(.c-row, .ts-scroll) .seg-part:not([aria-checked='true']):active::before,
 .app:not([data-travel])[data-places='white'][data-ground='place']
   :is(.seg-part, .tswitch-part):not([aria-checked='true']):not(
     [aria-selected='true']
   ):active::before {
   background: rgba(255, 255, 255, 0.5);
 }
-.app:not([data-travel]) .c-row .seg-part[aria-checked='true']:active::before,
+.app:not([data-travel]) :is(.c-row, .ts-scroll) .seg-part[aria-checked='true']:active::before,
 .app:not([data-travel])[data-places='white'][data-ground='place']
-  :is(.seg-part[aria-checked='true'], .tswitch-part[aria-selected='true']):active::before {
+  :is(.seg-part[aria-checked='true'], .tswitch-part[aria-selected='true']):active::before,
+.app:not([data-travel])[data-places='white'][data-ground='place']
+  .screen
+  .seg.five
+  .seg-part[aria-checked='true']:active::before {
   background: var(--tint-white);
 }
 
@@ -5007,6 +5026,22 @@ svg.i28 {
 .ts-take .pill {
   width: 100%;
   margin-top: 14px;
+}
+/* What the sheet is for stays above the keys. The rest scrolls behind it, on stone that
+   reaches as far round it as the space above it. */
+.ts-take .ts-scroll {
+  scroll-padding-bottom: 66px;
+}
+.ts-take .ts-scroll > .pill:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 0 0 14px var(--stone);
+}
+.ts-take .ts-scroll > .pill.quiet:last-child {
+  box-shadow:
+    inset 0 0 0 1px var(--hair-light),
+    0 0 0 14px var(--stone);
 }
 .ts-line[hidden] {
   display: none;

@@ -38,6 +38,7 @@ import type { DrawerPosition, Tab } from '../app/state';
 import {
   Motions,
   NONE,
+  SHEET_RESPONSE,
   along,
   backwards,
   boxOf,
@@ -62,6 +63,7 @@ import {
   type Track,
   type Xf,
 } from './motion';
+import { letGo } from './pull';
 
 // ---------------------------------------------------------------- what is on screen
 
@@ -84,6 +86,8 @@ export interface Scene {
   lit: boolean;
   /** The capture sheet, and what it was opened over. */
   sheet: 'today' | 'focus' | 'place' | undefined;
+  /** A page's own sheet is up. */
+  raised: boolean;
 }
 
 export interface MovesHost {
@@ -96,7 +100,6 @@ export interface MovesHost {
     drawer: HTMLElement;
     focus: HTMLElement;
     focusFoot: HTMLElement;
-    sheet: HTMLElement;
   };
   animate: Animate;
   timers: Timers;
@@ -104,9 +107,9 @@ export interface MovesHost {
   enabled(): boolean;
   /**
    * A way out has ended, at its end or cut short: what it was taking out
-   * (Focus's layers, or the capture sheet) goes now rather than at its timer.
+   * (Focus's layers, or a sheet) goes now rather than at its timer.
    */
-  gone(what: 'focus' | 'sheet'): void;
+  gone(what: 'focus' | SheetName): void;
   /** The dock line's slot as it would be built now: the capsule, or Today's own buttons. */
   dockNodes(kind: 'capsule' | 'present'): Node[];
 }
@@ -124,11 +127,16 @@ const SPRING: Curve = springCurve();
  */
 export const TAP_MS = 350;
 export const TAP_RATE = TAP_MS / SPRING.duration;
-/** Capture's: "about 300 ms, critically damped" (SPEC 10). */
-export const CAPTURE_RESPONSE = 0.28;
-const CAPTURE: Curve = springCurve(CAPTURE_RESPONSE);
-/** How long the capture sheet takes to drop (ms): the drop's end takes the leaving sheet away. */
-export const DROP_MS = CAPTURE.duration;
+const SHEET: Curve = springCurve(SHEET_RESPONSE);
+/** How long a sheet takes to drop (ms): the drop's end takes the leaving sheet away. */
+export const DROP_MS = SHEET.duration;
+/** The two sheets: capture's, and the one a page raises. Each says where the capsule rides. */
+const SHEETS = {
+  sheet: { layer: '.sheet-layer[data-capture]', ride: '.c-ride' },
+  raised: { layer: '.sheet-layer:not([data-capture])', ride: '.ts-ride' },
+} as const;
+type SheetName = keyof typeof SHEETS;
+const SHEET_NAMES = ['sheet', 'raised'] as const;
 /**
  * Where on capture's way (progress) a step that wraps at one end and not at
  * the other changes over between its two-line and one-line drawings, going
@@ -137,8 +145,6 @@ export const DROP_MS = CAPTURE.duration;
  * coming up under a second line never reaches it.
  */
 export const REWRAP: readonly [number, number] = [0.2, 0.4];
-/** The light around the step fades over this long, and never jumps or travels (answer 30). */
-export const LIGHT_MS = 150;
 /** "Fade in the first 100 ms", and out in the last (SPEC 10). */
 const FIRST = 100;
 /**
@@ -159,7 +165,7 @@ const FOCUS_MS = 400;
  */
 const CUT_MS = 8;
 /**
- * Capture rising over Focus: what Focus alone has is gone in this long (ms),
+ * Capture rising: what is not raised above it is gone in this long (ms),
  * before the step, the bar and the minutes come up through it.
  */
 const AWAY_MS = 40;
@@ -191,8 +197,6 @@ const EASE_OUT = 'cubic-bezier(0.2, 0, 0, 1)';
 const BEHIND = 0.3;
 
 const CHARCOAL = 'var(--charcoal)';
-const STONE = 'var(--stone)';
-const TERRA = 'var(--terra)';
 
 /** What the lantern's parts are in the capsule and in Focus. */
 const LANTERN = {
@@ -326,9 +330,8 @@ interface Snapshot {
   foot: Part[];
   idle: Parts<keyof typeof IDLE>;
   handle: Part[];
-  disc: Part | undefined;
-  ride: Part | undefined;
-  panel: Box | undefined;
+  /** Each sheet that is up: the capsule on its edge, and where its panel is. */
+  sheets: Partial<Record<SheetName, { ride: Part | undefined; panel: Box }>>;
   /** The drawer's content before it was rebuilt, as a picture. */
   drawer: { pic: HTMLElement; scrolls: number[] } | undefined;
   /** The page before it was replaced, for a slide. */
@@ -412,7 +415,6 @@ export function createMoves(host: MovesHost): Moves {
    */
   function snapshot(scene: Scene, next: Scene | undefined): Snapshot {
     const capsuleEl = q('.dock .capsule');
-    const sheetPanel = q('.sheet-layer[data-capture]:not([data-leaving]) .c-panel');
     const all = (els: Iterable<Element>) =>
       [...els].map((el) => part(el)).filter((p): p is Part => p !== undefined);
     const crossfade = !next || next.kind !== scene.kind;
@@ -434,9 +436,15 @@ export function createMoves(host: MovesHost): Moves {
         scene.position === 'folded' && (!next || next.position === 'folded')
           ? all(layers.drawer.querySelectorAll(':scope > .handle.folded, :scope > .undo'))
           : [],
-      disc: next && next.sheet !== scene.sheet ? part(q('#b-capture')) : undefined,
-      ride: part(q('.sheet-layer[data-capture]:not([data-leaving]) .c-ride .capsule')),
-      panel: sheetPanel ? boxOf(sheetPanel, container) : undefined,
+      sheets: Object.fromEntries(
+        SHEET_NAMES.flatMap((name) => {
+          const up = `${SHEETS[name].layer}:not([data-leaving])`;
+          const panel = q(`${up} .c-panel`);
+          if (!panel) return [];
+          const ride = part(q(`${up} ${SHEETS[name].ride} .capsule`));
+          return [[name, { ride, panel: boxOf(panel, container) }]];
+        }),
+      ),
       drawer: undefined,
       ghost: undefined,
       attrs: { app: attrsOf(container), screen: attrsOf(layers.screen) },
@@ -485,6 +493,7 @@ export function createMoves(host: MovesHost): Moves {
       a.position !== b.position ||
       a.focus !== b.focus ||
       a.sheet !== b.sheet ||
+      a.raised !== b.raised ||
       a.today !== b.today ||
       a.present !== b.present ||
       a.kind !== b.kind ||
@@ -606,15 +615,18 @@ export function createMoves(host: MovesHost): Moves {
     sentBack: { at: number; to: number } | undefined,
     plays: Plan[],
   ): void {
+    // A tab changes at once (ADR-064), with everything on it where it stands: the
+    // capsule in its slot, the drawer at its foot, and what the drawer says.
+    const turned = prev.tab !== next.tab;
     // A tap moved the drawer: it, and the lantern folding into the capsule
     // or out of it over the same drawer, take a tap's time (answer 30).
-    const byTap = prev.position !== next.position;
+    const byTap = !turned && prev.position !== next.position;
     if (byTap) {
       const flight = drawerFlight(snap);
       if (flight) plays.push(hastened(flight, TAP_RATE));
     }
     const samePresent = prev.present !== undefined && prev.present === next.present;
-    const lanternDir = !prev.focus && !next.focus ? lanternMorph(prev, next) : undefined;
+    const lanternDir = !turned && !prev.focus && !next.focus ? lanternMorph(prev, next) : undefined;
     let present: Plan | undefined;
     let focusMoved = false;
     if (samePresent && prev.focus !== next.focus) {
@@ -658,20 +670,18 @@ export function createMoves(host: MovesHost): Moves {
       if (!next.focus) fade.onEnd = () => host.gone('focus');
       plays.push(fade);
     }
-    if (prev.sheet !== next.sheet) {
-      const sheet = next.sheet ? captureOpen(next, snap) : captureClose(prev, snap);
-      const csheet = q(
-        next.sheet
-          ? '.sheet-layer[data-capture]:not([data-leaving]) .csheet'
-          : '.sheet-layer[data-capture][data-leaving]',
-      );
-      // Gone, the leaving sheet goes with its way out, however that ends.
-      const going = next.sheet === undefined ? { onEnd: () => host.gone('sheet') } : {};
-      if (sheet) plays.push({ ...sheet, ...going });
-      else if (csheet)
-        plays.push({ ...fadeWhole('sheet', [csheet], next.sheet !== undefined), ...going });
+    for (const name of SHEET_NAMES) {
+      if (!prev[name] === !next[name]) continue;
+      if (next[name]) {
+        const rise = sheetRises(name, next, snap);
+        if (rise) plays.push(rise);
+      } else {
+        // Gone, the leaving sheet goes with its way out, however that ends.
+        const drop = sheetDrops(name, prev, snap);
+        if (drop) plays.push({ ...drop, onEnd: () => host.gone(name) });
+      }
     }
-    if (prev.position === 'folded' && next.position === 'folded' && !next.focus) {
+    if (!turned && prev.position === 'folded' && next.position === 'folded' && !next.focus) {
       const line = handleCrossfade(snap);
       if (line) plays.push(line);
     }
@@ -851,8 +861,8 @@ export function createMoves(host: MovesHost): Moves {
   /**
    * The lantern and the capsule as one layer (SPEC 10): the step, the bar and
    * the minutes travel and scale from the lantern's places to the capsule's,
-   * the frame closes from around the lantern (`card`) or from the canvas
-   * (`canvas`) to the slot with its corners rounding from 0 to 32, the rest
+   * the frame closes from around the lantern to the slot with its corners
+   * rounding from 0 to 32, the rest
    * fades in the first 100 ms, and the capsule itself takes over where the
    * layer lands on it (CUT_MS, LAND_MS). Pictures all; the real lantern,
    * capsule and dock buttons are kept out of sight until it ends. In forward
@@ -862,13 +872,9 @@ export function createMoves(host: MovesHost): Moves {
     L: Parts<keyof typeof LANTERN>;
     C: Parts<keyof typeof CAPSULE>;
     pills: Part[];
-    frame: 'card' | 'canvas';
     dir: 1 | -1;
     real: (HTMLElement | null | undefined)[];
     startAt?: number;
-    /** The canvas, for `canvas`: from under the header row to the drawer's top. */
-    top: number;
-    bottom: number;
   }): Layer | undefined {
     const { L, C, dir } = o;
     const D = LANTERN_MS;
@@ -895,15 +901,11 @@ export function createMoves(host: MovesHost): Moves {
       return node;
     };
 
-    // The frame: around the lantern, or the whole canvas between the header
-    // row and the drawer, to the slot.
+    // The frame: from around the lantern to the slot.
     const W = width();
     const around = L.whole ?? L.step;
     const start: FrameAt = {
-      box:
-        o.frame === 'canvas'
-          ? { x: 0, y: o.top, w: W, h: Math.max(0, o.bottom - o.top) }
-          : { x: 0, y: around.box.y - 24, w: W, h: around.box.h + 48 },
+      box: { x: 0, y: around.box.y - 24, w: W, h: around.box.h + 48 },
       r: 0,
     };
     const frame = frameNode(CHARCOAL);
@@ -912,9 +914,7 @@ export function createMoves(host: MovesHost): Moves {
     forward.push(...frameTracks(frame, start, { box: C.whole.box, r: C.whole.box.h / 2 }));
     // A card is there only once the drawer is under the lantern's place: it
     // comes up between a tenth and a fifth of the way, whichever way it goes,
-    // so over the lamp alone the lantern is never boxed. The canvas is
-    // Today's ground at once when it leaves, and gives way to Today in the
-    // last 100 ms when it comes back.
+    // so over the lamp alone the lantern is never boxed.
     const fadeIn: Stop[] = [
       [0, 0],
       [FIRST, 1],
@@ -925,8 +925,8 @@ export function createMoves(host: MovesHost): Moves {
     ];
     forward.push({
       el: frame,
-      ...(o.frame === 'card' ? { byProgress: true } : { fade: dir === 1 ? [[0, 1]] : fadeIn }),
-      scrub: o.frame === 'card' ? card : [[0, 1]],
+      byProgress: true,
+      scrub: card,
     });
 
     // What fades as it leaves: the title, the note, Set aside, and the rest
@@ -1061,27 +1061,6 @@ export function createMoves(host: MovesHost): Moves {
       }
       return played;
     });
-    // Leaving Today by a tab, the canvas is Today's ground at once, and the
-    // light around the step went with it. It now fades where it stood, over
-    // 150 ms, inside the closing canvas (answer 30). The app names where the
-    // light was (data-light-from) as it draws the screen that replaced Today.
-    const lamp = layers.screen.dataset['lightFrom'];
-    if (o.frame === 'canvas' && dir === 1 && at === undefined && lamp) {
-      const light = document.createElement('div');
-      light.className = 'mlight';
-      light.dataset['lamp'] = lamp;
-      frame.after(light);
-      temp.push(light);
-      const box = fullBox();
-      tracks.push({
-        el: light,
-        fade: [
-          [0, 1],
-          [LIGHT_MS, 0],
-        ],
-        clip: [cutTo(box, start), cutTo(box, { box: C.whole.box, r: C.whole.box.h / 2 })],
-      });
-    }
     return { tracks, temp, hold: o.real.flatMap(hidden) };
   }
 
@@ -1102,23 +1081,18 @@ export function createMoves(host: MovesHost): Moves {
         : [...layers.dock.querySelectorAll('.dock-pill')]
             .map((el) => part(el))
             .filter((p): p is Part => p !== undefined);
-    const frame = prev.tab !== next.tab ? 'canvas' : 'card';
     const real = [
       q<HTMLElement>(LANTERN.whole, layers.screen),
       capsuleEl,
       ...layers.dock.querySelectorAll<HTMLElement>('.dock-pill'),
     ];
-    const header = q(':scope > .hdr', layers.screen);
     const layer = lanternLayer({
       L,
       C,
       pills,
-      frame,
       dir,
       real,
       ...(startAt === undefined ? {} : { startAt }),
-      top: header ? boxOf(header, container).y + boxOf(header, container).h + 8 : 0,
-      bottom: snap.drawerY,
     });
     if (!layer) return undefined;
     const plan: LanternPlan = {
@@ -1163,11 +1137,8 @@ export function createMoves(host: MovesHost): Moves {
       L: fresh(LANTERN, layers.screen),
       C,
       pills,
-      frame: 'card',
       dir: 1,
       real: [q<HTMLElement>(LANTERN.whole, layers.screen), capsuleEl, ...pillEls],
-      top: 0,
-      bottom: height(),
     });
     if (!layer) return;
     travel = scrubbed(layer);
@@ -1382,111 +1353,112 @@ export function createMoves(host: MovesHost): Moves {
   // ---------------------------------------------------------------- 4. capture
 
   /**
-   * The disc grows into the sheet (SPEC 10): a frame from the disc's circle
-   * to the sheet's box, terracotta turning to stone, the sheet's own content
-   * coming up as it arrives. From Today the lantern slides up into the top
-   * third with it, the title moving up into the Now line; from Focus its
-   * step and bar go up the same way; over a place the capsule rides up to
-   * the sheet's edge.
+   * A sheet rises (SPEC 10; ADR-064): one solid thing with its words on it, up from under
+   * the foot of the screen to where it rests, so nothing is ever read through it. The page
+   * behind a page's sheet dims as it comes. From Today the lantern slides up into the top
+   * third with capture, the title moving up into the Now line; from Focus its step and bar
+   * go up the same way; and a capsule rides from its slot up to the sheet's edge.
    */
-  function captureOpen(next: Scene, snap: Snapshot): Plan | undefined {
-    const panel = q('.sheet-layer[data-capture]:not([data-leaving]) .c-panel');
-    if (!panel || !snap.disc) return undefined;
-    const D = CAPTURE.duration;
-    const tracks: Track[] = [];
+  function sheetRises(name: SheetName, next: Scene, snap: Snapshot): Plan | undefined {
+    const up = `${SHEETS[name].layer}:not([data-leaving])`;
+    const panel = q(`${up} .c-panel`);
+    if (!panel) return undefined;
+    const tracks: Track[] = [
+      { el: panel, move: [{ ...NONE, y: under(boxOf(panel, container)) }, NONE] },
+      ...dims(`${up} .c-above`, [
+        [0, 0],
+        [DROP_MS * 0.6, 1],
+      ]),
+    ];
     const temp: Element[] = [];
     const hold: { el: HTMLElement; style: Record<string, string> }[] = [];
-    const to: FrameAt = { box: boxOf(panel, container), r: 24 };
-    const from: FrameAt = { box: snap.disc.box, r: snap.disc.box.h / 2 };
-    // Stone underneath, the disc's terracotta over it giving way.
-    for (const [colour, fade] of [
-      [
-        TERRA,
-        [
-          [0, 1],
-          [FIRST + 20, 0],
-        ],
-      ],
-      [STONE, [[0, 1]]],
-    ] as const) {
-      const frame = frameNode(colour);
-      layers.sheet.prepend(frame);
-      temp.push(frame);
-      tracks.push(...frameTracks(frame, from, to), { el: frame, fade });
-    }
-    // The sheet's own content and stone come up inside the growing frame,
-    // cut to it, so the sheet is one object with one top edge, not a second
-    // card at its final place showing through above the frame's edge.
-    tracks.push({
-      el: panel,
-      clip: [cutTo(to.box, from), cutTo(to.box, to)],
-      fade: [
-        [FIRST + 20, 0],
-        [D * 0.65, 1],
-      ],
-    });
-    // Over a place the capsule rides up from its slot to the sheet's edge:
-    // its picture travels, and the one riding the sheet, which comes up with
-    // the sheet's content, is kept out of sight until the picture is on it.
-    const ride = q('.sheet-layer[data-capture]:not([data-leaving]) .c-ride .capsule');
+    // The capsule's picture travels, and the one riding the sheet, which comes up with
+    // the sheet, is kept out of sight until the picture is on it.
+    const ride = q(`${up} ${SHEETS[name].ride} .capsule`);
     const capsuleEl = q('.dock .capsule');
     if (ride && snap.capsule.whole && drawn(ride)) {
-      const pic = placed(snap.capsule.whole, layers.sheet);
+      const pic = placed(snap.capsule.whole, ride.closest<HTMLElement>('.sheet-layer')!);
       temp.push(pic);
       tracks.push({ el: pic, move: [NONE, mapTo(snap.capsule.whole.box, boxOf(ride, container))] });
-      hold.push(...hidden(capsuleEl), ...hidden(ride.closest<HTMLElement>('.c-ride')));
+      hold.push(...hidden(capsuleEl), ...hidden(ride.parentElement));
     }
-    if (next.sheet === 'today') raise(snap.lantern, fresh(LANTERN, layers.screen), tracks, temp, 1);
-    if (next.sheet === 'focus')
-      raise(snap.focus, fresh(FOCUS, layers.focus), tracks, temp, 1, AWAY_MS);
+    if (name === 'sheet' && next.sheet === 'today')
+      raise(snap.lantern, fresh(LANTERN, layers.screen), tracks, temp, 1);
+    if (name === 'sheet' && next.sheet === 'focus')
+      raise(snap.focus, fresh(FOCUS, layers.focus), tracks, temp, 1);
     return {
-      channel: 'sheet',
+      channel: name,
       tracks,
       temp,
       hold,
-      duration: D,
-      easing: CAPTURE.easing,
-      progress: CAPTURE.at,
+      duration: DROP_MS,
+      easing: SHEET.easing,
+      progress: SHEET.at,
     };
   }
 
+  /** How far a sheet at `box` goes to be out of sight, its shadow with it. */
+  const under = (box: Box): number => height() - box.y + 24;
+
+  /** What dims the page behind a page's sheet. Capture dims nothing: what is lit stays lit. */
+  const dims = (above: string, fade: Stop[]): Track[] => {
+    const el = q(above);
+    return el && !el.closest('[data-capture]') ? [{ el, fade }] : [];
+  };
+
   /**
-   * The sheet drops (SPEC 10): it slides down off the screen on capture's
-   * spring, the capsule riding its edge goes back down to its slot, and what
-   * was raised above it comes back down to where it rests.
+   * The sheet drops (SPEC 10): down off the screen on the same spring, from where it was,
+   * or from where a finger let go of it and at the speed the finger had. The capsule riding
+   * its edge goes back to its slot, and what was raised above it comes back down.
    */
-  function captureClose(prev: Scene, snap: Snapshot): Plan | undefined {
-    const leaving = q('.sheet-layer[data-capture][data-leaving] .c-panel');
-    const D = CAPTURE.duration;
+  function sheetDrops(name: SheetName, prev: Scene, snap: Snapshot): Plan | undefined {
+    const going = `${SHEETS[name].layer}[data-leaving]`;
+    const leaving = q(`${going} .c-panel`);
+    const was = snap.sheets[name];
     const tracks: Track[] = [];
     const temp: Element[] = [];
     const hold: { el: HTMLElement; style: Record<string, string> }[] = [];
-    if (leaving && snap.panel) {
-      const drop = height() - snap.panel.y + 24;
-      tracks.push({ el: leaving, move: [NONE, { x: 0, y: drop, sx: 1, sy: 1 }] });
-      const above = q('.sheet-layer[data-capture][data-leaving] .c-ride');
+    if (leaving && was) {
+      const { y, speed } = letGo(leaving);
+      const far = under(was.panel);
+      const { easing } = far > 0 ? springCurve(SHEET_RESPONSE, undefined, speed / far) : SHEET;
+      tracks.push(
+        {
+          el: leaving,
+          move: [
+            { ...NONE, y },
+            { ...NONE, y: y + far },
+          ],
+          easing,
+        },
+        ...dims(`${going} .c-above`, [
+          [0, 1],
+          [DROP_MS * 0.6, 0],
+        ]),
+      );
+      const above = q(`${going} ${SHEETS[name].ride}`);
       const capsuleEl = q('.dock .capsule');
-      if (above && snap.ride && capsuleEl && drawn(capsuleEl)) {
+      if (above && was.ride && capsuleEl && drawn(capsuleEl)) {
         hold.push({ el: above, style: { visibility: 'hidden' } });
-        const pic = placed(snap.ride, layers.sheet);
+        const pic = placed(was.ride, leaving.closest<HTMLElement>('.sheet-layer')!);
         temp.push(pic);
-        tracks.push({ el: pic, move: [NONE, mapTo(snap.ride.box, boxOf(capsuleEl, container))] });
+        tracks.push({ el: pic, move: [NONE, mapTo(was.ride.box, boxOf(capsuleEl, container))] });
         hold.push(...hidden(capsuleEl));
       }
     }
-    if (prev.sheet === 'today')
+    if (name === 'sheet' && prev.sheet === 'today')
       raise(fresh(LANTERN, layers.screen), snap.lantern, tracks, temp, -1);
-    if (prev.sheet === 'focus')
-      raise(fresh(FOCUS, layers.focus), snap.focus, tracks, temp, -1, AWAY_MS);
+    if (name === 'sheet' && prev.sheet === 'focus')
+      raise(fresh(FOCUS, layers.focus), snap.focus, tracks, temp, -1);
     if (tracks.length === 0) return undefined;
     return {
-      channel: 'sheet',
+      channel: name,
       tracks,
       temp,
       hold,
-      duration: D,
-      easing: CAPTURE.easing,
-      progress: CAPTURE.at,
+      duration: DROP_MS,
+      easing: SHEET.easing,
+      progress: SHEET.at,
     };
   }
 
@@ -1495,10 +1467,10 @@ export function createMoves(host: MovesHost): Moves {
    * where it is raised (`up`), or back: the real parts carried by their
    * transforms, a part that only one end has fading in or out where it is,
    * and the title on Today travelling into the Now line. A part gone at the
-   * far end fades out over `gone` ms: from Focus, the done step, "After
-   * this", +5 min and the note have nowhere to go, and the step, the bar and
-   * the minutes come up through them within about two frames, so they are
-   * gone before that (AWAY_MS) rather than drawn under what passes.
+   * far end, "Focus ›" on Today, and from Focus the done step, "After this",
+   * +5 min and the note, has nowhere to go, and the step, the bar and the
+   * minutes come up through it within about two frames, so it is gone before
+   * that (AWAY_MS) rather than drawn under what passes.
    */
   function raise<K extends string>(
     rest: Parts<K>,
@@ -1506,9 +1478,8 @@ export function createMoves(host: MovesHost): Moves {
     tracks: Track[],
     temp: Element[],
     dir: 1 | -1,
-    gone = FIRST,
   ): void {
-    const D = CAPTURE.duration;
+    const D = SHEET.duration;
     const now = dir === 1 ? up : rest;
     const was = dir === 1 ? rest : up;
     const by = (key: string) => [(was as Parts<string>)[key], (now as Parts<string>)[key]] as const;
@@ -1547,7 +1518,7 @@ export function createMoves(host: MovesHost): Moves {
         };
         const off: Xf = { x: -onTwo.x, y: -onTwo.y, sx: 1, sy: 1 };
         const [from, to] = two === a ? REWRAP : [1 - REWRAP[1], 1 - REWRAP[0]];
-        const [w0, w1] = [momentAt(CAPTURE, from), momentAt(CAPTURE, to)];
+        const [w0, w1] = [momentAt(SHEET, from), momentAt(SHEET, to)];
         const pic = placed(a);
         temp.push(pic);
         tracks.push({
@@ -1603,7 +1574,7 @@ export function createMoves(host: MovesHost): Moves {
           ...(title ? { move: [NONE, lineMap(a, title)] as const } : {}),
           fade: [
             [0, 1],
-            [gone, 0],
+            [title ? FIRST : AWAY_MS, 0],
           ],
         });
       } else if (b) {
