@@ -138,7 +138,11 @@ describe('Family, opened for the first time', () => {
   });
 
   it('gives over what the parent set up for this child, after the name is kept', async () => {
-    const handOver = vi.fn(async () => 'done' as const);
+    const given: unknown[] = [];
+    const handOver = async (ready: () => unknown) => {
+      given.push(ready());
+      return 'done' as const;
+    };
     const m = await mount(AT, 'nothing', undefined, { on: () => true, handOver });
     tap(m, 't-tools', 'tl-family');
     write(m, 'k-family-name', 'Sam');
@@ -153,12 +157,14 @@ describe('Family, opened for the first time', () => {
     name.dispatchEvent(new Event('input', { bubbles: true }));
     expect(nameOf($(m, 'k-hand'))).toBe('Hand to Sammy');
     tap(m, 'k-hand');
-    expect(handOver).toHaveBeenCalledExactlyOnceWith({
-      nickname: 'Sammy',
-      routines: [],
-      pair: { first: 'Shoes', then: 'Tablet' },
-      stars: 0,
-    });
+    expect(given).toEqual([
+      {
+        nickname: 'Sammy',
+        routines: [],
+        pair: { first: 'Shoes', then: 'Tablet' },
+        stars: 0,
+      },
+    ]);
     expect(shown(m)).not.toContain(FAMILY.handPauses);
   });
 });

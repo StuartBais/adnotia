@@ -3,7 +3,7 @@
 // page has one place to read from. They are apart from strings.ts so that opening the
 // app does not wait for them.
 
-import { CHILD_STRINGS } from '../kernel/family/child-words';
+import { CHILD_STRINGS, STAR_STRINGS } from '../kernel/family/child-words';
 import { PROFILE_STRINGS } from '../kernel/family/profile-words';
 import { GUIDANCE_STRINGS } from '../kernel/family/guidance';
 import { LIBRARY_STRINGS } from '../kernel/library/page';
@@ -46,6 +46,9 @@ export const FAMILY = {
   handLine:
     'Getting back out needs your code. Adnotia cannot lock the phone itself. Giving it back needs your passcode, typed.',
   handPauses: 'Your timer pauses while they have it.',
+  handNotLoaded:
+    'The phone was not handed over. Check the connection and try again. If it still does not work, close the prototype and open it again.',
+  handNotSaved: 'The phone was not handed over, because what is here could not be saved.',
   needCode: CHILD_STRINGS.needCode,
   setCode: CHILD_STRINGS.needCodeAction,
 
@@ -100,8 +103,8 @@ export const FAMILY = {
 
   chartOf: (nickname: string) => `${nickname}'s chart`,
   chartFor: (earns: string) => `A star for: ${earns}`,
-  soFar: (stars: number, goal: number) => `${stars} of ${goal} so far.`,
-  stars: (n: number) => (n === 1 ? '1 star' : `${n} stars`),
+  soFar: STAR_STRINGS.soFar,
+  stars: STAR_STRINGS.spoken,
   noStars: 'No stars yet.',
   theReward: (reward: string) => `The reward: ${reward}`,
   chartChange: 'Change the chart',

@@ -34,7 +34,11 @@ Three sentences and one label spoke of the screen a parent hands to a child, and
 short while that screen was not in the prototype. With ADR-063 they are whole again, in the
 first build's words, and the row for First and then says "Showing: first Shoes, then Tablet."
 as the first build did. What a parent reads about handing the phone over is in
-`child-screens.md`.
+`child-screens.md`, and these are under the button when it did not work, as proposals:
+
+- The phone was not handed over. Check the connection and try again. If it still does not work,
+  close the prototype and open it again.
+- The phone was not handed over, because what is here could not be saved.
 
 ## Sentences of the first build that are corrected
 

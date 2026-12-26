@@ -18,7 +18,17 @@ import {
 } from '../../app/for-child';
 import { TITLE, backPill } from '../frame';
 import { trackKeyboard } from '../keyboard';
-import { bar, h, icon, injectSprite, patchBar, segmented, type BarLook } from '../ui';
+import {
+  TYPED,
+  bar,
+  h,
+  icon,
+  injectSprite,
+  patchBar,
+  segmented,
+  type BarLook,
+  typedOnly,
+} from '../ui';
 import './handed.css';
 
 export interface HandedProps {
@@ -28,12 +38,18 @@ export interface HandedProps {
    * loaded again since: what they had was in memory, so there is only the way back.
    */
   child?: ForChild;
+  /** Motion is set to Reduced in the app, whatever the phone says. */
+  still?: boolean;
   now: () => Date;
+  /** The way back is asked for. True where something else has been put in place of all this. */
+  onGate?: () => boolean;
   /** `wrong` changes nothing. Anything else has taken this screen away. */
   onCode: (passcode: string) => Promise<'opened' | 'wrong'>;
 }
 
 export interface HandedScreen {
+  /** The way back is what is showing. */
+  atGate(): boolean;
   destroy(): void;
 }
 
@@ -41,8 +57,8 @@ type Tool = 'timer' | 'happening' | 'pair' | 'stars';
 type Place = Tool | 'home' | 'gate';
 
 const TOOLS: readonly Tool[] = ['timer', 'happening', 'pair', 'stars'];
-/** More than this is said by the figure and not drawn. */
-const MOST_STARS = 100;
+/** Every star given is drawn. This only stops a damaged figure from filling the phone. */
+const MOST_STARS = 3000;
 const LOOKS: Record<TimerFacts['state'], BarLook['state']> = {
   ready: 'paused',
   running: 'burn',
@@ -56,11 +72,17 @@ const lookOf = ({ state, p }: TimerFacts): BarLook => ({
   frozen: state !== 'running',
 });
 
-export function handedScreen({ container, child, now, onCode }: HandedProps): HandedScreen {
+export function handedScreen(props: HandedProps): HandedScreen {
+  const { container, child, still = false, now, onGate, onCode } = props;
   const screen = h('main', { class: 'screen' });
   /** Heard on any of the screens, and seen on the timer's own. */
   const said = h('p', { class: 'vh', role: 'status' });
-  const app = h('div', { class: 'app handed', 'data-ground': 'place' }, screen, said);
+  const app = h(
+    'div',
+    { class: still ? 'app handed still' : 'app handed', 'data-ground': 'place' },
+    screen,
+    said,
+  );
   injectSprite(app);
 
   let gone = false;
@@ -101,7 +123,11 @@ export function handedScreen({ container, child, now, onCode }: HandedProps): Ha
     live = (facts) => {
       line.hidden = facts.state === 'ready';
       patchBar(burn, 'today', lookOf(facts));
-      left.className = facts.state === 'running' ? 'on' : '';
+      const running = facts.state === 'running';
+      left.className = running ? 'on' : '';
+      // Part of the row's name, which would be another name every second. The timer's own
+      // page says how long is left.
+      left.ariaHidden = running ? 'true' : null;
       left.textContent = facts.state === 'over' ? C.timer.done : countdown(facts.seconds);
     };
     return line;
@@ -272,12 +298,10 @@ export function handedScreen({ container, child, now, onCode }: HandedProps): Ha
   function gate(): Node[] {
     const ask = h('h1', { class: 'hask', ...TITLE, text: C.gate.ask });
     const field = h('input', {
-      class: 'hfield',
+      class: 'hfield typed',
       id: 'h-code',
-      type: 'password',
+      ...TYPED,
       inputmode: 'numeric',
-      // Not a passcode the phone may fill in for whoever is holding it.
-      autocomplete: 'off',
       enterkeyhint: 'go',
       'aria-label': C.gate.field,
       'aria-describedby': TITLE.id,
@@ -295,16 +319,18 @@ export function handedScreen({ container, child, now, onCode }: HandedProps): Ha
       field.readOnly = on;
     };
     const open = async (): Promise<void> => {
-      if (field.readOnly || field.value === '') return field.focus();
+      if (field.readOnly || typedOnly(field) === '') return field.focus();
       said.textContent = '';
       waiting(true);
       const came = await onCode(field.value).catch(() => 'opened' as const);
       field.value = '';
       if (gone || came === 'opened') return;
       waiting(false);
-      ask.textContent = C.gate.wrong;
       if (!ask.isConnected) return;
+      ask.textContent = C.gate.wrong;
       said.textContent = C.gate.wrong;
+      // Said once, and not again as what the field is described by.
+      field.removeAttribute('aria-describedby');
       field.focus();
     };
     return [
@@ -338,6 +364,7 @@ export function handedScreen({ container, child, now, onCode }: HandedProps): Ha
     const from = place;
     place = next;
     live = undefined;
+    said.textContent = '';
     screen.dataset['place'] = next;
     // The way out is at the top of the screen and last in what is read.
     screen.replaceChildren(
@@ -371,11 +398,13 @@ export function handedScreen({ container, child, now, onCode }: HandedProps): Ha
         : next === 'home' && from !== 'home'
           ? at(from === 'gate' ? 'h-leave' : `h-${from}`)
           : at(TITLE.id);
-    focus?.focus({ preventScroll: true });
+    // The row it came back to is brought into sight, where the four do not all fit.
+    focus?.focus({ preventScroll: next !== 'home' });
   }
 
   /** Back, by the pill, a swipe or the phone's own, is always the four rows. */
   function go(next: Place): void {
+    if (next === 'gate' && onGate?.()) return;
     if (place === 'home') history.pushState({ handed: true }, '');
     show(next);
   }
@@ -404,6 +433,7 @@ export function handedScreen({ container, child, now, onCode }: HandedProps): Ha
   show(place);
 
   return {
+    atGate: () => place === 'gate',
     destroy() {
       gone = true;
       clearTimeout(ticking);

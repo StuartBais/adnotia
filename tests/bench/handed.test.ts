@@ -10,7 +10,6 @@ import { CHILD } from '../../src/app/child-words';
 import { FAMILY } from '../../src/app/family-words';
 import type { ForChild } from '../../src/app/for-child';
 import { LOCK } from '../../src/app/lock-words';
-import { UNSAVED } from '../../src/app/strings';
 import { migrateApp } from '../../src/app/state';
 import { KEY, OUT, startBench, type Started } from '../../src/bench/boot';
 import { loadKeys } from '../../src/bench/keys-load';
@@ -34,6 +33,11 @@ const SAM: ForChild = {
 };
 const TOOLS = ['timer', 'happening', 'pair', 'stars'] as const;
 const CODE = '135790';
+
+const read = (path: string) =>
+  readFileSync(resolve(import.meta.dirname, '../../src/bench', path), 'utf8');
+const css = read('screens/handed.css');
+const sheet = read('bench.css');
 
 let clock: Date;
 beforeEach(() => {
@@ -240,8 +244,11 @@ describe('the screens by themselves', () => {
     const field = $('h-code') as HTMLInputElement;
     expect(document.activeElement).toBe(field);
     expect(nameOf(field)).toBe('Parent code');
-    expect(field.type).toBe('password');
+    // A browser fills a password field in by itself, and that is the way out without a code.
+    expect(field.type).toBe('text');
     expect(field.autocomplete).toBe('off');
+    expect(field.classList.contains('typed')).toBe(true);
+    expect(sheet).toMatch(/\.typed \{\s*-webkit-text-security: disc;/);
     expect(choices(at)).toBeLessThanOrEqual(5);
     // Nothing typed is nothing tried.
     tap('h-enter');
@@ -257,9 +264,53 @@ describe('the screens by themselves', () => {
       expect(field.value).toBe('');
       expect($('h-enter').hasAttribute('aria-disabled')).toBe(false);
       expect(readText(at)).not.toMatch(/\d/);
+      // Once, and not again as what the field is described by.
+      expect(field.hasAttribute('aria-describedby')).toBe(false);
     }
     back();
     expect(document.activeElement).toBe($('h-leave'));
+    expect(said()).toBe('');
+  });
+
+  it('take no code that the browser put there', () => {
+    hand();
+    tap('h-leave');
+    const field = $('h-code') as HTMLInputElement;
+    field.value = '135790';
+    const matches = vi.spyOn(field, 'matches').mockImplementation((what) => what === ':autofill');
+    tap('h-enter');
+    expect(matches).toHaveBeenCalledWith(':autofill');
+    expect(codes).toEqual([]);
+    expect(field.value).toBe('');
+  });
+
+  it('draw every star there is, where there is no figure to say so', () => {
+    hand({ nickname: 'Sam', routines: [], stars: 340 });
+    tap('h-stars');
+    expect(at.querySelectorAll('.star').length).toBe(340);
+  });
+
+  it('keep one name for the row the timer runs on, and say how long is left where it is', () => {
+    hand();
+    tap('h-timer', 'h-go');
+    back();
+    pass(3);
+    expect(nameOf($('h-timer'))).toBe('Timer');
+    tap('h-timer');
+    expect(at.querySelector('[role="timer"]')!.getAttribute('aria-label')).toBe('4:57 remaining');
+  });
+
+  it('stand still where Motion is set to Reduced', () => {
+    screen = handedScreen({
+      container: at,
+      child: SAM,
+      still: true,
+      now: () => clock,
+      onCode: async () => 'wrong',
+    });
+    expect(at.querySelector('.handed')!.classList.contains('still')).toBe(true);
+    expect(css).toMatch(/\.handed:not\(\.still\) \.bar\.is-burn \.fill \{\s*transition/);
+    expect(css.match(/transition/g)).toHaveLength(1);
   });
 
   it('keep no code in a field nobody is looking at', () => {
@@ -282,10 +333,6 @@ describe('the screens by themselves', () => {
   });
 
   it('hold no text under 16 and no control under 48', () => {
-    const css = readFileSync(
-      resolve(import.meta.dirname, '../../src/bench/screens/handed.css'),
-      'utf8',
-    );
     const sizes = [...css.matchAll(/font-size:\s*([^;]+);/g)].map(([, size]) => size!);
     expect(sizes.length).toBeGreaterThan(12);
     for (const size of sizes) {
@@ -366,6 +413,7 @@ describe('handing the phone over, and getting it back', () => {
   };
   const until = (at: HTMLElement, id: string) =>
     vi.waitFor(() => expect(maybe(at, id)).not.toBeNull(), { timeout: 5000 });
+  const soon = (ms: number) => new Promise((done) => setTimeout(done, ms));
   const type = (at: HTMLElement, id: string, text: string) => {
     const field = maybe(at, id) as HTMLInputElement;
     field.value = text;
@@ -511,6 +559,77 @@ describe('handing the phone over, and getting it back', () => {
     expect(maybe(one, 'h-timer')).not.toBeNull();
   });
 
+  it('shuts a tab that was open before there was a passcode', async () => {
+    const adapter = await holding();
+    const older = await open(adapter);
+    toSam(older);
+    await handOver(await ready(adapter));
+    window.dispatchEvent(Object.assign(new Event('storage'), { key: OUT }));
+    await until(older, 'h-code');
+    expect(maybe(older, 't-tools')).toBeNull();
+  });
+
+  it('is the ordinary lock from the next day on a page left open too, once it is asked for', async () => {
+    const adapter = await holding();
+    const at = await ready(adapter);
+    await handOver(at);
+    clock = new Date('2026-11-25T09:00:00');
+    window.dispatchEvent(new Event('focus'));
+    await soon(30);
+    // Still the child's, until somebody wants to give it back.
+    expect(maybe(at, 'h-timer')).not.toBeNull();
+    press(at, 'h-leave');
+    await until(at, 'k-forgotten');
+    // Whoever has it may still be the child, so what a browser has saved does not open it.
+    const kind = () => (maybe(at, 'k-passcode') as HTMLInputElement).type;
+    expect(kind()).toBe('text');
+    expect(maybe(at, 'k-passcode')!.classList.contains('typed')).toBe(true);
+    type(at, 'k-passcode', CODE);
+    press(at, 'k-unlock');
+    await until(at, 't-tools');
+    expect(await adapter.read(OUT)).toBeNull();
+    // Given back, it is a password like any other.
+    press(at, 'b-me', 'm-settings', 'k-passcode', 'k-lock');
+    await vi.waitFor(() => expect(kind()).toBe('password'), { timeout: 5000 });
+  });
+
+  it('is the ordinary lock from the next day where the way back was left showing', async () => {
+    const adapter = await holding();
+    const at = await ready(adapter);
+    await handOver(at);
+    press(at, 'h-leave');
+    window.dispatchEvent(new Event('focus'));
+    await soon(30);
+    expect(maybe(at, 'h-code')).not.toBeNull();
+    clock = new Date('2026-11-25T09:00:00');
+    window.dispatchEvent(new Event('focus'));
+    await until(at, 'k-forgotten');
+  });
+
+  it('does not happen where a page loaded again would not know of it', async () => {
+    const kept = await holding();
+    const adapter: StorageAdapter = {
+      ...kept,
+      write: async (key, value) => {
+        if (key === OUT) throw new DOMException('full', 'QuotaExceededError');
+        await kept.write(key, value);
+      },
+    };
+    const at = await ready(adapter);
+    press(at, 'k-hand');
+    await until(at, 'k-hand-not');
+    expect(maybe(at, 'k-hand-not')!.textContent).toBe(FAMILY.handNotSaved);
+    expect(maybe(at, 't-tools')).not.toBeNull();
+  });
+
+  it('puts the parent’s page back with something to read from', async () => {
+    const at = await ready(await holding());
+    await handOver(at);
+    await giveBack(at);
+    await until(at, 'k-hand');
+    await vi.waitFor(() => expect(document.activeElement).toBe(at.querySelector('h1')));
+  });
+
   it('pauses a task that is running, and says so first', async () => {
     const adapter = await holding('example');
     const at = await ready(adapter);
@@ -535,7 +654,7 @@ describe('handing the phone over, and getting it back', () => {
     full = true;
     press(at, 'k-hand');
     await until(at, 'k-hand-not');
-    expect(maybe(at, 'k-hand-not')!.textContent).toBe(UNSAVED.line);
+    expect(maybe(at, 'k-hand-not')!.textContent).toBe(FAMILY.handNotSaved);
     // Still running, and still the parent's.
     expect(at.textContent).toContain(FAMILY.handPauses);
     expect(maybe(at, 't-tools')).not.toBeNull();

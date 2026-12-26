@@ -4,7 +4,7 @@
 // the whole reason the reward chart is permitted at all. See
 // docs/01-module-contract.md "Family space rules" and docs/04-family-space.md.
 
-import { GATE_STRINGS } from '../family/child-words';
+import { GATE_STRINGS, STAR_STRINGS } from '../family/child-words';
 import { el } from './dom';
 
 export interface RewardChartOptions {
@@ -42,7 +42,7 @@ export function rewardChart(options: RewardChartOptions): HTMLElement {
 
   const stars = el('p', {
     class: 'reward-stars',
-    'aria-label': `${points} ${points === 1 ? 'star' : 'stars'}`,
+    'aria-label': STAR_STRINGS.spoken(points),
     text: '★'.repeat(points),
   });
 
@@ -64,7 +64,7 @@ export function rewardChart(options: RewardChartOptions): HTMLElement {
         class: 'sub',
         // Describes where things are. It does not urge, and it never counts down
         // in a way that reads as falling behind.
-        text: `${points} of ${options.goal} so far.`,
+        text: STAR_STRINGS.soFar(points, options.goal),
       }),
     );
   }

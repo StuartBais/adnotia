@@ -112,7 +112,7 @@ why a tool was hard to find.
   corrected, each with a test: among it, a sheet that printed blank the first time it was
   opened, and sentences of the first build's that claimed more than
   `docs/04-family-space.md` does. The wording list has those.
-- The screens a child is handed are ADR-063, which waits for the owner. The three sentences
+- The screens a child is handed are ADR-063, which the owner has approved. The three sentences
   above are whole again with it.
 - Looked at in Chromium at two phone sizes, on charcoal and on white. Not tried on a
   phone or with a screen reader, and nobody who looks after a child has tried it.

@@ -7,7 +7,12 @@
 // Nothing may be added here without the owner's yes. tests/app/child-words.test.ts lists
 // what a child can read, and fails when the list changes.
 
-import { CHILD_STRINGS, COUNTDOWN_STRINGS, GATE_STRINGS } from '../kernel/family/child-words';
+import {
+  CHILD_STRINGS,
+  COUNTDOWN_STRINGS,
+  GATE_STRINGS,
+  STAR_STRINGS,
+} from '../kernel/family/child-words';
 import {
   CHART_STRINGS,
   DURATIONS,
@@ -23,10 +28,5 @@ export const CHILD = {
   lengths: DURATIONS,
   happening: SCHEDULE_STRINGS,
   pair: FIRST_THEN_STRINGS,
-  stars: {
-    ...CHART_STRINGS,
-    /** What a screen reader says for the row of them. */
-    spoken: (n: number) => (n === 1 ? '1 star' : `${n} stars`),
-    soFar: (stars: number, goal: number) => `${stars} of ${goal} so far.`,
-  },
+  stars: { ...CHART_STRINGS, ...STAR_STRINGS },
 } as const;

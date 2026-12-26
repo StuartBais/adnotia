@@ -25,6 +25,9 @@ waiting on a person.
   them a timer, your lists for them, first and then, and their stars, and nothing else. Everything
   else is locked until your passcode is typed, so it needs one set. Nothing they do is recorded.
   See ADR-063.
+- A tool in the prototype whose style sheet did not load the first time is no longer shown without
+  it when it is tried again.
+- Unlocking the prototype puts a screen reader and a keyboard at the top of the page it opens.
 - Restoring a backup keeps what was written after the backup was made, on the same day as well as
   on others. A child who is already here keeps the name, age, first and then, and star chart they
   have here. Before, a day in the file replaced the whole of that day here, and an older backup
@@ -78,8 +81,7 @@ waiting on a person.
   offers to try again or make a backup. It used to say "Saved".
 - The prototype has Family, for a child you look after: dated notes of what you have noticed, with
   a sheet for the appointment; routines, and a schedule to print for the fridge; first and then; a
-  star chart you run; and pages to read about assessment, school and praise. The screens to hand to
-  a child are not in it yet. See ADR-061.
+  star chart you run; and pages to read about assessment, school and praise. See ADR-061.
 - The prototype has a Focus timer, If-then plans, three short mindfulness practices, a note of
   exercise, and a notebook for an assessment with a sheet to print or save. Routines can be made,
   changed and run, one step at a time.

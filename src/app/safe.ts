@@ -42,10 +42,13 @@ export interface Safe {
   lock(): Promise<boolean>;
   /**
    * Seals everything and puts what a child is handed in its place, until the passcode is
-   * typed. Only once it is all saved, and the app opens again where it was. Anything but
-   * `done` has left the app open.
+   * typed. Only once it is all saved, and the app opens again where it was. `ready` is
+   * asked for the child's things at the last moment, and until then nothing has changed; it
+   * answers with nothing where it is not wanted any more. `notSaved` and `notLoaded` have
+   * left the app open. `gone` is where it was not wanted, or the app that asked has locked
+   * or closed since, and nothing of its may be written.
    */
-  handOver(child: ForChild): Promise<'done' | 'notSaved' | 'notLoaded'>;
+  handOver(ready: () => ForChild | undefined): Promise<'done' | 'notSaved' | 'notLoaded' | 'gone'>;
   /** The page that hands it over is open, so what that needs is fetched before it is pressed. */
   readyToHand(): void;
   lastBackup(): IsoDate | undefined;

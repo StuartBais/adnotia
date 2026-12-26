@@ -42,11 +42,10 @@ import { guardedStorageAdapter, StorageChangedError } from '../kernel/store/adap
 import { loggingDay, toIsoDate } from '../kernel/dates';
 import { mountBench, type Bench, type BenchPlace } from './app';
 import { loadKeys } from './keys-load';
-import type { HandedScreen } from './screens/handed';
+import type { HandedProps, HandedScreen } from './screens/handed';
 import { loadHanded } from './screens/handed-load';
 import type { LockScreen } from './keys';
 import { held as heldOf, type Children } from '../app/held';
-import type { ForChild } from '../app/for-child';
 import { lockDue, type LockRule, type Safe } from '../app/safe';
 import {
   draftsSince,
@@ -94,6 +93,9 @@ interface Copy {
 const onlyPlace = (a: Copy, b: Copy): boolean =>
   a.seal === b.seal && a.dates === b.dates && sameButPlace(a.domains, b.domains);
 
+/** What goes with the phone when a child is handed it. */
+type Handed = Pick<HandedProps, 'child' | 'still'>;
+
 export interface StartOptions {
   container: HTMLElement;
   /** Where the document is kept. The browser's own storage unless a test says otherwise. */
@@ -125,8 +127,14 @@ export async function startBench(options: StartOptions): Promise<Started> {
   /** The key this tab holds, by the salt of what it opens. */
   let held: { codec: DocumentCodec; seal: string } | undefined;
   let locked: LockScreen | HandedScreen | undefined;
-  /** What is in place of the app is what a child is handed, or the way back from it. */
-  let handed = false;
+  /** What a child is handed, or the way back from it, and the day it was put there. */
+  let handed: { screen: HandedScreen; day: string } | undefined;
+  /** Where the lock opens on, and the words that go with it. */
+  let after: { place?: BenchPlace | undefined; drafts?: AppDrafts | undefined } = {};
+  /** The last lock to be asked for is the one that stands. */
+  let turns = 0;
+  /** A passcode is being tried. */
+  let trying = false;
   /** It is to lock, whatever else is on its way to being opened. */
   let due = false;
   /** When the app was left, until it is come back to. */
@@ -334,12 +342,29 @@ export async function startBench(options: StartOptions): Promise<Started> {
    * lock that offers to start again gives way to the one that does not.
    */
   async function heed(): Promise<void> {
-    if (handed || !(await isOut(await adapter.read(KEY).catch(() => null)))) return;
-    if (destroyed || handed) return;
-    if (store) return void (await shut());
-    if (!locked) return;
+    if (trying) return;
+    if (handed) return void (handed.screen.atGate() && nextDay());
+    if (!(await isOut(await adapter.read(KEY).catch(() => null)))) return;
+    if (destroyed || trying || handed) return;
+    // One opened before there was a passcode has no key to shut with. It opens what is
+    // stored now, which it cannot, or says so where that would lose something.
+    if (store) return void (await (held ? shut() : settle(store, true)));
+    if (locked) await relock();
+  }
+
+  /**
+   * From the next day the way back is the ordinary lock, for a parent who has forgotten the
+   * code. The child's own things stay in front of it until it is asked for.
+   */
+  function nextDay(): boolean {
+    if (!handed || handed.day === loggingDay(now())) return false;
+    void relock();
+    return true;
+  }
+
+  function relock(): Promise<void> {
     unlocked();
-    await lock();
+    return lock(after.place, after.drafts);
   }
 
   /** What is written while a child has the phone, for what is sealed under this and today. */
@@ -351,20 +376,23 @@ export async function startBench(options: StartOptions): Promise<Started> {
    * The lock, in place of whatever is here, or what a child is handed, which is a lock
    * with their four things in front of it. What it opens on is where `place` says.
    */
-  async function lock(place?: BenchPlace, drafts?: AppDrafts, child?: ForChild): Promise<void> {
+  async function lock(place?: BenchPlace, drafts?: AppDrafts, out?: Handed): Promise<void> {
+    const turn = ++turns;
     held = undefined;
     due = false;
+    after = { place, drafts };
     // Nothing can be read while the lock's own code is on its way.
     container.replaceChildren();
     const raw = await adapter.read(KEY).catch(() => null);
     const area = await loadKeys().catch(() => undefined);
-    const out =
-      child !== undefined || (await isOut(raw)) ? await loadHanded().catch(() => null) : undefined;
-    if (destroyed || store) return;
-    if (!area || out === null) return plain(NOT_LOADED, () => void open(place, drafts));
+    const screens =
+      out !== undefined || (await isOut(raw)) ? await loadHanded().catch(() => null) : undefined;
+    if (destroyed || store || turn !== turns) return;
+    if (!area || screens === null) return plain(NOT_LOADED, () => void open(place, drafts));
     async function onUnlock(passcode: string): Promise<'opened' | 'wrong'> {
       // From here, being away counts again: this can take a second, and be left.
       due = false;
+      trying = true;
       try {
         const raw = await adapter.read(KEY);
         const seal = sealOf(raw);
@@ -377,29 +405,43 @@ export async function startBench(options: StartOptions): Promise<Started> {
         await adapter.remove(OUT).catch(() => undefined);
         unlocked();
         await open(place, drafts);
+        // What had focus has gone with the lock.
+        if (bench && (document.activeElement ?? document.body) === document.body) {
+          const title = container.querySelector<HTMLElement>('[data-focus-title]');
+          title?.focus({ preventScroll: true });
+        }
       } catch {
         unlocked();
         if (!destroyed) failed();
+      } finally {
+        trying = false;
       }
       return 'opened';
     }
-    handed = out !== undefined;
-    locked = out
-      ? out.handedScreen({ container, now, onCode: onUnlock, ...(child ? { child } : {}) })
-      : area.lockScreen({
-          container,
-          onUnlock,
-          onStartAgain() {
-            unlocked();
-            void startAgain();
-          },
-        });
+    if (screens) {
+      const props = { container, now, onCode: onUnlock, onGate: nextDay };
+      handed = { screen: screens.handedScreen({ ...props, ...out }), day: loggingDay(now()) };
+      locked = handed.screen;
+      return;
+    }
+    // Not given back yet, on a later day: what the browser has saved does not open it either.
+    const mark = await adapter.read(OUT).catch(() => null);
+    if (destroyed || store || turn !== turns) return;
+    locked = area.lockScreen({
+      container,
+      typed: mark?.endsWith(` ${sealOf(raw)}`) ?? false,
+      onUnlock,
+      onStartAgain() {
+        unlocked();
+        void startAgain();
+      },
+    });
   }
 
   function unlocked(): void {
     locked?.destroy();
     locked = undefined;
-    handed = false;
+    handed = undefined;
   }
 
   function startAgain(): Promise<void> {
@@ -415,7 +457,7 @@ export async function startBench(options: StartOptions): Promise<Started> {
    * is saved first, and where it cannot be, what is here stays open: false. With `out`, a
    * child is handed theirs in front of it.
    */
-  async function shut(out?: { child: ForChild; place: BenchPlace | undefined }): Promise<boolean> {
+  async function shut(out?: Handed): Promise<boolean> {
     const at = store;
     if (!at || !held) return false;
     const { seal } = held;
@@ -442,12 +484,22 @@ export async function startBench(options: StartOptions): Promise<Started> {
       }
       if (destroyed || store !== at) return true;
     }
-    if (out) await adapter.write(OUT, outAs(seal)).catch(() => undefined);
+    if (out) {
+      try {
+        await adapter.write(OUT, outAs(seal));
+      } catch {
+        // Loaded again, it would open on the lock that can delete everything.
+        due = false;
+        return false;
+      }
+      if (destroyed || store !== at) return true;
+    }
+    const place = out && bench?.place();
     bench?.destroy();
     bench = undefined;
     at.dispose();
     store = undefined;
-    await lock(out?.place, undefined, out?.child);
+    await lock(place, undefined, out);
     return true;
   }
 
@@ -520,14 +572,18 @@ export async function startBench(options: StartOptions): Promise<Started> {
       return shut();
     },
     readyToHand: () => void loadHanded().catch(() => undefined),
-    async handOver(child) {
+    async handOver(ready) {
       const at = store;
-      // Both are here before anything is taken down, so that it cannot stop half way.
+      // Both are here before anything is changed or taken down, so that it cannot stop half
+      // way. While they come the parent can go on, or this can lock.
       const here = await Promise.all([loadKeys(), loadHanded()]).catch(() => undefined);
+      if (!at || store !== at || !held) return 'gone';
       if (!here) return 'notLoaded';
-      if (!at || store !== at || !held) return 'notSaved';
+      const child = ready();
+      if (!child) return 'gone';
       bench?.keepTyped();
-      return (await shut({ child, place: bench?.place() })) ? 'done' : 'notSaved';
+      const { motion } = (at.document().domains as AppDomains).bench.settings;
+      return (await shut({ child, still: motion === 'reduced' })) ? 'done' : 'notSaved';
     },
     lastBackup: () => store?.document().kernel.lastBackup,
     putAway: () => store?.document().kernel.lastBackupNagDismissed,
