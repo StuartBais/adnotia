@@ -591,7 +591,7 @@ describe('Focus with a long step (answer 27)', () => {
   });
 
   it('pins the bar, the minutes and +5 min: only the step gives way and scrolls', () => {
-    const block = /@media \(min-height: 600px\)\s*\{([\s\S]*?\})\s*\}/.exec(SHEET)?.[1] ?? '';
+    const block = /@media \(min-height: 740px\)\s*\{([\s\S]*?\})\s*\}/.exec(SHEET)?.[1] ?? '';
     expect(block).toMatch(/\.fbody\s*\{[^}]*display:\s*flex;[^}]*overflow:\s*hidden;/);
     expect(block).toMatch(/\.fbody > \*\s*\{\s*flex:\s*none;/);
     expect(block).toMatch(/\.fbody > \.fstep\s*\{[^}]*flex:\s*0 1 auto;[^}]*overflow-y:\s*auto;/);
