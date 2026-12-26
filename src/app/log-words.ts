@@ -164,7 +164,8 @@ export const LOG = {
     reboundTime: (time: string) => `Roughly ${time}`,
     bed: (time: string) => `Lights out ${time}`,
     wake: (time: string) => `Awake ${time}`,
-    late: (time: string) => `Took it at ${time}`,
+    /** The time first, so that a line cut short still has it. */
+    late: (time: string) => `${time}, when you took it`,
     /** What was answered about one side effect: "Headache, mild". */
     effect: (effect: string, value: string) => `${effect}, ${value.toLowerCase()}`,
   },

@@ -638,7 +638,7 @@ describe('the day it was taken late', () => {
     expect(said(m)).toContain('Saved. What time?');
     set(m, 'l-late-0', '10:45');
     expect(day(m)).toMatchObject({ adherence: 'late', times: ['10:45'] });
-    expect(nameOf($(m, 'b-undo'))).toBe('Undo: Took it at 10:45am');
+    expect(nameOf($(m, 'b-undo'))).toBe('Undo: 10:45am, when you took it');
     expect(nameOf($(m, 'l-take'))).toBe('Elvanse 50mg at 8am, Change');
     advance(m, 24 * 60);
     m.container.dispatchEvent(new Event('pointerdown'));
